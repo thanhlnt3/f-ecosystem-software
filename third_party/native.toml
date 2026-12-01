@@ -26,3 +26,10 @@ image = "oryd/kratos:v1.3.1"
 name = "Ory Hydra"
 license = "Apache-2.0"
 image = "oryd/hydra:v2.3.0"
+
+# Ảnh của deploy/docker-compose.yml (staging, production). feco-license-check hiện chỉ đọc
+# infra/docker-compose.yml; ClamAV (GPL-2.0-only) chờ người duyệt ngoại lệ (QUESTIONS.md 35).
+[[component]]
+name = "Caddy"
+license = "Apache-2.0"
+image = "caddy:2.10-alpine"

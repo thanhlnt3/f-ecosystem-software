@@ -1,0 +1,54 @@
+# Reverse proxy và TLS (Let's Encrypt tự động) cho deploy/docker-compose.yml.
+# FECO_DOMAIN và ACME_EMAIL lấy từ deploy/.env.
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$FECO_DOMAIN} {
+	encode zstd gzip
+
+	# Kratos public: liên kết xác minh email, callback đăng nhập Google/GitHub, webauthn.js.
+	# Kratos chạy ở gốc, nên bỏ tiền tố trước khi chuyển tiếp (base_url có tiền tố này).
+	handle_path /.ory/kratos/* {
+		reverse_proxy kratos:4433
+	}
+
+	# Điểm nhận token: app con gọi vietsoft-server (design T1); riêng vietsoft-server (172.30.0.3)
+	# chuyển tiếp yêu cầu đó sang Hydra.
+	handle /oauth2/token {
+		@from_server remote_ip 172.30.0.3
+		handle @from_server {
+			reverse_proxy hydra:4444
+		}
+		handle {
+			reverse_proxy vietsoft-server:8080
+		}
+	}
+
+	# Hydra public (issuer = https://FECO_DOMAIN/).
+	handle /oauth2/* {
+		reverse_proxy hydra:4444
+	}
+	handle /userinfo {
+		reverse_proxy hydra:4444
+	}
+	handle /.well-known/openid-configuration {
+		reverse_proxy hydra:4444
+	}
+	handle /.well-known/jwks.json {
+		reverse_proxy hydra:4444
+	}
+
+	# Kho TUF cho F-Launcher: FECO_LAUNCHER_TUF=https://FECO_DOMAIN/tuf
+	handle_path /tuf/* {
+		root * /srv/tuf
+		file_server
+	}
+
+	handle {
+		reverse_proxy vietsoft-server:8080
+	}
+
+	log
+}

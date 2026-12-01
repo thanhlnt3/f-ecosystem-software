@@ -10,6 +10,7 @@
   - Xác minh: gitleaks và `cargo-deny` advisories chạy trong CI. Thay cho PR thử, bước "gitleaks phải bắt được khóa giả" trong job `secrets` tạo một kho có token GitHub giả (sinh lúc chạy, không nằm trong repo) và yêu cầu gitleaks báo rò rỉ ở mỗi lượt CI (change production-readiness).
 - [ ] 1.4 Hạ tầng dev, staging, production bằng IaC: PostgreSQL có sao lưu PITR, Valkey, kho đối tượng kèm CDN, kho bí mật; xác minh bằng cách tạo staging từ đầu bằng một lệnh
   - Trạng thái: hạ tầng dev xong (`infra/docker-compose.yml`: PostgreSQL, Valkey, Mailpit, Ory Kratos, Ory Hydra), CI khởi động được và các endpoint sức khỏe đạt. Staging và production chờ chọn nhà cung cấp đám mây (câu hỏi mở trong design.md).
+  - Trạng thái (01/12/2026): có ảnh `feco-server` (`services/feco-server/Dockerfile`) và Compose cho một máy ảo mỗi môi trường (`deploy/`: Caddy, Kratos, Hydra, ClamAV, PostgreSQL). Còn thiếu: tạo hạ tầng bằng IaC, sao lưu PITR, kho TUF trên kho đối tượng/CDN; chưa chạy thử trên máy ảo.
 - [x] 1.5 Kiểm tra cấu hình lúc khởi động (staging không được chứa khóa production của cổng thanh toán); xác minh bằng test cấu hình
   - Đã xác minh: `feco-config` từ chối dev/staging trỏ tới host thật của VNPAY/MoMo và production trỏ tới sandbox; `feco-server` thoát mã 78 khi cấu hình sai, không in bí mật (test `services/feco-server/tests/startup.rs`).
 

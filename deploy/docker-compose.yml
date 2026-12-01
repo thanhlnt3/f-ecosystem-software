@@ -1,0 +1,295 @@
+# F-Eco trên một máy ảo (dev hoặc production): vietsoft-server, Ory Kratos, Ory Hydra, Caddy,
+# ClamAV, PostgreSQL 17. Hướng dẫn: deploy/README.md.
+#
+#   cd deploy && docker compose up -d
+#
+# Mọi cấu hình và bí mật nằm trong một tệp deploy/.env (mẫu: .env.example; tạo bằng init-env.sh).
+# Compose tự đọc .env và chỉ chuyển cho mỗi dịch vụ những biến nó cần (liệt kê bên dưới).
+# Chỉ Caddy mở cổng ra ngoài (80, 443). PostgreSQL, Kratos/Hydra admin và ClamAV chỉ nằm trong
+# mạng nội bộ của compose.
+#
+# Một tên miền cho mọi thứ (FECO_DOMAIN), Caddy chia theo đường dẫn:
+#   /.ory/kratos/*                         -> Kratos public (liên kết xác minh email, callback OIDC)
+#   /oauth2/*, /userinfo, /.well-known/... -> Hydra public (issuer = https://FECO_DOMAIN/)
+#   /oauth2/token                          -> vietsoft-server (phát hiện refresh token dùng lại, design T1)
+#   /tuf/*                                 -> kho TUF (tệp tĩnh)
+#   còn lại                                -> vietsoft-server
+# Cùng một host nên cookie của Kratos không cần đặt Domain và không lọt sang môi trường khác.
+name: vietsoft
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+    labels: "com.docker.compose.service,com.docker.compose.project"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    mem_limit: 2g
+    environment:
+      POSTGRES_USER: vietsoft
+      POSTGRES_DB: vietsoft
+      POSTGRES_PASSWORD: ${FECO_DB_PASSWORD:?đặt trong deploy/.env}
+      # Đọc bởi postgres/init-ory-dbs.sh (chỉ chạy khi volume còn trống).
+      KRATOS_DB_PASSWORD: ${KRATOS_DB_PASSWORD:?đặt trong deploy/.env}
+      HYDRA_DB_PASSWORD: ${HYDRA_DB_PASSWORD:?đặt trong deploy/.env}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - max_connections=100
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-ory-dbs.sh:/docker-entrypoint-initdb.d/10-ory-dbs.sh:ro
+    networks: [vietsoft]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vietsoft -d vietsoft"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  kratos-migrate:
+    image: oryd/kratos:v1.3.1
+    environment:
+      DSN: postgres://kratos:${KRATOS_DB_PASSWORD}@postgres:5432/kratos?sslmode=disable&max_conns=10
+    command: migrate sql -e --yes
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [vietsoft]
+    restart: "no"
+    logging: *logging
+
+  kratos:
+    image: oryd/kratos:v1.3.1
+    restart: unless-stopped
+    mem_limit: 512m
+    command: serve --config /etc/config/kratos-prod/kratos.yml --watch-courier
+    environment:
+      DSN: postgres://kratos:${KRATOS_DB_PASSWORD}@postgres:5432/kratos?sslmode=disable&max_conns=10
+      SECRETS_COOKIE: ${KRATOS_SECRET_COOKIE:?đặt trong deploy/.env}
+      SECRETS_CIPHER: ${KRATOS_SECRET_CIPHER:?đặt trong deploy/.env (đúng 32 ký tự)}
+      COURIER_SMTP_CONNECTION_URI: ${KRATOS_SMTP_URI:?đặt trong deploy/.env}
+      COURIER_SMTP_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:?đặt trong deploy/.env}
+      SERVE_PUBLIC_BASE_URL: https://${FECO_DOMAIN}/.ory/kratos/
+      SERVE_ADMIN_BASE_URL: http://kratos:4434/
+      SELFSERVICE_DEFAULT_BROWSER_RETURN_URL: https://${FECO_DOMAIN}/
+      SELFSERVICE_ALLOWED_RETURN_URLS: https://${FECO_DOMAIN}
+      SELFSERVICE_METHODS_WEBAUTHN_CONFIG_RP_ID: ${FECO_DOMAIN}
+      SELFSERVICE_METHODS_WEBAUTHN_CONFIG_RP_ORIGINS: https://${FECO_DOMAIN}
+      SELFSERVICE_FLOWS_ERROR_UI_URL: https://${FECO_DOMAIN}/error
+      SELFSERVICE_FLOWS_SETTINGS_UI_URL: https://${FECO_DOMAIN}/settings
+      SELFSERVICE_FLOWS_RECOVERY_UI_URL: https://${FECO_DOMAIN}/recovery
+      SELFSERVICE_FLOWS_VERIFICATION_UI_URL: https://${FECO_DOMAIN}/verification
+      SELFSERVICE_FLOWS_LOGOUT_AFTER_DEFAULT_BROWSER_RETURN_URL: https://${FECO_DOMAIN}/login
+      SELFSERVICE_FLOWS_LOGIN_UI_URL: https://${FECO_DOMAIN}/login
+      SELFSERVICE_FLOWS_REGISTRATION_UI_URL: https://${FECO_DOMAIN}/registration
+      # Đăng nhập Google/GitHub (mảng JSON); [] thì không có nút đăng nhập ngoài.
+      SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS: ${KRATOS_OIDC_PROVIDERS:-[]}
+    volumes:
+      # Schema danh tính, mẫu email và mapper OIDC dùng chung với dev.
+      - ../infra/kratos:/etc/config/kratos:ro
+      - ./kratos:/etc/config/kratos-prod:ro
+    depends_on:
+      kratos-migrate: { condition: service_completed_successfully }
+    networks: [vietsoft]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4434/health/ready || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  hydra-migrate:
+    image: oryd/hydra:v2.3.0
+    environment:
+      DSN: postgres://hydra:${HYDRA_DB_PASSWORD}@postgres:5432/hydra?sslmode=disable&max_conns=10
+    command: migrate sql up -e --yes
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [vietsoft]
+    restart: "no"
+    logging: *logging
+
+  hydra:
+    image: oryd/hydra:v2.3.0
+    restart: unless-stopped
+    mem_limit: 256m
+    command: serve all --config /etc/config/hydra/hydra.yml
+    environment:
+      DSN: postgres://hydra:${HYDRA_DB_PASSWORD}@postgres:5432/hydra?sslmode=disable&max_conns=10
+      SECRETS_SYSTEM: ${HYDRA_SECRET_SYSTEM:?đặt trong deploy/.env}
+      OIDC_SUBJECT_IDENTIFIERS_PAIRWISE_SALT: ${HYDRA_PAIRWISE_SALT:?đặt trong deploy/.env}
+      URLS_SELF_ISSUER: https://${FECO_DOMAIN}/
+      URLS_LOGIN: https://${FECO_DOMAIN}/oauth/login
+      URLS_CONSENT: https://${FECO_DOMAIN}/oauth/consent
+      URLS_LOGOUT: https://${FECO_DOMAIN}/oauth/logout
+      # Discovery trỏ token_endpoint về vietsoft-server (design T1).
+      WEBFINGER_OIDC_DISCOVERY_TOKEN_URL: https://${FECO_DOMAIN}/oauth2/token
+    volumes:
+      - ./hydra:/etc/config/hydra:ro
+    depends_on:
+      hydra-migrate: { condition: service_completed_successfully }
+    networks: [vietsoft]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4445/health/ready || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1
+    volumes:
+      - clamav-db:/var/lib/clamav
+      - ./clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+      - ./clamav/freshclam.conf:/etc/clamav/freshclam.conf:ro
+    networks:
+      vietsoft:
+        # FECO_CLAMD_ADDR phải là ip:cổng (feco-config không phân giải tên).
+        ipv4_address: 172.30.0.10
+    logging: *logging
+
+  vietsoft-server:
+    image: ${FECO_IMAGE:-feco-server:local}
+    build:
+      context: ..
+      dockerfile: services/feco-server/Dockerfile
+    restart: unless-stopped
+    mem_limit: 2g
+    init: true
+    # Biến để trống được coi như không đặt (feco-config dùng giá trị mặc định hoặc tắt tính năng).
+    environment:
+      FECO_ENV: ${FECO_ENV:?dev hoặc production}
+      FECO_PUBLIC_URL: https://${FECO_DOMAIN}/
+      FECO_DATABASE_URL: postgres://vietsoft:${FECO_DB_PASSWORD}@postgres:5432/vietsoft
+      FECO_KRATOS_PUBLIC_URL: http://kratos:4433/
+      FECO_KRATOS_ADMIN_URL: http://kratos:4434/
+      # Đi qua Caddy bằng chính tên miền công khai (alias trong mạng nội bộ), để Hydra thấy
+      # yêu cầu từ proxy TLS tin cậy và trang tài liệu nhà phát triển hiện đúng địa chỉ.
+      FECO_HYDRA_PUBLIC_URL: https://${FECO_DOMAIN}/
+      FECO_HYDRA_ADMIN_URL: http://hydra:4445/
+      FECO_CLAMD_ADDR: 172.30.0.10:3310
+      FECO_TRUSTED_PROXIES: 172.30.0.2
+      FECO_PACKAGE_DIR: /var/lib/vietsoft/packages
+      FECO_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      FECO_SMTP_URL_FILE: /run/secrets/smtp_url
+      # Từ .env
+      FECO_ADMIN_EMAIL: ${FECO_ADMIN_EMAIL:?đặt trong deploy/.env}
+      FECO_ADMIN_EMAILS: ${FECO_ADMIN_EMAILS:-}
+      FECO_EMAIL_FROM: ${FECO_EMAIL_FROM:-}
+      FECO_DATA_KEY: ${FECO_DATA_KEY:?đặt trong deploy/.env}
+      FECO_PAIRWISE_SECRET: ${FECO_PAIRWISE_SECRET:?đặt trong deploy/.env}
+      FECO_CHALLENGE_PROVIDER: ${FECO_CHALLENGE_PROVIDER:-}
+      FECO_TURNSTILE_SITE_KEY: ${FECO_TURNSTILE_SITE_KEY:-}
+      FECO_TURNSTILE_SECRET_KEY: ${FECO_TURNSTILE_SECRET_KEY:-}
+      FECO_LAUNCHER_CLIENT_ID: ${FECO_LAUNCHER_CLIENT_ID:-}
+      FECO_MOBILE_CLIENT_ID: ${FECO_MOBILE_CLIENT_ID:-}
+      FECO_RATE_IP_PER_MIN: ${FECO_RATE_IP_PER_MIN:-}
+      FECO_RATE_APP_PER_MIN: ${FECO_RATE_APP_PER_MIN:-}
+      FECO_RATE_USER_PER_MIN: ${FECO_RATE_USER_PER_MIN:-}
+      FECO_DNS_SERVERS: ${FECO_DNS_SERVERS:-}
+      FECO_OSV: ${FECO_OSV:-}
+      FECO_OSV_URL: ${FECO_OSV_URL:-}
+      FECO_SOURCE_FETCH_URL: ${FECO_SOURCE_FETCH_URL:-}
+      FECO_TUF_REPO: ${FECO_TUF_REPO:-}
+      FECO_TUF_SIGN_KEYS: ${FECO_TUF_SIGN_KEYS:-}
+      FECO_PAYMENT_CALLBACK_BASE: ${FECO_PAYMENT_CALLBACK_BASE:-}
+      FECO_WALLET_WITHDRAWALS: ${FECO_WALLET_WITHDRAWALS:-}
+      FECO_VNPAY_TMN_CODE: ${FECO_VNPAY_TMN_CODE:-}
+      FECO_VNPAY_HASH_SECRET: ${FECO_VNPAY_HASH_SECRET:-}
+      FECO_VNPAY_PAYMENT_URL: ${FECO_VNPAY_PAYMENT_URL:-}
+      FECO_VNPAY_API_URL: ${FECO_VNPAY_API_URL:-}
+      FECO_MOMO_PARTNER_CODE: ${FECO_MOMO_PARTNER_CODE:-}
+      FECO_MOMO_ACCESS_KEY: ${FECO_MOMO_ACCESS_KEY:-}
+      FECO_MOMO_SECRET_KEY: ${FECO_MOMO_SECRET_KEY:-}
+      FECO_MOMO_ENDPOINT: ${FECO_MOMO_ENDPOINT:-}
+      FECO_ZALOPAY_APP_ID: ${FECO_ZALOPAY_APP_ID:-}
+      FECO_ZALOPAY_KEY1: ${FECO_ZALOPAY_KEY1:-}
+      FECO_ZALOPAY_KEY2: ${FECO_ZALOPAY_KEY2:-}
+      FECO_ZALOPAY_ENDPOINT: ${FECO_ZALOPAY_ENDPOINT:-}
+      FECO_MISA_CLIENT_ID: ${FECO_MISA_CLIENT_ID:-}
+      FECO_MISA_CLIENT_SECRET: ${FECO_MISA_CLIENT_SECRET:-}
+      FECO_MISA_TAX_CODE: ${FECO_MISA_TAX_CODE:-}
+      FECO_MISA_USERNAME: ${FECO_MISA_USERNAME:-}
+      FECO_MISA_PASSWORD: ${FECO_MISA_PASSWORD:-}
+      FECO_MISA_INV_SERIES: ${FECO_MISA_INV_SERIES:-}
+      FECO_MISA_VAT_RATE: ${FECO_MISA_VAT_RATE:-}
+      FECO_MISA_ENDPOINT: ${FECO_MISA_ENDPOINT:-}
+      RUST_LOG: ${RUST_LOG:-info}
+    # Mật khẩu quản trị và URL SMTP đi vào container dưới dạng tệp (vietsoft-server chỉ đọc mật khẩu
+    # quản trị từ tệp), giá trị lấy từ .env.
+    secrets:
+      - admin_password
+      - smtp_url
+    volumes:
+      - packages:/var/lib/vietsoft/packages
+      - tuf:/var/lib/vietsoft/tuf
+      # Khóa ký TUF (targets, snapshot, timestamp) nếu đặt FECO_TUF_REPO trong .env.
+      - ./secrets/tuf:/run/secrets/tuf:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+      kratos: { condition: service_healthy }
+      hydra: { condition: service_healthy }
+      clamav: { condition: service_started }
+    networks:
+      vietsoft:
+        # Caddy chọn đích của /oauth2/token theo IP này (xem Caddyfile).
+        ipv4_address: 172.30.0.3
+    logging: *logging
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      FECO_DOMAIN: ${FECO_DOMAIN:?đặt trong deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?đặt trong deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+      - tuf:/srv/tuf:ro
+    depends_on: [vietsoft-server]
+    networks:
+      vietsoft:
+        # Hydra chỉ tin X-Forwarded-Proto từ IP này (hydra/hydra.yml); vietsoft-server tin
+        # X-Forwarded-For từ IP này (FECO_TRUSTED_PROXIES).
+        ipv4_address: 172.30.0.2
+        # vietsoft-server gọi Hydra public bằng tên miền công khai mà không đi vòng ra Internet.
+        aliases:
+          - ${FECO_DOMAIN}
+    logging: *logging
+
+networks:
+  vietsoft:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          # Địa chỉ cấp tự động nằm ở nửa trên, không đụng các IP cố định ở trên.
+          ip_range: 172.30.0.128/25
+
+secrets:
+  admin_password:
+    environment: FECO_ADMIN_PASSWORD
+  smtp_url:
+    environment: FECO_SMTP_URL
+
+volumes:
+  pgdata:
+  clamav-db:
+  packages:
+  tuf:
+  caddy-data:
+  caddy-config:

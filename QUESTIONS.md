@@ -118,6 +118,10 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 35. **ClamAV là GPL-2.0**: chạy thành dịch vụ riêng, không phân phối cho người dùng, nhưng phải ghi
     vào `third_party/license-exceptions.toml` (kèm người duyệt và ngày) khi đưa ảnh container
     ClamAV vào hạ tầng. Ai là người duyệt ngoại lệ này?
+    - `deploy/docker-compose.yml` (01/12/2026) đã dùng ảnh `clamav/clamav:1.4` nhưng chưa có
+      mục trong `third_party/native.toml` vì ngoại lệ chưa được duyệt; `feco-license-check` cũng
+      chưa đọc tệp compose này. Khi có người duyệt: thêm ngoại lệ, mục ClamAV và cho công cụ kiểm
+      cả `deploy/docker-compose.yml`.
 36. **Máy ảo dùng một lần** cho job quét và cho người duyệt chạy thử app: phụ thuộc nhà cung cấp hạ
     tầng (task 1.4). Hiện job chạy phân tích tĩnh trong tiến trình worker, không chạy tệp nào.
 37. **Tạm khóa khi phát hiện mã độc** chặn tạo app và nộp phiên bản, nhưng các bản đang phát hành của
