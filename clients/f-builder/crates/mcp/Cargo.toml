@@ -1,0 +1,21 @@
+[package]
+name = "f-builder-mcp"
+description = "The F-Builder MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+f-builder-evidence = { workspace = true }
+f-builder-engine = { workspace = true }
+f-builder-platform = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"

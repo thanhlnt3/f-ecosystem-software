@@ -1,0 +1,27 @@
+[package]
+name = "f-builder-setup"
+description = "Connect F-Builder to coding-agent apps: detect, plan, merge, back up, roll back, doctor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+f-builder-evidence = { workspace = true }
+f-builder-engine = { workspace = true }
+f-builder-engines = { workspace = true }
+f-builder-formats = { workspace = true }
+f-builder-platform = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
+schemars = { workspace = true }
+toml = { workspace = true }
+toml_edit = "0.25"
+yaml-rust2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,29 @@
+[package]
+name = "feco-tuf"
+description = "Chuỗi tin cậy cho gói cài đặt F-Eco theo mô hình TUF (dựng kho, ký, thu hồi, xoay khóa, xác minh)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+# Khóa tệp của kho TUF dùng `File::lock` (ổn định từ 1.89).
+rust-version = "1.89"
+
+[dependencies]
+aws-lc-rs = "1"
+base64 = "0.23.1"
+futures = "0.3"
+hex = "0.4"
+jiff = { version = "0.2", features = ["serde"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "fs", "io-util"] }
+tough = "0.24.0"
+url.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
