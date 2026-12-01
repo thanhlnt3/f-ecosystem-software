@@ -17,6 +17,11 @@ here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here"
 
 [ -f .env ] || { echo "thiếu deploy/.env (xem deploy/README.md)" >&2; exit 1; }
+if [ ! -r .env ] || [ ! -w .env ]; then
+  echo "$(id -un) không đọc/ghi được deploy/.env (chủ sở hữu: $(stat -c %U .env))." >&2
+  echo "Sửa: sudo chown $(id -un):$(id -gn) $here/.env" >&2
+  exit 1
+fi
 
 compose() { docker compose "$@"; }
 

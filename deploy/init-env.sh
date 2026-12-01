@@ -174,6 +174,12 @@ printf '%s' "$out" > "$tmp"
 chmod 600 "$tmp"
 mv "$tmp" .env
 mkdir -p secrets/tuf
+# Chạy bằng root (sudo): trả .env, bản sao lưu và secrets/ về chủ của thư mục deploy (người dùng
+# mà Jenkins SSH vào), để deploy.sh đọc và ghi được.
+if [ "$(id -u)" -eq 0 ]; then
+  owner="$(stat -c %u:%g .)"
+  chown "$owner" .env .env.bak-* secrets secrets/tuf 2>/dev/null || true
+fi
 
 get() { sed -n "s/^$1=//p" .env | tail -n 1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/"; }
 
