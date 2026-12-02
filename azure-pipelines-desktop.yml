@@ -26,8 +26,13 @@ trigger:
 
 pr: none
 
-# Chỉ dựng F-Devkit và F-Builder khi người chạy pipeline đánh dấu (Run pipeline > các ô dưới đây).
-# Lần chạy tự động (nhánh releases, tag v*) không có ai đánh dấu nên chỉ dựng F-Launcher.
+# Sản phẩm được dựng (quyết định lúc lập danh sách job, theo tag hoặc ô đánh dấu):
+#   tag vX.Y.Z            F-Launcher + F-Devkit + F-Builder
+#   tag vX.Y.Z.launcher   chỉ F-Launcher
+#   tag vX.Y.Z.builder    chỉ F-Builder
+#   tag vX.Y.Z.fdev       chỉ F-Devkit
+#   không phải tag        F-Launcher, cộng F-Devkit / F-Builder khi đánh dấu ô dưới đây
+# Tag sai dạng bị scripts/version-from-tag.sh từ chối.
 parameters:
   - name: buildDevkit
     displayName: Build F-Devkit (f-dev, F-SDK)
@@ -51,218 +56,219 @@ stages:
       - group: vietsoft-dev
     jobs:
       # ---------------------------------------------------------------------------------- F-Launcher
-      - job: f_launcher_windows
-        displayName: F-Launcher (Windows x64)
-        pool: { vmImage: windows-latest }
-        timeoutInMinutes: 120
-        variables:
-          TARGET: x86_64-pc-windows-msvc
-        steps:
-          - checkout: self
-            fetchDepth: 1
-          - pwsh: |
-              rustup update stable --no-self-update
-              rustup default stable
-              rustc --version
-            displayName: Rust toolchain
-          - bash: bash scripts/version-from-tag.sh
-            displayName: Version from tag
-          - task: Cache@2
-            displayName: Cache cargo registry
-            inputs:
-              key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
-              restoreKeys: 'cargo-registry | "$(Agent.OS)"'
-              path: $(UserProfile)/.cargo/registry
-          # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
-          # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
-          - task: DownloadSecureFile@1
-            name: launcherRoot
-            displayName: Download TUF root.json
-            inputs:
-              secureFile: vietsoft-dev-1.root.json
-          - pwsh: |
-              $ErrorActionPreference = 'Stop'
-              # CRT tĩnh: không cần Visual C++ redistributable trên máy người dùng.
-              $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
-              # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
-              if ($env:FECO_LAUNCHER_BUILTIN_SERVER -notlike 'https://*') { throw 'LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev' }
-              if (-not $env:FECO_LAUNCHER_BUILTIN_CLIENT_ID -or $env:FECO_LAUNCHER_BUILTIN_CLIENT_ID -like '*$(*') { throw 'LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev' }
-              cargo build --release --locked -p feco-launcher --target $env:TARGET
-              if ($LASTEXITCODE -ne 0) { throw "cargo build failed ($LASTEXITCODE)" }
-            displayName: Build feco-launcher
-            env:
-              FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
-              FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
-              FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
-          - pwsh: |
-              $ErrorActionPreference = 'Stop'
-              $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-              $name = "f-launcher-$version-windows-x64"
-              $out = Join-Path 'dist' $name
-              New-Item -ItemType Directory -Force -Path "$out/notices", "$out/sbom" | Out-Null
-              Copy-Item "target/$env:TARGET/release/feco-launcher.exe" $out
-              Copy-Item LICENSE-MIT, LICENSE-APACHE $out
-              cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher $env:TARGET "$out/sbom"
-              if ($LASTEXITCODE -ne 0) { throw "feco-sbom failed ($LASTEXITCODE)" }
-              Move-Item "$out/sbom/*THIRD_PARTY_NOTICES.md" "$out/notices/"
-              # zip của Python: đường dẫn dùng "/" (F-Launcher giải nén bản cập nhật bằng zip).
-              python -m zipfile -c "dist/$name.zip" $out
-              if ($LASTEXITCODE -ne 0) { throw "zip failed ($LASTEXITCODE)" }
-              Remove-Item -Recurse -Force $out
-              Get-FileHash "dist/$name.zip" -Algorithm SHA256 |
-                ForEach-Object { "$($_.Hash.ToLower())  $name.zip" } |
-                Set-Content "dist/$name.zip.sha256" -Encoding ascii
-              Get-ChildItem dist | Format-Table Name, Length
-            displayName: Package F-Launcher
-          - task: PublishPipelineArtifact@1
-            displayName: Publish
-            inputs:
-              targetPath: dist
-              artifact: f-launcher-windows-x64
+      - ${{ if or(not(startsWith(variables['Build.SourceBranch'], 'refs/tags/')), not(or(endsWith(variables['Build.SourceBranch'], '.builder'), endsWith(variables['Build.SourceBranch'], '.fdev')))) }}:
+        - job: f_launcher_windows
+          displayName: F-Launcher (Windows x64)
+          pool: { vmImage: windows-latest }
+          timeoutInMinutes: 120
+          variables:
+            TARGET: x86_64-pc-windows-msvc
+          steps:
+            - checkout: self
+              fetchDepth: 1
+            - pwsh: |
+                rustup update stable --no-self-update
+                rustup default stable
+                rustc --version
+              displayName: Rust toolchain
+            - bash: bash scripts/version-from-tag.sh
+              displayName: Version from tag
+            - task: Cache@2
+              displayName: Cache cargo registry
+              inputs:
+                key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
+                restoreKeys: 'cargo-registry | "$(Agent.OS)"'
+                path: $(UserProfile)/.cargo/registry
+            # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
+            # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
+            - task: DownloadSecureFile@1
+              name: launcherRoot
+              displayName: Download TUF root.json
+              inputs:
+                secureFile: vietsoft-dev-1.root.json
+            - pwsh: |
+                $ErrorActionPreference = 'Stop'
+                # CRT tĩnh: không cần Visual C++ redistributable trên máy người dùng.
+                $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
+                # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
+                if ($env:FECO_LAUNCHER_BUILTIN_SERVER -notlike 'https://*') { throw 'LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev' }
+                if (-not $env:FECO_LAUNCHER_BUILTIN_CLIENT_ID -or $env:FECO_LAUNCHER_BUILTIN_CLIENT_ID -like '*$(*') { throw 'LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev' }
+                cargo build --release --locked -p feco-launcher --target $env:TARGET
+                if ($LASTEXITCODE -ne 0) { throw "cargo build failed ($LASTEXITCODE)" }
+              displayName: Build feco-launcher
+              env:
+                FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
+                FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
+                FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
+            - pwsh: |
+                $ErrorActionPreference = 'Stop'
+                $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+                $name = "f-launcher-$version-windows-x64"
+                $out = Join-Path 'dist' $name
+                New-Item -ItemType Directory -Force -Path "$out/notices", "$out/sbom" | Out-Null
+                Copy-Item "target/$env:TARGET/release/feco-launcher.exe" $out
+                Copy-Item LICENSE-MIT, LICENSE-APACHE $out
+                cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher $env:TARGET "$out/sbom"
+                if ($LASTEXITCODE -ne 0) { throw "feco-sbom failed ($LASTEXITCODE)" }
+                Move-Item "$out/sbom/*THIRD_PARTY_NOTICES.md" "$out/notices/"
+                # zip của Python: đường dẫn dùng "/" (F-Launcher giải nén bản cập nhật bằng zip).
+                python -m zipfile -c "dist/$name.zip" $out
+                if ($LASTEXITCODE -ne 0) { throw "zip failed ($LASTEXITCODE)" }
+                Remove-Item -Recurse -Force $out
+                Get-FileHash "dist/$name.zip" -Algorithm SHA256 |
+                  ForEach-Object { "$($_.Hash.ToLower())  $name.zip" } |
+                  Set-Content "dist/$name.zip.sha256" -Encoding ascii
+                Get-ChildItem dist | Format-Table Name, Length
+              displayName: Package F-Launcher
+            - task: PublishPipelineArtifact@1
+              displayName: Publish
+              inputs:
+                targetPath: dist
+                artifact: f-launcher-windows-x64
 
-      - job: f_launcher_macos
-        displayName: F-Launcher (macOS Apple Silicon)
-        pool: { vmImage: macos-latest }
-        timeoutInMinutes: 120
-        variables:
-          TARGET: aarch64-apple-darwin
-          PLATFORM: macos-arm64
-        steps:
-          - checkout: self
-            fetchDepth: 1
-          - bash: |
-              set -euo pipefail
-              command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-              echo "##vso[task.prependpath]$HOME/.cargo/bin"
-            displayName: Install rustup
-          - bash: |
-              set -euo pipefail
-              rustup update stable --no-self-update
-              rustup default stable
-              rustup target add "$TARGET"
-              rustc --version
-            displayName: Rust toolchain
-          - bash: bash scripts/version-from-tag.sh
-            displayName: Version from tag
-          - task: Cache@2
-            displayName: Cache cargo registry
-            inputs:
-              key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
-              restoreKeys: 'cargo-registry | "$(Agent.OS)"'
-              path: $(HOME)/.cargo/registry
-          # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
-          # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
-          - task: DownloadSecureFile@1
-            name: launcherRoot
-            displayName: Download TUF root.json
-            inputs:
-              secureFile: vietsoft-dev-1.root.json
-          - bash: |
-              set -euo pipefail
-              # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
-              case "$FECO_LAUNCHER_BUILTIN_SERVER" in https://*) ;; *) echo "LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
-              case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
-              cargo build --release --locked -p feco-launcher --target "$TARGET"
-            displayName: Build feco-launcher
-            env:
-              FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
-              FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
-              FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
-          # Azure Pipelines không nhận YAML anchor: bước này lặp lại nguyên văn ở job Linux.
-          - bash: |
-              set -euo pipefail
-              version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-              name="f-launcher-$version-$PLATFORM"
-              out="dist/$name"
-              mkdir -p "$out/notices" "$out/sbom"
-              cp "target/$TARGET/release/feco-launcher" "$out/"
-              cp LICENSE-MIT LICENSE-APACHE "$out/"
-              cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher "$TARGET" "$out/sbom"
-              mv "$out"/sbom/*THIRD_PARTY_NOTICES.md "$out/notices/"
-              # zip (không phải tar.gz): F-Launcher chỉ giải nén bản cập nhật dạng zip; zipfile giữ quyền chạy.
-              (cd dist && python3 -m zipfile -c "$name.zip" "$name")
-              rm -rf "$out"
-              (cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256")
-              ls -l dist
-            displayName: Package F-Launcher
-          - task: PublishPipelineArtifact@1
-            displayName: Publish
-            inputs:
-              targetPath: dist
-              artifact: f-launcher-macos-arm64
+        - job: f_launcher_macos
+          displayName: F-Launcher (macOS Apple Silicon)
+          pool: { vmImage: macos-latest }
+          timeoutInMinutes: 120
+          variables:
+            TARGET: aarch64-apple-darwin
+            PLATFORM: macos-arm64
+          steps:
+            - checkout: self
+              fetchDepth: 1
+            - bash: |
+                set -euo pipefail
+                command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+                echo "##vso[task.prependpath]$HOME/.cargo/bin"
+              displayName: Install rustup
+            - bash: |
+                set -euo pipefail
+                rustup update stable --no-self-update
+                rustup default stable
+                rustup target add "$TARGET"
+                rustc --version
+              displayName: Rust toolchain
+            - bash: bash scripts/version-from-tag.sh
+              displayName: Version from tag
+            - task: Cache@2
+              displayName: Cache cargo registry
+              inputs:
+                key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
+                restoreKeys: 'cargo-registry | "$(Agent.OS)"'
+                path: $(HOME)/.cargo/registry
+            # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
+            # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
+            - task: DownloadSecureFile@1
+              name: launcherRoot
+              displayName: Download TUF root.json
+              inputs:
+                secureFile: vietsoft-dev-1.root.json
+            - bash: |
+                set -euo pipefail
+                # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
+                case "$FECO_LAUNCHER_BUILTIN_SERVER" in https://*) ;; *) echo "LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+                case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+                cargo build --release --locked -p feco-launcher --target "$TARGET"
+              displayName: Build feco-launcher
+              env:
+                FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
+                FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
+                FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
+            # Azure Pipelines không nhận YAML anchor: bước này lặp lại nguyên văn ở job Linux.
+            - bash: |
+                set -euo pipefail
+                version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+                name="f-launcher-$version-$PLATFORM"
+                out="dist/$name"
+                mkdir -p "$out/notices" "$out/sbom"
+                cp "target/$TARGET/release/feco-launcher" "$out/"
+                cp LICENSE-MIT LICENSE-APACHE "$out/"
+                cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher "$TARGET" "$out/sbom"
+                mv "$out"/sbom/*THIRD_PARTY_NOTICES.md "$out/notices/"
+                # zip (không phải tar.gz): F-Launcher chỉ giải nén bản cập nhật dạng zip; zipfile giữ quyền chạy.
+                (cd dist && python3 -m zipfile -c "$name.zip" "$name")
+                rm -rf "$out"
+                (cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256")
+                ls -l dist
+              displayName: Package F-Launcher
+            - task: PublishPipelineArtifact@1
+              displayName: Publish
+              inputs:
+                targetPath: dist
+                artifact: f-launcher-macos-arm64
 
-      - job: f_launcher_linux
-        displayName: F-Launcher (Linux x64)
-        pool: { vmImage: ubuntu-latest }
-        timeoutInMinutes: 120
-        variables:
-          TARGET: x86_64-unknown-linux-gnu
-          PLATFORM: linux-x64
-        steps:
-          - checkout: self
-            fetchDepth: 1
-          - bash: |
-              set -euo pipefail
-              sudo apt-get update -q
-              sudo apt-get install -yq --no-install-recommends $(LINUX_GUI_DEPS)
-            displayName: System libraries
-          - bash: |
-              set -euo pipefail
-              rustup update stable --no-self-update
-              rustup default stable
-              rustc --version
-            displayName: Rust toolchain
-          - bash: bash scripts/version-from-tag.sh
-            displayName: Version from tag
-          - task: Cache@2
-            displayName: Cache cargo registry
-            inputs:
-              key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
-              restoreKeys: 'cargo-registry | "$(Agent.OS)"'
-              path: $(HOME)/.cargo/registry
-          # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
-          # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
-          - task: DownloadSecureFile@1
-            name: launcherRoot
-            displayName: Download TUF root.json
-            inputs:
-              secureFile: vietsoft-dev-1.root.json
-          - bash: |
-              set -euo pipefail
-              # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
-              case "$FECO_LAUNCHER_BUILTIN_SERVER" in https://*) ;; *) echo "LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
-              case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
-              cargo build --release --locked -p feco-launcher --target "$TARGET"
-            displayName: Build feco-launcher
-            env:
-              FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
-              FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
-              FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
-          - bash: |
-              set -euo pipefail
-              version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-              name="f-launcher-$version-$PLATFORM"
-              out="dist/$name"
-              mkdir -p "$out/notices" "$out/sbom"
-              cp "target/$TARGET/release/feco-launcher" "$out/"
-              cp LICENSE-MIT LICENSE-APACHE "$out/"
-              cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher "$TARGET" "$out/sbom"
-              mv "$out"/sbom/*THIRD_PARTY_NOTICES.md "$out/notices/"
-              # zip (không phải tar.gz): F-Launcher chỉ giải nén bản cập nhật dạng zip; zipfile giữ quyền chạy.
-              (cd dist && python3 -m zipfile -c "$name.zip" "$name")
-              rm -rf "$out"
-              (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
-              ls -l dist
-            displayName: Package F-Launcher
-          - task: PublishPipelineArtifact@1
-            displayName: Publish
-            inputs:
-              targetPath: dist
-              artifact: f-launcher-linux-x64
+        - job: f_launcher_linux
+          displayName: F-Launcher (Linux x64)
+          pool: { vmImage: ubuntu-latest }
+          timeoutInMinutes: 120
+          variables:
+            TARGET: x86_64-unknown-linux-gnu
+            PLATFORM: linux-x64
+          steps:
+            - checkout: self
+              fetchDepth: 1
+            - bash: |
+                set -euo pipefail
+                sudo apt-get update -q
+                sudo apt-get install -yq --no-install-recommends $(LINUX_GUI_DEPS)
+              displayName: System libraries
+            - bash: |
+                set -euo pipefail
+                rustup update stable --no-self-update
+                rustup default stable
+                rustc --version
+              displayName: Rust toolchain
+            - bash: bash scripts/version-from-tag.sh
+              displayName: Version from tag
+            - task: Cache@2
+              displayName: Cache cargo registry
+              inputs:
+                key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
+                restoreKeys: 'cargo-registry | "$(Agent.OS)"'
+                path: $(HOME)/.cargo/registry
+            # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
+            # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
+            - task: DownloadSecureFile@1
+              name: launcherRoot
+              displayName: Download TUF root.json
+              inputs:
+                secureFile: vietsoft-dev-1.root.json
+            - bash: |
+                set -euo pipefail
+                # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
+                case "$FECO_LAUNCHER_BUILTIN_SERVER" in https://*) ;; *) echo "LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+                case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+                cargo build --release --locked -p feco-launcher --target "$TARGET"
+              displayName: Build feco-launcher
+              env:
+                FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
+                FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
+                FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
+            - bash: |
+                set -euo pipefail
+                version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+                name="f-launcher-$version-$PLATFORM"
+                out="dist/$name"
+                mkdir -p "$out/notices" "$out/sbom"
+                cp "target/$TARGET/release/feco-launcher" "$out/"
+                cp LICENSE-MIT LICENSE-APACHE "$out/"
+                cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher "$TARGET" "$out/sbom"
+                mv "$out"/sbom/*THIRD_PARTY_NOTICES.md "$out/notices/"
+                # zip (không phải tar.gz): F-Launcher chỉ giải nén bản cập nhật dạng zip; zipfile giữ quyền chạy.
+                (cd dist && python3 -m zipfile -c "$name.zip" "$name")
+                rm -rf "$out"
+                (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
+                ls -l dist
+              displayName: Package F-Launcher
+            - task: PublishPipelineArtifact@1
+              displayName: Publish
+              inputs:
+                targetPath: dist
+                artifact: f-launcher-linux-x64
 
       # ------------------------------------------------------------------------------------ F-Devkit
       # Công cụ cho nhà phát triển app bên ngoài: f-dev và F-SDK (scripts/package-devkit.sh).
-      - ${{ if eq(parameters.buildDevkit, true) }}:
+      - ${{ if or(eq(parameters.buildDevkit, true), and(startsWith(variables['Build.SourceBranch'], 'refs/tags/'), not(or(endsWith(variables['Build.SourceBranch'], '.launcher'), endsWith(variables['Build.SourceBranch'], '.builder'))))) }}:
         - job: f_devkit_windows
           displayName: F-Devkit (Windows x64)
           pool: { vmImage: windows-latest }
@@ -376,7 +382,7 @@ stages:
                 artifact: f-devkit-linux-x64
 
       # ----------------------------------------------------------------------------------- F-Builder
-      - ${{ if eq(parameters.buildBuilder, true) }}:
+      - ${{ if or(eq(parameters.buildBuilder, true), and(startsWith(variables['Build.SourceBranch'], 'refs/tags/'), not(or(endsWith(variables['Build.SourceBranch'], '.launcher'), endsWith(variables['Build.SourceBranch'], '.fdev'))))) }}:
         - job: f_builder_windows
           displayName: F-Builder (Windows x64)
           pool: { vmImage: windows-latest }

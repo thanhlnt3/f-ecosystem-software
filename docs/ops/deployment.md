@@ -170,9 +170,19 @@ pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Micr
 | F-Devkit | `.zip` | `.tar.gz` (Apple Silicon) | `.tar.gz` |
 | F-Builder | `.msi` + `.zip` portable | `.dmg` + `.zip` của CLI (universal) | `.tar.gz` |
 
-- F-Launcher được dựng ở mọi lần chạy. F-Devkit và F-Builder chỉ được dựng khi người chạy pipeline
-  đánh dấu **Build F-Devkit** hoặc **Build F-Builder** trong hộp thoại Run pipeline (lần chạy tự động
-  trên `releases` hay tag không dựng hai sản phẩm này).
+- **Dựng sản phẩm nào** do tag quyết định, hoặc do các ô đánh dấu khi lần chạy không từ tag:
+
+  | Lần chạy | Dựng |
+  | --- | --- |
+  | tag `vX.Y.Z` (ví dụ `v1.2.3`) | F-Launcher + F-Devkit + F-Builder |
+  | tag `vX.Y.Z.launcher` | chỉ F-Launcher |
+  | tag `vX.Y.Z.builder` | chỉ F-Builder |
+  | tag `vX.Y.Z.fdev` | chỉ F-Devkit |
+  | không phải tag (nhánh `releases`, hoặc **Run pipeline** trên `dev`) | F-Launcher, cộng F-Devkit / F-Builder khi đánh dấu **Build F-Devkit** / **Build F-Builder** |
+
+  Phiên bản là phần số của tag (`v1.2.3.launcher` là `1.2.3`). Tag khác dạng (`v1.2`, `v1.2.3.app`,
+  `v1.2.3-rc.1`) làm lần chạy dừng. Ô đánh dấu vẫn thêm sản phẩm khi chạy từ tag. F-Builder giữ phiên
+  bản riêng trong tên tệp (`f-builder-0.6.0-…`); thư mục trên Blob dùng phiên bản của tag.
 - Launcher được dựng kèm cấu hình bên trong (task 6.6): địa chỉ máy chủ `LAUNCHER_SERVER_URL` và
   client ID Hydra `LAUNCHER_CLIENT_ID` lấy từ group `vietsoft-dev`, `1.root.json` của TUF lấy từ
   secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra dùng địa chỉ máy chủ, TUF ở
@@ -412,7 +422,8 @@ xóa `secrets/tuf/*.pk8` bằng `sudo`, rồi lặp lại từ bước 1.
    `scripts/version-from-tag.sh` ghi `X.Y.Z` vào `Cargo.toml` và `Cargo.lock` trước khi dựng, nên chương
    trình, tên tệp và thư mục trên Blob cùng mang số đó. Chỉ nhận `v` + ba số (`v0.0.1`, `v1.2.3`,
    `v12.3.567`); dạng khác (`v1.2`, `v1.2.3-rc.1`) làm lần chạy dừng. Launcher chỉ cập nhật lên bản
-   **lớn hơn**, nên mỗi tag phải lớn hơn tag trước.
+   **lớn hơn**, nên mỗi tag phải lớn hơn tag trước. Chỉ phát hành launcher thì gắn tag
+   `vX.Y.Z.launcher` (mục 8).
 2. Pipeline desktop dựng và tải lên `downloads/f-launcher/1.23.0/`.
 3. Trên máy ảo, ký vào TUF:
 

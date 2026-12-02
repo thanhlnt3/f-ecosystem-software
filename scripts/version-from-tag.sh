@@ -7,7 +7,7 @@
 #   bash scripts/version-from-tag.sh v1.2.3     # chạy tay
 #
 # Không phải tag (nhánh dev, releases...): không làm gì, phiên bản vẫn lấy từ Cargo.toml.
-# Tag phải đúng dạng vX.Y.Z, X Y Z là số (v0.0.1, v1.2.3, v12.3.567); sai dạng thì dừng.
+# Tag phải đúng dạng vX.Y.Z (X Y Z là số), có thể kèm .launcher, .builder hoặc .fdev; sai dạng thì dừng.
 # Chỉ đổi gói của workspace (gói không có "source" trong Cargo.lock), không đổi thư viện bên ngoài,
 # nên `cargo build --locked` vẫn chạy được mà không cần mạng.
 set -euo pipefail
@@ -18,11 +18,13 @@ case "$ref" in
   v*) tag="$ref" ;;
   *) echo "không phải tag ($ref): giữ phiên bản trong Cargo.toml"; exit 0 ;;
 esac
-if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "tag '$tag' không đúng dạng vX.Y.Z (ví dụ v0.0.1, v1.2.3, v12.3.567)" >&2
+# vX.Y.Z dựng cả ba sản phẩm; hậu tố .launcher / .builder / .fdev chỉ dựng một sản phẩm
+# (azure-pipelines-desktop.yml). Phiên bản là phần số.
+if ! [[ "$tag" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(\.(launcher|builder|fdev))?$ ]]; then
+  echo "tag '$tag' không đúng dạng vX.Y.Z hoặc vX.Y.Z.launcher|builder|fdev (ví dụ v0.0.1, v1.2.3.launcher, v12.3.567.fdev)" >&2
   exit 1
 fi
-new="${tag#v}"
+new="${BASH_REMATCH[1]}"
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 toml="$root/Cargo.toml"

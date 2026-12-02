@@ -18,7 +18,8 @@
 set -euo pipefail
 
 version="${1:?cần phiên bản, ví dụ 1.23.0 hoặc v1.23.0}"
-version="${version#v}"   # nhận cả tên tag (v1.23.0)
+version="${version#v}"   # nhận cả tên tag (v1.23.0, v1.23.0.launcher)
+version="${version%.launcher}"
 shift
 platforms=("$@")
 [ "${#platforms[@]}" -gt 0 ] || platforms=(windows-x64 macos-arm64 linux-x64)

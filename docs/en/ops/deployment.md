@@ -173,9 +173,19 @@ pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-
 | F-Devkit | `.zip` | `.tar.gz` (Apple Silicon) | `.tar.gz` |
 | F-Builder | `.msi` + portable `.zip` | `.dmg` + CLI `.zip` (universal) | `.tar.gz` |
 
-- F-Launcher is built on every run. F-Devkit and F-Builder are built only when the person starting
-  the run ticks **Build F-Devkit** or **Build F-Builder** in the Run pipeline dialog (automatic runs on
-  `releases` or tags build neither).
+- **What gets built** depends on the tag, or on the checkboxes when the run is not from a tag:
+
+  | Run | Builds |
+  | --- | --- |
+  | tag `vX.Y.Z` (e.g. `v1.2.3`) | F-Launcher + F-Devkit + F-Builder |
+  | tag `vX.Y.Z.launcher` | F-Launcher only |
+  | tag `vX.Y.Z.builder` | F-Builder only |
+  | tag `vX.Y.Z.fdev` | F-Devkit only |
+  | not a tag (branch `releases`, or **Run pipeline** on `dev`) | F-Launcher, plus F-Devkit / F-Builder when **Build F-Devkit** / **Build F-Builder** is ticked |
+
+  The version is the tag's numbers (`v1.2.3.launcher` is `1.2.3`). Any other tag (`v1.2`,
+  `v1.2.3.app`, `v1.2.3-rc.1`) stops the run. Checkboxes still add products on a tag run. F-Builder
+  keeps its own version in its file names (`f-builder-0.6.0-…`); its Blob folder uses the tag's.
 - The launcher is built with its configuration inside (task 6.6): server address
   `LAUNCHER_SERVER_URL` and Hydra client ID `LAUNCHER_CLIENT_ID` from the `vietsoft-dev` group, and
   the TUF `1.root.json` from the secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra
@@ -419,6 +429,7 @@ delete `secrets/tuf/*.pk8` with `sudo`, and repeat from step 1.
    building, so the program, the file names and the Blob folder all carry it. Only `v` + three
    numbers is accepted (`v0.0.1`, `v1.2.3`, `v12.3.567`); anything else (`v1.2`, `v1.2.3-rc.1`) stops
    the run. Launchers only update to a **higher** version, so each tag must be higher than the last.
+   To release only the launcher, tag `vX.Y.Z.launcher` (section 8).
 2. The desktop pipeline builds and uploads `downloads/f-launcher/1.23.0/`.
 3. On the VM, sign it into TUF:
 
