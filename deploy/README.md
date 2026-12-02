@@ -1,5 +1,8 @@
 # Triển khai F-Eco trên một máy ảo
 
+Toàn cảnh (Jenkins, Azure Pipelines, Blob Storage, TUF, xử lý sự cố): [docs/ops/deployment.md](../docs/ops/deployment.md)
+([English](../docs/en/ops/deployment.md)).
+
 Dev và production mỗi môi trường chạy trên một máy ảo Linux (ví dụ Azure `Standard_D2as_v5`,
 2 vCPU, 8 GiB, Ubuntu 24.04) với toàn bộ hệ thống trong Docker Compose:
 

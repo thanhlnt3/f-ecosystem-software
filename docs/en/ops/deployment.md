@@ -1,0 +1,290 @@
+# Deployment and release runbook
+
+> English translation of [the Vietnamese original](../../ops/deployment.md). If they differ, the Vietnamese version is authoritative.
+
+How VietSoft (F-EcoSystem-Software) is built, deployed and released: the server on an Azure VM
+through Jenkins, the desktop apps through Azure Pipelines and Blob Storage, and launcher updates
+through the TUF repository. Status as of 2026-12-02; only the **dev** environment exists so far.
+
+## 1. Overview
+
+```text
+                    Azure DevOps repo "vietsoft" (branch dev, releases, tags v*)
+                         │                                   │
+              Jenkins (Jenkinsfile)                Azure Pipelines (azure-pipelines-desktop.yml)
+     build server image ─► casanosregistry           build F-Launcher, F-Devkit, F-Builder
+     SSH ─► VM: deploy.sh (docker compose)            × Windows / macOS / Linux
+                         │                                   │ Publish stage (SAS token)
+                         ▼                                   ▼
+   Azure VM vietsoft-vm-dev (Docker Compose)      Blob Storage vietsoftstoragedev / downloads
+   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        f-launcher/, f-devkit/, f-builder/, latest.json
+   ─ ClamAV ─ PostgreSQL 17                                  │
+   TUF repository (volume "tuf") ◄── publish-launcher.sh ────┘ (by hand on the VM)
+                         │
+          https://<domain>/          web store, accounts, admin, API
+          https://<domain>/tuf/      signed update repository for installed F-Launchers
+```
+
+| Part | Built by | Runs / stored at |
+| --- | --- | --- |
+| Server (`vietsoft-server` image: `feco-server`, `feco-catalog`, `feco-tuf`) | Jenkins | Docker Compose on the VM |
+| F-Launcher (desktop store app) | Azure Pipelines | Blob `downloads/f-launcher/`, updates through TUF |
+| F-Devkit (`f-dev`, F-SDK) for third-party app developers | Azure Pipelines | Blob `downloads/f-devkit/` |
+| F-Builder (desktop app) | Azure Pipelines | Blob `downloads/f-builder/` |
+| TUF repository (signed list of packages) | `vietsoft-server` and `feco-tuf` | Docker volume `tuf` on the VM, served by Caddy at `/tuf/` |
+
+## 2. Files in the repository
+
+| File | Purpose |
+| --- | --- |
+| `services/feco-server/Dockerfile` | Server image (built from the repository root) |
+| `.dockerignore` | Keeps F-Builder, mobile, integrations and `deploy/` out of the image build |
+| `Jenkinsfile` | Server pipeline: build, push to the registry, deploy to the VM |
+| `deploy/docker-compose.yml` | The whole stack on one VM |
+| `deploy/caddy/Caddyfile` | HTTPS and routing by path |
+| `deploy/kratos/kratos.yml`, `deploy/hydra/hydra.yml` | Staging/production config of Ory Kratos and Hydra (URLs and secrets come from `.env`) |
+| `deploy/clamav/*.conf` | ClamAV limited to 1.5 GB |
+| `deploy/postgres/init-ory-dbs.sh` | Creates the `kratos` and `hydra` databases on first start |
+| `deploy/init-env.sh` | Generates `deploy/.env` with random secrets on the VM |
+| `deploy/deploy.sh` | Run by Jenkins on the VM: switch image, wait for healthy, roll back |
+| `deploy/publish-launcher.sh` | Run by hand on the VM: sign a launcher version into TUF |
+| `deploy/.env.example` | Every variable, with comments |
+| `azure-pipelines-desktop.yml` | Desktop pipeline: 9 build jobs and the Publish stage |
+| `scripts/package-devkit.sh` | Packages F-Devkit |
+| `scripts/upload-desktop-builds.sh` | Uploads the builds to Blob Storage |
+| `infra/kratos/` | Identity schema, email templates, OIDC mapper (shared with dev) |
+
+## 3. Azure resources (dev)
+
+| Resource | Name / value | Notes |
+| --- | --- | --- |
+| Resource group | `casanos` | Subscription `fho-qaci-dev`, region Malaysia West |
+| VM | `vietsoft-vm-dev` (`Standard_D2as_v5`, Ubuntu 24.04, 128 GB) | User `azureuser` |
+| Public DNS | `vietsoft-vm-dev.malaysiawest.cloudapp.azure.com` | DNS name label on the VM's public IP |
+| NSG | `vietsoft-vm-dev-nsg` | `SSH` (22), `allow-web` (80, 443, source port `*`) |
+| Container registry | `casanosregistry.azurecr.io` | Image `vietsoft-server` |
+| Storage account | `vietsoftstoragedev` | Container `downloads`, public read (Blob) |
+| Managed identity | `id-vietsoft-pipeline` | Created for a service connection; unused (needs an admin to assign roles) |
+
+Our account can create resources in `casanos` but cannot create role assignments or Entra app
+registrations; anything that needs those goes through an Azure admin.
+
+## 4. Server stack (Docker Compose)
+
+Everything lives in `/workspace/vietsoft` on the VM: `deploy/` and `infra/kratos/`, copied from git by
+Jenkins on every deploy. Only Caddy opens ports (80, 443); the rest is on the internal network
+`vietsoft` (172.30.0.0/24).
+
+| Service | Image | Memory | Fixed IP | Role |
+| --- | --- | --- | --- | --- |
+| `caddy` | `caddy:2.10-alpine` | 128 MB | 172.30.0.2 | HTTPS (Let's Encrypt), routing |
+| `vietsoft-server` | `casanosregistry.azurecr.io/vietsoft-server:<tag>` | 2 GB | 172.30.0.3 | Web, API, admin, background jobs |
+| `kratos` (+ `kratos-migrate`) | `oryd/kratos:v1.3.1` | 512 MB | – | Accounts, sessions |
+| `hydra` (+ `hydra-migrate`) | `oryd/hydra:v2.3.0` | 256 MB | – | OAuth 2.0 / OIDC for apps |
+| `clamav` | `clamav/clamav:1.4` | 1.5 GB, 1 CPU | 172.30.0.10 | Second virus scanner |
+| `postgres` | `postgres:17-alpine` | 2 GB | – | Databases `vietsoft`, `kratos`, `hydra` |
+
+Routing in Caddy, one domain for everything:
+
+| Path | Goes to |
+| --- | --- |
+| `/.ory/kratos/*` | Kratos public (email verification links, Google/GitHub callback) |
+| `/oauth2/token` | `vietsoft-server` (refresh-token reuse detection); from the server itself, Hydra |
+| `/oauth2/*`, `/userinfo`, `/.well-known/openid-configuration`, `/.well-known/jwks.json` | Hydra public |
+| `/tuf/*` | Files of the `tuf` volume |
+| everything else | `vietsoft-server` |
+
+The fixed IPs exist because three settings accept only IP addresses: `FECO_CLAMD_ADDR`,
+`FECO_TRUSTED_PROXIES` (Caddy) and Hydra's `allow_termination_from` (Caddy). Docker volumes:
+`pgdata`, `clamav-db`, `packages`, `tuf`, `caddy-data`, `caddy-config` (on the VM they are prefixed
+`vietsoft_`).
+
+## 5. First-time VM setup
+
+```bash
+# Docker Engine with the compose plugin (2.24 or newer); azureuser in the docker group
+sudo usermod -aG docker azureuser
+# 2 GB swap
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+# folders (must match DEPLOY_DIR in the Jenkinsfile)
+sudo mkdir -p /workspace/vietsoft && sudo chown azureuser:azureuser /workspace/vietsoft
+```
+
+Then copy `deploy/` and `infra/kratos/` from the repository once (Jenkins does it afterwards), create
+`.env` (section 6) and open ports 80 and 443 in the NSG with **source port `*`**. Every mounted
+config file must exist **before** the first `docker compose up`, otherwise Docker creates an empty
+root-owned directory in its place (see section 12).
+
+## 6. Configuration and secrets (`deploy/.env`)
+
+All configuration and secrets of one environment live in one file, `deploy/.env` (mode 600, owner
+`azureuser`). Docker Compose reads it and passes each service only the variables it needs. Generate
+it on the VM, so secrets never pass through git or chat:
+
+```bash
+cd /workspace/vietsoft/deploy
+bash init-env.sh dev vietsoft-vm-dev.malaysiawest.cloudapp.azure.com <admin-email> 'smtp://<user>:<url-encoded-pass>@smtp.azurecomm.net:587'
+# change or add values later, keeping existing secrets (old file backed up as .env.bak-<time>):
+bash init-env.sh --force dev <domain> <admin-email> FECO_TURNSTILE_SITE_KEY=... FECO_TURNSTILE_SECRET_KEY=...
+docker compose config --quiet && echo OK
+```
+
+- `FECO_ENV` is `dev` or `production`. With this compose file `dev` behaves like staging: the
+  passkey exception cannot be switched on, and every required secret must be set.
+- Database passwords only take effect when the `pgdata` volume is created.
+- Copy every secret to Azure Key Vault: the VM is the only other copy.
+- The `FECO_*` names are read by the server code and must not be renamed.
+
+## 7. Server CI/CD with Jenkins
+
+Multibranch pipeline on the Azure DevOps repository, `Jenkinsfile` at the root.
+
+| Branch | Environment | Approval |
+| --- | --- | --- |
+| `dev` | dev VM | automatic |
+| `releases` | production VM | group `releases-approvers`, 24 h timeout |
+
+**Jenkins setup:** credentials `acr-credentials` (Username with password, push and pull on
+`casanosregistry`), `vietsoft-vm-dev-ssh-key` and `vietsoft-vm-prod-ssh-key` (SSH Username with
+private key, user `azureuser`); global properties `VIETSOFT_DEV_VM_HOST` and `VIETSOFT_PROD_VM_HOST`
+(host name only, the Jenkinsfile adds `azureuser@`). Plugins: Pipeline, Multibranch, Git, Credentials
+Binding, SSH Agent, Timestamper. The agent needs Docker with `buildx`.
+
+**What one run does:**
+
+1. Build `services/feco-server/Dockerfile`, tag `<version>-<branch>-<build>-<commit>`, push.
+2. SSH to the VM (`StrictHostKeyChecking=accept-new`), `docker login` with the same registry account
+   (password over stdin), save the current config to `.previous/`, copy `deploy/` and
+   `infra/kratos/` (only committed files: `.env` and `secrets/` are untouched).
+3. Run `deploy/deploy.sh <image>`: checks `.env` and every mounted file, makes configs readable,
+   writes `FECO_IMAGE` into `.env`, `docker compose up -d`, recreates Kratos/Hydra/ClamAV/Caddy when
+   their config changed, waits up to 5 minutes for `vietsoft-server` to be healthy, otherwise rolls
+   back to the previous image. Database migrations are not rolled back.
+
+## 8. Desktop builds with Azure Pipelines
+
+Pipeline from `azure-pipelines-desktop.yml`. Triggers: branch `releases`, tags `v*`, or **Run
+pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-hosted agents):
+
+| Product | Windows x64 | macOS | Linux x64 |
+| --- | --- | --- | --- |
+| F-Launcher | `.zip` | `.zip` (Apple Silicon) | `.zip` |
+| F-Devkit | `.zip` | `.tar.gz` (Apple Silicon) | `.tar.gz` |
+| F-Builder | `.msi` + portable `.zip` | `.dmg` + CLI `.zip` (universal) | `.tar.gz` |
+
+- F-Launcher is built on every run. F-Devkit and F-Builder are built only when the person starting
+  the run ticks **Build F-Devkit** or **Build F-Builder** in the Run pipeline dialog (automatic runs on
+  `releases` or tags build neither).
+- Launcher packages are `.zip` everywhere: the launcher only unpacks zip updates, so the same file
+  is the download and the TUF package.
+- F-Builder for macOS is universal because Azure's hosted macOS agents are Intel and the packaging
+  script runs the CLI from the DMG as a check.
+- Nothing is code-signed yet (SmartScreen warns on Windows; other Macs block the DMG).
+- Hosted macOS agents run in the United States (Azure DevOps shows a data-location warning).
+- Free tier: one parallel job and 60-minute jobs; F-Builder needs longer.
+
+Stage **Publish** runs when every job of the run succeeded on `dev`, `releases` or a `v*` tag, with the variable
+group `vietsoft-dev` (Library): `STORAGE_ACCOUNT` and `DOWNLOADS_SAS` (secret). It runs
+`scripts/upload-desktop-builds.sh` (section 9).
+
+## 9. Downloads in Blob Storage
+
+```text
+downloads/f-launcher/<label>/f-launcher-<version>-<platform>.zip (+ .sha256), SHA256SUMS.txt
+downloads/f-devkit/<label>/…
+downloads/f-builder/<label>/…
+downloads/<product>/latest.json      version, files, sizes, SHA-256, URLs
+```
+
+- `<label>`: the version for `v*` tags (`1.23.0`), otherwise `<version>-<branch>.<buildId>`.
+- Versioned files are never overwritten; `latest.json` is replaced on every run (short cache).
+- Public address: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`
+- **SAS token:** limited to `downloads`, rights add/create/write, **expires 2027-05-31**. Renew it
+  before then and replace `DOWNLOADS_SAS` in the variable group (keep it marked secret). If uploads
+  fail with `AuthorizationPermissionMismatch`, generate it with rights `racw`.
+- The federated service connection (`id-vietsoft-pipeline`) would remove the token but needs an
+  admin to assign `Reader` on `casanos` and `Storage Blob Data Contributor` on `downloads`.
+
+## 10. TUF update repository
+
+Installed F-Launchers only install or update packages listed and signed in this repository. It
+lives **only on the VM**.
+
+| Item | Where |
+| --- | --- |
+| Repository | Volume `tuf` → `/var/lib/vietsoft/tuf` in `vietsoft-server`, `/srv/tuf` (read-only) in Caddy, `https://<domain>/tuf/` |
+| Online keys `targets`, `snapshot`, `timestamp` | `deploy/secrets/tuf/*.pk8` on the VM (owner uid 10001), mounted read-only at `/run/secrets/tuf` |
+| Root keys (3, two needed to sign) | Off the VM, stored together for dev; needed only for key rotation and root renewal |
+| `1.root.json` | Kept with the root keys; must be built into the launcher (task 6.6) |
+
+`.env` turns it on: `FECO_TUF_REPO=/var/lib/vietsoft/tuf` and
+`FECO_TUF_SIGN_KEYS=/run/secrets/tuf/targets.pk8,/run/secrets/tuf/snapshot.pk8,/run/secrets/tuf/timestamp.pk8`.
+The server re-signs `snapshot` and `timestamp` at start and every 5 minutes (timestamp expires after
+1 hour) and signs approved developer apps. Restarts and redeploys keep everything (volume, bind
+mount, `.env`). If the server is down for more than an hour, launchers refuse updates until it is
+back; it re-signs on start. `docker compose down -v` **deletes** the repository: never use `-v`.
+
+```bash
+cd /workspace/vietsoft/deploy
+docker compose exec vietsoft-server feco-tuf status --repo /var/lib/vietsoft/tuf
+curl -fsS https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/tuf/metadata/timestamp.json | head -c 200
+```
+
+Setup was done with `feco-tuf keygen` and `feco-tuf init` in a throw-away container
+(`docker run --rm --network none … --entrypoint feco-tuf <server image>`), the repository copied into
+the volume and the online keys into `secrets/tuf/`. Production needs the real ceremony from
+`docs/security/tuf-keys.md` (offline machine, three key holders, minutes).
+
+## 11. Releasing a launcher update
+
+1. Raise `version` in `Cargo.toml` (launchers only update to a **higher** semver; `1.23.0-dev.5` is
+   lower than `1.23.0`), merge, tag `v1.23.0`.
+2. The desktop pipeline builds and uploads `downloads/f-launcher/1.23.0/`.
+3. On the VM, sign it into TUF:
+
+```bash
+cd /workspace/vietsoft/deploy
+DRY_RUN=1 bash publish-launcher.sh 1.23.0   # download and check only
+bash publish-launcher.sh 1.23.0             # every platform in 1.23.0
+```
+
+The script reads `DOWNLOADS_BASE_URL` from `.env`, checks each zip against `SHA256SUMS.txt` and checks
+it contains `f-launcher-<version>-<platform>/feco-launcher(.exe)`, then runs `feco-tuf publish` with
+app `feco-launcher`. Already published versions are skipped. Installed launchers find the version on
+their next hourly sync, download it in the background and show "Restart to update". The launcher is
+**not** registered in the web catalog (`feco-catalog add-app`): it reads its own versions from TUF.
+
+## 12. Operations and troubleshooting
+
+```bash
+cd /workspace/vietsoft/deploy
+docker compose ps
+docker compose logs -f --tail 50 vietsoft-server caddy
+curl -fsS https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/healthz
+grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # default admin (passkey needed for /admin)
+```
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `error mounting … not a directory` | A mounted config file was missing, Docker created a root-owned directory. `docker compose down`, `sudo rm -rf` the directory, copy the real file, start again. |
+| Kratos/Hydra `permission denied` | Config files copied with mode 600; they run as uid 10000. `chmod -R a+rX` the config folders (`deploy.sh` does it). |
+| `sed: can't read .env: Permission denied` in Jenkins | `.env` owned by root after running `init-env.sh` with sudo. `sudo chown azureuser:azureuser .env` (the script now fixes ownership itself). |
+| Browser sent to `http://kratos:4433/...` | `FECO_KRATOS_PUBLIC_URL` must be the public `https://<domain>/.ory/kratos/` (fixed in compose). |
+| Ports 80/443 time out although an NSG rule exists | The rule had a source port set. Source port must be `*`; check with `az network watcher test-ip-flow`. |
+| Caddy has no certificate | Port 80 closed or DNS wrong; after fixing, `docker compose restart caddy`. |
+| `docker compose run … Address already in use` | `run` copies the service's fixed IP. Use `docker run --rm --network none … <image>` for one-off commands. |
+| Desktop pipeline: `Bad CPU type in executable` | Arm64-only macOS build checked on the Intel agent; F-Builder is built universal. |
+| Desktop pipeline: `package ID … did not match` | F-Builder must build in `clients/f-builder` (its own workspace). |
+
+## 13. Known gaps
+
+- PostgreSQL point-in-time backups (WAL-G or pgBackRest) and VM disk snapshots including the `tuf`
+  volume.
+- No tests run before deploy (the repository is on Azure DevOps, so `.github/workflows` never run).
+- Launcher not ready for users: server address, Hydra client ID and `1.root.json` must be built in
+  (task 6.6); OAuth clients for launcher and mobile not registered in Hydra.
+- SMTP for verification and password-reset emails not configured on dev.
+- No code signing (Authenticode, Apple Developer ID); F-Builder's installer still names the upstream
+  manufacturer.
+- ClamAV licence exception not approved (QUESTIONS.md 35); production environment not created.

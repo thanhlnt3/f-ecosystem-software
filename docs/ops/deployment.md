@@ -1,0 +1,286 @@
+# Sổ tay triển khai và phát hành
+
+Cách VietSoft (F-EcoSystem-Software) được dựng, triển khai và phát hành: máy chủ trên máy ảo Azure qua
+Jenkins, ứng dụng desktop qua Azure Pipelines và Blob Storage, bản cập nhật launcher qua kho TUF. Tình
+trạng ngày 2026-12-02; hiện mới có môi trường **dev**.
+
+## 1. Tổng quan
+
+```text
+                    Repo Azure DevOps "vietsoft" (nhánh dev, releases, tag v*)
+                         │                                   │
+              Jenkins (Jenkinsfile)                Azure Pipelines (azure-pipelines-desktop.yml)
+     dựng ảnh máy chủ ─► casanosregistry             dựng F-Launcher, F-Devkit, F-Builder
+     SSH ─► máy ảo: deploy.sh (docker compose)        × Windows / macOS / Linux
+                         │                                   │ stage Publish (SAS token)
+                         ▼                                   ▼
+   Máy ảo Azure vietsoft-vm-dev (Docker Compose)  Blob Storage vietsoftstoragedev / downloads
+   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        f-launcher/, f-devkit/, f-builder/, latest.json
+   ─ ClamAV ─ PostgreSQL 17                                  │
+   Kho TUF (volume "tuf") ◄── publish-launcher.sh ───────────┘ (chạy tay trên máy ảo)
+                         │
+          https://<tên miền>/        cửa hàng web, tài khoản, quản trị, API
+          https://<tên miền>/tuf/    kho cập nhật đã ký cho F-Launcher đã cài
+```
+
+| Phần | Dựng bởi | Chạy / lưu ở |
+| --- | --- | --- |
+| Máy chủ (ảnh `vietsoft-server`: `feco-server`, `feco-catalog`, `feco-tuf`) | Jenkins | Docker Compose trên máy ảo |
+| F-Launcher (ứng dụng cửa hàng desktop) | Azure Pipelines | Blob `downloads/f-launcher/`, cập nhật qua TUF |
+| F-Devkit (`f-dev`, F-SDK) cho nhà phát triển app bên ngoài | Azure Pipelines | Blob `downloads/f-devkit/` |
+| F-Builder (ứng dụng desktop) | Azure Pipelines | Blob `downloads/f-builder/` |
+| Kho TUF (danh sách gói đã ký) | `vietsoft-server` và `feco-tuf` | Volume Docker `tuf` trên máy ảo, Caddy phục vụ ở `/tuf/` |
+
+## 2. Tệp trong repo
+
+| Tệp | Công dụng |
+| --- | --- |
+| `services/feco-server/Dockerfile` | Ảnh máy chủ (dựng từ thư mục gốc repo) |
+| `.dockerignore` | Loại F-Builder, mobile, integrations và `deploy/` khỏi bản dựng ảnh |
+| `Jenkinsfile` | Pipeline máy chủ: dựng, đẩy lên registry, triển khai lên máy ảo |
+| `deploy/docker-compose.yml` | Toàn bộ hệ thống trên một máy ảo |
+| `deploy/caddy/Caddyfile` | HTTPS và chia đường dẫn |
+| `deploy/kratos/kratos.yml`, `deploy/hydra/hydra.yml` | Cấu hình Ory Kratos và Hydra cho staging/production (địa chỉ và bí mật lấy từ `.env`) |
+| `deploy/clamav/*.conf` | ClamAV giới hạn 1,5 GB |
+| `deploy/postgres/init-ory-dbs.sh` | Tạo CSDL `kratos` và `hydra` ở lần khởi động đầu |
+| `deploy/init-env.sh` | Sinh `deploy/.env` với bí mật ngẫu nhiên ngay trên máy ảo |
+| `deploy/deploy.sh` | Jenkins chạy trên máy ảo: đổi ảnh, chờ healthy, quay về bản trước |
+| `deploy/publish-launcher.sh` | Chạy tay trên máy ảo: ký một phiên bản launcher vào TUF |
+| `deploy/.env.example` | Mọi biến, có chú thích |
+| `azure-pipelines-desktop.yml` | Pipeline desktop: 9 job dựng và stage Publish |
+| `scripts/package-devkit.sh` | Đóng gói F-Devkit |
+| `scripts/upload-desktop-builds.sh` | Tải bản dựng lên Blob Storage |
+| `infra/kratos/` | Schema danh tính, mẫu email, mapper OIDC (dùng chung với dev) |
+
+## 3. Tài nguyên Azure (dev)
+
+| Tài nguyên | Tên / giá trị | Ghi chú |
+| --- | --- | --- |
+| Resource group | `casanos` | Subscription `fho-qaci-dev`, vùng Malaysia West |
+| Máy ảo | `vietsoft-vm-dev` (`Standard_D2as_v5`, Ubuntu 24.04, 128 GB) | Người dùng `azureuser` |
+| DNS công khai | `vietsoft-vm-dev.malaysiawest.cloudapp.azure.com` | DNS name label của IP công khai |
+| NSG | `vietsoft-vm-dev-nsg` | `SSH` (22), `allow-web` (80, 443, cổng nguồn `*`) |
+| Container registry | `casanosregistry.azurecr.io` | Ảnh `vietsoft-server` |
+| Storage account | `vietsoftstoragedev` | Container `downloads`, đọc công khai (Blob) |
+| Managed identity | `id-vietsoft-pipeline` | Tạo cho service connection; chưa dùng (cần admin gán quyền) |
+
+Tài khoản của chúng ta tạo được tài nguyên trong `casanos` nhưng không tạo được role assignment hay
+app registration trên Entra; việc nào cần các quyền đó phải nhờ admin Azure.
+
+## 4. Hệ thống máy chủ (Docker Compose)
+
+Mọi thứ nằm trong `/workspace/vietsoft` trên máy ảo: `deploy/` và `infra/kratos/`, Jenkins chép từ git
+mỗi lần triển khai. Chỉ Caddy mở cổng (80, 443); phần còn lại ở mạng nội bộ `vietsoft`
+(172.30.0.0/24).
+
+| Dịch vụ | Ảnh | Bộ nhớ | IP cố định | Vai trò |
+| --- | --- | --- | --- | --- |
+| `caddy` | `caddy:2.10-alpine` | 128 MB | 172.30.0.2 | HTTPS (Let's Encrypt), chia đường dẫn |
+| `vietsoft-server` | `casanosregistry.azurecr.io/vietsoft-server:<tag>` | 2 GB | 172.30.0.3 | Web, API, quản trị, việc nền |
+| `kratos` (+ `kratos-migrate`) | `oryd/kratos:v1.3.1` | 512 MB | – | Tài khoản, phiên đăng nhập |
+| `hydra` (+ `hydra-migrate`) | `oryd/hydra:v2.3.0` | 256 MB | – | OAuth 2.0 / OIDC cho app |
+| `clamav` | `clamav/clamav:1.4` | 1,5 GB, 1 CPU | 172.30.0.10 | Engine quét virus thứ hai |
+| `postgres` | `postgres:17-alpine` | 2 GB | – | CSDL `vietsoft`, `kratos`, `hydra` |
+
+Caddy chia đường dẫn, một tên miền cho mọi thứ:
+
+| Đường dẫn | Đi tới |
+| --- | --- |
+| `/.ory/kratos/*` | Kratos public (liên kết xác minh email, callback Google/GitHub) |
+| `/oauth2/token` | `vietsoft-server` (phát hiện refresh token dùng lại); từ chính máy chủ thì tới Hydra |
+| `/oauth2/*`, `/userinfo`, `/.well-known/openid-configuration`, `/.well-known/jwks.json` | Hydra public |
+| `/tuf/*` | Tệp trong volume `tuf` |
+| còn lại | `vietsoft-server` |
+
+Cần IP cố định vì ba cấu hình chỉ nhận địa chỉ IP: `FECO_CLAMD_ADDR`, `FECO_TRUSTED_PROXIES` (Caddy)
+và `allow_termination_from` của Hydra (Caddy). Volume Docker: `pgdata`, `clamav-db`, `packages`,
+`tuf`, `caddy-data`, `caddy-config` (trên máy ảo có tiền tố `vietsoft_`).
+
+## 5. Dựng máy ảo lần đầu
+
+```bash
+# Docker Engine kèm plugin compose (2.24 trở lên); azureuser trong nhóm docker
+sudo usermod -aG docker azureuser
+# swap 2 GB
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+# thư mục (phải khớp DEPLOY_DIR trong Jenkinsfile)
+sudo mkdir -p /workspace/vietsoft && sudo chown azureuser:azureuser /workspace/vietsoft
+```
+
+Sau đó chép `deploy/` và `infra/kratos/` từ repo một lần (về sau Jenkins làm), tạo `.env` (mục 6) và
+mở cổng 80, 443 trong NSG với **cổng nguồn `*`**. Mọi tệp cấu hình được gắn vào container phải có
+**trước** lần `docker compose up` đầu tiên, nếu không Docker tạo một thư mục rỗng của root ở chỗ đó
+(xem mục 12).
+
+## 6. Cấu hình và bí mật (`deploy/.env`)
+
+Toàn bộ cấu hình và bí mật của một môi trường nằm trong một tệp, `deploy/.env` (quyền 600, chủ
+`azureuser`). Docker Compose đọc tệp này và chỉ chuyển cho mỗi dịch vụ biến nó cần. Sinh tệp ngay trên
+máy ảo để bí mật không đi qua git hay chat:
+
+```bash
+cd /workspace/vietsoft/deploy
+bash init-env.sh dev vietsoft-vm-dev.malaysiawest.cloudapp.azure.com <email-quan-tri> 'smtp://<user>:<mat-khau-ma-hoa-url>@smtp.azurecomm.net:587'
+# đổi hoặc thêm giá trị về sau, giữ bí mật cũ (tệp cũ được chép sang .env.bak-<thời điểm>):
+bash init-env.sh --force dev <ten-mien> <email-quan-tri> FECO_TURNSTILE_SITE_KEY=... FECO_TURNSTILE_SECRET_KEY=...
+docker compose config --quiet && echo OK
+```
+
+- `FECO_ENV` là `dev` hoặc `production`. Với tệp compose này, `dev` hoạt động như staging: không bật
+  được ngoại lệ passkey, mọi bí mật bắt buộc phải có.
+- Mật khẩu CSDL chỉ có tác dụng khi volume `pgdata` được tạo.
+- Sao mọi bí mật vào Azure Key Vault: máy ảo là bản duy nhất còn lại.
+- Tên biến `FECO_*` do mã máy chủ đọc, không được đổi tên.
+
+## 7. CI/CD máy chủ bằng Jenkins
+
+Pipeline multibranch trên repo Azure DevOps, `Jenkinsfile` ở thư mục gốc.
+
+| Nhánh | Môi trường | Duyệt |
+| --- | --- | --- |
+| `dev` | máy ảo dev | tự động |
+| `releases` | máy ảo production | nhóm `releases-approvers`, chờ tối đa 24 giờ |
+
+**Thiết lập Jenkins:** credentials `acr-credentials` (Username with password, đẩy và kéo trên
+`casanosregistry`), `vietsoft-vm-dev-ssh-key` và `vietsoft-vm-prod-ssh-key` (SSH Username with private
+key, người dùng `azureuser`); global properties `VIETSOFT_DEV_VM_HOST` và `VIETSOFT_PROD_VM_HOST` (chỉ
+tên máy, Jenkinsfile tự thêm `azureuser@`). Plugin: Pipeline, Multibranch, Git, Credentials Binding,
+SSH Agent, Timestamper. Agent cần Docker có `buildx`.
+
+**Một lần chạy làm gì:**
+
+1. Dựng `services/feco-server/Dockerfile`, gắn tag `<phiên bản>-<nhánh>-<build>-<commit>`, đẩy lên.
+2. SSH vào máy ảo (`StrictHostKeyChecking=accept-new`), `docker login` bằng cùng tài khoản registry
+   (mật khẩu qua stdin), lưu cấu hình hiện tại vào `.previous/`, chép `deploy/` và `infra/kratos/` (chỉ
+   tệp đã commit: `.env` và `secrets/` giữ nguyên).
+3. Chạy `deploy/deploy.sh <ảnh>`: kiểm `.env` và mọi tệp được gắn, cho đọc được tệp cấu hình, ghi
+   `FECO_IMAGE` vào `.env`, `docker compose up -d`, tạo lại Kratos/Hydra/ClamAV/Caddy khi cấu hình
+   của chúng đổi, chờ `vietsoft-server` healthy tối đa 5 phút, không được thì quay về ảnh trước.
+   Migration CSDL không được hoàn tác.
+
+## 8. Dựng ứng dụng desktop bằng Azure Pipelines
+
+Pipeline từ `azure-pipelines-desktop.yml`. Chạy khi: nhánh `releases`, tag `v*`, hoặc bấm **Run
+pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Microsoft):
+
+| Sản phẩm | Windows x64 | macOS | Linux x64 |
+| --- | --- | --- | --- |
+| F-Launcher | `.zip` | `.zip` (Apple Silicon) | `.zip` |
+| F-Devkit | `.zip` | `.tar.gz` (Apple Silicon) | `.tar.gz` |
+| F-Builder | `.msi` + `.zip` portable | `.dmg` + `.zip` của CLI (universal) | `.tar.gz` |
+
+- F-Launcher được dựng ở mọi lần chạy. F-Devkit và F-Builder chỉ được dựng khi người chạy pipeline
+  đánh dấu **Build F-Devkit** hoặc **Build F-Builder** trong hộp thoại Run pipeline (lần chạy tự động
+  trên `releases` hay tag không dựng hai sản phẩm này).
+- Gói launcher là `.zip` trên mọi nền tảng: launcher chỉ giải nén bản cập nhật dạng zip, nên một tệp
+  vừa là bản tải về vừa là gói TUF.
+- F-Builder cho macOS dựng universal vì agent macOS của Azure là Intel, và script đóng gói chạy thử
+  CLI trong DMG.
+- Chưa ký mã (Windows SmartScreen cảnh báo; máy Mac khác chặn DMG).
+- Agent macOS của Microsoft chạy ở Hoa Kỳ (Azure DevOps hiện cảnh báo về nơi xử lý dữ liệu).
+- Gói miễn phí: một job song song, mỗi job tối đa 60 phút; F-Builder cần lâu hơn.
+
+Stage **Publish** chạy khi mọi job của lần chạy thành công, trên `dev`, `releases` hoặc tag `v*`, với variable
+group `vietsoft-dev` (Library): `STORAGE_ACCOUNT` và `DOWNLOADS_SAS` (bí mật). Stage này chạy
+`scripts/upload-desktop-builds.sh` (mục 9).
+
+## 9. Bản tải về trên Blob Storage
+
+```text
+downloads/f-launcher/<nhãn>/f-launcher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
+downloads/f-devkit/<nhãn>/…
+downloads/f-builder/<nhãn>/…
+downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, SHA-256, URL
+```
+
+- `<nhãn>`: phiên bản với tag `v*` (`1.23.0`), còn lại là `<phiên bản>-<nhánh>.<buildId>`.
+- Tệp theo phiên bản không bao giờ bị ghi đè; `latest.json` được thay mỗi lần chạy (cache ngắn).
+- Địa chỉ công khai: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`
+- **SAS token:** chỉ cho `downloads`, quyền add/create/write, **hết hạn 2027-05-31**. Gia hạn trước
+  ngày đó và thay `DOWNLOADS_SAS` trong variable group (giữ đánh dấu bí mật). Nếu tải lên lỗi
+  `AuthorizationPermissionMismatch`, sinh token với quyền `racw`.
+- Service connection federated (`id-vietsoft-pipeline`) sẽ bỏ được token nhưng cần admin gán `Reader`
+  trên `casanos` và `Storage Blob Data Contributor` trên `downloads`.
+
+## 10. Kho cập nhật TUF
+
+F-Launcher đã cài chỉ cài hoặc cập nhật gói có tên và chữ ký trong kho này. Kho **chỉ nằm trên máy
+ảo**.
+
+| Thành phần | Ở đâu |
+| --- | --- |
+| Kho | Volume `tuf` → `/var/lib/vietsoft/tuf` trong `vietsoft-server`, `/srv/tuf` (chỉ đọc) trong Caddy, `https://<tên miền>/tuf/` |
+| Khóa trực tuyến `targets`, `snapshot`, `timestamp` | `deploy/secrets/tuf/*.pk8` trên máy ảo (chủ uid 10001), gắn chỉ đọc vào `/run/secrets/tuf` |
+| Khóa root (3, cần 2 để ký) | Ngoài máy ảo, giữ chung một chỗ cho dev; chỉ cần khi xoay khóa và gia hạn root |
+| `1.root.json` | Giữ cùng khóa root; phải đóng gói vào launcher (task 6.6) |
+
+`.env` bật kho: `FECO_TUF_REPO=/var/lib/vietsoft/tuf` và
+`FECO_TUF_SIGN_KEYS=/run/secrets/tuf/targets.pk8,/run/secrets/tuf/snapshot.pk8,/run/secrets/tuf/timestamp.pk8`.
+Máy chủ ký lại `snapshot` và `timestamp` khi khởi động và mỗi 5 phút (timestamp hết hạn sau 1 giờ),
+và ký các app của nhà phát triển đã được duyệt. Khởi động lại hay triển khai lại đều giữ nguyên (volume,
+bind mount, `.env`). Nếu máy chủ dừng quá một giờ, launcher từ chối cập nhật cho tới khi máy chủ chạy
+lại; máy chủ ký lại ngay khi khởi động. `docker compose down -v` **xóa** kho: không bao giờ dùng `-v`.
+
+```bash
+cd /workspace/vietsoft/deploy
+docker compose exec vietsoft-server feco-tuf status --repo /var/lib/vietsoft/tuf
+curl -fsS https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/tuf/metadata/timestamp.json | head -c 200
+```
+
+Đã dựng kho bằng `feco-tuf keygen` và `feco-tuf init` trong một container dùng một lần
+(`docker run --rm --network none … --entrypoint feco-tuf <ảnh máy chủ>`), chép kho vào volume và khóa
+trực tuyến vào `secrets/tuf/`. Production cần buổi ký thật theo `docs/security/tuf-keys.md` (máy không
+nối mạng, ba người giữ khóa, biên bản).
+
+## 11. Phát hành bản cập nhật launcher
+
+1. Tăng `version` trong `Cargo.toml` (launcher chỉ cập nhật lên bản semver **lớn hơn**; `1.23.0-dev.5`
+   nhỏ hơn `1.23.0`), merge, gắn tag `v1.23.0`.
+2. Pipeline desktop dựng và tải lên `downloads/f-launcher/1.23.0/`.
+3. Trên máy ảo, ký vào TUF:
+
+```bash
+cd /workspace/vietsoft/deploy
+DRY_RUN=1 bash publish-launcher.sh 1.23.0   # chỉ tải và kiểm
+bash publish-launcher.sh 1.23.0             # mọi nền tảng của 1.23.0
+```
+
+Script đọc `DOWNLOADS_BASE_URL` trong `.env`, kiểm từng zip theo `SHA256SUMS.txt` và kiểm gói có
+`f-launcher-<phiên bản>-<nền tảng>/feco-launcher(.exe)`, rồi chạy `feco-tuf publish` với app
+`feco-launcher`. Bản đã phát hành được bỏ qua. Launcher đã cài thấy bản mới ở lần đồng bộ sau (mỗi
+giờ), tải nền và hiện nút "Khởi động lại để cập nhật". Launcher **không** được đăng ký vào danh mục
+web (`feco-catalog add-app`): nó đọc phiên bản của chính mình từ TUF.
+
+## 12. Vận hành và xử lý sự cố
+
+```bash
+cd /workspace/vietsoft/deploy
+docker compose ps
+docker compose logs -f --tail 50 vietsoft-server caddy
+curl -fsS https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/healthz
+grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # quản trị viên mặc định (cần passkey cho /admin)
+```
+
+| Hiện tượng | Nguyên nhân và cách sửa |
+| --- | --- |
+| `error mounting … not a directory` | Thiếu tệp cấu hình được gắn, Docker tạo thư mục của root. `docker compose down`, `sudo rm -rf` thư mục đó, chép tệp thật, chạy lại. |
+| Kratos/Hydra `permission denied` | Tệp cấu hình được chép với quyền 600; hai dịch vụ chạy bằng uid 10000. `chmod -R a+rX` các thư mục cấu hình (`deploy.sh` đã làm). |
+| Jenkins báo `sed: can't read .env: Permission denied` | `.env` thuộc root sau khi chạy `init-env.sh` bằng sudo. `sudo chown azureuser:azureuser .env` (script nay tự sửa chủ sở hữu). |
+| Trình duyệt bị chuyển tới `http://kratos:4433/...` | `FECO_KRATOS_PUBLIC_URL` phải là địa chỉ công khai `https://<tên miền>/.ory/kratos/` (đã sửa trong compose). |
+| Cổng 80/443 hết thời gian chờ dù có rule NSG | Rule đặt cổng nguồn. Cổng nguồn phải là `*`; kiểm bằng `az network watcher test-ip-flow`. |
+| Caddy không có chứng thư | Cổng 80 đóng hoặc DNS sai; sửa xong thì `docker compose restart caddy`. |
+| `docker compose run … Address already in use` | `run` chép cả IP cố định của dịch vụ. Lệnh dùng một lần thì dùng `docker run --rm --network none … <ảnh>`. |
+| Pipeline desktop: `Bad CPU type in executable` | Bản macOS chỉ arm64 được chạy thử trên agent Intel; F-Builder dựng universal. |
+| Pipeline desktop: `package ID … did not match` | F-Builder phải dựng trong `clients/f-builder` (workspace riêng). |
+
+## 13. Việc còn thiếu
+
+- Sao lưu PostgreSQL có khôi phục theo thời điểm (WAL-G hoặc pgBackRest) và snapshot đĩa máy ảo, kể
+  cả volume `tuf`.
+- Không có kiểm thử trước khi triển khai (repo ở Azure DevOps nên `.github/workflows` không chạy).
+- Launcher chưa sẵn sàng cho người dùng: địa chỉ máy chủ, client ID Hydra và `1.root.json` phải đóng
+  gói sẵn (task 6.6); client OAuth của launcher và mobile chưa đăng ký trong Hydra.
+- Chưa cấu hình SMTP cho email xác minh và khôi phục mật khẩu trên dev.
+- Chưa ký mã (Authenticode, Apple Developer ID); bộ cài F-Builder vẫn ghi tên nhà sản xuất của bản gốc.
+- Ngoại lệ license ClamAV chưa được duyệt (QUESTIONS.md 35); chưa tạo môi trường production.
