@@ -17,7 +17,8 @@
 # DRY_RUN=1: tải và kiểm gói, in lệnh ký nhưng không chạy.
 set -euo pipefail
 
-version="${1:?cần phiên bản, ví dụ 1.23.0}"
+version="${1:?cần phiên bản, ví dụ 1.23.0 hoặc v1.23.0}"
+version="${version#v}"   # nhận cả tên tag (v1.23.0)
 shift
 platforms=("$@")
 [ "${#platforms[@]}" -gt 0 ] || platforms=(windows-x64 macos-arm64 linux-x64)
@@ -39,6 +40,12 @@ keys="$(env_value FECO_TUF_SIGN_KEYS)"
 [ -n "$base_url" ] || { echo "thiếu DOWNLOADS_BASE_URL trong deploy/.env" >&2; exit 1; }
 [ -n "$repo" ] && [ -n "$keys" ] || { echo "TUF chưa bật: thiếu FECO_TUF_REPO hoặc FECO_TUF_SIGN_KEYS trong deploy/.env" >&2; exit 1; }
 case "$version" in */*|*..*|"") echo "phiên bản không hợp lệ: $version" >&2; exit 1 ;; esac
+# Chỉ bản phát hành từ tag vX.Y.Z: thư mục, tên tệp và phiên bản trong chương trình cùng một số.
+# Bản dev (1.22.0-dev.<build>) mang chương trình 1.22.0, nên phát hành nó sẽ tạo một 1.22.0 giả.
+if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "chỉ phát hành được bản X.Y.Z dựng từ tag vX.Y.Z (nhận: $version)" >&2
+  exit 1
+fi
 
 src="${base_url%/}/f-launcher/$version"
 work="$(mktemp -d)"

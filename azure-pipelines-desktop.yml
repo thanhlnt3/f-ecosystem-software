@@ -65,6 +65,8 @@ stages:
               rustup default stable
               rustc --version
             displayName: Rust toolchain
+          - bash: bash scripts/version-from-tag.sh
+            displayName: Version from tag
           - task: Cache@2
             displayName: Cache cargo registry
             inputs:
@@ -140,6 +142,8 @@ stages:
               rustup target add "$TARGET"
               rustc --version
             displayName: Rust toolchain
+          - bash: bash scripts/version-from-tag.sh
+            displayName: Version from tag
           - task: Cache@2
             displayName: Cache cargo registry
             inputs:
@@ -208,6 +212,8 @@ stages:
               rustup default stable
               rustc --version
             displayName: Rust toolchain
+          - bash: bash scripts/version-from-tag.sh
+            displayName: Version from tag
           - task: Cache@2
             displayName: Cache cargo registry
             inputs:
@@ -272,6 +278,8 @@ stages:
                 rustup default stable
                 rustc --version
               displayName: Rust toolchain
+            - bash: bash scripts/version-from-tag.sh
+              displayName: Version from tag
             - task: Cache@2
               displayName: Cache cargo registry
               inputs:
@@ -315,6 +323,8 @@ stages:
                 rustup target add "$TARGET"
                 rustc --version
               displayName: Rust toolchain
+            - bash: bash scripts/version-from-tag.sh
+              displayName: Version from tag
             - task: Cache@2
               displayName: Cache cargo registry
               inputs:
@@ -347,6 +357,8 @@ stages:
                 rustup default stable
                 rustc --version
               displayName: Rust toolchain
+            - bash: bash scripts/version-from-tag.sh
+              displayName: Version from tag
             - task: Cache@2
               displayName: Cache cargo registry
               inputs:
@@ -531,6 +543,8 @@ stages:
             fetchDepth: 1
           - download: current
             displayName: Download build artifacts
+          - bash: bash scripts/version-from-tag.sh
+            displayName: Version from tag
           - bash: |
               set -euo pipefail
               version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"

@@ -267,7 +267,7 @@ downloads/f-builder/<nhãn>/…
 downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, SHA-256, URL
 ```
 
-- `<nhãn>`: phiên bản với tag `v*` (`1.23.0`), còn lại là `<phiên bản>-<nhánh>.<buildId>`.
+- `<nhãn>`: với tag `vX.Y.Z` là phiên bản của tag (`1.23.0`); còn lại là `<phiên bản trong Cargo.toml>-<nhánh>.<buildId>`.
 - Tệp theo phiên bản không bao giờ bị ghi đè; `latest.json` được thay mỗi lần chạy (cache ngắn).
 - Địa chỉ công khai: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`
 - **SAS token:** chỉ cho `downloads`, quyền add/create/write, **hết hạn 2027-05-31**. Gia hạn trước
@@ -301,15 +301,83 @@ docker compose exec vietsoft-server feco-tuf status --repo /var/lib/vietsoft/tuf
 curl -fsS https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/tuf/metadata/timestamp.json | head -c 200
 ```
 
-Đã dựng kho bằng `feco-tuf keygen` và `feco-tuf init` trong một container dùng một lần
-(`docker run --rm --network none … --entrypoint feco-tuf <ảnh máy chủ>`), chép kho vào volume và khóa
-trực tuyến vào `secrets/tuf/`. Production cần buổi ký thật theo `docs/security/tuf-keys.md` (máy không
-nối mạng, ba người giữ khóa, biên bản).
+### Tạo khóa và kho (một lần cho mỗi môi trường)
+
+Quy trình rút gọn cho dev, chạy trên máy ảo bằng `azureuser` trong `/workspace/vietsoft/deploy`, khi
+máy chủ đang chạy. Production cần buổi ký thật theo `docs/security/tuf-keys.md` (máy không nối mạng,
+ba người giữ khóa, biên bản). Chạy **từng lệnh một** và kiểm kết quả. `feco-tuf` có trong ảnh máy chủ;
+dùng `docker run --network none`, không dùng `docker compose run` (lệnh này chép cả IP cố định của máy
+chủ và lỗi "Address already in use").
+
+```bash
+cd /workspace/vietsoft/deploy
+mkdir -p ~/tuf-ceremony/keys && chmod 700 ~/tuf-ceremony
+IMG="$(docker inspect vietsoft-vietsoft-server-1 --format '{{.Config.Image}}')"
+tuf() { docker run --rm --network none --user "$(id -u):$(id -g)" \
+          -v "$HOME/tuf-ceremony:/c" --entrypoint feco-tuf "$IMG" "$@"; }
+
+# 1. Sáu khóa: 3 root (cần 2 để ký), targets, snapshot, timestamp. Mỗi lệnh in key ID.
+for n in root-1 root-2 root-3 targets snapshot timestamp; do tuf keygen /c/keys/$n.pk8; done
+ls -l ~/tuf-ceremony/keys
+
+# 2. Dựng kho (root do 2 trong 3 khóa root ký)
+tuf init --repo /c/repo \
+  --root /c/keys/root-1.pk8,/c/keys/root-2.pk8,/c/keys/root-3.pk8 \
+  --targets /c/keys/targets.pk8 --snapshot /c/keys/snapshot.pk8 --timestamp /c/keys/timestamp.pk8 \
+  --sign /c/keys/root-1.pk8,/c/keys/root-2.pk8,/c/keys/targets.pk8,/c/keys/snapshot.pk8,/c/keys/timestamp.pk8
+ls ~/tuf-ceremony/repo/metadata
+
+# 3. Chép kho vào volume tuf, chủ là người dùng của máy chủ (uid 10001)
+docker compose cp ~/tuf-ceremony/repo/. vietsoft-server:/var/lib/vietsoft/tuf/
+docker compose exec -u 0 vietsoft-server chown -R 10001:10001 /var/lib/vietsoft/tuf
+
+# 4. Khóa trực tuyến cho máy chủ
+sudo mkdir -p secrets/tuf
+sudo cp ~/tuf-ceremony/keys/{targets,snapshot,timestamp}.pk8 secrets/tuf/
+sudo chown -R 10001:10001 secrets/tuf && sudo chmod 700 secrets/tuf && sudo chmod 400 secrets/tuf/*.pk8
+```
+
+**Bước 5. Trước khi xóa bất cứ thứ gì, chép khóa và `1.root.json` ra khỏi máy ảo** (PowerShell trên máy
+của bạn). Cất 3 khóa root chung một chỗ trong Key Vault hoặc trình quản lý mật khẩu, sao lưu khóa
+trực tuyến ở đó, và giữ `1.root.json`: tệp này thành secure file `vietsoft-dev-1.root.json` (mục 8).
+Thiếu 2 trong 3 khóa root thì không bao giờ xoay khóa hay gia hạn kho được (root hết hạn sau 365
+ngày).
+
+```powershell
+mkdir $HOME\vietsoft-tuf-dev
+scp "azureuser@vietsoft-vm-dev.malaysiawest.cloudapp.azure.com:~/tuf-ceremony/keys/*.pk8" $HOME\vietsoft-tuf-dev\
+scp azureuser@vietsoft-vm-dev.malaysiawest.cloudapp.azure.com:~/tuf-ceremony/repo/metadata/1.root.json $HOME\vietsoft-tuf-dev\
+```
+
+**Bước 6. Quay lại máy ảo, trong `deploy/`:** xóa bản tạm, bật TUF và kiểm tra.
+
+```bash
+cd /workspace/vietsoft/deploy
+shred -u ~/tuf-ceremony/keys/*.pk8 && rm -rf ~/tuf-ceremony
+grep -q '^FECO_TUF_REPO=' .env || cat >> .env <<'EOF'
+FECO_TUF_REPO=/var/lib/vietsoft/tuf
+FECO_TUF_SIGN_KEYS=/run/secrets/tuf/targets.pk8,/run/secrets/tuf/snapshot.pk8,/run/secrets/tuf/timestamp.pk8
+EOF
+docker compose up -d vietsoft-server
+docker compose exec vietsoft-server env | grep FECO_TUF
+docker compose exec vietsoft-server ls -l /run/secrets/tuf/
+docker compose exec vietsoft-server feco-tuf status --repo /var/lib/vietsoft/tuf
+```
+
+`status` phải báo "xác minh OK". Khoảng một giờ sau chạy lại: `timestamp` phải lớn hơn v1, nghĩa là
+máy chủ tự ký lại.
+
+Làm lại từ đầu (chỉ khi chưa phát hành gì và chưa launcher nào tin root này): làm rỗng volume bằng
+`docker compose exec -u 0 vietsoft-server sh -c 'rm -rf /var/lib/vietsoft/tuf/* /var/lib/vietsoft/tuf/.feco-tuf.lock'`,
+xóa `secrets/tuf/*.pk8` bằng `sudo`, rồi lặp lại từ bước 1.
 
 ## 11. Phát hành bản cập nhật launcher
 
-1. Tăng `version` trong `Cargo.toml` (launcher chỉ cập nhật lên bản semver **lớn hơn**; `1.23.0-dev.5`
-   nhỏ hơn `1.23.0`), merge, gắn tag `v1.23.0`.
+1. Merge vào `releases` và đẩy tag `vX.Y.Z` trên commit đó, ví dụ `v1.23.0`. Tag là phiên bản:
+   `scripts/version-from-tag.sh` ghi `X.Y.Z` vào `Cargo.toml` và `Cargo.lock` trước khi dựng, nên chương
+   trình, tên tệp và thư mục trên Blob cùng mang số đó. Chỉ nhận `v` + ba số (`v0.0.1`, `v1.2.3`,
+   `v12.3.567`); dạng khác (`v1.2`, `v1.2.3-rc.1`) làm lần chạy dừng. Launcher chỉ cập nhật lên bản
+   **lớn hơn**, nên mỗi tag phải lớn hơn tag trước.
 2. Pipeline desktop dựng và tải lên `downloads/f-launcher/1.23.0/`.
 3. Trên máy ảo, ký vào TUF:
 

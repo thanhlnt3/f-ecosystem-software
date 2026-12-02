@@ -271,7 +271,7 @@ downloads/f-builder/<label>/…
 downloads/<product>/latest.json      version, files, sizes, SHA-256, URLs
 ```
 
-- `<label>`: the version for `v*` tags (`1.23.0`), otherwise `<version>-<branch>.<buildId>`.
+- `<label>`: for tags `vX.Y.Z` the tag's version (`1.23.0`); otherwise `<version in Cargo.toml>-<branch>.<buildId>`.
 - Versioned files are never overwritten; `latest.json` is replaced on every run (short cache).
 - Public address: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`
 - **SAS token:** limited to `downloads`, rights add/create/write, **expires 2027-05-31**. Renew it
@@ -305,15 +305,83 @@ docker compose exec vietsoft-server feco-tuf status --repo /var/lib/vietsoft/tuf
 curl -fsS https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/tuf/metadata/timestamp.json | head -c 200
 ```
 
-Setup was done with `feco-tuf keygen` and `feco-tuf init` in a throw-away container
-(`docker run --rm --network none … --entrypoint feco-tuf <server image>`), the repository copied into
-the volume and the online keys into `secrets/tuf/`. Production needs the real ceremony from
-`docs/security/tuf-keys.md` (offline machine, three key holders, minutes).
+### Creating the keys and the repository (once per environment)
+
+Simplified dev procedure, run on the VM as `azureuser` in `/workspace/vietsoft/deploy`, with the
+server running. Production needs the real ceremony from `docs/security/tuf-keys.md` (offline
+machine, three key holders, minutes). Run the commands **one at a time** and check each result.
+`feco-tuf` comes from the server image; use `docker run --network none`, not `docker compose run`
+(which copies the server's fixed IP and fails with "Address already in use").
+
+```bash
+cd /workspace/vietsoft/deploy
+mkdir -p ~/tuf-ceremony/keys && chmod 700 ~/tuf-ceremony
+IMG="$(docker inspect vietsoft-vietsoft-server-1 --format '{{.Config.Image}}')"
+tuf() { docker run --rm --network none --user "$(id -u):$(id -g)" \
+          -v "$HOME/tuf-ceremony:/c" --entrypoint feco-tuf "$IMG" "$@"; }
+
+# 1. Six keys: 3 root (2 needed to sign), targets, snapshot, timestamp. Each prints its key ID.
+for n in root-1 root-2 root-3 targets snapshot timestamp; do tuf keygen /c/keys/$n.pk8; done
+ls -l ~/tuf-ceremony/keys
+
+# 2. Create the repository (root signed by 2 of the 3 root keys)
+tuf init --repo /c/repo \
+  --root /c/keys/root-1.pk8,/c/keys/root-2.pk8,/c/keys/root-3.pk8 \
+  --targets /c/keys/targets.pk8 --snapshot /c/keys/snapshot.pk8 --timestamp /c/keys/timestamp.pk8 \
+  --sign /c/keys/root-1.pk8,/c/keys/root-2.pk8,/c/keys/targets.pk8,/c/keys/snapshot.pk8,/c/keys/timestamp.pk8
+ls ~/tuf-ceremony/repo/metadata
+
+# 3. Repository into the tuf volume, owned by the server's user (uid 10001)
+docker compose cp ~/tuf-ceremony/repo/. vietsoft-server:/var/lib/vietsoft/tuf/
+docker compose exec -u 0 vietsoft-server chown -R 10001:10001 /var/lib/vietsoft/tuf
+
+# 4. Online keys for the server
+sudo mkdir -p secrets/tuf
+sudo cp ~/tuf-ceremony/keys/{targets,snapshot,timestamp}.pk8 secrets/tuf/
+sudo chown -R 10001:10001 secrets/tuf && sudo chmod 700 secrets/tuf && sudo chmod 400 secrets/tuf/*.pk8
+```
+
+**Step 5. Before deleting anything, copy the keys and `1.root.json` off the VM** (PowerShell on your PC).
+Store the 3 root keys together in Key Vault or a password manager, back up the online keys there
+too, and keep `1.root.json`: it becomes the secure file `vietsoft-dev-1.root.json` (section 8).
+Without 2 of the 3 root keys the repository can never be re-keyed or renewed (root expires after
+365 days).
+
+```powershell
+mkdir $HOME\vietsoft-tuf-dev
+scp "azureuser@vietsoft-vm-dev.malaysiawest.cloudapp.azure.com:~/tuf-ceremony/keys/*.pk8" $HOME\vietsoft-tuf-dev\
+scp azureuser@vietsoft-vm-dev.malaysiawest.cloudapp.azure.com:~/tuf-ceremony/repo/metadata/1.root.json $HOME\vietsoft-tuf-dev\
+```
+
+**Step 6. Back on the VM, in `deploy/`:** wipe the temporary copy, turn TUF on and check.
+
+```bash
+cd /workspace/vietsoft/deploy
+shred -u ~/tuf-ceremony/keys/*.pk8 && rm -rf ~/tuf-ceremony
+grep -q '^FECO_TUF_REPO=' .env || cat >> .env <<'EOF'
+FECO_TUF_REPO=/var/lib/vietsoft/tuf
+FECO_TUF_SIGN_KEYS=/run/secrets/tuf/targets.pk8,/run/secrets/tuf/snapshot.pk8,/run/secrets/tuf/timestamp.pk8
+EOF
+docker compose up -d vietsoft-server
+docker compose exec vietsoft-server env | grep FECO_TUF
+docker compose exec vietsoft-server ls -l /run/secrets/tuf/
+docker compose exec vietsoft-server feco-tuf status --repo /var/lib/vietsoft/tuf
+```
+
+`status` must report "xác minh OK" (verified OK). About an hour later run it again: `timestamp` must
+be past v1, which shows the server re-signs by itself.
+
+To start over (only before anything has been published or any launcher trusts the root): empty the
+volume with `docker compose exec -u 0 vietsoft-server sh -c 'rm -rf /var/lib/vietsoft/tuf/* /var/lib/vietsoft/tuf/.feco-tuf.lock'`,
+delete `secrets/tuf/*.pk8` with `sudo`, and repeat from step 1.
 
 ## 11. Releasing a launcher update
 
-1. Raise `version` in `Cargo.toml` (launchers only update to a **higher** semver; `1.23.0-dev.5` is
-   lower than `1.23.0`), merge, tag `v1.23.0`.
+1. Merge to `releases` and push a tag `vX.Y.Z` on that commit, for example `v1.23.0`. The tag is the
+   version: `scripts/version-from-tag.sh` writes `X.Y.Z` into `Cargo.toml` and `Cargo.lock` before
+   building, so the program, the file names and the Blob folder all carry it. Only `v` + three
+   numbers is accepted (`v0.0.1`, `v1.2.3`, `v12.3.567`); anything else (`v1.2`, `v1.2.3-rc.1`) stops
+   the run. Launchers only update to a **higher** version, so each tag must be higher than the last.
 2. The desktop pipeline builds and uploads `downloads/f-launcher/1.23.0/`.
 3. On the VM, sign it into TUF:
 
