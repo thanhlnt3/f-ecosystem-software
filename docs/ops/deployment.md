@@ -268,7 +268,7 @@ downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, S
 ```
 
 - `<nhãn>`: với tag `vX.Y.Z` là phiên bản của tag (`1.23.0`); còn lại là `<phiên bản trong Cargo.toml>-<nhánh>.<buildId>`.
-- Tệp theo phiên bản không bao giờ bị ghi đè; `latest.json` được thay mỗi lần chạy (cache ngắn).
+- Chạy lại cùng phiên bản thì **ghi đè** tệp của phiên bản đó (ví dụ thêm F-Devkit hay F-Builder cho một tag về sau); `latest.json` được thay mỗi lần chạy (cache ngắn). Việc này không đổi bản launcher đã ký vào TUF: launcher đã cài vẫn dùng tệp đã ký, nên muốn đổi bản launcher đã phát hành thì dựng tag mới thay vì ghi đè.
 - Địa chỉ công khai: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`
 - **SAS token:** chỉ cho `downloads`, quyền add/create/write, **hết hạn 2027-05-31**. Gia hạn trước
   ngày đó và thay `DOWNLOADS_SAS` trong variable group (giữ đánh dấu bí mật). Nếu tải lên lỗi

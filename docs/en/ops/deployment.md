@@ -272,7 +272,7 @@ downloads/<product>/latest.json      version, files, sizes, SHA-256, URLs
 ```
 
 - `<label>`: for tags `vX.Y.Z` the tag's version (`1.23.0`); otherwise `<version in Cargo.toml>-<branch>.<buildId>`.
-- Versioned files are never overwritten; `latest.json` is replaced on every run (short cache).
+- Running again for the same version **overwrites** its files (for example to add F-Devkit or F-Builder to a tag later); `latest.json` is replaced on every run (short cache). A launcher version already signed into TUF is not changed by this: installed launchers keep the signed file, so rebuild under a new tag instead of overwriting a published launcher.
 - Public address: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`
 - **SAS token:** limited to `downloads`, rights add/create/write, **expires 2027-05-31**. Renew it
   before then and replace `DOWNLOADS_SAS` in the variable group (keep it marked secret). If uploads

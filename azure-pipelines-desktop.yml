@@ -521,7 +521,7 @@ stages:
   # Tải bản dựng lên Blob Storage (container "downloads") cho người dùng tải về:
   #   downloads/<sản phẩm>/<phiên bản>/…  và  downloads/<sản phẩm>/latest.json
   # Tag v*: thư mục là phiên bản (1.22.0). Nhánh khác: <phiên bản>-<nhánh>.<build id>, để mỗi lần
-  # chạy có thư mục riêng (tệp đã có không bao giờ bị ghi đè).
+  # chạy có thư mục riêng (chạy lại cùng phiên bản thì tệp cũ bị ghi đè).
   # Chỉ chạy khi mọi job dựng đều thành công.
   - stage: Publish
     dependsOn: Build

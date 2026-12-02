@@ -7,7 +7,7 @@
 # <thư mục artifact> chứa các thư mục f-launcher-*, f-devkit-*, f-builder-* (mỗi nền tảng một thư
 # mục, như "download: current" của Azure Pipelines). Mỗi sản phẩm được tải lên
 #   downloads/<sản phẩm>/<nhãn phiên bản>/<tệp>
-# không ghi đè tệp đã có (một phiên bản đã phát hành không bao giờ bị thay thế), rồi ghi
+# ghi đè tệp cùng tên nếu đã có (chạy lại cùng một phiên bản thay bản cũ), rồi ghi
 #   downloads/<sản phẩm>/latest.json   (phiên bản, tệp, kích thước, SHA-256, URL; ghi đè mỗi lần)
 #
 # Biến môi trường: STORAGE_ACCOUNT, DOWNLOADS_SAS (SAS của container "downloads", quyền add,
@@ -70,7 +70,7 @@ print()
 PY
 
   echo "== $product $label: $(find "$stage" -type f | wc -l | tr -d ' ') tệp"
-  az_blob upload-batch -d "$container" -s "$stage" --destination-path "$product/$label" --overwrite false
+  az_blob upload-batch -d "$container" -s "$stage" --destination-path "$product/$label" --overwrite true
   az_blob upload -c "$container" -n "$product/latest.json" -f "$work/$product.latest.json" --overwrite true \
     --content-type application/json --content-cache-control "no-cache, max-age=60"
   echo "$base_url/$product/latest.json"
