@@ -178,6 +178,10 @@ pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Micr
   secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra dùng địa chỉ máy chủ, TUF ở
   `<máy chủ>/tuf/`. Biến môi trường `FECO_LAUNCHER_*` vẫn ghi đè được; thiếu giá trị thì hiện cửa sổ
   báo lỗi thay vì thoát im lặng.
+- F-Builder được dựng kèm cùng địa chỉ máy chủ (`LAUNCHER_SERVER_URL` → `F_BUILDER_FECO_SERVER` lúc
+  biên dịch) làm mặc định cho **Nộp lên F-Store**; tham số `server` của công cụ và biến môi trường
+  `FDEV_SERVER` vẫn ghi đè, bản dựng không có thì dùng `http://127.0.0.1:8080/`. F-Builder vốn đã chỉ
+  vẽ bằng DirectX 12 trên Windows.
 - Trên Windows, launcher vẽ cửa sổ **chỉ bằng DirectX 12** (`window_options` trong
   `clients/feco-launcher/src/main.rs`). Mặc định thư viện đồ họa (`wgpu`) khởi động cả Vulkan và
   OpenGL, tức nạp driver của hãng GPU; driver Intel cũ (`igvk64.dll`, `ig9icd64.dll`) sập trong đó
@@ -264,6 +268,30 @@ docker compose exec vietsoft-server curl -s -X POST http://hydra:4445/admin/clie
 Stage **Publish** chạy khi mọi job của lần chạy thành công, trên `dev`, `releases` hoặc tag `v*`, với variable
 group `vietsoft-dev` (Library): `STORAGE_ACCOUNT` và `DOWNLOADS_SAS` (bí mật). Stage này chạy
 `scripts/upload-desktop-builds.sh` (mục 9).
+
+### F-Builder: máy chủ cho "Nộp lên F-Store" (`F_BUILDER_FECO_SERVER`)
+
+F-Builder chạy độc lập, khởi động không cần máy chủ. Chỉ **Nộp lên F-Store**
+(`clients/f-builder/crates/ai/src/rebuild/store.rs`) gọi F-Eco, qua API cổng nhà phát triển (cùng các
+lời gọi với `f-dev publish`).
+
+- **Địa chỉ lấy từ đâu**, chỗ nào có trước thì dùng: tham số `server` của công cụ; biến môi trường
+  `FDEV_SERVER` trên máy người dùng; địa chỉ **đóng gói trong bản phát hành**; không có thì
+  `http://127.0.0.1:8080/` (máy chủ riêng của nhà phát triển). Chỉ nhận HTTPS (hoặc máy này).
+- **Pipeline đóng gói sẵn:** ba job F-Builder đặt `F_BUILDER_FECO_SERVER` từ `LAUNCHER_SERVER_URL`
+  (group `vietsoft-dev`); trình biên dịch đọc bằng `option_env!`. Biến trong Library không tự tới máy
+  người dùng: chỉ giá trị được biên dịch vào mới tới. Khi biến chưa đặt, bước dựng bỏ nó và F-Builder
+  giữ mặc định cục bộ.
+- **Token nhà phát triển** (`fdev_…`): tạo trên website ở `/developer` > tokens (chỉ hiện một lần).
+  F-Builder lấy từ lời gọi nộp (rồi lưu vào kho bảo mật của hệ điều hành), từ kho đó, hoặc từ
+  `FDEV_TOKEN`; không có thì dừng trước khi tải lên.
+- **Nộp làm gì:** lần gọi đầu ghi bản nháp `app/f-app.toml` (dòng đầu `# F-BUILDER-DRAFT`) để người
+  dùng xem lại; sau khi họ xóa dòng đó, lần gọi sau kiểm tra theo quy tắc của `f-app.toml`, đóng gói
+  chương trình đã dựng (hiện chỉ tệp chạy chính) và tải lên. Phiên bản chờ duyệt ở `/admin/reviews`;
+  khi được duyệt, máy chủ ký vào TUF và launcher hiện nó trong cửa hàng. Dự án từng chạy chế độ đọc sâu
+  không bao giờ được nộp; chỉ dự án Sẵn sàng, từ Windows hoặc macOS.
+- **Điều kiện trên máy chủ:** tài khoản nhà phát triển, app đã tạo trong `/developer` với cùng `id`
+  như trong `f-app.toml`, và một token.
 
 ## 9. Bản tải về trên Blob Storage
 

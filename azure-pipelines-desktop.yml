@@ -404,11 +404,17 @@ stages:
                 path: $(UserProfile)/.cargo/registry
             # package.ps1 chạy `cargo build` ở thư mục hiện tại: phải là workspace của F-Builder (thư mục
             # gốc của repo loại clients/f-builder khỏi workspace của nó).
-            - pwsh: pwsh packaging/windows/package.ps1 -Arch x64
+            # Máy chủ F-Eco đóng gói vào F-Builder cho "Nộp lên F-Store" (crates/ai/src/rebuild/store.rs).
+            # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": khi đó bỏ, F-Builder dùng máy chủ cục bộ.
+            - pwsh: |
+                if ($env:F_BUILDER_FECO_SERVER -notlike 'https://*') { Remove-Item Env:F_BUILDER_FECO_SERVER -ErrorAction SilentlyContinue }
+                pwsh packaging/windows/package.ps1 -Arch x64
+                if ($LASTEXITCODE -ne 0) { throw "package.ps1 failed ($LASTEXITCODE)" }
               displayName: Build and package (MSI + portable zip)
               workingDirectory: clients/f-builder
               env:
                 DIST: $(Build.SourcesDirectory)/dist
+                F_BUILDER_FECO_SERVER: $(LAUNCHER_SERVER_URL)
             - pwsh: |
                 Get-ChildItem dist -File | ForEach-Object {
                   "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
@@ -450,10 +456,15 @@ stages:
             # f-builder-cli trong DMG; bản chỉ arm64 không chạy được trên máy dựng ("Bad CPU type").
             # Không có MACOS_SIGN_IDENTITY: package.sh ký ad-hoc (chạy được trên máy dựng, Gatekeeper chặn
             # trên máy khác) và bỏ qua notarize.
-            - bash: bash clients/f-builder/packaging/macos/package.sh --arch universal
+            # Máy chủ F-Eco đóng gói vào F-Builder cho "Nộp lên F-Store" (crates/ai/src/rebuild/store.rs).
+            # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": khi đó bỏ, F-Builder dùng máy chủ cục bộ.
+            - bash: |
+                case "${F_BUILDER_FECO_SERVER:-}" in https://*) ;; *) unset F_BUILDER_FECO_SERVER ;; esac
+                bash clients/f-builder/packaging/macos/package.sh --arch universal
               displayName: Build and package (DMG + CLI zip)
               env:
                 DIST: $(Build.SourcesDirectory)/dist
+                F_BUILDER_FECO_SERVER: $(LAUNCHER_SERVER_URL)
             - bash: |
                 set -euo pipefail
                 cd dist && shasum -a 256 * > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -492,6 +503,8 @@ stages:
                 path: $(HOME)/.cargo/registry
             - bash: |
                 set -euo pipefail
+                # Máy chủ F-Eco cho "Nộp lên F-Store"; biến chưa đặt ("$(TÊN)") thì bỏ.
+                case "${F_BUILDER_FECO_SERVER:-}" in https://*) ;; *) unset F_BUILDER_FECO_SERVER ;; esac
                 cd clients/f-builder
                 # env.sh: phiên bản, BINS (f-builder, cộng f-builder-cli nếu có), CARGO_PKGS, DIST.
                 export DIST="$BUILD_SOURCESDIRECTORY/dist"
@@ -511,6 +524,8 @@ stages:
                 rm -rf "$out"
                 (cd "$DIST" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
               displayName: Build and package (tar.gz)
+              env:
+                F_BUILDER_FECO_SERVER: $(LAUNCHER_SERVER_URL)
             - task: PublishPipelineArtifact@1
               displayName: Publish
               inputs:

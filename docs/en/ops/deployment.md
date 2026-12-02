@@ -181,6 +181,10 @@ pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-
   the TUF `1.root.json` from the secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra
   uses the server address and TUF `<server>/tuf/`. `FECO_LAUNCHER_*` environment variables still
   override them; a missing value shows an error window instead of exiting silently.
+- F-Builder is built with the same server address (`LAUNCHER_SERVER_URL` → `F_BUILDER_FECO_SERVER`
+  at compile time) as the default for **Submit to F-Store**; the tool's `server` parameter and the
+  `FDEV_SERVER` environment variable still override it, and a build without it uses
+  `http://127.0.0.1:8080/`. F-Builder already draws with DirectX 12 only on Windows.
 - On Windows the launcher draws its window with **DirectX 12 only** (`window_options` in
   `clients/feco-launcher/src/main.rs`). By default the graphics library (`wgpu`) also starts Vulkan
   and OpenGL, which load the GPU maker's driver; old Intel drivers (`igvk64.dll`, `ig9icd64.dll`)
@@ -268,6 +272,32 @@ docker compose exec vietsoft-server curl -s -X POST http://hydra:4445/admin/clie
 Stage **Publish** runs when every job of the run succeeded on `dev`, `releases` or a `v*` tag, with the variable
 group `vietsoft-dev` (Library): `STORAGE_ACCOUNT` and `DOWNLOADS_SAS` (secret). It runs
 `scripts/upload-desktop-builds.sh` (section 9).
+
+### F-Builder: server for "Submit to F-Store" (`F_BUILDER_FECO_SERVER`)
+
+F-Builder runs on its own and needs no server to start. Only **Submit to F-Store**
+(`clients/f-builder/crates/ai/src/rebuild/store.rs`) talks to F-Eco, through the developer portal API
+(the same calls as `f-dev publish`).
+
+- **Where the address comes from**, first match wins: the tool's `server` parameter; the
+  `FDEV_SERVER` environment variable on the user's PC; the address **built into the release**;
+  otherwise `http://127.0.0.1:8080/` (a developer's own server). Only HTTPS is accepted (or this
+  computer).
+- **Built in by the pipeline:** the three F-Builder jobs set `F_BUILDER_FECO_SERVER` from
+  `LAUNCHER_SERVER_URL` (group `vietsoft-dev`); the compiler reads it with `option_env!`. A variable
+  in the Library does not reach the user's PC by itself: only values compiled in do. When the
+  variable is not set, the step clears it and F-Builder keeps the local default.
+- **Developer token** (`fdev_…`): created on the website under `/developer` > tokens (shown once).
+  F-Builder takes it from the submit call (then saves it in the system keychain), from the keychain,
+  or from `FDEV_TOKEN`; without one it stops before uploading.
+- **What a submission does:** a first call writes a draft `app/f-app.toml` (first line
+  `# F-BUILDER-DRAFT`) for the person to review; after they remove that line, the next call checks
+  it with the `f-app.toml` rules, packs the built program (main file only for now) and uploads it.
+  The version then waits for review in `/admin/reviews`; once approved, the server signs it into
+  TUF and launchers show it in their store. Projects that used Deep mode are never submitted; only
+  Ready projects, from Windows or macOS.
+- **Prerequisites on the server:** a developer account, the app created in `/developer` with the
+  same `id` as in `f-app.toml`, and a token.
 
 ## 9. Downloads in Blob Storage
 

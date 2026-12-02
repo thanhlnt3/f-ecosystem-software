@@ -27,8 +27,22 @@ pub const TOKEN_KEY: &str = "feco:developer";
 /// The order's file in its folder.
 pub const ORDER_FILE: &str = "order.json";
 pub const ORDER_VERSION: u32 = 1;
-/// The portal's address when none is given (a developer's own F-Eco while it's being built).
-const DEFAULT_SERVER: &str = "http://127.0.0.1:8080/";
+/// The portal's address when none is given and the build has none (a developer's own F-Eco while
+/// it's being built).
+const LOCAL_SERVER: &str = "http://127.0.0.1:8080/";
+
+/// The portal's address when neither the tool's `server` nor `FDEV_SERVER` gives one: the F-Eco
+/// server built into this release (`F_BUILDER_FECO_SERVER` when it was compiled, set by the
+/// release pipeline), else [`LOCAL_SERVER`]. Without it, a downloaded F-Builder submitted to
+/// localhost and failed unless the person set `FDEV_SERVER` first.
+fn default_server() -> &'static str {
+    built_in_server(option_env!("F_BUILDER_FECO_SERVER"))
+}
+
+/// [`default_server`] for a given build-time value; an empty one counts as unset.
+fn built_in_server(compiled: Option<&'static str>) -> &'static str {
+    compiled.map(str::trim).filter(|s| !s.is_empty()).unwrap_or(LOCAL_SERVER)
+}
 
 pub fn specs() -> Vec<ToolSpec> {
     vec![
@@ -62,7 +76,8 @@ pub fn specs() -> Vec<ToolSpec> {
 pub struct SubmitParams {
     /// The project's folder.
     pub project: PathBuf,
-    /// The F-Eco server (default FDEV_SERVER, else a local one at http://127.0.0.1:8080/).
+    /// The F-Eco server (default FDEV_SERVER, else the one built into this release, else a local
+    /// one at http://127.0.0.1:8080/).
     #[serde(default)]
     pub server: Option<String>,
     /// A developer token from the developer portal; saved in the system keychain for next time.
@@ -263,7 +278,7 @@ fn token(given: &Option<String>) -> Result<String, ToolError> {
 }
 
 fn server(given: Option<&str>) -> Result<String, ToolError> {
-    let s = given.map(str::to_string).or_else(|| std::env::var("FDEV_SERVER").ok()).unwrap_or_else(|| DEFAULT_SERVER.into());
+    let s = given.map(str::to_string).or_else(|| std::env::var("FDEV_SERVER").ok()).unwrap_or_else(|| default_server().into());
     let s = format!("{}/", s.trim().trim_end_matches('/'));
     if s.starts_with("https://") || s.starts_with("http://127.0.0.1") || s.starts_with("http://localhost") {
         Ok(s)
@@ -538,6 +553,16 @@ mod tests {
         let e = submit(&server, "t", "x", "", &[]).unwrap_err();
         assert!(e.message.contains("thiếu license") && e.message.contains("422"), "{}", e.message);
         assert!(super::server(Some("http://feco.example/")).is_err(), "only HTTPS, or this computer");
+    }
+
+    /// A release built with `F_BUILDER_FECO_SERVER` submits there by default; a build without it
+    /// (or with an empty value) keeps the local server.
+    #[test]
+    fn the_built_in_server_is_the_default_for_releases() {
+        assert_eq!(built_in_server(Some("https://feco.example/")), "https://feco.example/");
+        assert_eq!(built_in_server(Some("  https://feco.example/ ")), "https://feco.example/");
+        assert_eq!(built_in_server(Some("")), LOCAL_SERVER);
+        assert_eq!(built_in_server(None), LOCAL_SERVER);
     }
 
     /// Spec scenario "Nhờ xây hộ": a draft order with the spec attached, waiting to be sent.
