@@ -209,8 +209,11 @@ jobs:
           key: 'cargo-registry-fb | "$(Agent.OS)" | clients/f-builder/Cargo.lock'
           restoreKeys: 'cargo-registry-fb | "$(Agent.OS)"'
           path: $(UserProfile)/.cargo/registry
-      - pwsh: pwsh clients/f-builder/packaging/windows/package.ps1 -Arch x64
+      # package.ps1 chạy `cargo build` ở thư mục hiện tại: phải là workspace của F-Builder (thư mục
+      # gốc của repo loại clients/f-builder khỏi workspace của nó).
+      - pwsh: pwsh packaging/windows/package.ps1 -Arch x64
         displayName: Build and package (MSI + portable zip)
+        workingDirectory: clients/f-builder
         env:
           DIST: $(Build.SourcesDirectory)/dist
       - pwsh: |
