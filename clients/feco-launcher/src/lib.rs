@@ -32,7 +32,7 @@ pub mod state;
 pub mod style;
 
 pub use catalog::{AppInfo, CatalogEntry};
-pub use config::Config;
+pub use config::{Config, TrustedRoot};
 pub use install::{AppStatus, LaunchPlan, Launcher, LauncherError, MyApp};
 pub use paths::Paths;
 

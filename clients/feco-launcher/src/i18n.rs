@@ -253,6 +253,8 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("Dữ liệu phân phối từ máy chủ không hợp lệ nên đã bị từ chối. Danh mục chưa cập nhật được; các app đã cài vẫn mở được.", "The distribution data from the server is invalid and was rejected. The catalog could not be updated; installed apps still open.", "Les données de distribution du serveur ne sont pas valides et ont été refusées. Le catalogue n'a pas pu être mis à jour ; les applis installées s'ouvrent toujours."),
     ("F-Launcher {} đã tải xong. Khởi động lại để cập nhật.", "F-Launcher {} is ready. Restart to update.", "F-Launcher {} est prêt. Redémarrez pour mettre à jour."),
     ("Không khởi động lại được: {}", "Could not restart: {}", "Impossible de redémarrer : {}"),
+    ("F-Launcher không khởi động được", "F-Launcher could not start", "F-Launcher n'a pas pu démarrer"),
+    ("Bản F-Launcher này thiếu cấu hình. Hãy tải bản mới, hoặc báo cho quản trị viên.", "This copy of F-Launcher is missing its configuration. Download a new copy, or tell your administrator.", "Cette copie de F-Launcher n'a pas sa configuration. Téléchargez une nouvelle copie ou prévenez votre administrateur."),
     ("Bảng quản trị", "Admin console", "Console d'administration"),
     ("Trang chủ quản trị", "Admin home", "Accueil de l'administration"),
     ("Hàng chờ duyệt app", "App review queue", "File de vérification des applis"),

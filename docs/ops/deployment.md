@@ -173,6 +173,11 @@ pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Micr
 - F-Launcher được dựng ở mọi lần chạy. F-Devkit và F-Builder chỉ được dựng khi người chạy pipeline
   đánh dấu **Build F-Devkit** hoặc **Build F-Builder** trong hộp thoại Run pipeline (lần chạy tự động
   trên `releases` hay tag không dựng hai sản phẩm này).
+- Launcher được dựng kèm cấu hình bên trong (task 6.6): địa chỉ máy chủ `LAUNCHER_SERVER_URL` và
+  client ID Hydra `LAUNCHER_CLIENT_ID` lấy từ group `vietsoft-dev`, `1.root.json` của TUF lấy từ
+  secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra dùng địa chỉ máy chủ, TUF ở
+  `<máy chủ>/tuf/`. Biến môi trường `FECO_LAUNCHER_*` vẫn ghi đè được; thiếu giá trị thì hiện cửa sổ
+  báo lỗi thay vì thoát im lặng.
 - Gói launcher là `.zip` trên mọi nền tảng: launcher chỉ giải nén bản cập nhật dạng zip, nên một tệp
   vừa là bản tải về vừa là gói TUF.
 - F-Builder cho macOS dựng universal vì agent macOS của Azure là Intel, và script đóng gói chạy thử
@@ -279,8 +284,8 @@ grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # quản trị viên mặc đ�
 - Sao lưu PostgreSQL có khôi phục theo thời điểm (WAL-G hoặc pgBackRest) và snapshot đĩa máy ảo, kể
   cả volume `tuf`.
 - Không có kiểm thử trước khi triển khai (repo ở Azure DevOps nên `.github/workflows` không chạy).
-- Launcher chưa sẵn sàng cho người dùng: địa chỉ máy chủ, client ID Hydra và `1.root.json` phải đóng
-  gói sẵn (task 6.6); client OAuth của launcher và mobile chưa đăng ký trong Hydra.
+- Launcher: cấu hình đã được đóng gói sẵn (mục 8); chưa ký mã, chưa có bộ cài
+  (task 6.6); client OAuth của mobile chưa đăng ký trong Hydra.
 - Chưa cấu hình SMTP cho email xác minh và khôi phục mật khẩu trên dev.
 - Chưa ký mã (Authenticode, Apple Developer ID); bộ cài F-Builder vẫn ghi tên nhà sản xuất của bản gốc.
 - Ngoại lệ license ClamAV chưa được duyệt (QUESTIONS.md 35); chưa tạo môi trường production.

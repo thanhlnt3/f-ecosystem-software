@@ -136,6 +136,8 @@ pub(crate) const JA: &[(&str, &str)] = &[
     ("Dữ liệu phân phối từ máy chủ không hợp lệ nên đã bị từ chối. Danh mục chưa cập nhật được; các app đã cài vẫn mở được.", "サーバーの配布データが無効なため拒否しました。カタログを更新できませんでした。インストール済みのアプリは引き続き開けます。"),
     ("F-Launcher {} đã tải xong. Khởi động lại để cập nhật.", "F-Launcher {} の準備ができました。再起動して更新してください。"),
     ("Không khởi động lại được: {}", "再起動できませんでした: {}"),
+    ("F-Launcher không khởi động được", "F-Launcher を起動できませんでした"),
+    ("Bản F-Launcher này thiếu cấu hình. Hãy tải bản mới, hoặc báo cho quản trị viên.", "この F-Launcher には設定がありません。新しいものをダウンロードするか、管理者に連絡してください。"),
     ("Bảng quản trị", "管理コンソール"),
     ("Trang chủ quản trị", "管理ホーム"),
     ("Hàng chờ duyệt app", "アプリ審査キュー"),

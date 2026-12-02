@@ -22,7 +22,8 @@ use feco_launcher::library::{self, SortKey};
 use feco_launcher::prefs::{Accent, Layout, Prefs, StartPage, Theme, TileSize};
 use feco_launcher::style::{self as ui_style, StyleText, UiStyle};
 use feco_launcher::{
-    AppStatus, CatalogEntry, Config, Launcher, LauncherError, MyApp, Paths, ISOLATION_NOTICE,
+    AppStatus, CatalogEntry, Config, Launcher, LauncherError, MyApp, Paths, TrustedRoot,
+    ISOLATION_NOTICE,
 };
 use icons::Icon;
 use jiff::Timestamp;
@@ -156,6 +157,8 @@ fn main() -> eframe::Result {
         Ok(c) => c,
         Err(e) => {
             eprintln!("F-Launcher: {e}");
+            // Bản phát hành không có cửa sổ console: hiện lỗi thay vì thoát im lặng.
+            show_startup_error(e);
             std::process::exit(2);
         }
     };
@@ -195,9 +198,56 @@ fn main() -> eframe::Result {
         options,
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx)?;
-            Ok(Box::new(LauncherApp::new(cc.egui_ctx.clone(), config)?))
+            // Lỗi lúc mở (ví dụ root.json hỏng) hiện trong cửa sổ, không thoát im lặng.
+            let app: Box<dyn eframe::App> = match LauncherApp::new(cc.egui_ctx.clone(), config) {
+                Ok(app) => Box::new(app),
+                Err(e) => {
+                    eprintln!("F-Launcher: {e}");
+                    Box::new(StartupError(e))
+                }
+            };
+            Ok(app)
         }),
     )
+}
+
+/// Cửa sổ báo lỗi khởi động. Bản phát hành chạy không có console (`windows_subsystem`), nên
+/// thiếu cấu hình mà chỉ in ra stderr thì người dùng không thấy gì.
+struct StartupError(String);
+
+impl eframe::App for StartupError {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.heading(t("F-Launcher không khởi động được"));
+            ui.add_space(8.0);
+            ui.label(self.0.as_str());
+            ui.add_space(8.0);
+            ui.label(t("Bản F-Launcher này thiếu cấu hình. Hãy tải bản mới, hoặc báo cho quản trị viên."));
+        });
+    }
+}
+
+/// Mở cửa sổ [`StartupError`] trước khi có cửa sổ chính (lỗi cấu hình), chờ người dùng đóng.
+fn show_startup_error(message: String) {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title("F-Launcher")
+            .with_inner_size([560.0, 240.0]),
+        centered: true,
+        ..Default::default()
+    };
+    let shown = eframe::run_native(
+        "F-Launcher",
+        options,
+        Box::new(move |cc| {
+            // Không có phông hệ thống thì vẫn hiện lỗi bằng phông mặc định của egui.
+            let _ = install_fonts(&cc.egui_ctx);
+            Ok(Box::new(StartupError(message)))
+        }),
+    );
+    if let Err(e) = shown {
+        eprintln!("F-Launcher: không mở được cửa sổ báo lỗi: {e}");
+    }
 }
 
 /// Dùng phông chữ có sẵn của hệ điều hành (có dấu tiếng Việt); không đóng gói phông chữ.
@@ -664,13 +714,17 @@ impl LauncherApp {
             eprintln!("{note}");
         }
         apply_prefs(&ctx, &prefs);
-        let tuf = feco_tuf::Client::new(
-            std::fs::read(&config.trusted_root).map_err(|e| {
+        let root = match &config.trusted_root {
+            TrustedRoot::File(path) => std::fs::read(path).map_err(|e| {
                 tf(
                     "không đọc được root.json tin cậy {}: {}",
-                    &[&config.trusted_root.display(), &e],
+                    &[&path.display(), &e],
                 )
             })?,
+            TrustedRoot::Builtin(bytes) => bytes.to_vec(),
+        };
+        let tuf = feco_tuf::Client::new(
+            root,
             config.tuf_metadata.clone(),
             config.tuf_targets.clone(),
             paths.tuf_datastore(),

@@ -176,6 +176,11 @@ pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-
 - F-Launcher is built on every run. F-Devkit and F-Builder are built only when the person starting
   the run ticks **Build F-Devkit** or **Build F-Builder** in the Run pipeline dialog (automatic runs on
   `releases` or tags build neither).
+- The launcher is built with its configuration inside (task 6.6): server address
+  `LAUNCHER_SERVER_URL` and Hydra client ID `LAUNCHER_CLIENT_ID` from the `vietsoft-dev` group, and
+  the TUF `1.root.json` from the secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra
+  uses the server address and TUF `<server>/tuf/`. `FECO_LAUNCHER_*` environment variables still
+  override them; a missing value shows an error window instead of exiting silently.
 - Launcher packages are `.zip` everywhere: the launcher only unpacks zip updates, so the same file
   is the download and the TUF package.
 - F-Builder for macOS is universal because Azure's hosted macOS agents are Intel and the packaging
@@ -282,8 +287,8 @@ grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # default admin (passkey needed
 - PostgreSQL point-in-time backups (WAL-G or pgBackRest) and VM disk snapshots including the `tuf`
   volume.
 - No tests run before deploy (the repository is on Azure DevOps, so `.github/workflows` never run).
-- Launcher not ready for users: server address, Hydra client ID and `1.root.json` must be built in
-  (task 6.6); OAuth clients for launcher and mobile not registered in Hydra.
+- Launcher: configuration is now built in (section 8); still unsigned, no installer
+  (task 6.6); OAuth client for mobile not registered in Hydra.
 - SMTP for verification and password-reset emails not configured on dev.
 - No code signing (Authenticode, Apple Developer ID); F-Builder's installer still names the upstream
   manufacturer.

@@ -46,6 +46,9 @@ variables:
 
 stages:
   - stage: Build
+    variables:
+      # LAUNCHER_SERVER_URL, LAUNCHER_CLIENT_ID (đóng gói vào F-Launcher).
+      - group: vietsoft-dev
     jobs:
       # ---------------------------------------------------------------------------------- F-Launcher
       - job: f_launcher_windows
@@ -68,13 +71,27 @@ stages:
               key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
               restoreKeys: 'cargo-registry | "$(Agent.OS)"'
               path: $(UserProfile)/.cargo/registry
+          # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
+          # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
+          - task: DownloadSecureFile@1
+            name: launcherRoot
+            displayName: Download TUF root.json
+            inputs:
+              secureFile: vietsoft-dev-1.root.json
           - pwsh: |
               $ErrorActionPreference = 'Stop'
               # CRT tĩnh: không cần Visual C++ redistributable trên máy người dùng.
               $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
+              # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
+              if ($env:FECO_LAUNCHER_BUILTIN_SERVER -notlike 'https://*') { throw 'LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev' }
+              if (-not $env:FECO_LAUNCHER_BUILTIN_CLIENT_ID -or $env:FECO_LAUNCHER_BUILTIN_CLIENT_ID -like '*$(*') { throw 'LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev' }
               cargo build --release --locked -p feco-launcher --target $env:TARGET
               if ($LASTEXITCODE -ne 0) { throw "cargo build failed ($LASTEXITCODE)" }
             displayName: Build feco-launcher
+            env:
+              FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
+              FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
+              FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
           - pwsh: |
               $ErrorActionPreference = 'Stop'
               $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
@@ -129,8 +146,24 @@ stages:
               key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
               restoreKeys: 'cargo-registry | "$(Agent.OS)"'
               path: $(HOME)/.cargo/registry
-          - bash: cargo build --release --locked -p feco-launcher --target "$TARGET"
+          # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
+          # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
+          - task: DownloadSecureFile@1
+            name: launcherRoot
+            displayName: Download TUF root.json
+            inputs:
+              secureFile: vietsoft-dev-1.root.json
+          - bash: |
+              set -euo pipefail
+              # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
+              case "$FECO_LAUNCHER_BUILTIN_SERVER" in https://*) ;; *) echo "LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+              case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+              cargo build --release --locked -p feco-launcher --target "$TARGET"
             displayName: Build feco-launcher
+            env:
+              FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
+              FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
+              FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
           # Azure Pipelines không nhận YAML anchor: bước này lặp lại nguyên văn ở job Linux.
           - bash: |
               set -euo pipefail
@@ -181,8 +214,24 @@ stages:
               key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
               restoreKeys: 'cargo-registry | "$(Agent.OS)"'
               path: $(HOME)/.cargo/registry
-          - bash: cargo build --release --locked -p feco-launcher --target "$TARGET"
+          # Cấu hình đóng gói sẵn vào launcher (task 6.6): root.json của kho TUF là secure file
+          # (Library > Secure files), địa chỉ máy chủ và client ID trong variable group vietsoft-dev.
+          - task: DownloadSecureFile@1
+            name: launcherRoot
+            displayName: Download TUF root.json
+            inputs:
+              secureFile: vietsoft-dev-1.root.json
+          - bash: |
+              set -euo pipefail
+              # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
+              case "$FECO_LAUNCHER_BUILTIN_SERVER" in https://*) ;; *) echo "LAUNCHER_SERVER_URL chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+              case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-dev" >&2; exit 1 ;; esac
+              cargo build --release --locked -p feco-launcher --target "$TARGET"
             displayName: Build feco-launcher
+            env:
+              FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
+              FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
+              FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
           - bash: |
               set -euo pipefail
               version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
