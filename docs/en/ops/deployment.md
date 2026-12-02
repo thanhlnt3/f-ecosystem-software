@@ -181,6 +181,13 @@ pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-
   the TUF `1.root.json` from the secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra
   uses the server address and TUF `<server>/tuf/`. `FECO_LAUNCHER_*` environment variables still
   override them; a missing value shows an error window instead of exiting silently.
+- On Windows the launcher draws its window with **DirectX 12 only** (`window_options` in
+  `clients/feco-launcher/src/main.rs`). By default the graphics library (`wgpu`) also starts Vulkan
+  and OpenGL, which load the GPU maker's driver; old Intel drivers (`igvk64.dll`, `ig9icd64.dll`)
+  crash in them before any window, with no message (exit code `0xC0000005`). DX12 is built into
+  Windows 10/11 and includes WARP, a software renderer for PCs without a usable GPU, so nothing is
+  lost. `WGPU_BACKEND=vulkan` or `gl` still forces another backend for testing. macOS (Metal) and
+  Linux (Vulkan/OpenGL) are unchanged. Windows 7/8.1 have no DX12 and are not supported.
 - Launcher packages are `.zip` everywhere: the launcher only unpacks zip updates, so the same file
   is the download and the TUF package.
 - F-Builder for macOS is universal because Azure's hosted macOS agents are Intel and the packaging
@@ -418,6 +425,8 @@ grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # default admin (passkey needed
 | `docker compose run … Address already in use` | `run` copies the service's fixed IP. Use `docker run --rm --network none … <image>` for one-off commands. |
 | Desktop pipeline: `Bad CPU type in executable` | Arm64-only macOS build checked on the Intel agent; F-Builder is built universal. |
 | Desktop pipeline: `package ID … did not match` | F-Builder must build in `clients/f-builder` (its own workspace). |
+| Launcher on Windows opens nothing, no message, no `err.txt` output | Native crash before the window. Check the exit code (`$p = Start-Process .\feco-launcher.exe -PassThru -Wait; $p.ExitCode`) and Event Viewer > Application, event 1000: `0xC0000005` in `igvk64.dll` or `ig9icd64.dll` is the Intel Vulkan/OpenGL driver. Builds from 0.0.2 use DX12 only; for older builds set `WGPU_BACKEND=dx12` (`setx WGPU_BACKEND dx12` for the user account). |
+| Launcher shows "F-Launcher không khởi động được" | Startup error window: the text names the missing or wrong setting (built-in configuration, `1.root.json`). |
 
 ## 13. Known gaps
 

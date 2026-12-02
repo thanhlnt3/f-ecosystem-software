@@ -188,11 +188,7 @@ fn main() -> eframe::Result {
         viewport = viewport.with_icon(icon);
     }
     // Cửa sổ chính xuất hiện ở giữa màn hình.
-    let options = eframe::NativeOptions {
-        viewport,
-        centered: true,
-        ..Default::default()
-    };
+    let options = window_options(viewport);
     eframe::run_native(
         "F-Launcher",
         options,
@@ -227,15 +223,41 @@ impl eframe::App for StartupError {
     }
 }
 
-/// Mở cửa sổ [`StartupError`] trước khi có cửa sổ chính (lỗi cấu hình), chờ người dùng đóng.
-fn show_startup_error(message: String) {
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title("F-Launcher")
-            .with_inner_size([560.0, 240.0]),
+/// Tùy chọn cửa sổ, ở giữa màn hình. Windows: chỉ khởi động DX12 (gồm WARP, trình vẽ phần mềm
+/// của Windows). Khởi động Vulkan nạp driver Vulkan của Intel (igvk64.dll), driver cũ làm sập
+/// cả chương trình trước khi có cửa sổ (0xC0000005, không có thông báo nào); GL cũng vậy với
+/// ig9icd64.dll. F-Builder gặp và sửa cùng lỗi (#196, #394). `WGPU_BACKEND` vẫn chọn được
+/// backend khác. Trình biên dịch shader DX12 là FXC có sẵn trong Windows, trừ khi
+/// `WGPU_DX12_COMPILER` chọn khác (DXC lấy từ PATH có thể thiếu dxil.dll, F-Builder #522).
+fn window_options(viewport: egui::ViewportBuilder) -> eframe::NativeOptions {
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut options = eframe::NativeOptions {
+        viewport,
         centered: true,
         ..Default::default()
     };
+    #[cfg(windows)]
+    if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
+        setup.instance_descriptor.backends = windows_backends(eframe::wgpu::Backends::from_env());
+        setup.instance_descriptor.backend_options.dx12.shader_compiler =
+            eframe::wgpu::Dx12Compiler::from_env().unwrap_or(eframe::wgpu::Dx12Compiler::Fxc);
+    }
+    options
+}
+
+/// Windows: backend đồ họa được khởi động. `WGPU_BACKEND` quyết định khi có; mặc định chỉ DX12.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn windows_backends(from_env: Option<eframe::wgpu::Backends>) -> eframe::wgpu::Backends {
+    from_env.unwrap_or(eframe::wgpu::Backends::DX12)
+}
+
+/// Mở cửa sổ [`StartupError`] trước khi có cửa sổ chính (lỗi cấu hình), chờ người dùng đóng.
+fn show_startup_error(message: String) {
+    let options = window_options(
+        egui::ViewportBuilder::default()
+            .with_title("F-Launcher")
+            .with_inner_size([560.0, 240.0]),
+    );
     let shown = eframe::run_native(
         "F-Launcher",
         options,
@@ -4594,6 +4616,16 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows mặc định chỉ khởi động DX12 (driver Vulkan/GL của Intel làm sập launcher);
+    /// `WGPU_BACKEND` vẫn chọn được backend khác.
+    #[test]
+    fn windows_starts_dx12_unless_asked_otherwise() {
+        use eframe::wgpu::Backends;
+        assert_eq!(windows_backends(None), Backends::DX12);
+        assert_eq!(windows_backends(Some(Backends::VULKAN)), Backends::VULKAN);
+        assert_eq!(windows_backends(Some(Backends::GL)), Backends::GL);
+    }
 
     #[test]
     fn brand_palette_preserves_readable_contrast() {

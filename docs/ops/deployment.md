@@ -178,6 +178,13 @@ pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Micr
   secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra dùng địa chỉ máy chủ, TUF ở
   `<máy chủ>/tuf/`. Biến môi trường `FECO_LAUNCHER_*` vẫn ghi đè được; thiếu giá trị thì hiện cửa sổ
   báo lỗi thay vì thoát im lặng.
+- Trên Windows, launcher vẽ cửa sổ **chỉ bằng DirectX 12** (`window_options` trong
+  `clients/feco-launcher/src/main.rs`). Mặc định thư viện đồ họa (`wgpu`) khởi động cả Vulkan và
+  OpenGL, tức nạp driver của hãng GPU; driver Intel cũ (`igvk64.dll`, `ig9icd64.dll`) sập trong đó
+  trước khi có cửa sổ, không có thông báo nào (mã thoát `0xC0000005`). DX12 có sẵn trong Windows
+  10/11 và kèm WARP, trình vẽ phần mềm cho máy không có GPU dùng được, nên không mất gì.
+  `WGPU_BACKEND=vulkan` hoặc `gl` vẫn ép backend khác để thử. macOS (Metal) và Linux (Vulkan/OpenGL)
+  không đổi. Windows 7/8.1 không có DX12 nên không được hỗ trợ.
 - Gói launcher là `.zip` trên mọi nền tảng: launcher chỉ giải nén bản cập nhật dạng zip, nên một tệp
   vừa là bản tải về vừa là gói TUF.
 - F-Builder cho macOS dựng universal vì agent macOS của Azure là Intel, và script đóng gói chạy thử
@@ -414,6 +421,8 @@ grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # quản trị viên mặc đ�
 | `docker compose run … Address already in use` | `run` chép cả IP cố định của dịch vụ. Lệnh dùng một lần thì dùng `docker run --rm --network none … <ảnh>`. |
 | Pipeline desktop: `Bad CPU type in executable` | Bản macOS chỉ arm64 được chạy thử trên agent Intel; F-Builder dựng universal. |
 | Pipeline desktop: `package ID … did not match` | F-Builder phải dựng trong `clients/f-builder` (workspace riêng). |
+| Launcher trên Windows không mở gì, không thông báo, `err.txt` trống | Sập ở mã máy trước khi có cửa sổ. Xem mã thoát (`$p = Start-Process .\feco-launcher.exe -PassThru -Wait; $p.ExitCode`) và Event Viewer > Application, sự kiện 1000: `0xC0000005` trong `igvk64.dll` hoặc `ig9icd64.dll` là driver Vulkan/OpenGL của Intel. Bản từ 0.0.2 chỉ dùng DX12; bản cũ hơn thì đặt `WGPU_BACKEND=dx12` (`setx WGPU_BACKEND dx12` cho tài khoản người dùng). |
+| Launcher hiện "F-Launcher không khởi động được" | Cửa sổ lỗi khởi động: nội dung nêu thiếu hay sai cấu hình nào (cấu hình đóng gói sẵn, `1.root.json`). |
 
 ## 13. Việc còn thiếu
 
