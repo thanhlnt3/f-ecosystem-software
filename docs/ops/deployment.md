@@ -186,6 +186,74 @@ pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Micr
 - Agent macOS của Microsoft chạy ở Hoa Kỳ (Azure DevOps hiện cảnh báo về nơi xử lý dữ liệu).
 - Gói miễn phí: một job song song, mỗi job tối đa 60 phút; F-Builder cần lâu hơn.
 
+**Dựng song song.** Các job dựng không phụ thuộc nhau, nên chạy cùng lúc ngay khi tổ chức có hơn
+một parallel job (Organization settings > Pipelines > Parallel jobs); không cần sửa YAML. Với một
+job Microsoft-hosted miễn phí, chúng xếp hàng lần lượt: một lần chạy đủ mất 1 giờ 50 phút dù job
+lâu nhất chỉ khoảng 35 phút.
+
+| Cách | Chi phí | Tác dụng |
+| --- | --- | --- |
+| Mua thêm parallel job Microsoft-hosted | khoảng 40 USD/tháng mỗi job, qua Azure subscription gắn với tổ chức (Billing) | Mỗi job mua thêm cho chạy thêm một job cùng lúc; job được chạy tối đa 360 phút |
+| Agent tự quản (self-hosted) | khoảng 15 USD/tháng mỗi parallel job thêm, cộng máy (macOS cần máy Mac thật) | Máy riêng giữ sẵn cache Rust nên từng job cũng nhanh hơn; phải tự bảo trì |
+| Giữ một job | miễn phí | Dùng các ô đánh dấu: chỉ dựng launcher là 3 job, khoảng 35 phút |
+
+### Thiết lập Library (Pipelines > Library)
+
+Pipeline đọc cấu hình từ một variable group và một secure file, tạo một lần cho mỗi môi trường.
+YAML đang dùng tên của dev (`vietsoft-dev`, `vietsoft-dev-1.root.json`); production sẽ cần group và
+tệp riêng, và sửa YAML để chọn chúng.
+
+1. **Variable group:** Pipelines > Library > **+ Variable group**, tên `vietsoft-dev`, thêm:
+
+   | Biến | Giá trị cho dev | Bí mật | Dùng ở |
+   | --- | --- | --- | --- |
+   | `STORAGE_ACCOUNT` | `vietsoftstoragedev` | không | stage Publish |
+   | `DOWNLOADS_SAS` | SAS token của container `downloads` (bước 4) | **có** (biểu tượng ổ khóa) | stage Publish |
+   | `LAUNCHER_SERVER_URL` | `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/` | không | dựng launcher |
+   | `LAUNCHER_CLIENT_ID` | client ID của launcher trong Hydra (bước 5) | không | dựng launcher |
+
+   Bấm **Save**. Sau khi khóa, giá trị bí mật hiện thành `********`; không bao giờ dán vào YAML, commit
+   hay chat.
+2. **Quyền cho pipeline:** trong group, **Pipeline permissions** > **+** > pipeline desktop (hoặc bấm
+   **View > Permit** khi lần chạy đầu hỏi). Không dùng *Open access*. Tùy chọn: **Approvals and checks
+   > Branch control** chỉ cho `refs/heads/dev`, `refs/heads/releases`, `refs/tags/v*`.
+3. **Secure file:** Library > **Secure files** > **+ Secure file**, tải lên `1.root.json` của TUF giữ từ
+   buổi tạo khóa, đặt tên đúng `vietsoft-dev-1.root.json` (YAML tìm đúng tên này). Cấp quyền cho
+   pipeline như bước 2.
+4. **SAS token** cho `DOWNLOADS_SAS` (quyền read, add, create, write; chỉ container `downloads`; chỉ
+   HTTPS). Tạo container một lần, rồi tạo token; dán kết quả vào biến:
+
+```powershell
+az storage container create --account-name vietsoftstoragedev -n downloads --public-access blob --auth-mode login
+$end = (Get-Date).ToUniversalTime().AddDays(180).ToString("yyyy-MM-ddTHH:mmZ")
+$key = az storage account keys list -g casanos -n vietsoftstoragedev --query "[0].value" -o tsv
+az storage container generate-sas --account-name vietsoftstoragedev --account-key $key `
+  -n downloads --permissions racw --expiry $end --https-only -o tsv
+```
+
+   Token hiện tại hết hạn ngày **2027-05-31**. Gia hạn: chạy lại ba dòng cuối, thay giá trị
+   `DOWNLOADS_SAS` (giữ khóa) và **Save**.
+5. **Client ID của launcher** cho `LAUNCHER_CLIENT_ID`: đăng ký launcher trong Hydra trên máy ảo (lệnh
+   bên dưới) và chép `client_id` in ra; đặt cùng giá trị cho máy chủ là `FECO_LAUNCHER_CLIENT_ID`.
+
+| Lỗi trong pipeline | Cách sửa |
+| --- | --- |
+| Lần chạy chờ với "needs permission to access a resource" | **View > Permit** (bước 2) |
+| `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-dev" | Thiếu biến hoặc sai tên trong group (bước 1) |
+| `Secure file … could not be found` | Chưa tải tệp, hoặc tên khác `vietsoft-dev-1.root.json` (bước 3) |
+| `AuthenticationFailed` khi tải lên | SAS token hết hạn hoặc sai (bước 4) |
+| `AuthorizationPermissionMismatch` khi tải lên | Token thiếu quyền read; tạo lại với `racw` (bước 4) |
+
+```bash
+cd /workspace/vietsoft/deploy
+docker compose exec vietsoft-server curl -s -X POST http://hydra:4445/admin/clients \
+  -H 'content-type: application/json' \
+  -d '{"client_name":"F-Launcher","grant_types":["authorization_code","refresh_token"],
+       "response_types":["code"],"scope":"openid offline_access profile",
+       "redirect_uris":["http://127.0.0.1:47201/callback"],"token_endpoint_auth_method":"none"}'
+# rồi đặt cùng client_id cho máy chủ: bash init-env.sh --force ... FECO_LAUNCHER_CLIENT_ID=<client_id>
+```
+
 Stage **Publish** chạy khi mọi job của lần chạy thành công, trên `dev`, `releases` hoặc tag `v*`, với variable
 group `vietsoft-dev` (Library): `STORAGE_ACCOUNT` và `DOWNLOADS_SAS` (bí mật). Stage này chạy
 `scripts/upload-desktop-builds.sh` (mục 9).

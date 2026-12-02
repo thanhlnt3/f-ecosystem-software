@@ -189,6 +189,75 @@ pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-
 - Hosted macOS agents run in the United States (Azure DevOps shows a data-location warning).
 - Free tier: one parallel job and 60-minute jobs; F-Builder needs longer.
 
+**Parallel builds.** The build jobs do not depend on each other, so they run at the same time as
+soon as the organization has more than one parallel job (Organization settings > Pipelines >
+Parallel jobs); no YAML change is needed. With the free single Microsoft-hosted job they queue one
+after another: a full run took 1 h 50 min although its longest job took about 35 min.
+
+| Option | Cost | Effect |
+| --- | --- | --- |
+| More Microsoft-hosted parallel jobs | about USD 40/month each, through an Azure subscription linked to the organization (Billing) | One more job at a time per purchase; jobs may also run up to 360 minutes |
+| Self-hosted agents | about USD 15/month per extra parallel job, plus the machines (macOS needs a real Mac) | Your own machines with a warm Rust cache, so each job is also faster; you maintain them |
+| Keep one job | free | Use the checkboxes: a launcher-only run is 3 jobs, about 35 minutes |
+
+### Library setup (Pipelines > Library)
+
+The pipeline reads its settings from one variable group and one secure file, created once per
+environment. The YAML uses the dev names (`vietsoft-dev`, `vietsoft-dev-1.root.json`); production
+will need its own group and file, and the YAML updated to choose them.
+
+1. **Variable group:** Pipelines > Library > **+ Variable group**, name `vietsoft-dev`, add:
+
+   | Variable | Dev value | Secret | Used by |
+   | --- | --- | --- | --- |
+   | `STORAGE_ACCOUNT` | `vietsoftstoragedev` | no | Publish stage |
+   | `DOWNLOADS_SAS` | SAS token of the `downloads` container (step 4) | **yes** (lock icon) | Publish stage |
+   | `LAUNCHER_SERVER_URL` | `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/` | no | launcher build |
+   | `LAUNCHER_CLIENT_ID` | the launcher's Hydra client ID (step 5) | no | launcher build |
+
+   Click **Save**. After locking, the secret shows as `********`; never paste it into YAML, a commit or
+   a chat.
+2. **Pipeline permissions:** in the group, **Pipeline permissions** > **+** > the desktop pipeline (or
+   click **View > Permit** when the first run asks). Do not use *Open access*. Optional: **Approvals and
+   checks > Branch control** limited to `refs/heads/dev`, `refs/heads/releases`, `refs/tags/v*`.
+3. **Secure file:** Library > **Secure files** > **+ Secure file**, upload the TUF `1.root.json` kept
+   from the key ceremony, named exactly `vietsoft-dev-1.root.json` (the YAML looks for this name).
+   Give the pipeline permission the same way as in step 2.
+4. **SAS token** for `DOWNLOADS_SAS` (rights read, add, create, write; only the `downloads` container;
+   HTTPS only). Create the container once, then the token; put the output into the variable:
+
+```powershell
+az storage container create --account-name vietsoftstoragedev -n downloads --public-access blob --auth-mode login
+$end = (Get-Date).ToUniversalTime().AddDays(180).ToString("yyyy-MM-ddTHH:mmZ")
+$key = az storage account keys list -g casanos -n vietsoftstoragedev --query "[0].value" -o tsv
+az storage container generate-sas --account-name vietsoftstoragedev --account-key $key `
+  -n downloads --permissions racw --expiry $end --https-only -o tsv
+```
+
+   The current token expires on **2027-05-31**. To renew, run the last three lines again, replace the
+   value of `DOWNLOADS_SAS` (keep it locked) and **Save**.
+5. **Launcher client ID** for `LAUNCHER_CLIENT_ID`: register the launcher in Hydra on the VM (command
+   below) and copy the printed `client_id`; set the same value on the server as
+   `FECO_LAUNCHER_CLIENT_ID`.
+
+| Error in the pipeline | Fix |
+| --- | --- |
+| Run waits with "needs permission to access a resource" | **View > Permit** (step 2) |
+| `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-dev" | Variable missing or misspelt in the group (step 1) |
+| `Secure file … could not be found` | File not uploaded, or its name differs from `vietsoft-dev-1.root.json` (step 3) |
+| `AuthenticationFailed` on upload | SAS token expired or wrong (step 4) |
+| `AuthorizationPermissionMismatch` on upload | Token without read; create it with `racw` (step 4) |
+
+```bash
+cd /workspace/vietsoft/deploy
+docker compose exec vietsoft-server curl -s -X POST http://hydra:4445/admin/clients \
+  -H 'content-type: application/json' \
+  -d '{"client_name":"F-Launcher","grant_types":["authorization_code","refresh_token"],
+       "response_types":["code"],"scope":"openid offline_access profile",
+       "redirect_uris":["http://127.0.0.1:47201/callback"],"token_endpoint_auth_method":"none"}'
+# then set the same client_id on the server: bash init-env.sh --force ... FECO_LAUNCHER_CLIENT_ID=<client_id>
+```
+
 Stage **Publish** runs when every job of the run succeeded on `dev`, `releases` or a `v*` tag, with the variable
 group `vietsoft-dev` (Library): `STORAGE_ACCOUNT` and `DOWNLOADS_SAS` (secret). It runs
 `scripts/upload-desktop-builds.sh` (section 9).
