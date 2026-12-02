@@ -5,9 +5,11 @@
 #       Windows  MSI + portable zip   (packaging/windows/package.ps1, WiX v5)
 #       macOS    DMG + zip của CLI   (packaging/macos/package.sh; ký ad-hoc khi chưa có chứng thư)
 #       Linux    .tar.gz chương trình và CLI (chưa có script đóng gói Linux trong F-Builder)
+#   - F-Devkit (cho nhà phát triển app bên ngoài): f-dev, F-SDK (thư viện C fsdk_c kèm header;
+#     Python, TypeScript, Rust dạng mã nguồn), hướng dẫn tích hợp (scripts/package-devkit.sh).
 #
 # Kết quả là Pipeline Artifacts của lần chạy (trang lần chạy > "published"):
-#   f-launcher-{windows-x64,macos-arm64,linux-x64}, f-builder-{windows-x64,macos-arm64,linux-x64}
+#   f-launcher-*, f-devkit-*, f-builder-*  với * = windows-x64, macos-arm64, linux-x64
 #
 # Chưa ký mã: Windows chưa có Authenticode, macOS chỉ ký ad-hoc (Gatekeeper chặn trên máy Mac
 # khác cho tới khi có Developer ID và notarize). Khi có chứng thư, thêm biến bí mật vào pipeline
@@ -182,6 +184,114 @@ jobs:
         inputs:
           targetPath: dist
           artifact: f-launcher-linux-x64
+
+  # ------------------------------------------------------------------------------------ F-Devkit
+  # Công cụ cho nhà phát triển app bên ngoài: f-dev và F-SDK (scripts/package-devkit.sh).
+  - job: f_devkit_windows
+    displayName: F-Devkit (Windows x64)
+    pool: { vmImage: windows-latest }
+    timeoutInMinutes: 90
+    variables:
+      TARGET: x86_64-pc-windows-msvc
+      PLATFORM: windows-x64
+    steps:
+      - checkout: self
+        fetchDepth: 1
+      - pwsh: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+        displayName: Rust toolchain
+      - task: Cache@2
+        displayName: Cache cargo registry
+        inputs:
+          key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
+          restoreKeys: 'cargo-registry | "$(Agent.OS)"'
+          path: $(UserProfile)/.cargo/registry
+      - pwsh: |
+          $ErrorActionPreference = 'Stop'
+          # CRT tĩnh: f-dev và fsdk_c.dll chạy không cần Visual C++ redistributable.
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
+          cargo build --release --locked -p f-dev -p fsdk-c --target $env:TARGET
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed ($LASTEXITCODE)" }
+        displayName: Build f-dev and fsdk-c
+      - bash: bash scripts/package-devkit.sh "$TARGET" "$PLATFORM"
+        displayName: Package F-Devkit
+      - task: PublishPipelineArtifact@1
+        displayName: Publish
+        inputs:
+          targetPath: dist
+          artifact: f-devkit-windows-x64
+
+  - job: f_devkit_macos
+    displayName: F-Devkit (macOS Apple Silicon)
+    pool: { vmImage: macos-latest }
+    timeoutInMinutes: 90
+    variables:
+      TARGET: aarch64-apple-darwin
+      PLATFORM: macos-arm64
+    steps:
+      - checkout: self
+        fetchDepth: 1
+      - bash: |
+          set -euo pipefail
+          command -v rustup >/dev/null || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "##vso[task.prependpath]$HOME/.cargo/bin"
+        displayName: Install rustup
+      - bash: |
+          set -euo pipefail
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add "$TARGET"
+          rustc --version
+        displayName: Rust toolchain
+      - task: Cache@2
+        displayName: Cache cargo registry
+        inputs:
+          key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
+          restoreKeys: 'cargo-registry | "$(Agent.OS)"'
+          path: $(HOME)/.cargo/registry
+      - bash: cargo build --release --locked -p f-dev -p fsdk-c --target "$TARGET"
+        displayName: Build f-dev and fsdk-c
+      - bash: bash scripts/package-devkit.sh "$TARGET" "$PLATFORM"
+        displayName: Package F-Devkit
+      - task: PublishPipelineArtifact@1
+        displayName: Publish
+        inputs:
+          targetPath: dist
+          artifact: f-devkit-macos-arm64
+
+  - job: f_devkit_linux
+    displayName: F-Devkit (Linux x64)
+    pool: { vmImage: ubuntu-latest }
+    timeoutInMinutes: 90
+    variables:
+      TARGET: x86_64-unknown-linux-gnu
+      PLATFORM: linux-x64
+    steps:
+      - checkout: self
+        fetchDepth: 1
+      - bash: |
+          set -euo pipefail
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+        displayName: Rust toolchain
+      - task: Cache@2
+        displayName: Cache cargo registry
+        inputs:
+          key: 'cargo-registry | "$(Agent.OS)" | Cargo.lock'
+          restoreKeys: 'cargo-registry | "$(Agent.OS)"'
+          path: $(HOME)/.cargo/registry
+      - bash: cargo build --release --locked -p f-dev -p fsdk-c --target "$TARGET"
+        displayName: Build f-dev and fsdk-c
+      - bash: bash scripts/package-devkit.sh "$TARGET" "$PLATFORM"
+        displayName: Package F-Devkit
+      - task: PublishPipelineArtifact@1
+        displayName: Publish
+        inputs:
+          targetPath: dist
+          artifact: f-devkit-linux-x64
 
   # ----------------------------------------------------------------------------------- F-Builder
   - job: f_builder_windows
