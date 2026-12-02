@@ -6,13 +6,11 @@
 //   nhánh khác: không chạy gì (kiểm thử: .github/workflows/ci.yml (chỉ chạy nếu repo ở GitHub))
 //
 // Biến môi trường toàn cục của Jenkins (Manage Jenkins > System > Global properties):
-//   ACR_LOGIN_SERVER  ví dụ myregistry.azurecr.io
 //   VIETSOFT_DEV_VM_HOST    ví dụ vietsoft-vm-dev.malaysiawest.cloudapp.azure.com (không ghi azureuser@)
 //   VIETSOFT_PROD_VM_HOST   tên máy ảo production (không ghi azureuser@)
 //
 // Credentials:
-//   azure-sp-client-id, azure-sp-client-secret, azure-tenant-id, azure-subscription-id
-//                          service principal có quyền AcrPush (agent đẩy ảnh, máy ảo kéo ảnh)
+//   acr-credentials            Username with password của registry (agent đẩy ảnh, máy ảo kéo ảnh)
 //   vietsoft-vm-dev-ssh-key    SSH Username with private key (azureuser) vào máy ảo dev
 //   vietsoft-vm-prod-ssh-key   như trên, cho máy ảo production (khóa riêng)
 
@@ -20,7 +18,7 @@ pipeline {
     agent none
 
     environment {
-        ACR_LOGIN_SERVER = "managementappregistry.azurecr.io"
+        ACR_LOGIN_SERVER = "casanosregistry.azurecr.io"
 
         VIETSOFT_DEV_VM_HOST    = "azureuser@${env.VIETSOFT_DEV_VM_HOST ?: 'xxx.xxx.xx.x'}"
         VIETSOFT_PROD_VM_HOST   = "azureuser@${env.VIETSOFT_PROD_VM_HOST ?: 'xxx.xxx.xx.x'}"
@@ -43,10 +41,8 @@ pipeline {
             agent any
 
             environment {
-                AZURE_CLIENT_ID       = credentials('azure-sp-client-id')
-                AZURE_CLIENT_SECRET   = credentials('azure-sp-client-secret')
-                AZURE_TENANT_ID       = credentials('azure-tenant-id')
-                AZURE_SUBSCRIPTION_ID = credentials('azure-subscription-id')
+                // Username with password: ACR_CREDS_USR, ACR_CREDS_PSW.
+                ACR_CREDS = credentials('acr-credentials')
             }
 
             stages {
@@ -54,9 +50,6 @@ pipeline {
                     steps {
                         checkout scm
                         script {
-                            if (!env.ACR_LOGIN_SERVER) {
-                                error 'Chưa đặt biến toàn cục ACR_LOGIN_SERVER.'
-                            }
                             if (env.BRANCH_NAME == 'dev') {
                                 env.DEPLOY_ENV = 'dev'
                                 env.VM_HOST = env.VIETSOFT_DEV_VM_HOST
@@ -107,14 +100,8 @@ pipeline {
                     steps {
                         sh '''
                             set -e
-                            export AZURE_CONFIG_DIR="$WORKSPACE/.azure-$BUILD_NUMBER"
-                            mkdir -p "$AZURE_CONFIG_DIR"
-                            az login --service-principal \
-                                -u "$AZURE_CLIENT_ID" \
-                                -p "$AZURE_CLIENT_SECRET" \
-                                --tenant "$AZURE_TENANT_ID" >/dev/null
-                            az account set --subscription "$AZURE_SUBSCRIPTION_ID"
-                            az acr login --name "${ACR_LOGIN_SERVER%%.*}"
+                            printf '%s' "$ACR_CREDS_PSW" | docker login "$ACR_LOGIN_SERVER" \
+                                -u "$ACR_CREDS_USR" --password-stdin
                             docker push "$FULL_IMAGE"
                         '''
                     }
@@ -124,9 +111,7 @@ pipeline {
             post {
                 always {
                     sh '''
-                        export AZURE_CONFIG_DIR="$WORKSPACE/.azure-$BUILD_NUMBER"
-                        az logout >/dev/null 2>&1 || true
-                        rm -rf "$AZURE_CONFIG_DIR" || true
+                        docker logout "$ACR_LOGIN_SERVER" >/dev/null 2>&1 || true
                         if [ -n "$FULL_IMAGE" ]; then docker rmi "$FULL_IMAGE" >/dev/null 2>&1 || true; fi
                     '''
                 }
@@ -158,9 +143,8 @@ pipeline {
             agent any
 
             environment {
-                // Máy ảo kéo ảnh bằng chính service principal dùng để đẩy ảnh.
-                AZURE_CLIENT_ID     = credentials('azure-sp-client-id')
-                AZURE_CLIENT_SECRET = credentials('azure-sp-client-secret')
+                // Máy ảo kéo ảnh bằng cùng tài khoản registry.
+                ACR_CREDS = credentials('acr-credentials')
             }
 
             steps {
@@ -176,8 +160,8 @@ pipeline {
                             echo "Deploying $FULL_IMAGE to $DEPLOY_ENV ($VM_HOST:$DEPLOY_DIR)"
 
                             # Secret đi qua stdin, không nằm trên dòng lệnh hay trong nhật ký của máy ảo.
-                            printf '%s' "$AZURE_CLIENT_SECRET" | $SSH \
-                                "docker login '$ACR_LOGIN_SERVER' -u '$AZURE_CLIENT_ID' --password-stdin"
+                            printf '%s' "$ACR_CREDS_PSW" | $SSH \
+                                "docker login '$ACR_LOGIN_SERVER' -u '$ACR_CREDS_USR' --password-stdin"
 
                             # Giữ bản cấu hình hiện tại để deploy.sh biết dịch vụ nào cần tạo lại.
                             $SSH "set -e; mkdir -p '$DEPLOY_DIR'; cd '$DEPLOY_DIR';

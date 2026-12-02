@@ -105,7 +105,7 @@ production sau khi nhóm `releases-approvers` duyệt. Mỗi lần chạy:
 
 1. Build ảnh từ `services/feco-server/Dockerfile`, gắn tag `<phiên bản>-<nhánh>-<build>-<commit>`,
    đẩy lên Azure Container Registry.
-2. SSH vào máy ảo, `docker login` bằng tài khoản chỉ có quyền AcrPull, chép `deploy/` và
+2. SSH vào máy ảo, `docker login` bằng credential `acr-credentials` (Username with password), chép `deploy/` và
    `infra/kratos/` của commit đó vào `/workspace/vietsoft` (không đụng `.env`, `secrets/`); thư mục là `DEPLOY_DIR` trong `Jenkinsfile`.
 3. Chạy `deploy/deploy.sh <ảnh>`: ghi `FECO_IMAGE` vào `.env`, `docker compose up -d`, tạo lại
    Kratos/Hydra/ClamAV/Caddy nếu cấu hình của chúng đổi, chờ `vietsoft-server` healthy (tối đa 5 phút),
