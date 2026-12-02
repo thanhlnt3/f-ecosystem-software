@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Phát hành một phiên bản F-Launcher vào kho TUF trên máy ảo này, để F-Launcher đã cài tự cập
+# nhật (launcher-self-update). Lấy gói từ Blob Storage (container "downloads", do pipeline
+# azure-pipelines-desktop.yml tải lên), kiểm SHA-256, rồi ký bằng feco-tuf trong container
+# vietsoft-server với khóa trực tuyến trong deploy/secrets/tuf.
+#
+#   bash deploy/publish-launcher.sh <phiên bản> [nền tảng ...]
+#   bash deploy/publish-launcher.sh 1.23.0                     # mọi nền tảng có trong bản đó
+#   bash deploy/publish-launcher.sh 1.23.0 windows-x64         # chỉ Windows
+#
+# <phiên bản> là tên thư mục trong Blob: downloads/f-launcher/<phiên bản>/. F-Launcher chỉ cập nhật
+# lên bản có số phiên bản lớn hơn bản đang chạy (semver; "1.23.0-dev.5" nhỏ hơn "1.23.0").
+#
+# Cấu hình (deploy/.env): DOWNLOADS_BASE_URL (ví dụ
+# https://vietsoftstoragedev.blob.core.windows.net/downloads), FECO_TUF_REPO, FECO_TUF_SIGN_KEYS.
+# Bản đã có trong kho thì bỏ qua (TUF không cho thay nội dung một bản đã phát hành).
+# DRY_RUN=1: tải và kiểm gói, in lệnh ký nhưng không chạy.
+set -euo pipefail
+
+version="${1:?cần phiên bản, ví dụ 1.23.0}"
+shift
+platforms=("$@")
+[ "${#platforms[@]}" -gt 0 ] || platforms=(windows-x64 macos-arm64 linux-x64)
+
+here="$(cd "$(dirname "$0")" && pwd)"
+cd "$here"
+
+# Giá trị từ .env (biến môi trường cùng tên được ưu tiên).
+env_value() {
+  local v="${!1:-}"
+  if [ -z "$v" ] && [ -r .env ]; then
+    v="$(sed -n "s/^$1=//p" .env | tail -n 1 | sed "s/^'\(.*\)'$/\1/; s/^\"\(.*\)\"$/\1/")"
+  fi
+  printf '%s' "$v"
+}
+base_url="$(env_value DOWNLOADS_BASE_URL)"
+repo="$(env_value FECO_TUF_REPO)"
+keys="$(env_value FECO_TUF_SIGN_KEYS)"
+[ -n "$base_url" ] || { echo "thiếu DOWNLOADS_BASE_URL trong deploy/.env" >&2; exit 1; }
+[ -n "$repo" ] && [ -n "$keys" ] || { echo "TUF chưa bật: thiếu FECO_TUF_REPO hoặc FECO_TUF_SIGN_KEYS trong deploy/.env" >&2; exit 1; }
+case "$version" in */*|*..*|"") echo "phiên bản không hợp lệ: $version" >&2; exit 1 ;; esac
+
+src="${base_url%/}/f-launcher/$version"
+work="$(mktemp -d)"
+in_container="/tmp/publish-launcher-$$"
+cleanup() {
+  rm -rf "$work"
+  docker compose exec -T -u 0 vietsoft-server rm -rf "$in_container" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+echo "Nguồn: $src"
+curl -fsS --retry 3 -o "$work/SHA256SUMS.txt" "$src/SHA256SUMS.txt" ||
+  { echo "không tải được $src/SHA256SUMS.txt (phiên bản chưa được tải lên Blob?)" >&2; exit 1; }
+
+[ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server mkdir -p "$in_container"
+published=0 skipped=0
+for platform in "${platforms[@]}"; do
+  name="f-launcher-$version-$platform.zip"
+  if ! grep -q "  $name\$" "$work/SHA256SUMS.txt"; then
+    echo "-- $platform: không có $name trong bản $version, bỏ qua"
+    continue
+  fi
+  echo "-- $platform: tải $name"
+  curl -fsS --retry 3 -o "$work/$name" "$src/$name"
+  (cd "$work" && grep "  $name\$" SHA256SUMS.txt | sha256sum -c --quiet -) ||
+    { echo "SHA-256 của $name không khớp SHA256SUMS.txt: dừng" >&2; exit 1; }
+
+  case "$platform" in windows-*) exe="feco-launcher.exe" ;; *) exe="feco-launcher" ;; esac
+  entry="f-launcher-$version-$platform/$exe"
+  # Tệp chạy phải có trong gói đúng đường dẫn, nếu không bản cập nhật không chạy được.
+  python3 -c 'import sys, zipfile; sys.exit(0 if sys.argv[2] in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' \
+    "$work/$name" "$entry" || { echo "$name không chứa $entry: dừng" >&2; exit 1; }
+
+  cmd=(feco-tuf publish --repo "$repo" --file "$in_container/$name" --name "$name"
+       --app feco-launcher --version "$version" --platform "$platform"
+       --title F-Launcher --entry "$entry" --sign "$keys")
+  if [ "${DRY_RUN:-0}" = 1 ]; then
+    echo "DRY_RUN: docker compose exec vietsoft-server ${cmd[*]}"
+    continue
+  fi
+  docker compose cp "$work/$name" "vietsoft-server:$in_container/$name" >/dev/null
+  if out="$(docker compose exec -T vietsoft-server "${cmd[@]}" 2>&1)"; then
+    echo "   đã phát hành $name"
+    published=$((published + 1))
+  elif grep -q "đã tồn tại" <<<"$out"; then
+    echo "   $name đã có trong kho, bỏ qua"
+    skipped=$((skipped + 1))
+  else
+    echo "$out" >&2
+    echo "không phát hành được $name" >&2
+    exit 1
+  fi
+done
+
+echo "Xong: $published bản mới, $skipped bản đã có."
+[ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server feco-tuf status --repo "$repo"

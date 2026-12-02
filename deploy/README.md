@@ -127,10 +127,30 @@ trên máy ảo.
   rồi đặt `FECO_LAUNCHER_CLIENT_ID`, `FECO_MOBILE_CLIENT_ID`.
 - Kiểm tên miền gửi email: `docker compose exec vietsoft-server feco-catalog mail-dns <tên miền> <selector DKIM>`.
 
+## Phát hành F-Launcher để bản đã cài tự cập nhật
+
+Pipeline `azure-pipelines-desktop.yml` tải gói F-Launcher (`.zip` cho mọi nền tảng) lên Blob Storage,
+`downloads/f-launcher/<phiên bản>/`. Để F-Launcher đã cài nhận bản đó, ký nó vào kho TUF trên máy ảo:
+
+```bash
+cd /workspace/vietsoft/deploy
+bash publish-launcher.sh 1.23.0              # mọi nền tảng có trong bản 1.23.0
+bash publish-launcher.sh 1.23.0 windows-x64  # chỉ một nền tảng
+```
+
+Script tải gói từ `DOWNLOADS_BASE_URL` (đặt trong `.env`), kiểm SHA-256 theo `SHA256SUMS.txt`, kiểm
+gói có tệp chạy, rồi chạy `feco-tuf publish` trong container (app `feco-launcher`, khóa trong
+`secrets/tuf/`). Bản đã có trong kho được bỏ qua. F-Launcher thấy bản mới ở lần đồng bộ sau (mỗi giờ),
+tải nền và hiện nút "Khởi động lại để cập nhật". Chỉ bản có số phiên bản lớn hơn bản đang chạy mới
+được cập nhật, nên mỗi lần phát hành phải tăng `version` trong `Cargo.toml` (ví dụ tag `v1.23.0`).
+
+Không đăng ký F-Launcher bằng `feco-catalog add-app`: launcher tìm bản của mình trong kho TUF, còn
+danh mục trong cơ sở dữ liệu là cửa hàng web, nơi F-Launcher không nên hiện như một app.
+
 ## Chưa có trong thư mục này
 
 - **Sao lưu PostgreSQL có khôi phục theo thời điểm** (WAL-G hoặc pgBackRest lên Blob Storage,
   14 ngày, design.md). Volume `pgdata` hiện chỉ được bảo vệ bởi snapshot đĩa. Phải bổ sung trước
   khi production nhận dữ liệu thật; diễn tập bằng `scripts/backup-drill.sh`.
-- **Kho TUF trên Blob Storage/CDN**: hiện Caddy phục vụ `/tuf/` từ volume `tuf` trên máy ảo.
+- **CDN cho kho TUF**: Caddy phục vụ `/tuf/` từ volume `tuf` trên máy ảo (kho chỉ nằm trên máy ảo; sao lưu bằng snapshot đĩa).
 - **Tạo hạ tầng Azure** (máy ảo, đĩa, IP, NSG, Blob Storage, Key Vault) bằng IaC (task 1.4).

@@ -1,6 +1,6 @@
 # Azure Pipelines: dựng ứng dụng desktop cho Windows x64, macOS (Apple Silicon) và Linux x64.
 #   - F-Launcher (clients/feco-launcher): chương trình kèm giấy phép, THIRD_PARTY_NOTICES và SBOM
-#     (feco-sbom). Windows: .zip; macOS, Linux: .tar.gz. Chưa có bộ cài (task 6.6).
+#     (feco-sbom). .zip trên mọi nền tảng (cũng là gói tự cập nhật qua TUF). Chưa có bộ cài (task 6.6).
 #   - F-Builder (clients/f-builder, Cargo workspace riêng):
 #       Windows  MSI + portable zip   (packaging/windows/package.ps1, WiX v5)
 #       macOS    DMG + zip của CLI   (packaging/macos/package.sh; ký ad-hoc khi chưa có chứng thư)
@@ -9,7 +9,7 @@
 #     Python, TypeScript, Rust dạng mã nguồn), hướng dẫn tích hợp (scripts/package-devkit.sh).
 #
 # Stage Build: kết quả là Pipeline Artifacts của lần chạy (trang lần chạy > "published"):
-#   f-launcher-*, f-devkit-*, f-builder-*  với * = windows-x64, macos-arm64, linux-x64
+#   f-launcher-*, f-devkit-*: windows-x64, macos-arm64, linux-x64; f-builder-*: windows-x64, macos-universal, linux-x64
 # Stage Publish (nhánh dev, releases, tag v*): tải lên Blob Storage, container "downloads"
 #   (scripts/upload-desktop-builds.sh, biến lấy từ variable group vietsoft-dev).
 #
@@ -74,7 +74,9 @@ stages:
               cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher $env:TARGET "$out/sbom"
               if ($LASTEXITCODE -ne 0) { throw "feco-sbom failed ($LASTEXITCODE)" }
               Move-Item "$out/sbom/*THIRD_PARTY_NOTICES.md" "$out/notices/"
-              Compress-Archive -Path $out -DestinationPath "dist/$name.zip"
+              # zip của Python: đường dẫn dùng "/" (F-Launcher giải nén bản cập nhật bằng zip).
+              python -m zipfile -c "dist/$name.zip" $out
+              if ($LASTEXITCODE -ne 0) { throw "zip failed ($LASTEXITCODE)" }
               Remove-Item -Recurse -Force $out
               Get-FileHash "dist/$name.zip" -Algorithm SHA256 |
                 ForEach-Object { "$($_.Hash.ToLower())  $name.zip" } |
@@ -128,9 +130,10 @@ stages:
               cp LICENSE-MIT LICENSE-APACHE "$out/"
               cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher "$TARGET" "$out/sbom"
               mv "$out"/sbom/*THIRD_PARTY_NOTICES.md "$out/notices/"
-              tar -C dist -czf "dist/$name.tar.gz" "$name"
+              # zip (không phải tar.gz): F-Launcher chỉ giải nén bản cập nhật dạng zip; zipfile giữ quyền chạy.
+              (cd dist && python3 -m zipfile -c "$name.zip" "$name")
               rm -rf "$out"
-              (cd dist && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")
+              (cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256")
               ls -l dist
             displayName: Package F-Launcher
           - task: PublishPipelineArtifact@1
@@ -178,9 +181,10 @@ stages:
               cp LICENSE-MIT LICENSE-APACHE "$out/"
               cargo run -q --locked -p feco-license-check --bin feco-sbom -- feco-launcher "$TARGET" "$out/sbom"
               mv "$out"/sbom/*THIRD_PARTY_NOTICES.md "$out/notices/"
-              tar -C dist -czf "dist/$name.tar.gz" "$name"
+              # zip (không phải tar.gz): F-Launcher chỉ giải nén bản cập nhật dạng zip; zipfile giữ quyền chạy.
+              (cd dist && python3 -m zipfile -c "$name.zip" "$name")
               rm -rf "$out"
-              (cd dist && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")
+              (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
               ls -l dist
             displayName: Package F-Launcher
           - task: PublishPipelineArtifact@1
@@ -343,7 +347,7 @@ stages:
               artifact: f-builder-windows-x64
 
       - job: f_builder_macos
-        displayName: F-Builder (macOS Apple Silicon)
+        displayName: F-Builder (macOS universal)
         pool: { vmImage: macos-latest }
         timeoutInMinutes: 180
         steps:
@@ -358,7 +362,7 @@ stages:
               set -euo pipefail
               rustup update stable --no-self-update
               rustup default stable
-              rustup target add aarch64-apple-darwin
+              rustup target add aarch64-apple-darwin x86_64-apple-darwin
               rustc --version
             displayName: Rust toolchain
           - task: Cache@2
@@ -367,9 +371,11 @@ stages:
               key: 'cargo-registry-fb | "$(Agent.OS)" | clients/f-builder/Cargo.lock'
               restoreKeys: 'cargo-registry-fb | "$(Agent.OS)"'
               path: $(HOME)/.cargo/registry
+          # Universal (Intel + Apple Silicon): máy macOS do Azure cung cấp là Intel, và package.sh chạy thử
+          # f-builder-cli trong DMG; bản chỉ arm64 không chạy được trên máy dựng ("Bad CPU type").
           # Không có MACOS_SIGN_IDENTITY: package.sh ký ad-hoc (chạy được trên máy dựng, Gatekeeper chặn
           # trên máy khác) và bỏ qua notarize.
-          - bash: bash clients/f-builder/packaging/macos/package.sh --arch aarch64
+          - bash: bash clients/f-builder/packaging/macos/package.sh --arch universal
             displayName: Build and package (DMG + CLI zip)
             env:
               DIST: $(Build.SourcesDirectory)/dist
@@ -381,7 +387,7 @@ stages:
             displayName: Publish
             inputs:
               targetPath: dist
-              artifact: f-builder-macos-arm64
+              artifact: f-builder-macos-universal
 
       - job: f_builder_linux
         displayName: F-Builder (Linux x64)
