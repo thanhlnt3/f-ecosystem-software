@@ -604,14 +604,29 @@ async fn handle_submit_response(
                 .as_str(),
             &r.set_cookies,
         ),
-        (422, _) => match r.body["redirect_browser_to"].as_str() {
-            Some(to) => redirect(to, &r.set_cookies),
-            None => error_page(lang, lang.t("error.submit")),
-        },
+        (status, _) if follow_kratos_redirect(status, &r.body).is_some() => redirect(
+            follow_kratos_redirect(status, &r.body).unwrap_or_default(),
+            &r.set_cookies,
+        ),
+        (422, _) => error_page(lang, lang.t("error.submit")),
         (status, _) => {
             tracing::warn!(status, kind = kind.path(), body = %r.body, "Kratos trả mã không mong đợi");
             with_cookies(error_page(lang, lang.t("error.submit")), &r.set_cookies)
         }
+    }
+}
+
+/// Địa chỉ Kratos yêu cầu trình duyệt đi tiếp thay vì trả kết quả: 422
+/// (`browser_location_change_required`) và 403 `session_refresh_required`, khi phiên đăng nhập cũ
+/// hơn `privileged_session_max_age` mà người dùng đổi cài đặt bảo mật (bật xác thực hai lớp, đổi
+/// mật khẩu): Kratos gửi tới bước nhập lại mật khẩu rồi quay về cài đặt. Trước đây 403 hiện "Không
+/// hoàn tất được yêu cầu" và không có cách đi tiếp. Mã khác, hoặc 403 không kèm địa chỉ (ví dụ lỗi
+/// CSRF), không có địa chỉ để đi.
+fn follow_kratos_redirect(status: u16, body: &Value) -> Option<&str> {
+    if matches!(status, 403 | 422) {
+        body["redirect_browser_to"].as_str()
+    } else {
+        None
     }
 }
 
@@ -871,6 +886,22 @@ mod tests {
             Some("lan@example.com")
         );
         assert_eq!(login_identifier_from_flow(&json!({})), None);
+    }
+
+    /// Đổi cài đặt bảo mật khi phiên đã cũ: theo địa chỉ nhập lại mật khẩu của Kratos (403
+    /// `session_refresh_required`), như 422. 403 không kèm địa chỉ và mã khác thì không.
+    #[test]
+    fn kratos_redirects_are_followed_for_refresh_and_location_change() {
+        let to = "https://id.example/.ory/kratos/self-service/login/browser?refresh=true";
+        let refresh = json!({"error": {"id": "session_refresh_required"}, "redirect_browser_to": to});
+        assert_eq!(follow_kratos_redirect(403, &refresh), Some(to));
+        assert_eq!(follow_kratos_redirect(422, &json!({"redirect_browser_to": to})), Some(to));
+        assert_eq!(
+            follow_kratos_redirect(403, &json!({"error": {"id": "security_csrf_violation"}})),
+            None
+        );
+        assert_eq!(follow_kratos_redirect(500, &json!({"redirect_browser_to": to})), None);
+        assert_eq!(follow_kratos_redirect(400, &json!({"redirect_browser_to": to})), None);
     }
 
     #[test]
