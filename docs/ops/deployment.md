@@ -46,6 +46,7 @@ trạng ngày 2026-12-02; hiện mới có môi trường **dev**.
 | `deploy/init-env.sh` | Sinh `deploy/.env` với bí mật ngẫu nhiên ngay trên máy ảo |
 | `deploy/deploy.sh` | Jenkins chạy trên máy ảo: đổi ảnh, chờ healthy, quay về bản trước |
 | `deploy/publish-launcher.sh` | Chạy tay trên máy ảo: ký một phiên bản launcher vào TUF |
+| `deploy/sync-store-downloads.sh` | Cron trên máy ảo: chép gói app F-Store vào `downloads` (mục 9) |
 | `deploy/.env.example` | Mọi biến, có chú thích |
 | `azure-pipelines-desktop.yml` | Pipeline desktop: 9 job dựng và stage Publish |
 | `scripts/package-devkit.sh` | Đóng gói F-Devkit |
@@ -354,16 +355,57 @@ downloads/f-launcher/<nhãn>/f-launcher-<phiên bản>-<nền tảng>.zip (+ .sh
 downloads/f-devkit/<nhãn>/…
 downloads/f-builder/<nhãn>/…
 downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, SHA-256, URL
+downloads/<app>/<phiên bản>/<app>-<phiên bản>-<nền tảng>.zip   gói app F-Store (máy ảo chép lên)
 ```
 
 - `<nhãn>`: với tag `vX.Y.Z` là phiên bản của tag (`1.23.0`); còn lại là `<phiên bản trong Cargo.toml>-<nhánh>.<buildId>`.
 - Chạy lại cùng phiên bản thì **ghi đè** tệp của phiên bản đó (ví dụ thêm F-Devkit hay F-Builder cho một tag về sau); `latest.json` được thay mỗi lần chạy (cache ngắn). Việc này không đổi bản launcher đã ký vào TUF: launcher đã cài vẫn dùng tệp đã ký, nên muốn đổi bản launcher đã phát hành thì dựng tag mới thay vì ghi đè.
-- Địa chỉ công khai: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`
+- Địa chỉ: `https://vietsoftstoragedev.blob.core.windows.net/downloads/...`. Container **riêng tư**:
+  đọc cần SAS (máy ảo sinh SAS ngắn hạn từ khóa tài khoản, xem bên dưới).
 - **SAS token:** chỉ cho `downloads`, quyền add/create/write, **hết hạn 2027-05-31**. Gia hạn trước
   ngày đó và thay `DOWNLOADS_SAS` trong variable group (giữ đánh dấu bí mật). Nếu tải lên lỗi
   `AuthorizationPermissionMismatch`, sinh token với quyền `racw`.
 - Service connection federated (`id-vietsoft-pipeline`) sẽ bỏ được token nhưng cần admin gán `Reader`
   trên `casanos` và `Storage Blob Data Contributor` trên `downloads`.
+
+### Gói app F-Store trên Blob (`deploy/sync-store-downloads.sh`)
+
+Gói nhà phát triển nộp (`f-dev publish`, cổng nhà phát triển) nằm trên đĩa máy ảo, volume
+`packages`; máy chủ chỉ dùng bản đó. `sync-store-downloads.sh` chép thêm từng gói vào `downloads`,
+cạnh `f-launcher/` và `f-builder/`, mỗi 15 phút:
+
+```text
+packages/<app>/<phiên bản>/<nền tảng>.zip  ->  downloads/<app>/<phiên bản>/<app>-<phiên bản>-<nền tảng>.zip
+```
+
+- Chép mọi phiên bản đã tải lên (nháp, chờ duyệt, bị từ chối, đã phát hành), nên `downloads` phải
+  **riêng tư** (chỉ đọc bằng SAS). Không chép mã nguồn (`source.zip`), tệp của đơn hàng, tệp đính
+  kèm chat. Không xóa gì trên Blob; gói đổi (nháp tải lại) thì ghi đè.
+- App có id trùng sản phẩm của pipeline (ví dụ `f-builder`) dùng chung thư mục phiên bản; tên tệp
+  khác nhau nên không ghi đè lẫn nhau. `latest.json` vẫn là của pipeline.
+- Truy cập Blob: máy ảo giữ khóa tài khoản lưu trữ trong `.env` và mỗi lần đọc hoặc ghi thì sinh
+  một SAS ngắn hạn (30 phút) bằng Azure CLI (`deploy/blob-sas.sh`): mỗi tệp tải lên một SAS
+  create/write, `publish-launcher.sh` một SAS chỉ đọc. Không có SAS dài hạn nào trên máy ảo.
+- Khóa tài khoản có **toàn quyền** trên mọi container của tài khoản: chỉ đặt trong `deploy/.env`
+  trên máy ảo (quyền 600), không gửi qua chat, email hay commit. Lộ khóa thì Portal > Access keys >
+  **Rotate key**, rồi cập nhật `.env`.
+- Thiết lập một lần: cài Azure CLI (MIT), lấy chuỗi kết nối ở Portal > tài khoản lưu trữ >
+  **Access keys** > key1 > Connection string, đặt vào `.env`.
+
+```bash
+curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash && az version
+cd /workspace/vietsoft/deploy
+bash init-env.sh --force dev <tên miền> <email> 'AZURE_STORAGE_CONNECTION_STRING=<chuỗi kết nối>'
+DRY_RUN=1 sudo bash sync-store-downloads.sh   # in việc sẽ làm, không tải lên
+sudo bash sync-store-downloads.sh             # lần đầu chép hết
+echo '*/15 * * * * root bash /workspace/vietsoft/deploy/sync-store-downloads.sh >> /var/log/vietsoft-store-downloads.log 2>&1' |
+  sudo tee /etc/cron.d/vietsoft-store-downloads
+```
+
+- Xem kết quả: `sudo tail -n 20 /var/log/vietsoft-store-downloads.log`. Danh sách tệp đã chép:
+  `/var/lib/vietsoft-store-downloads/uploaded`; xóa tệp này thì lần sau chép lại hết.
+- Chạy bằng root vì volume Docker chỉ root đọc được. Thay vì chuỗi kết nối có thể đặt
+  `AZURE_STORAGE_ACCOUNT` và `AZURE_STORAGE_KEY`.
 
 ## 10. Kho cập nhật TUF
 
@@ -511,8 +553,8 @@ grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # quản trị viên mặc đ�
 
 ## 13. Việc còn thiếu
 
-- Sao lưu PostgreSQL có khôi phục theo thời điểm (WAL-G hoặc pgBackRest) và snapshot đĩa máy ảo, kể
-  cả volume `tuf`.
+- Sao lưu PostgreSQL có khôi phục theo thời điểm (WAL-G hoặc pgBackRest) và snapshot đĩa máy ảo.
+  Gói app F-Store đã được chép vào `downloads` (mục 9); volume `tuf` chưa có bản sao.
 - Không có kiểm thử trước khi triển khai (repo ở Azure DevOps nên `.github/workflows` không chạy).
 - Launcher: cấu hình đã được đóng gói sẵn (mục 8); chưa ký mã, chưa có bộ cài
   (task 6.6); client OAuth của mobile chưa đăng ký trong Hydra.

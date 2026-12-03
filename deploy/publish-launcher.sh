@@ -12,7 +12,8 @@
 # lên bản có số phiên bản lớn hơn bản đang chạy (semver; "1.23.0-dev.5" nhỏ hơn "1.23.0").
 #
 # Cấu hình (deploy/.env): DOWNLOADS_BASE_URL (ví dụ
-# https://vietsoftstoragedev.blob.core.windows.net/downloads), FECO_TUF_REPO, FECO_TUF_SIGN_KEYS.
+# https://vietsoftstoragedev.blob.core.windows.net/downloads), khóa tài khoản lưu trữ (blob-sas.sh:
+# sinh SAS chỉ đọc, hết hạn sau 30 phút, cho lần chạy này), FECO_TUF_REPO, FECO_TUF_SIGN_KEYS.
 # Bản đã có trong kho thì bỏ qua (TUF không cho thay nội dung một bản đã phát hành).
 # DRY_RUN=1: tải và kiểm gói, in lệnh ký nhưng không chạy.
 set -euo pipefail
@@ -35,6 +36,7 @@ env_value() {
   fi
   printf '%s' "$v"
 }
+. "$here/blob-sas.sh"
 base_url="$(env_value DOWNLOADS_BASE_URL)"
 repo="$(env_value FECO_TUF_REPO)"
 keys="$(env_value FECO_TUF_SIGN_KEYS)"
@@ -57,8 +59,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
+sas="$(blob_sas r 30)" || { echo "không sinh được SAS đọc Blob" >&2; exit 1; }
+q="?$sas"   # SAS không được in ra
 echo "Nguồn: $src"
-curl -fsS --retry 3 -o "$work/SHA256SUMS.txt" "$src/SHA256SUMS.txt" ||
+curl -fsS --retry 3 -o "$work/SHA256SUMS.txt" "$src/SHA256SUMS.txt$q" ||
   { echo "không tải được $src/SHA256SUMS.txt (phiên bản chưa được tải lên Blob?)" >&2; exit 1; }
 
 [ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server mkdir -p "$in_container"
@@ -70,7 +74,7 @@ for platform in "${platforms[@]}"; do
     continue
   fi
   echo "-- $platform: tải $name"
-  curl -fsS --retry 3 -o "$work/$name" "$src/$name"
+  curl -fsS --retry 3 -o "$work/$name" "$src/$name$q"
   (cd "$work" && grep "  $name\$" SHA256SUMS.txt | sha256sum -c --quiet -) ||
     { echo "SHA-256 của $name không khớp SHA256SUMS.txt: dừng" >&2; exit 1; }
 
