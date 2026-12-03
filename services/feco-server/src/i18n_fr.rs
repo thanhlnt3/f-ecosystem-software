@@ -164,7 +164,7 @@ pub const FR: &[(&str, &str)] = &[
     ("store.no_data", "Cette application ne demande pas vos données personnelles."),
     ("store.isolation", "Cette application s’exécute avec les mêmes autorisations que n’importe quelle autre application de votre ordinateur."),
     ("store.install", "Installer avec F-Launcher"),
-    ("store.install_hint", "ouvrez F-Launcher, allez dans l’onglet Catalogue et cliquez sur Installer."),
+    ("store.install_hint", "ouvrez F-Launcher, choisissez Boutique dans la barre latérale, trouvez l’appli et cliquez sur Installer."),
     ("store.changelog", "Historique des versions"),
     ("store.reviews", "Notes et avis"),
     ("store.write_review", "Rédiger un avis"),

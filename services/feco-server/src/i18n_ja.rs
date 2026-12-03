@@ -164,7 +164,7 @@ pub const JA: &[(&str, &str)] = &[
     ("store.no_data", "このアプリは個人データを要求しません。"),
     ("store.isolation", "このアプリは、お使いのコンピューター上の他のアプリと同じ権限で実行されます。"),
     ("store.install", "F-Launcher でインストール"),
-    ("store.install_hint", "F-Launcher を開き、「カタログ」タブで「インストール」をクリックしてください。"),
+    ("store.install_hint", "F-Launcher を開き、サイドバーの「ストア」でアプリを探し、「インストール」をクリックしてください。"),
     ("store.changelog", "リリース履歴"),
     ("store.reviews", "評価とレビュー"),
     ("store.write_review", "レビューを書く"),

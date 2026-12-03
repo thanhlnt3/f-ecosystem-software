@@ -348,7 +348,7 @@ pub fn t(lang: Lang, key: &str) -> &'static str {
         "store.no_data" => ("App không yêu cầu dữ liệu cá nhân của bạn.", "This app does not ask for your personal data."),
         "store.isolation" => ("App này chạy với quyền như mọi ứng dụng khác trên máy bạn.", "This app runs with the same permissions as any other app on your computer."),
         "store.install" => ("Cài bằng F-Launcher", "Install with F-Launcher"),
-        "store.install_hint" => ("mở F-Launcher, chọn tab Danh mục rồi bấm Cài.", "open F-Launcher, go to the Catalog tab and click Install."),
+        "store.install_hint" => ("mở F-Launcher, chọn Cửa hàng ở thanh bên, tìm app rồi bấm Cài.", "open F-Launcher, choose Store in the sidebar, find the app and click Install."),
         "store.changelog" => ("Lịch sử thay đổi", "Release history"),
         "store.reviews" => ("Đánh giá và nhận xét", "Ratings and reviews"),
         "store.write_review" => ("Viết nhận xét", "Write a review"),
