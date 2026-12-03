@@ -133,6 +133,50 @@ docker compose config --quiet && echo OK
 - Sao mọi bí mật vào Azure Key Vault: máy ảo là bản duy nhất còn lại.
 - Tên biến `FECO_*` do mã máy chủ đọc, không được đổi tên.
 
+### Đăng nhập bằng Google (và GitHub)
+
+Ory Kratos lo việc đăng nhập bằng tài khoản ngoài; website hiện nút **Google** ngay khi có nhà cung
+cấp được cấu hình. Không cấu hình thì không có nút. `infra/kratos/oidc/mapper.jsonnet` chép email và
+tên vào tài khoản, chỉ nhận email Google đã xác minh và coi email đó là đã xác minh trên F-Eco. Đăng
+ký bằng Google thì đăng nhập luôn; nếu email đã có tài khoản mật khẩu, Kratos hỏi mật khẩu đó một
+lần để liên kết hai tài khoản.
+
+1. **Google Cloud Console** (console.cloud.google.com), một project như `vietsoft-dev`:
+   - **OAuth consent screen:** kiểu người dùng External, tên app, email hỗ trợ; scope mặc định
+     (`openid`, `email`, `profile`). Khi app còn ở chế độ *Testing*, thêm các tài khoản Google được
+     đăng nhập vào **Test users**; tài khoản khác bị báo "access blocked".
+   - **Credentials > Create credentials > OAuth client ID:** loại **Web application**; để trống
+     *Authorized JavaScript origins*; **Authorized redirect URIs**, đúng từng ký tự (kết thúc bằng
+     `id` của nhà cung cấp):
+     `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/.ory/kratos/self-service/methods/oidc/callback/google`
+   - Chép **Client ID** và **Client secret**. Secret là mật khẩu: chỉ để trong `.env` trên máy ảo và
+     trong Key Vault, không bao giờ đưa vào repo hay chat, và không để tệp `client_secret_….json` tải
+     về nằm trong thư mục làm việc. Nếu đã lộ, dùng **Reset secret**.
+2. **Trên máy ảo**, một dòng trong `.env` (nháy đơn, một dòng), rồi tạo lại Kratos:
+
+```bash
+cd /workspace/vietsoft/deploy
+cat >> .env <<'EOF'
+KRATOS_OIDC_PROVIDERS='[{"id":"google","provider":"google","label":"Google","client_id":"<CLIENT_ID>","client_secret":"<CLIENT_SECRET>","mapper_url":"file:///etc/config/kratos/oidc/mapper.jsonnet","scope":["openid","email","profile"]}]'
+EOF
+docker compose up -d kratos
+docker compose logs --tail 30 kratos | grep -i -E "error|oidc"
+```
+
+**3. Thử:** mở `/login`; nút **Google** xuất hiện; đăng nhập bằng một tài khoản thử.
+
+| Hiện tượng | Nguyên nhân |
+| --- | --- |
+| Không có nút Google | Dòng `.env` không được đọc hoặc JSON sai; xem `docker compose logs kratos` |
+| Google báo `redirect_uri_mismatch` | Redirect URI trong Google khác địa chỉ ở trên (phải khớp hoàn toàn) |
+| Google báo "access blocked" / "app not verified" | Tài khoản chưa là test user khi app còn ở chế độ Testing |
+| Quay về website với lỗi | `docker compose logs --since 10m kratos` |
+
+**GitHub** làm tương tự: một GitHub OAuth App có callback kết thúc bằng `/callback/github`, và thêm
+một đối tượng thứ hai trong mảng JSON với `"id":"github"`, `"provider":"github"` và scope
+`["user:email"]`. Khi đổi tên miền, cập nhật các redirect URI. Muốn công bố app Google cho mọi người
+cần tên miền riêng và trang chính sách quyền riêng tư.
+
 ## 7. CI/CD máy chủ bằng Jenkins
 
 Pipeline multibranch trên repo Azure DevOps, `Jenkinsfile` ở thư mục gốc.

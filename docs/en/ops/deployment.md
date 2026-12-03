@@ -136,6 +136,50 @@ docker compose config --quiet && echo OK
 - Copy every secret to Azure Key Vault: the VM is the only other copy.
 - The `FECO_*` names are read by the server code and must not be renamed.
 
+### Sign-in with Google (and GitHub)
+
+Ory Kratos handles external sign-in; the website shows a **Google** button as soon as a provider is
+configured. Without one, there is no button. `infra/kratos/oidc/mapper.jsonnet` copies the email and
+name into the account, only accepts an email Google has verified, and counts it as verified on
+F-Eco. Signing up with Google signs the user in at once; if the email already has a password
+account, Kratos asks for that password once to link the two.
+
+1. **Google Cloud Console** (console.cloud.google.com), a project such as `vietsoft-dev`:
+   - **OAuth consent screen:** user type External, app name, support email; default scopes
+     (`openid`, `email`, `profile`). While the app is in *Testing*, add the Google accounts that
+     may sign in under **Test users**; others get "access blocked".
+   - **Credentials > Create credentials > OAuth client ID:** type **Web application**; leave
+     *Authorized JavaScript origins* empty; **Authorized redirect URIs**, exactly (ending in the
+     provider `id`):
+     `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/.ory/kratos/self-service/methods/oidc/callback/google`
+   - Copy the **Client ID** and **Client secret**. The secret is a password: keep it only in the VM's
+     `.env` and in Key Vault, never in the repository or a chat, and do not leave the downloaded
+     `client_secret_….json` lying in a work folder. If it was exposed, use **Reset secret**.
+2. **On the VM**, one line in `.env` (single quotes, one line), then recreate Kratos:
+
+```bash
+cd /workspace/vietsoft/deploy
+cat >> .env <<'EOF'
+KRATOS_OIDC_PROVIDERS='[{"id":"google","provider":"google","label":"Google","client_id":"<CLIENT_ID>","client_secret":"<CLIENT_SECRET>","mapper_url":"file:///etc/config/kratos/oidc/mapper.jsonnet","scope":["openid","email","profile"]}]'
+EOF
+docker compose up -d kratos
+docker compose logs --tail 30 kratos | grep -i -E "error|oidc"
+```
+
+**3. Test:** open `/login`; a **Google** button appears; sign in with a test user.
+
+| Symptom | Cause |
+| --- | --- |
+| No Google button | The `.env` line was not read or is not valid JSON; see `docker compose logs kratos` |
+| Google: `redirect_uri_mismatch` | The redirect URI in Google differs from the one above (exact match) |
+| Google: "access blocked" / "app not verified" | The account is not a test user while the app is in Testing |
+| Back on the site with an error | `docker compose logs --since 10m kratos` |
+
+**GitHub** works the same way: a GitHub OAuth App whose callback ends in `/callback/github`, and a
+second object in the JSON array with `"id":"github"`, `"provider":"github"` and scope
+`["user:email"]`. When the domain changes, update the redirect URIs. Publishing the Google app for
+everyone needs your own domain and a privacy-policy page.
+
 ## 7. Server CI/CD with Jenkins
 
 Multibranch pipeline on the Azure DevOps repository, `Jenkinsfile` at the root.
