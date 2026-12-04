@@ -20,7 +20,8 @@
 - [x] 2.4 Cổng nhà phát triển hiện "Đang phát hành" (kèm "đang thử lại") và lỗi khi yêu cầu bị hủy hay thất bại; chuỗi giao diện đủ các ngôn ngữ đang có; xác minh bằng test trang
   - Đã xác minh: e2e `developer_portal_end_to_end` thấy "Đang phát hành" kèm tự tải lại mỗi 5 giây, sau lượt ký thấy "Đã phát hành" và không còn tự tải lại; chuỗi mới có đủ vi, en, fr, ja (unit test `i18n` đạt, 187 test của thư viện).
 - [ ] 2.5 `feco-catalog tuf-enqueue` (chờ kết quả, in mã yêu cầu và `done` hay lỗi) và `tuf-offline` (init, xoay khóa; chờ khóa tư vấn); `deploy/publish-launcher.sh` dùng `tuf-enqueue`; xác minh bằng test scenario "Phát hành bản F-Launcher qua hàng đợi", "Xoay khóa khi hàng đợi đang chạy", và chạy `DRY_RUN=1` trên máy ảo dev
-- [ ] 2.6 Triển khai hàng đợi lên dev với kho trên đĩa; phát hành thử một app và ký lại định kỳ chạy qua hàng đợi; xác minh trên máy ảo dev
+- [x] 2.6 Triển khai hàng đợi lên dev với kho trên đĩa; phát hành thử một app và ký lại định kỳ chạy qua hàng đợi; xác minh trên máy ảo dev
+  - Đã xác minh (04/12/2026): dev chạy ảnh `1.22.0-dev-24-b6bdd33` (Jenkins, nhánh `dev`), migration 25 đã chạy; lúc khởi động yêu cầu `maintain` của hệ thống đi qua hàng đợi và ký lại snapshot, timestamp (v94). `feco-catalog tuf-enqueue publish` với gói đã phát hành `f-builder` 0.6.0 và `tuf-enqueue maintain` đều in mã yêu cầu rồi `done`, không ký metadata mới; `feco-tuf status` xác minh OK. Chưa có phiên bản app nào đang chờ phát hành trên dev nên chưa phát hành được bản mới từ cổng nhà phát triển; đường đó đã có e2e `developer_portal_end_to_end`.
 
 ## 3. Lớp lưu trữ (`feco-storage`)
 
