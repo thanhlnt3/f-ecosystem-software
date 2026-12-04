@@ -7,7 +7,7 @@ Bổ sung cho capability `launcher`: hiện vai trò nền tảng, và đổi t�
 ## ADDED Requirements
 
 ### Requirement: Hiện vai trò trong launcher
-F-Launcher SHALL hiện vai trò nền tảng của tài khoản đang đăng nhập (Người sử dụng ứng dụng, Lập trình viên hoặc Quản trị viên) ở thanh bên:
+V-Launcher SHALL hiện vai trò nền tảng của tài khoản đang đăng nhập (Người sử dụng ứng dụng, Lập trình viên hoặc Quản trị viên) ở thanh bên:
 - Lập trình viên và Quản trị viên SHALL có lối tắt "Cổng nhà phát triển";
 - Quản trị viên SHALL có thêm lối tắt "Bảng quản trị".
 
@@ -20,7 +20,7 @@ Launcher MUST lấy vai trò từ máy chủ bằng chính access token của la
 
 #### Scenario: Token của app khác
 - **WHEN** một app con gọi `GET /v1/account/role` bằng access token của chính app đó
-- **THEN** máy chủ trả `403`, vì chỉ F-Launcher được hỏi vai trò
+- **THEN** máy chủ trả `403`, vì chỉ V-Launcher được hỏi vai trò
 
 ### Requirement: Tên phong cách phổ thông
 Tên các phong cách giao diện SHALL là tên phổ thông, không dùng tên người:

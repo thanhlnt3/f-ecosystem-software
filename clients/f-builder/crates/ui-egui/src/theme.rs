@@ -1,8 +1,8 @@
 //! Design system: two themes (Studio dark, Studio Light), colour tokens, radii and type.
 //!
-//! The look follows F-Launcher (change f-builder-feco-look): the launcher's light and dark
+//! The look follows V-Launcher (change f-builder-feco-look): the launcher's light and dark
 //! palettes (a pale blue-white canvas with a white sidebar, or deep navy), its "Elegant" corners,
-//! the system's own interface font (Segoe UI on Windows), and main buttons filled with F-Eco's
+//! the system's own interface font (Segoe UI on Windows), and main buttons filled with V-Eco's
 //! colour. Light is the default, as in the launcher.
 //! Widgets read [`Tokens::get`] instead of hard-coding colours, so a theme switch applies everywhere.
 //! Confidence has its own fixed palette so "how sure are we" reads the same in both themes.
@@ -17,7 +17,7 @@ use std::sync::{Arc, OnceLock};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ThemeKind {
     Studio,
-    /// F-Launcher's default theme is light, so F-Builder's is too.
+    /// V-Launcher's default theme is light, so V-Builder's is too.
     #[default]
     StudioLight,
 }
@@ -87,7 +87,7 @@ pub struct Tokens {
     pub radius_lg: f32,
 }
 
-/// The app colour: F-Eco's accent (#0f6b5c), as on the F-Eco web pages. White on it passes WCAG
+/// The app colour: V-Eco's accent (#0f6b5c), as on the V-Eco web pages. White on it passes WCAG
 /// AA; on the bright accent (#14957f, used for hover) it doesn't.
 pub const BRAND: Color32 = Color32::from_rgb(0x0f, 0x6b, 0x5c);
 
@@ -112,11 +112,11 @@ pub fn confidence_label(c: Option<Confidence>) -> &'static str {
 
 impl Tokens {
     pub fn for_kind(kind: ThemeKind) -> Self {
-        // Corners of F-Launcher's default "Elegant" style (`feco_core::ui_palette`, `StyleId::Elegant`:
+        // Corners of V-Launcher's default "Elegant" style (`feco_core::ui_palette`, `StyleId::Elegant`:
         // 14 for buttons, 16 for cards); small controls a step tighter.
         let (radius_sm, radius, radius_lg) = (10.0, 14.0, 16.0);
         match kind {
-            // Dark: F-Launcher's dark palette (`brand_palette` in clients/feco-launcher): window
+            // Dark: V-Launcher's dark palette (`brand_palette` in clients/feco-launcher): window
             // #0d1422, panels #111a2b, cards #172236, text #ebf1f9, muted #a6b3c6, edges #2c3b50.
             ThemeKind::Studio => Tokens {
                 kind,
@@ -148,7 +148,7 @@ impl Tokens {
                 radius,
                 radius_lg,
             },
-            // Light: F-Launcher's light palette: window #f6f8fc, white panels and cards, text
+            // Light: V-Launcher's light palette: window #f6f8fc, white panels and cards, text
             // #182234, muted #5b677a, edges #e0e6ef.
             ThemeKind::StudioLight => Tokens {
                 kind,
@@ -225,7 +225,7 @@ pub struct BuilderFont {
 
 include!(concat!(env!("OUT_DIR"), "/f_builder_fonts.rs"));
 
-/// Install the interface fonts: the system's own sans as F-Launcher uses it (body and labels in its
+/// Install the interface fonts: the system's own sans as V-Launcher uses it (body and labels in its
 /// regular face, headings in its bold one), then DM Sans (three weights; it has no static SemiBold),
 /// JetBrains Mono (code), plus any f-builder-fonts as fallbacks.
 pub fn install_fonts(ctx: &egui::Context) {
@@ -316,7 +316,7 @@ pub fn system_faces() -> Option<&'static SystemFaces> {
         .as_ref()
 }
 
-/// F-Launcher's interface fonts (`install_fonts` in clients/feco-launcher/src/main.rs), in its
+/// V-Launcher's interface fonts (`install_fonts` in clients/feco-launcher/src/main.rs), in its
 /// order, each with its family's bold face. `WINFONTS/` is the Windows fonts folder.
 const SYSTEM_UI_FONTS: &[(&str, Option<&str>)] = &[
     ("WINFONTS/segoeui.ttf", Some("WINFONTS/seguisb.ttf")),
@@ -848,7 +848,7 @@ mod tests {
             assert_eq!(ThemeKind::from_id(k.id()), k);
         }
         assert_eq!(ThemeKind::from_id("dark"), ThemeKind::Studio);
-        // Light, as in F-Launcher: the default, and what an unknown value means.
+        // Light, as in V-Launcher: the default, and what an unknown value means.
         assert_eq!(ThemeKind::default(), ThemeKind::StudioLight);
         assert_eq!(ThemeKind::from_id("nonsense"), ThemeKind::StudioLight);
         assert_eq!(ThemeKind::from_id(&f_builder_engine::settings::Settings::default().theme), ThemeKind::StudioLight);
@@ -920,7 +920,7 @@ mod tests {
         assert!(!fonts.font_data.contains_key(SYSTEM_UI));
     }
 
-    /// On this computer, when F-Launcher's list finds a font: it is the one installed. Windows has
+    /// On this computer, when V-Launcher's list finds a font: it is the one installed. Windows has
     /// Segoe UI, so there it must be found.
     #[test]
     fn the_system_font_is_found_where_the_launcher_finds_one() {
@@ -934,7 +934,7 @@ mod tests {
         }
     }
 
-    /// Main buttons: white on F-Eco's colour, and still AA when hovered or pressed (darker).
+    /// Main buttons: white on V-Eco's colour, and still AA when hovered or pressed (darker).
     #[test]
     fn main_buttons_keep_their_contrast_in_every_state() {
         use crate::widgets::{PRIMARY_HOVER, PRIMARY_PRESSED};

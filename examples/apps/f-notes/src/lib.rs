@@ -1,5 +1,5 @@
 //! Dữ liệu của app Ghi chú: danh sách ghi chú lưu trong `notes.json` ở thư mục dữ liệu mà
-//! F-Launcher cấp cho app.
+//! V-Launcher cấp cho app.
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};

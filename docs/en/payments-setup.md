@@ -2,7 +2,7 @@
 
 > English translation of [the Vietnamese original](../payments-setup.md). If they differ, the Vietnamese version is authoritative.
 
-This document is for F-Eco operators. It covers:
+This document is for V-Eco operators. It covers:
 - registering sandbox accounts for ZaloPay, VNPAY, MoMo and MISA meInvoice;
 - setting environment variables for `feco-server`;
 - checking the configuration with `feco-catalog payments-check`;
@@ -47,7 +47,7 @@ The command exits with a non-zero code if any line shows `LỖI`, so it can be u
   | `FECO_ZALOPAY_KEY2` | verifies callback signatures |
   | `FECO_ZALOPAY_ENDPOINT` | sandbox: `https://sb-openapi.zalopay.vn/` |
 
-- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. F-Eco sends this address with each order; it does not need to be registered in advance.
+- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. V-Eco sends this address with each order; it does not need to be registered in advance.
 - **Real test**:
   ```bash
   FECO_ZALOPAY_SANDBOX_APP_ID=… FECO_ZALOPAY_SANDBOX_KEY1=… FECO_ZALOPAY_SANDBOX_KEY2=… \
@@ -85,7 +85,7 @@ The command exits with a non-zero code if any line shows `LỖI`, so it can be u
   | `FECO_MOMO_SECRET_KEY` | HMAC-SHA256 signing key |
   | `FECO_MOMO_ENDPOINT` | sandbox: `https://test-payment.momo.vn/v2/gateway/api/create` |
 
-- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; F-Eco returns 204). F-Eco sends this address with each order.
+- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; V-Eco returns 204). V-Eco sends this address with each order.
 - **Check**: `payments-check` queries an order that does not exist.
   - `resultCode` 42 (order does not exist): passed.
   - 11 (invalid signature or access denied): error.
@@ -100,25 +100,25 @@ The command exits with a non-zero code if any line shows `LỖI`, so it can be u
 
 - **Registration**: the business's meInvoice account, plus an application at `developer.misa.vn` to obtain the `ClientID` and `ClientSecret`. You also need:
   - an invoice series registered with the tax authority;
-  - an HSM digital signing certificate (F-Eco issues with `SignType` 2).
+  - an HSM digital signing certificate (V-Eco issues with `SignType` 2).
 - **Environment variables**:
 
   | Variable | Value |
   |---|---|
   | `FECO_MISA_CLIENT_ID`, `FECO_MISA_CLIENT_SECRET` | application at MISA Developer |
-  | `FECO_MISA_TAX_CODE` | F-Eco's tax code |
+  | `FECO_MISA_TAX_CODE` | V-Eco's tax code |
   | `FECO_MISA_USERNAME`, `FECO_MISA_PASSWORD` | meInvoice account |
   | `FECO_MISA_INV_SERIES` | invoice series, for example `1C26TFE` |
   | `FECO_MISA_VAT_RATE` | VAT rate, to be confirmed by accounting (QUESTIONS.md 62) |
   | `FECO_MISA_ENDPOINT` | the account's meInvoice API address |
 
-  Without these variables, F-Eco still creates a **draft invoice** (HTML) attached to the email.
+  Without these variables, V-Eco still creates a **draft invoice** (HTML) attached to the email.
 - **Check**: `payments-check` fetches a new token. No invoice is issued.
 - **Needs real testing** (QUESTIONS.md 67): adjustment (reduction) invoices and the `OrgInvDate` format.
 
 ## 6. Testing real callbacks through a tunnel
 
-The gateway must be able to reach the F-Eco server, so on a development machine you need to open a temporary tunnel:
+The gateway must be able to reach the V-Eco server, so on a development machine you need to open a temporary tunnel:
 
 ```bash
 ~/.local/feco-devtools/cloudflared tunnel --url http://127.0.0.1:8080

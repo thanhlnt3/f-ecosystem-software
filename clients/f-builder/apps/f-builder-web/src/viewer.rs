@@ -12,9 +12,9 @@ const CARD: Color32 = Color32::from_rgb(0x1a, 0x1a, 0x1c);
 const CARD_BORDER: Color32 = Color32::from_rgb(0x2a, 0x2a, 0x2e);
 const TEXT: Color32 = Color32::from_rgb(0xec, 0xec, 0xf0);
 const TEXT_DIM: Color32 = Color32::from_rgb(0xa9, 0xa9, 0xb2);
-/// The app colour (F-Eco's accent), as in the desktop app.
+/// The app colour (V-Eco's accent), as in the desktop app.
 const BRAND: Color32 = Color32::from_rgb(0x0f, 0x6b, 0x5c);
-/// The app colour as text on the dark background (F-Eco's accent).
+/// The app colour as text on the dark background (V-Eco's accent).
 const BRAND_INK: Color32 = Color32::from_rgb(0x5f, 0xd3, 0xbd);
 const SEEN_IT: Color32 = Color32::from_rgb(0x3f, 0xb2, 0x7f);
 const WORKED_OUT: Color32 = Color32::from_rgb(0x5b, 0x8d, 0xef);
@@ -80,7 +80,7 @@ impl Viewer {
                 ui.set_max_width(ui.available_width().min(860.0));
                 ui.add_space(24.0);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("F-Builder").size(26.0).strong());
+                    ui.label(RichText::new("V-Builder").size(26.0).strong());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.button(RichText::new("Open a file…").size(15.0)).clicked() {
                             (self.open)();
@@ -101,7 +101,7 @@ impl Viewer {
                     show_look(ui, l);
                 } else {
                     card(ui, |ui| {
-                        ui.label("Drop a program, app, library or any file here. F-Builder tells you what it is, what it runs on and what it was made with.");
+                        ui.label("Drop a program, app, library or any file here. V-Builder tells you what it is, what it runs on and what it was made with.");
                         ui.add_space(6.0);
                         ui.label(RichText::new("Everything happens in this page: your file is never uploaded.").color(TEXT_DIM));
                     });

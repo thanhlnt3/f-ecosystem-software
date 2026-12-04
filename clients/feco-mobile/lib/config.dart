@@ -12,13 +12,13 @@ class AppConfig {
     required this.demo,
   });
 
-  /// Máy chủ F-Eco, có `/` ở cuối. `10.0.2.2` là máy chủ của Android emulator.
+  /// Máy chủ V-Eco, có `/` ở cuối. `10.0.2.2` là máy chủ của Android emulator.
   final Uri server;
 
   /// Máy chủ OAuth 2.0 / OIDC (Hydra).
   final Uri issuer;
 
-  /// Client OAuth của F-Launcher di động.
+  /// Client OAuth của V-Launcher di động.
   final String clientId;
 
   /// Dữ liệu mẫu, không gọi mạng (integration test, xem giao diện).
@@ -50,7 +50,7 @@ class AppConfig {
   /// Máy chủ chạy bằng HTTP (chỉ dev): AppAuth cần được phép kết nối không mã hóa.
   bool get insecureDev => issuer.scheme == 'http';
 
-  /// Địa chỉ trang web của F-Eco (ví dụ `wallet`, `library`).
+  /// Địa chỉ trang web của V-Eco (ví dụ `wallet`, `library`).
   Uri page(String path) =>
       server.resolve(path.startsWith('/') ? path.substring(1) : path);
 

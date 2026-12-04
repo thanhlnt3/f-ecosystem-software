@@ -1,4 +1,4 @@
-# Triển khai F-Eco trên một máy ảo
+# Triển khai V-Eco trên một máy ảo
 
 Toàn cảnh (Jenkins, Azure Pipelines, Blob Storage, TUF, xử lý sự cố): [docs/ops/deployment.md](../docs/ops/deployment.md)
 ([English](../docs/en/ops/deployment.md)).
@@ -16,7 +16,7 @@ Dev và production mỗi môi trường chạy trên một máy ảo Linux (ví 
 | `postgres` | `postgres:17-alpine` | 2 GB | CSDL `vietsoft`, `kratos`, `hydra` |
 
 Mọi thứ dùng một tên miền (`FECO_DOMAIN`); Caddy chia theo đường dẫn (xem đầu
-`docker-compose.yml`). F-Launcher dùng `FECO_LAUNCHER_TUF=https://<FECO_DOMAIN>/tuf`.
+`docker-compose.yml`). V-Launcher dùng `FECO_LAUNCHER_TUF=https://<FECO_DOMAIN>/tuf`.
 
 ## 1. Chuẩn bị máy ảo
 
@@ -125,7 +125,7 @@ trên máy ảo.
 - `docker stats`: nếu `clamav` thường trên ≈ 1,3 GB hoặc khởi động lại liên tục, tăng `mem_limit`
   của nó lên 2 GB (bớt của `vietsoft-server` hoặc `postgres`).
 - CPU trên ≈ 70% lúc cao điểm: đổi cỡ máy ảo lên `D4as_v5`.
-- Đăng ký client OAuth của F-Launcher và app di động trong Hydra
+- Đăng ký client OAuth của V-Launcher và app di động trong Hydra
   (`docker compose exec hydra hydra create client --endpoint http://127.0.0.1:4445 ...`),
   rồi đặt `FECO_LAUNCHER_CLIENT_ID`, `FECO_MOBILE_CLIENT_ID`.
 - Kiểm tên miền gửi email: `docker compose exec vietsoft-server feco-catalog mail-dns <tên miền> <selector DKIM>`.

@@ -52,7 +52,7 @@ case "${1:-}" in
     fi
     if [ -n "$smtp_from" ]; then
       export COURIER_SMTP_FROM_ADDRESS="$smtp_from"
-      export COURIER_SMTP_FROM_NAME="F-Eco"
+      export COURIER_SMTP_FROM_NAME="V-Eco"
     fi
     extra=()
     # FECO_KRATOS_E2E_OIDC=1: thêm nhà cung cấp OIDC giả cho E2E (infra/kratos/kratos.e2e-oidc.yml).

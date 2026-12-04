@@ -2,19 +2,19 @@
 
 ## Context
 
-F-Launcher 1.0 (`clients/feco-launcher`) là app egui:
+V-Launcher 1.0 (`clients/feco-launcher`) là app egui:
 - `main.rs` chỉ vẽ giao diện;
 - thư viện `feco_launcher` giữ mọi logic: TUF, cài đặt, mã khởi chạy, `state.json`.
 
-Danh mục trong launcher dựng từ metadata TUF đã ký (`TargetMeta`), gồm `app`, `title`, `version`, `platform`, `entry`, `client_id`, `private`. Mô tả, nhóm, nhà phát triển nằm trong bảng `catalog_apps` của F-Store, nhưng launcher không đọc bảng này: nguồn tin cậy của launcher là TUF.
+Danh mục trong launcher dựng từ metadata TUF đã ký (`TargetMeta`), gồm `app`, `title`, `version`, `platform`, `entry`, `client_id`, `private`. Mô tả, nhóm, nhà phát triển nằm trong bảng `catalog_apps` của Store, nhưng launcher không đọc bảng này: nguồn tin cậy của launcher là TUF.
 
 ## Goals / Non-Goals
 
 **Goals**
 - Xem app theo lưới hoặc danh sách, tìm, lọc, sắp xếp, và nhớ lựa chọn giữa các lần mở.
 - Trang cài đặt giao diện, lưu trên máy.
-- Danh mục dev có thêm app mẫu dùng F-SDK và app mã nguồn mở dựng từ GitHub.
-- Hướng dẫn có thể làm lại từng bước để đưa một app từ GitHub vào F-Eco.
+- Danh mục dev có thêm app mẫu dùng V-SDK và app mã nguồn mở dựng từ GitHub.
+- Hướng dẫn có thể làm lại từng bước để đưa một app từ GitHub vào V-Eco.
 
 **Non-Goals**
 - Đồng bộ cài đặt giao diện giữa các máy.
@@ -36,7 +36,7 @@ Danh mục trong launcher dựng từ metadata TUF đã ký (`TargetMeta`), gồ
 ### E2. Sắp xếp và lọc là hàm thuần trong thư viện
 
 `library::arrange(items, &Query)` nhận danh sách, chuỗi tìm, nhóm và kiểu sắp xếp, rồi trả thứ tự hiển thị. Giao diện chỉ gọi hàm này. Nhờ vậy mỗi scenario sắp xếp và lọc có unit test mà không cần dựng giao diện.
-- Tìm kiếm bỏ dấu tiếng Việt (giống F-Store) trên tên, mô tả ngắn, nhà phát triển và nhóm.
+- Tìm kiếm bỏ dấu tiếng Việt (giống Store) trên tên, mô tả ngắn, nhà phát triển và nhóm.
 - "Mở gần đây" dùng `last_opened`, trường mới trong `InstalledApp`, được ghi (`Launcher::mark_opened`) khi launcher khởi chạy app thành công. App chưa mở lần nào xếp cuối, theo tên.
 
 ### E3. Thông tin hiển thị nằm trong metadata TUF đã ký
@@ -67,7 +67,7 @@ Lệnh mở được dựng bằng hàm thuần `launch::command`, có unit test
 
 ### E6. App mã nguồn mở bên ngoài
 
-App mã nguồn mở được đưa vào giống mọi app con khác: có manifest, được kiểm duyệt, ký TUF. App không dùng F-SDK nên không khai báo scope, và launcher không xin mã khởi chạy cho app không có `client_id`, như 1.0.
+App mã nguồn mở được đưa vào giống mọi app con khác: có manifest, được kiểm duyệt, ký TUF. App không dùng V-SDK nên không khai báo scope, và launcher không xin mã khởi chạy cho app không có `client_id`, như 1.0.
 
 Thêm hai yêu cầu:
 1. Gói phải chứa file giấy phép gốc (`LICENSE*`, `COPYING*` hoặc `NOTICE*`) khi manifest có `source`. `f-dev pack` từ chối gói thiếu file này.
@@ -81,7 +81,7 @@ Thêm hai yêu cầu:
 
 Mã nguồn tải về không được commit. Ba app trong danh mục dev được chọn vì giấy phép nằm trong danh sách cho phép (MIT, Apache-2.0), là dự án Rust dựng được bằng toolchain sẵn có, và gồm cả app terminal lẫn app cửa sổ.
 
-### E7. App mẫu dùng F-SDK
+### E7. App mẫu dùng V-SDK
 
 `examples/apps/f-notes` (Ghi chú) và `examples/apps/f-timer` (Bấm giờ) là app egui nhỏ dùng crate `fsdk`:
 - có phiên từ launcher (mã khởi chạy) thì hiện tên người dùng qua `/v1/me`;
@@ -92,7 +92,7 @@ Hai app là thành viên workspace, nên được kiểm tra fmt, clippy, test v
 
 ### E8. Trang chi tiết app
 
-- **Dữ liệu**: `TargetMeta` thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`. Máy chủ điền các trường này khi ký (từ manifest; `released_at` là thời điểm ký). `release_notes` cũng ghi vào `catalog_versions.changelog`, để F-Store và launcher hiện cùng một nội dung.
+- **Dữ liệu**: `TargetMeta` thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`. Máy chủ điền các trường này khi ký (từ manifest; `released_at` là thời điểm ký). `release_notes` cũng ghi vào `catalog_versions.changelog`, để Store và launcher hiện cùng một nội dung.
 - **Nền tảng**: launcher chỉ cài gói của nền tảng mình, nhưng danh sách "chạy được trên" lấy từ mọi target đã ký của cùng app và cùng phiên bản. Không cần thêm trường nào.
 - **Mở trang**: cả ô (lưới) hoặc cả hàng (danh sách) là vùng bấm, được đăng ký trước các nút bên trong, nên bấm nút vẫn chạy đúng nút đó.
 - **Trước và sau**: khi mở trang, launcher giữ lại thứ tự app đang hiển thị (sau tìm, lọc, sắp xếp). Hàm thuần `library::neighbors(order, app)` trả app liền trước và liền sau, có unit test.

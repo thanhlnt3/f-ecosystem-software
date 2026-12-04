@@ -18,7 +18,7 @@
     - duyệt yêu cầu ghi `audit_log` hành động `role.set` (`to` = `developer`).
   - Thêm `feco-catalog role-decide`.
 
-## 2. F-Launcher (`launcher`)
+## 2. V-Launcher (`launcher`)
 
 - [x] 2.1 `GET /v1/account/role` chỉ cho token của launcher; launcher hiện vai trò và lối tắt; xác minh bằng E2E và chạy thử
   - Đã xác minh:
@@ -33,6 +33,6 @@
 - [x] 3.1 Gỡ Demo App khỏi danh mục và kho TUF dev (`feco-tuf remove`); `dev-launcher.sh` thôi đưa Demo App vào kho; xác minh bằng unit test `feco-tuf` và chạy thử launcher
   - Đã xác minh:
     - test `removed_app_leaves_the_catalog_without_a_revocation`: app gỡ biến khỏi danh mục, app khác giữ nguyên, không có bản ghi thu hồi;
-    - `scripts/dev-launcher.sh remove-demo` gỡ hai phiên bản Demo App khỏi kho TUF dev và danh mục F-Store dev.
+    - `scripts/dev-launcher.sh remove-demo` gỡ hai phiên bản Demo App khỏi kho TUF dev và danh mục Store dev.
 - [x] 3.2 README, CHANGELOG, QUESTIONS.md; phát hành 1.3.0
   - Đã xác minh: README bước 6 (Demo App, mục 12, 13), CHANGELOG 1.3.0, QUESTIONS.md mục 75 đã xử lý, spec `launcher-personalization` dùng tên phong cách mới. Phiên bản 1.3.0.

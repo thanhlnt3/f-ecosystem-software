@@ -1,9 +1,9 @@
 # AGENTS.md: guide for AI agents and contributors
 
-F-Builder is a native, pure-Rust app that shows anyone how a piece of software works (programs, apps, files,
+V-Builder is a native, pure-Rust app that shows anyone how a piece of software works (programs, apps, files,
 websites, phones) with evidence-backed answers, then helps them rebuild it. It ships a desktop app (egui), a CLI and
-an MCP server, all driven by one engine. Display name **F-Builder**; machine names `f-builder-*`; bundle id
-`io.github.thanhlnt3.f-builder`. F-Builder is part of F-EcoSystem-Software and is based on Craft Anything 0.6.0
+an MCP server, all driven by one engine. Display name **V-Builder**; machine names `f-builder-*`; bundle id
+`io.github.thanhlnt3.f-builder`. V-Builder is part of V-EcoSystem-Software and is based on Craft Anything 0.6.0
 (see `NOTICE`); the repository's root `AGENTS.md` applies too.
 
 **Original work only:** never copy code, scripts, schemas, names, assets or wording from another project, and
@@ -81,9 +81,9 @@ Layering is enforced by `cargo xtask layers`. Register new crates in `xtask/src/
 
 These apply to every change by every agent and contributor, whether or not anyone mentions them.
 
-### Plan and workflow in F-Eco
+### Plan and workflow in V-Eco
 - The plan is `openspec/changes/add-f-ecosystem-platform/tasks.md` (group 11, `app-builder` spec) at the
-  repository root; F-Builder's open items are mirrored in `docs/ROADMAP.md` (`cargo xtask pending`).
+  repository root; V-Builder's open items are mirrored in `docs/ROADMAP.md` (`cargo xtask pending`).
 - Unclear requirements go to the root `QUESTIONS.md`; don't guess.
 - Commit messages end with the co-author line the repository uses.
 

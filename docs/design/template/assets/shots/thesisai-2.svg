@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, system-ui, sans-serif">
+  <!-- Mock screenshot: ThesisAI outline generator (design preview) -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF7ED"/><stop offset="1" stop-color="#FFEDD5"/></linearGradient></defs>
+  <rect width="1280" height="800" fill="url(#g)"/>
+  <circle cx="64" cy="54" r="16" fill="#EA580C"/><circle cx="64" cy="54" r="6" fill="#FFF7ED"/>
+  <text x="90" y="62" font-size="21" font-weight="700" fill="#1F2937">ThesisAI</text>
+  <text x="640" y="150" text-anchor="middle" font-size="40" font-weight="700" fill="#1F2937">Start from your topic</text>
+  <text x="640" y="190" text-anchor="middle" font-size="18" fill="#6B7280">Get a chapter outline in seconds, then write each part with your sources.</text>
+  <rect x="240" y="222" width="800" height="64" rx="14" fill="#FFFFFF" stroke="#FDBA74" stroke-width="2"/>
+  <text x="270" y="262" font-size="18" fill="#1F2937">How AI tutors affect first-year students’ maths results in Vietnam</text>
+  <rect x="890" y="232" width="138" height="44" rx="10" fill="#EA580C"/><text x="912" y="260" font-size="16" font-weight="600" fill="#FFFFFF">Generate</text>
+  <g font-size="15">
+    <rect x="140" y="330" width="320" height="200" rx="16" fill="#FFFFFF"/>
+    <rect x="164" y="354" width="34" height="34" rx="9" fill="#FFEDD5"/><text x="174" y="377" font-weight="700" fill="#EA580C">1</text>
+    <text x="164" y="420" font-size="19" font-weight="700" fill="#1F2937">Introduction</text>
+    <text x="164" y="448" fill="#6B7280">Background, research question,</text><text x="164" y="470" fill="#6B7280">why it matters</text>
+    <text x="164" y="508" fill="#9A3412" font-weight="600">~1,500 words</text>
+
+    <rect x="480" y="330" width="320" height="200" rx="16" fill="#FFFFFF" stroke="#EA580C" stroke-width="2"/>
+    <rect x="504" y="354" width="34" height="34" rx="9" fill="#EA580C"/><text x="514" y="377" font-weight="700" fill="#FFFFFF">2</text>
+    <text x="504" y="420" font-size="19" font-weight="700" fill="#1F2937">Literature review</text>
+    <text x="504" y="448" fill="#6B7280">Learning analytics, AI tutors,</text><text x="504" y="470" fill="#6B7280">the research gap</text>
+    <text x="504" y="508" fill="#9A3412" font-weight="600">~4,000 words</text>
+
+    <rect x="820" y="330" width="320" height="200" rx="16" fill="#FFFFFF"/>
+    <rect x="844" y="354" width="34" height="34" rx="9" fill="#FFEDD5"/><text x="854" y="377" font-weight="700" fill="#EA580C">3</text>
+    <text x="844" y="420" font-size="19" font-weight="700" fill="#1F2937">Method</text>
+    <text x="844" y="448" fill="#6B7280">Quasi-experiment with two</text><text x="844" y="470" fill="#6B7280">first-year cohorts</text>
+    <text x="844" y="508" fill="#9A3412" font-weight="600">~2,500 words</text>
+
+    <rect x="140" y="550" width="490" height="130" rx="16" fill="#FFFFFF"/>
+    <rect x="164" y="574" width="34" height="34" rx="9" fill="#FFEDD5"/><text x="174" y="597" font-weight="700" fill="#EA580C">4</text>
+    <text x="214" y="598" font-size="19" font-weight="700" fill="#1F2937">Results</text>
+    <text x="164" y="640" fill="#6B7280">Scores, engagement data, interviews</text>
+
+    <rect x="650" y="550" width="490" height="130" rx="16" fill="#FFFFFF"/>
+    <rect x="674" y="574" width="34" height="34" rx="9" fill="#FFEDD5"/><text x="684" y="597" font-weight="700" fill="#EA580C">5</text>
+    <text x="724" y="598" font-size="19" font-weight="700" fill="#1F2937">Discussion and conclusion</text>
+    <text x="674" y="640" fill="#6B7280">What it means for universities</text>
+  </g>
+  <rect x="520" y="712" width="240" height="48" rx="12" fill="#1F2937"/><text x="560" y="743" font-size="16" font-weight="600" fill="#FFFFFF">Use this outline</text>
+</svg>

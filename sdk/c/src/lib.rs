@@ -1,11 +1,11 @@
-//! F-SDK cho C: giao diện C ổn định trên lõi Rust `fsdk` (spec app-sdk; design D7).
+//! V-SDK cho C: giao diện C ổn định trên lõi Rust `fsdk` (spec app-sdk; design D7).
 //! Khai báo cho C nằm ở `include/fsdk.h`; ABI có phiên bản ([`fsdk_abi_version`]).
 //!
 //! Quy ước:
 //! - Hàm trả con trỏ: `NULL` khi lỗi, đọc lỗi bằng [`fsdk_last_error`] (JSON
 //!   `{"error", "message", "message_vi", "request_id", "status"}`).
 //! - Hàm trả `int`: `0` khi thành công.
-//! - Chuỗi trả về do F-SDK cấp phát; giải phóng bằng [`fsdk_string_free`].
+//! - Chuỗi trả về do V-SDK cấp phát; giải phóng bằng [`fsdk_string_free`].
 //! - Mọi chuỗi vào/ra là UTF-8 kết thúc bằng `\0`.
 
 use std::{
@@ -28,7 +28,7 @@ fn runtime() -> &'static tokio::runtime::Runtime {
             .worker_threads(2)
             .enable_all()
             .build()
-            .expect("tạo runtime của F-SDK")
+            .expect("tạo runtime của V-SDK")
     })
 }
 
@@ -126,7 +126,7 @@ pub extern "C" fn fsdk_abi_version() -> u32 {
     fsdk::ABI_VERSION
 }
 
-/// Lỗi gần nhất của luồng hiện tại (JSON), hoặc chuỗi rỗng. Con trỏ hợp lệ tới lần gọi F-SDK kế
+/// Lỗi gần nhất của luồng hiện tại (JSON), hoặc chuỗi rỗng. Con trỏ hợp lệ tới lần gọi V-SDK kế
 /// tiếp trên cùng luồng; không giải phóng.
 #[no_mangle]
 pub extern "C" fn fsdk_last_error() -> *const c_char {
@@ -202,7 +202,7 @@ pub unsafe extern "C" fn fsdk_login_browser(
 /// Mượn phiên từ con trỏ.
 ///
 /// # Safety
-/// `session` là `NULL` hoặc con trỏ do F-SDK trả về và chưa được giải phóng.
+/// `session` là `NULL` hoặc con trỏ do V-SDK trả về và chưa được giải phóng.
 unsafe fn borrow<'a>(session: *const FsdkSession) -> Option<&'a FsdkSession> {
     // SAFETY: người gọi bảo đảm con trỏ là NULL hoặc trỏ tới FsdkSession còn sống.
     unsafe { session.as_ref() }
@@ -228,7 +228,7 @@ fn null_session() -> Error {
 /// Access token còn hạn (tự làm mới khi cần). Giải phóng bằng [`fsdk_string_free`].
 ///
 /// # Safety
-/// `session` là con trỏ do F-SDK trả về và chưa được giải phóng.
+/// `session` là con trỏ do V-SDK trả về và chưa được giải phóng.
 #[no_mangle]
 pub unsafe extern "C" fn fsdk_access_token(session: *const FsdkSession) -> *mut c_char {
     // SAFETY: hợp đồng của hàm.
@@ -241,7 +241,7 @@ pub unsafe extern "C" fn fsdk_access_token(session: *const FsdkSession) -> *mut 
 /// Refresh token hiện tại (để app lưu vào kho bảo mật), hoặc `NULL` nếu không có.
 ///
 /// # Safety
-/// `session` là con trỏ do F-SDK trả về và chưa được giải phóng.
+/// `session` là con trỏ do V-SDK trả về và chưa được giải phóng.
 #[no_mangle]
 pub unsafe extern "C" fn fsdk_refresh_token(session: *const FsdkSession) -> *mut c_char {
     // SAFETY: hợp đồng của hàm.
@@ -257,7 +257,7 @@ pub unsafe extern "C" fn fsdk_refresh_token(session: *const FsdkSession) -> *mut
 /// `GET /v1/me` dạng JSON.
 ///
 /// # Safety
-/// `session` là con trỏ do F-SDK trả về và chưa được giải phóng.
+/// `session` là con trỏ do V-SDK trả về và chưa được giải phóng.
 #[no_mangle]
 pub unsafe extern "C" fn fsdk_me_json(session: *const FsdkSession) -> *mut c_char {
     // SAFETY: hợp đồng của hàm.
@@ -270,7 +270,7 @@ pub unsafe extern "C" fn fsdk_me_json(session: *const FsdkSession) -> *mut c_cha
 /// `GET /v1/entitlements` dạng JSON (mảng).
 ///
 /// # Safety
-/// `session` là con trỏ do F-SDK trả về và chưa được giải phóng.
+/// `session` là con trỏ do V-SDK trả về và chưa được giải phóng.
 #[no_mangle]
 pub unsafe extern "C" fn fsdk_entitlements_json(session: *const FsdkSession) -> *mut c_char {
     // SAFETY: hợp đồng của hàm.
@@ -297,7 +297,7 @@ pub unsafe extern "C" fn fsdk_entitlements_json(session: *const FsdkSession) -> 
 /// Báo một lần app gặp sự cố. Trả 0 khi thành công.
 ///
 /// # Safety
-/// `session` là con trỏ do F-SDK trả về; `version` là chuỗi C hợp lệ.
+/// `session` là con trỏ do V-SDK trả về; `version` là chuỗi C hợp lệ.
 #[no_mangle]
 pub unsafe extern "C" fn fsdk_report_crash(
     session: *const FsdkSession,
@@ -320,14 +320,14 @@ pub unsafe extern "C" fn fsdk_report_crash(
     }
 }
 
-/// Giải phóng chuỗi do F-SDK trả về. `NULL` thì bỏ qua.
+/// Giải phóng chuỗi do V-SDK trả về. `NULL` thì bỏ qua.
 ///
 /// # Safety
-/// `s` là `NULL` hoặc chuỗi do F-SDK trả về, chưa được giải phóng.
+/// `s` là `NULL` hoặc chuỗi do V-SDK trả về, chưa được giải phóng.
 #[no_mangle]
 pub unsafe extern "C" fn fsdk_string_free(s: *mut c_char) {
     if !s.is_null() {
-        // SAFETY: chuỗi được tạo bằng CString::into_raw trong F-SDK và chưa giải phóng.
+        // SAFETY: chuỗi được tạo bằng CString::into_raw trong V-SDK và chưa giải phóng.
         drop(unsafe { CString::from_raw(s) });
     }
 }
@@ -335,11 +335,11 @@ pub unsafe extern "C" fn fsdk_string_free(s: *mut c_char) {
 /// Giải phóng phiên. `NULL` thì bỏ qua.
 ///
 /// # Safety
-/// `session` là `NULL` hoặc con trỏ do F-SDK trả về, chưa được giải phóng.
+/// `session` là `NULL` hoặc con trỏ do V-SDK trả về, chưa được giải phóng.
 #[no_mangle]
 pub unsafe extern "C" fn fsdk_session_free(session: *mut FsdkSession) {
     if !session.is_null() {
-        // SAFETY: con trỏ được tạo bằng Box::into_raw trong F-SDK và chưa giải phóng.
+        // SAFETY: con trỏ được tạo bằng Box::into_raw trong V-SDK và chưa giải phóng.
         drop(unsafe { Box::from_raw(session) });
     }
 }
@@ -349,7 +349,7 @@ mod tests {
     use super::*;
 
     fn last_error() -> serde_json::Value {
-        // SAFETY: fsdk_last_error luôn trả chuỗi C hợp lệ do F-SDK giữ.
+        // SAFETY: fsdk_last_error luôn trả chuỗi C hợp lệ do V-SDK giữ.
         let text = unsafe { CStr::from_ptr(fsdk_last_error()) }
             .to_string_lossy()
             .into_owned();

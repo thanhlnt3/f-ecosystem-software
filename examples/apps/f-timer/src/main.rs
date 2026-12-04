@@ -1,5 +1,5 @@
-//! Bấm giờ: app mẫu của F-Eco. Mở từ F-Launcher thì tự đăng nhập bằng tài khoản F-Eco (mã khởi
-//! chạy, F-SDK) và chào người dùng; số phiên tập trung lưu trong thư mục dữ liệu của app.
+//! Bấm giờ: app mẫu của V-Eco. Mở từ V-Launcher thì tự đăng nhập bằng tài khoản V-Eco (mã khởi
+//! chạy, V-SDK) và chào người dùng; số phiên tập trung lưu trong thư mục dữ liệu của app.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

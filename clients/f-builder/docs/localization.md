@@ -157,7 +157,7 @@ cargo run -p f-builder-ui-egui --example snapshot -- --lang zh-hant --only setti
 
 Chinese, Korean and Georgian glyphs use the existing f-builder-fonts fallback, which release and CI builds
 Spanish and Estonian are Latin script and need no extra glyphs. Chinese and Korean glyphs use the existing f-builder-fonts fallback, which release and CI builds
-Vietnamese comes from the system's interface font, as in F-Launcher (change f-builder-feco-look): Segoe UI,
+Vietnamese comes from the system's interface font, as in V-Launcher (change f-builder-feco-look): Segoe UI,
 Arial or Tahoma on Windows, Arial on macOS, Noto Sans or DejaVu Sans on Linux, or the `.ttf` named by
 `F_BUILDER_UI_FONT`. The bundled DM Sans lacks the letters with stacked marks (ạ, ả, ấ, ế, ơ, ư, ữ…) and
 the arrows, so the app takes the first of those fonts that parses and has every Vietnamese letter

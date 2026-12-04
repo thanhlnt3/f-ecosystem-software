@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Môi trường dev cho F-Launcher (README, bước 7). Cần Hydra đang chạy (bước 2).
+# Môi trường dev cho V-Launcher (README, bước 7). Cần Hydra đang chạy (bước 2).
 #
 #   scripts/dev-launcher.sh setup     # khóa + kho TUF cục bộ, client OAuth của launcher, của Demo
-#                                     # App (thử đăng nhập một lần, README bước 5) và app mẫu F-SDK
+#                                     # App (thử đăng nhập một lần, README bước 5) và app mẫu V-SDK
 #   scripts/dev-launcher.sh publish   # ký phiên bản mới của app mẫu Ghi chú (thử cập nhật, quay lại)
 #   scripts/dev-launcher.sh revoke    # thu hồi phiên bản Ghi chú mới nhất
 #   scripts/dev-launcher.sh remove-demo  # gỡ Demo App khỏi kho TUF và danh mục (môi trường dev cũ)
 #   scripts/dev-launcher.sh refresh   # ký lại timestamp (hết hạn sau 1 giờ)
-#   scripts/dev-launcher.sh publish-self [PHIÊN-BẢN]  # ký F-Launcher vừa dựng bản release vào kho
+#   scripts/dev-launcher.sh publish-self [PHIÊN-BẢN]  # ký V-Launcher vừa dựng bản release vào kho
 #                                     # (thử tự cập nhật; mặc định phiên bản trong Cargo.toml)
-#   scripts/dev-launcher.sh env       # in biến môi trường cho feco-server, launcher và app mẫu F-SDK
+#   scripts/dev-launcher.sh env       # in biến môi trường cho feco-server, launcher và app mẫu V-SDK
 #
 # Demo App không còn nằm trong kho ứng dụng (thay đổi platform-roles); thêm app vào kho bằng
-# scripts/dev-apps.sh. publish, revoke cũng ghi danh mục F-Store (cần PostgreSQL đang chạy).
+# scripts/dev-apps.sh. publish, revoke cũng ghi danh mục Store (cần PostgreSQL đang chạy).
 #
 # Mọi thứ nằm trong .dev/ (không commit). Khóa ở đây chỉ dùng cho dev.
 set -euo pipefail
@@ -34,7 +34,7 @@ build() {
   CATALOG="$(exe "$TARGET_DIR/debug/feco-catalog")"
 }
 
-# Ghi vào danh mục F-Store; không chặn nếu PostgreSQL chưa chạy.
+# Ghi vào danh mục Store; không chặn nếu PostgreSQL chưa chạy.
 catalog() { FECO_ENV="${FECO_ENV:-dev}" "$CATALOG" "$@" || echo "(bỏ qua danh mục: PostgreSQL chưa chạy?)" >&2; }
 
 platform() {
@@ -88,26 +88,26 @@ setup() {
     "$TUF" init --repo "$REPO" --root "$(k root-1),$(k root-2),$(k root-3)" --targets "$(k targets)" \
       --snapshot "$(k snapshot)" --timestamp "$(k timestamp)" --sign "$(k root-1),$(k root-2),$(RELEASE_KEYS)"
   fi
-  ensure_client launcher-client-id '{"client_name":"F-Launcher","grant_types":["authorization_code","refresh_token"],
+  ensure_client launcher-client-id '{"client_name":"V-Launcher","grant_types":["authorization_code","refresh_token"],
       "response_types":["code"],"scope":"openid offline_access profile",
       "redirect_uris":["http://127.0.0.1:47201/callback"],"token_endpoint_auth_method":"none"}'
-  # F-Launcher di động (mobile-launcher): client công khai, chuyển hướng về scheme của app.
-  ensure_client mobile-client-id '{"client_name":"F-Launcher di động","grant_types":["authorization_code","refresh_token"],
+  # V-Launcher di động (mobile-launcher): client công khai, chuyển hướng về scheme của app.
+  ensure_client mobile-client-id '{"client_name":"V-Launcher di động","grant_types":["authorization_code","refresh_token"],
       "response_types":["code"],"scope":"openid offline_access profile",
       "redirect_uris":["vn.feco.launcher:/oauth2redirect"],"token_endpoint_auth_method":"none"}'
   ensure_client demo-client-id '{"client_name":"Demo App","grant_types":["authorization_code","refresh_token"],
       "response_types":["code"],"scope":"openid offline_access profile email locale phone",
       "redirect_uris":["http://127.0.0.1:9999/cb"],"token_endpoint_auth_method":"none",
       "subject_type":"pairwise","policy_uri":"https://demo.example/privacy",
-      "metadata":{"developer":"F-Eco (app mẫu)","scopes":{
+      "metadata":{"developer":"V-Eco (app mẫu)","scopes":{
         "profile":{"required":true,"purpose_vi":"Hiển thị tên của bạn trong app","purpose_en":"Show your name in the app"},
         "email":{"required":false,"purpose_vi":"Gửi thông báo về tài khoản","purpose_en":"Send account notifications"}}}}'
-  # App mẫu F-SDK (sdk/*/examples): nhận kết quả đăng nhập ở địa chỉ loopback mặc định của F-SDK.
-  ensure_client sdk-client-id '{"client_name":"QuanLyKho (app mẫu F-SDK)","grant_types":["authorization_code","refresh_token"],
+  # App mẫu V-SDK (sdk/*/examples): nhận kết quả đăng nhập ở địa chỉ loopback mặc định của V-SDK.
+  ensure_client sdk-client-id '{"client_name":"QuanLyKho (app mẫu V-SDK)","grant_types":["authorization_code","refresh_token"],
       "response_types":["code"],"scope":"openid offline_access profile email purchases",
       "redirect_uris":["http://127.0.0.1:47280/callback"],"token_endpoint_auth_method":"none",
       "subject_type":"pairwise","policy_uri":"https://demo.example/privacy",
-      "metadata":{"developer":"F-Eco (app mẫu)","scopes":{
+      "metadata":{"developer":"V-Eco (app mẫu)","scopes":{
         "profile":{"required":true,"purpose_vi":"Hiển thị tên của bạn trong app","purpose_en":"Show your name in the app"},
         "purchases":{"required":true,"purpose_vi":"Kiểm tra bạn có quyền dùng app","purpose_en":"Check that you may use the app"}}}}'
   echo "Thêm app vào kho bằng scripts/dev-apps.sh all (app mẫu và app mã nguồn mở từ GitHub)." >&2
@@ -129,15 +129,15 @@ revoke() {
   catalog revoke f-notes "${version%-*-*.zip}"
 }
 
-# Gỡ Demo App khỏi kho TUF (không thu hồi: máy đã cài vẫn mở được) và khỏi danh mục F-Store.
+# Gỡ Demo App khỏi kho TUF (không thu hồi: máy đã cài vẫn mở được) và khỏi danh mục Store.
 remove_demo() {
   build
   "$TUF" remove --repo "$REPO" --app feco-demo-app --sign "$(RELEASE_KEYS)" || true
   catalog remove feco-demo-app "Gỡ app thử nghiệm khỏi kho ứng dụng"
 }
 
-# Ký bản F-Launcher vừa dựng (cargo build --release -p feco-launcher) vào kho dev, mã app dành
-# riêng feco-launcher (thay đổi launcher-self-update). F-Launcher đang chạy bản cũ hơn sẽ tải bản
+# Ký bản V-Launcher vừa dựng (cargo build --release -p feco-launcher) vào kho dev, mã app dành
+# riêng feco-launcher (thay đổi launcher-self-update). V-Launcher đang chạy bản cũ hơn sẽ tải bản
 # này sau lần đồng bộ tới và hỏi khởi động lại để cập nhật.
 publish_self() {
   build
@@ -160,9 +160,9 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(f, f.relative_to(src).as_posix())' "$pkg" "$zipfile"
   rm -rf "$pkg"
   "$TUF" publish --repo "$REPO" --file "$zipfile" --name "$zipname" --app feco-launcher \
-    --version "$version" --platform "$plat" --title "F-Launcher" --entry "$(basename "$bin")" \
+    --version "$version" --platform "$plat" --title "V-Launcher" --entry "$(basename "$bin")" \
     --sign "$(RELEASE_KEYS)"
-  echo "đã ký F-Launcher $version ($plat) vào kho dev" >&2
+  echo "đã ký V-Launcher $version ($plat) vào kho dev" >&2
 }
 
 refresh() {
@@ -179,10 +179,10 @@ env_vars() {
 export FECO_LAUNCHER_CLIENT_ID=$(cat "$DEV/launcher-client-id")
 export FECO_MOBILE_CLIENT_ID=$(cat "$DEV/mobile-client-id")
 
-# F-Launcher di động (clients/feco-mobile, chạy trên Android emulator):
+# V-Launcher di động (clients/feco-mobile, chạy trên Android emulator):
 #   flutter run --dart-define=FECO_CLIENT_ID=$(cat "$DEV/mobile-client-id") #     --dart-define=FECO_SERVER=http://10.0.2.2:8080/ --dart-define=FECO_ISSUER=http://10.0.2.2:4444/
 
-# F-Launcher:
+# V-Launcher:
 export FECO_LAUNCHER_CLIENT_ID=$(cat "$DEV/launcher-client-id")
 export FECO_LAUNCHER_TUF='$repo_native'
 # Bản release không có địa chỉ mặc định: đặt rõ máy chủ và Hydra của máy dev.
@@ -190,7 +190,7 @@ export FECO_LAUNCHER_SERVER=http://127.0.0.1:8080/
 export FECO_LAUNCHER_HYDRA=http://127.0.0.1:4444/
 cargo run -p feco-launcher
 
-# App mẫu F-SDK (README, bước 8):
+# App mẫu V-SDK (README, bước 8):
 export FECO_CLIENT_ID=$(cat "$DEV/sdk-client-id")
 export FECO_ISSUER_URL=http://127.0.0.1:4444/
 export FECO_SERVER_URL=http://127.0.0.1:8080/

@@ -32,7 +32,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 8. **Đăng ký webhook và scope của app** hiện được tạo trực tiếp qua API quản trị Hydra và bảng
    `app_webhooks` (dùng trong test). Cổng nhà phát triển (nhóm 8) sẽ ghi các thông tin này từ
    `f-app.toml`.
-9. **File xuất dữ liệu lưu trong PostgreSQL** (cột `bytea`). Khi dữ liệu lớn (dự án F-Builder),
+9. **File xuất dữ liệu lưu trong PostgreSQL** (cột `bytea`). Khi dữ liệu lớn (dự án V-Builder),
    nên chuyển sang kho đối tượng (design D11).
 
 ## Nhóm 4: bảo mật
@@ -59,7 +59,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     hơn khoảng đó, launcher sẽ báo metadata hết hạn. Cần quyết định có nới lên (ví dụ 4 giờ) và
     chấp nhận cửa sổ đóng băng dài hơn không.
 
-## Nhóm 6: F-Launcher
+## Nhóm 6: V-Launcher
 
 17. **Chứng thư ký mã cho launcher tự cập nhật**: spec yêu cầu bản cập nhật launcher ký Authenticode
     (Windows) và Developer ID + notarize (macOS). Cần mua chứng thư (EV code signing) và tài khoản
@@ -75,7 +75,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     phiên bản và file chạy từ trường `custom` đã ký trong metadata TUF. Khi có dịch vụ danh mục, mô tả,
     ảnh và đánh giá lấy từ dịch vụ, còn thông tin cài đặt vẫn lấy từ TUF.
 
-## Nhóm 7: danh mục F-Store
+## Nhóm 7: danh mục Store
 
 22. **"Đã cài" để được đánh giá** do launcher báo (`POST /v1/catalog/installs` bằng token của
     launcher), tức là người dùng tự khai. Có cần chặt hơn (ví dụ chỉ tính khi đã tải gói từ máy chủ
@@ -113,7 +113,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 ## Nhóm 9: kiểm duyệt
 
 34. **Dịch vụ quét thương mại** (design D6): cần chọn nhà cung cấp có hợp đồng cho phép dùng thương
-    mại. Hiện hai engine là engine chữ ký của F-Eco (EICAR và cơ sở dữ liệu SHA-256) và ClamAV; engine
+    mại. Hiện hai engine là engine chữ ký của V-Eco (EICAR và cơ sở dữ liệu SHA-256) và ClamAV; engine
     chữ ký chỉ bắt được mẫu đã biết, nên production cần thêm dịch vụ thương mại.
 35. **ClamAV là GPL-2.0**: chạy thành dịch vụ riêng, không phân phối cho người dùng, nhưng phải ghi
     vào `third_party/license-exceptions.toml` (kèm người duyệt và ngày) khi đưa ảnh container
@@ -132,7 +132,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     vai trò người duyệt (có quyền duyệt nhưng không quản trị toàn hệ thống) và có cần hai người cho
     thao tác gỡ khẩn cấp không (đã hỏi ở câu 24).
 
-## Nhóm 10: F-SDK
+## Nhóm 10: V-SDK
 
 40. **Binding Python dùng `ctypes`, không dùng PyO3** như design D7: `ctypes` gọi thẳng thư viện C ABI
     (một thư viện dùng cho mọi phiên bản Python, không cần biên dịch lại cho từng bản, và chính C ABI
@@ -140,7 +140,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     nhận thay đổi này không? Tương tự, header `fsdk.h` đang viết tay thay vì sinh bằng `cbindgen`;
     có cần CI sinh lại và so sánh header không?
 41. **Sandbox cho app mẫu** (task 10.2): app mẫu đang được kiểm trên hạ tầng dev cô lập của lần chạy
-    test. Môi trường sandbox dành cho nhà phát triển (task 8.6) chưa có; khi có, F-SDK cần một cấu
+    test. Môi trường sandbox dành cho nhà phát triển (task 8.6) chưa có; khi có, V-SDK cần một cấu
     hình trỏ tới sandbox (địa chỉ issuer và máy chủ riêng).
 42. **Quyền sử dụng** hiện được cấp bằng tay (`feco-catalog grant`). Nhóm 12–13 sẽ cấp tự động khi bàn
     giao đơn xây app hay thanh toán. Cần chốt: một người có thể có nhiều quyền cùng loại từ nhiều
@@ -157,44 +157,44 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     có phiên bản nào bị ngừng nên header `Deprecation`/`Sunset` chưa được gắn. Ai quyết định và
     thông báo ngừng hỗ trợ (email cho nhà phát triển có app đang gọi phiên bản đó)?
 
-## Nhóm 11: F-Builder
+## Nhóm 11: V-Builder
 
-46. **F-Builder là Cargo workspace riêng** trong `clients/f-builder` (repo vẫn là một, nhưng có hai
+46. **V-Builder là Cargo workspace riêng** trong `clients/f-builder` (repo vẫn là một, nhưng có hai
     `Cargo.lock`): giữ nguyên edition 2024, `[patch]` wgpu-hal, profile và `xtask` của bản gốc để còn
     lấy bản sửa từ Craft Anything (`git subtree pull`). Có chấp nhận hai lockfile không?
 47. **Định danh ứng dụng** `io.github.thanhlnt3.f-builder` (bundle id macOS, mã Windows, thư mục dữ
-    liệu) dựa trên tài khoản GitHub vì F-Eco chưa có tên miền. Khi có tên miền chính thức, đổi trước
+    liệu) dựa trên tài khoản GitHub vì V-Eco chưa có tên miền. Khi có tên miền chính thức, đổi trước
     lần phát hành đầu (đổi sau sẽ mất cài đặt cũ của người dùng).
 48. **Cửa sổ DMG trên macOS**: `packaging/macos/dmg/DS_Store` của bản gốc mang tên ổ đĩa cũ nên đã
     gỡ; cần dựng lại bằng `generate.py` (cần resvg, `ds_store`, `mac_alias`) khi làm đóng gói macOS.
-49. **"Chạy mã do agent tạo"** (spec app-builder, "Chạy lệnh có kiểm soát"): F-Builder hỏi trước khi
+49. **"Chạy mã do agent tạo"** (spec app-builder, "Chạy lệnh có kiểm soát"): V-Builder hỏi trước khi
     chạy app (`cargo run`, `node app.js`, `python main.py`…), nhưng vẫn cho chạy bản dựng và test, và
     lần chạy app để chụp màn hình hay tự kiểm tra (`--screenshot`, `--self-test`) vì đó là bước Kiểm
-    tra của chính F-Builder. Cách hiểu này có đúng ý spec không?
+    tra của chính V-Builder. Cách hiểu này có đúng ý spec không?
 50. **Một xác nhận cho hai việc**: xác nhận "phần mềm của tôi / tôi có quyền phân tích" khi đọc sâu
     cũng cho phép dùng tên sản phẩm tham khảo trong app mới. Có cần tách thành hai xác nhận không?
-51. **Nộp từ F-Builder** dùng token nhà phát triển (tạo ở cổng, lưu trong kho bảo mật) thay vì đăng nhập
-    F-Eco bằng F-SDK như design D8 nói, vì API nộp của cổng dùng token nhà phát triển. Có cần cổng nhận
-    access token OAuth (scope nhà phát triển) để F-Builder đăng nhập một lần không?
+51. **Nộp từ V-Builder** dùng token nhà phát triển (tạo ở cổng, lưu trong kho bảo mật) thay vì đăng nhập
+    V-Eco bằng V-SDK như design D8 nói, vì API nộp của cổng dùng token nhà phát triển. Có cần cổng nhận
+    access token OAuth (scope nhà phát triển) để V-Builder đăng nhập một lần không?
 52. **Gói nộp** hiện chỉ có tệp chạy chính của app (đủ cho app Rust một tệp). App có tài nguyên, thư
     viện kèm (Electron, Godot, Python) cần quy ước thư mục đóng gói trong `f-app.toml` hoặc `dist/`.
-53. **Đơn "Nhờ F-Eco xây hộ"** được tạo nháp trong thư mục dự án; gửi đơn chờ API đơn hàng của nhóm 12
+53. **Đơn "Nhờ V-Eco xây hộ"** được tạo nháp trong thư mục dự án; gửi đơn chờ API đơn hàng của nhóm 12
     (đính kèm spec, mã nguồn, giới hạn kích thước).
 
 ## Nhóm 12: Đơn xây app theo yêu cầu
 
-54. **Việc của đội F-Eco** (báo giá, bàn giao, trả lời, giải quyết tranh chấp, đánh dấu thanh toán)
+54. **Việc của đội V-Eco** (báo giá, bàn giao, trả lời, giải quyết tranh chấp, đánh dấu thanh toán)
     tạm làm bằng `feco-catalog order-*` cho tới khi có bảng quản trị (nhóm 14). Kết quả thanh toán
-    (`order-paid`) sẽ do cổng thanh toán của nhóm 13 gọi. Gửi đơn từ F-Builder (task 11.6) cần một
+    (`order-paid`) sẽ do cổng thanh toán của nhóm 13 gọi. Gửi đơn từ V-Builder (task 11.6) cần một
     API đơn hàng dùng token (hiện chỉ có biểu mẫu web với phiên đăng nhập); cần chốt cách xác thực.
-55. **App riêng tư chỉ ẩn, chưa khóa**: F-Store và F-Launcher chỉ hiện bản build bàn giao cho khách
+55. **App riêng tư chỉ ẩn, chưa khóa**: Store và V-Launcher chỉ hiện bản build bàn giao cho khách
     hàng của đơn, nhưng metadata TUF và gói trên máy chủ phân phối vẫn công khai (ai biết tên target
     thì tải được). Nếu mã nguồn hay bản build cần bí mật trước khi trả đủ, cần tải gói có xác thực
     hoặc mã hóa gói theo khách hàng. Cần quyết định. Ngoài ra app phải được đặt riêng tư
     (`feco-catalog private`) trước khi phát hành phiên bản đầu, để cờ riêng tư có trong chữ ký TUF.
 56. **Ngày làm việc** (hạn báo giá 3 ngày, phản hồi tranh chấp 2 ngày) hiện chỉ bỏ thứ Bảy và Chủ
     nhật, chưa trừ ngày lễ Việt Nam (như câu 38). Hạn chỉ được nhắc trong email, chưa có cảnh báo khi
-    đội F-Eco trễ hạn.
+    đội V-Eco trễ hạn.
 57. **Một số quy tắc chưa rõ trong spec, đang làm như sau**: báo giá cần ít nhất hai mốc (mốc đầu là
     đặt cọc ≤ 30%); hủy sau đặt cọc giữ tiền đặt cọc khi `started_at` đã có, kể cả khi mốc 1 chưa
     bàn giao; hoàn một phần khi tranh chấp phải lớn hơn 0 và nhỏ hơn giá mốc; tệp kèm mỗi tin nhắn
@@ -209,7 +209,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 
 59. **ZaloPay là cổng đầu tiên** (chủ dự án chọn ngày 11/11/2026), thay VNPAY và MoMo trong design
     D9; hai cổng này thêm sau qua adapter nếu cần. Bộ khóa sandbox mẫu `app_id` 2553 trong tài liệu
-    ZaloPay đã cũ (cổng báo "Chữ ký không hợp lệ"); bộ mẫu 2554 dùng được. F-Eco nên có tài khoản
+    ZaloPay đã cũ (cổng báo "Chữ ký không hợp lệ"); bộ mẫu 2554 dùng được. V-Eco nên có tài khoản
     sandbox riêng (đăng ký qua nhóm hỗ trợ của ZaloPay bằng số điện thoại và email) và khóa
     production khi ký hợp đồng. Khóa chỉ đặt qua biến môi trường, không có trong mã nguồn.
 60. **Callback cần địa chỉ công khai**: ZaloPay không gọi được `127.0.0.1`, nên ở máy dev giao dịch
@@ -219,7 +219,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     `zalopay_wallet`, `international_card`) mới được sandbox chấp nhận khi tạo đơn, chưa kiểm
     trang cổng hiện đúng phương thức.
 61. **Đối soát**: ZaloPay không công bố API báo cáo giao dịch, nên đối soát hằng ngày truy vấn từng
-    giao dịch F-Eco đã tạo trong ngày. Cách này không phát hiện giao dịch có trên cổng mà F-Eco
+    giao dịch V-Eco đã tạo trong ngày. Cách này không phát hiện giao dịch có trên cổng mà V-Eco
     không hề tạo. Nếu hợp đồng có file đối soát (SFTP hoặc cổng merchant), cần thêm bước đọc file.
 62. **Hóa đơn điện tử**: hiện là bản nháp nội bộ (HTML, ghi rõ "BẢN NHÁP"). Cần chọn nhà cung cấp
     (VNPT Invoice, Viettel S-Invoice, MISA meInvoice...), thông tin pháp lý của người bán (tên, mã
@@ -231,7 +231,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     khách hủy đơn cần một (hoặc hai) quản trị viên duyệt; hoàn tự động khi thu hai lần không cần
     duyệt, kể cả từ 10.000.000 ₫, và quản trị viên được báo. Cần xác nhận.
 64. **4 số cuối thẻ**: callback của ZaloPay không có thông tin thẻ, nên `card_last4` để trống. Phí
-    giao dịch, phí hoàn (`refund_fee_amount`) chưa xử lý: F-Eco hoàn đúng số tiền yêu cầu.
+    giao dịch, phí hoàn (`refund_fee_amount`) chưa xử lý: V-Eco hoàn đúng số tiền yêu cầu.
     `feco-catalog order-paid` (ghi nhận tay) chỉ còn dùng được ngoài production.
 65. **VNPAY và MoMo** (chủ dự án chọn thêm cả hai, 12/11/2026) đã có adapter theo tài liệu chính
     thức, mới thử với cổng giả. Cần khóa sandbox: VNPAY đăng ký ở `pay.vnpaytest.vn/dev-registration`
@@ -263,7 +263,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 ## Thay đổi improve-launcher-experience (giao diện launcher, app từ GitHub)
 
 71. **Renderer của launcher đổi từ glow (OpenGL) sang wgpu.** Trên máy thử (Windows 10, NVIDIA RTX
-    3060), eframe 0.37 với glow vẽ cửa sổ trắng hoàn toàn, kể cả bản F-Launcher 1.0.0 đã phát hành
+    3060), eframe 0.37 với glow vẽ cửa sổ trắng hoàn toàn, kể cả bản V-Launcher 1.0.0 đã phát hành
     và một app eframe tối giản. wgpu (DirectX 12, Vulkan hoặc Metal) vẽ đúng. Cái giá là tệp chạy
     lớn hơn và nhiều thư viện phụ thuộc hơn (đều MIT hoặc Apache-2.0). Chủ dự án đồng ý phát hành
     bản vá: 1.0.1 (nhánh `release/1.0`) chỉ gồm bản sửa renderer và giờ địa phương.
@@ -278,7 +278,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     app đọc được không? Cách này cần thêm thiết kế bảo mật.
 75. **Tên họa sĩ trong phong cách giao diện** (đã xử lý 14/11/2026: đổi sang tên phổ thông theo yêu
     cầu chủ dự án, thay đổi platform-roles) (launcher-personalization). Phong cách chỉ dùng
-    bảng màu do F-Eco tự chọn, ghi "cảm hứng từ bảng màu", không dùng hình ảnh tác phẩm. Với họa
+    bảng màu do V-Eco tự chọn, ghi "cảm hứng từ bảng màu", không dùng hình ảnh tác phẩm. Với họa
     sĩ Việt Nam (Tô Ngọc Vân, Bùi Xuân Phái, Nguyễn Gia Trí), quyền nhân thân về tên và quyền của
     người thừa kế cần luật sư xác nhận trước khi phát hành thương mại. Mã cài đặt (`to_ngoc_van`,
     …) không đổi nếu cần đổi tên hiển thị.
@@ -291,12 +291,12 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     Cần chủ dự án đăng ký M4B, khai địa chỉ IP máy chủ thử, rồi chạy
     `feco-catalog payments-check` và `cargo test -p feco-server --test momo_sandbox`
     (docs/payments-setup.md mục 4).
-78. **Rà soát bản dịch tiếng Nhật** (web-ui-and-japanese). Chuỗi tiếng Nhật của F-Launcher
+78. **Rà soát bản dịch tiếng Nhật** (web-ui-and-japanese). Chuỗi tiếng Nhật của V-Launcher
     (`clients/feco-launcher/src/i18n_ja.rs`) và trang web (`services/feco-server/src/i18n_ja.rs`)
     do nhóm phát triển dịch từ bản tiếng Anh, chưa có người bản ngữ đọc lại. Thông báo của Kratos
     và email vẫn tiếng Anh với người dùng chọn tiếng Nhật. Cần người bản ngữ rà soát trước khi mở
     cho người dùng Nhật, và quyết định có dịch email không.
-79. **Tiếng Pháp trên web** (đã xử lý 15/11/2026: thêm tiếng Pháp cho web theo yêu cầu chủ dự án, thay đổi launcher-windows-and-web-profile; bản dịch chờ người bản ngữ rà soát như mục 78). F-Launcher có tiếng Pháp nhưng trang web chỉ có tiếng Việt, tiếng Anh
+79. **Tiếng Pháp trên web** (đã xử lý 15/11/2026: thêm tiếng Pháp cho web theo yêu cầu chủ dự án, thay đổi launcher-windows-and-web-profile; bản dịch chờ người bản ngữ rà soát như mục 78). V-Launcher có tiếng Pháp nhưng trang web chỉ có tiếng Việt, tiếng Anh
     và tiếng Nhật (theo yêu cầu thay đổi web-ui-and-japanese). Có cần thêm tiếng Pháp cho web để
     hai bên đồng nhất không?
 80. **Đếm người dùng trên dashboard** (đã xử lý 15/11/2026: giữ số đếm 10 phút trong bộ nhớ của máy chủ, thay đổi launcher-windows-and-web-profile; khi chạy nhiều máy chủ, mỗi máy đếm riêng, chấp nhận được với con số tổng quan) gọi API danh sách danh tính của Kratos mỗi lần mở trang Tổng
@@ -311,7 +311,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     AI, hạ tầng chưa chọn). Cần luật sư xác nhận văn bản áp dụng, lập hồ sơ đánh giá tác động và
     hồ sơ chuyển dữ liệu ra nước ngoài trước khi ra mắt. Task 15.4 chưa đánh dấu xong.
 83. **Kiểm thử xâm nhập độc lập** (tasks.md 15.6) cần một đơn vị bên ngoài. Phạm vi đề xuất:
-    trang web và API của feco-server, luồng OAuth/OIDC, F-Launcher (cập nhật TUF, mã khởi chạy,
+    trang web và API của feco-server, luồng OAuth/OIDC, V-Launcher (cập nhật TUF, mã khởi chạy,
     API cục bộ), cổng nhà phát triển (tải gói), webhook thanh toán. Chủ dự án chọn đơn vị và thời
     điểm nào?
 84. **Kiểm thử tải trên máy chủ thật.** Biên bản ngày 15/11/2026 đo trên một máy dev (máy tạo tải
@@ -320,15 +320,15 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 
 ## Thay đổi fcoin-wallet-and-marketplace và launcher-logos-and-updates (bản 1.6.0)
 
-85. **Pháp lý của F-Coin.** F-Coin không phải tiền mã hóa hay tài sản số; đó là số dư trả trước chỉ
-    dùng trong F-Eco. Nhưng F-Coin rút được ra tiền thật (hoàn về giao dịch nạp, hoặc chuyển khoản).
+85. **Pháp lý của V-Coin.** V-Coin không phải tiền mã hóa hay tài sản số; đó là số dư trả trước chỉ
+    dùng trong V-Eco. Nhưng V-Coin rút được ra tiền thật (hoàn về giao dịch nạp, hoặc chuyển khoản).
     Vì vậy cần luật sư xác nhận trước khi mở cho người dùng thật:
     - có cần giấy phép dịch vụ trung gian thanh toán hoặc ví điện tử không (Nghị định 52/2024/NĐ-CP
-      về thanh toán không dùng tiền mặt), hay phải giới hạn F-Coin là "điểm" không đổi ngược ra tiền;
-    - xuất hóa đơn lúc nạp hay lúc dùng F-Coin; thuế của tiền bán app và tiền dự án trả cho lập
+      về thanh toán không dùng tiền mặt), hay phải giới hạn V-Coin là "điểm" không đổi ngược ra tiền;
+    - xuất hóa đơn lúc nạp hay lúc dùng V-Coin; thuế của tiền bán app và tiền dự án trả cho lập
       trình viên;
-    - nghĩa vụ phòng chống rửa tiền: giới hạn nạp, rút (hiện 10–50.000 F-Coin mỗi lần nạp, rút từ
-      10 F-Coin, từ 10.000.000 ₫ cần hai người duyệt), định danh khách hàng (KYC).
+    - nghĩa vụ phòng chống rửa tiền: giới hạn nạp, rút (hiện 10–50.000 V-Coin mỗi lần nạp, rút từ
+      10 V-Coin, từ 10.000.000 ₫ cần hai người duyệt), định danh khách hàng (KYC).
 
     Trong lúc chờ, đặt `FECO_WALLET_WITHDRAWALS=false` để tắt việc tạo lệnh rút mới.
 86. **Chi hộ qua cổng thanh toán.** Rút về ví MoMo hoặc ZaloPay của người dùng (không phải hoàn về
@@ -340,10 +340,10 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     - giá trị pháp lý theo Luật Giao dịch điện tử 2023, và doanh nghiệp có cần chữ ký số có chứng
       thư (CA) không;
     - rà soát mẫu hợp đồng: phạm vi, nghiệm thu, sở hữu mã nguồn, tranh chấp.
-88. **Ví của tổ chức.** Ví F-Coin gắn với từng tài khoản người dùng. Tiền bán app của một công ty vào
+88. **Ví của tổ chức.** Ví V-Coin gắn với từng tài khoản người dùng. Tiền bán app của một công ty vào
     ví của chủ (owner) tài khoản nhà phát triển. Có cần ví riêng cho tổ chức, nhiều người cùng quản lý
     và phân quyền chi tiêu không?
-89. **Logo F-Launcher dựa trên nhận diện FPT.** Theo yêu cầu, logo F-Launcher là chữ F nghiêng ghép
+89. **Logo V-Launcher dựa trên nhận diện FPT.** Theo yêu cầu, logo V-Launcher là chữ F nghiêng ghép
     từ ba thanh cam, xanh lá, xanh dương, lấy cảm hứng từ bộ ba màu của Tập đoàn FPT. Logo không
     chép hình hay chữ của logo FPT. Dùng yếu tố nhận diện của FPT trong sản phẩm cần bộ phận thương
     hiệu của FPT đồng ý trước khi phát hành thương mại. Ai sẽ xin ý kiến này?
@@ -353,7 +353,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 ## Thay đổi launcher-sidebar-and-web-apps (bản 1.7.0)
 
 91. **Giấy phép ThesisAI.** Hai repo thesisai-fe và thesisai-be chưa có tệp LICENSE. Chủ dự án xác
-    nhận tác giả đồng ý cho F-Eco tích hợp, sửa phần đăng nhập và dùng logo. Đề nghị tác giả:
+    nhận tác giả đồng ý cho V-Eco tích hợp, sửa phần đăng nhập và dùng logo. Đề nghị tác giả:
     - thêm LICENSE vào hai repo, ví dụ MIT;
     - xác nhận bằng văn bản (email hoặc issue trên GitHub) để lưu hồ sơ.
 92. **Chạy ThesisAI thật.** Bản vá ThesisAI mới được kiểm bằng `py_compile` và áp thử, chưa chạy
@@ -378,7 +378,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 ## Thay đổi production-readiness (bản 1.9.0)
 
 95. **Cảnh báo refresh token bị dùng lại (task 2.5).** Launcher đổi refresh token trực tiếp với
-    Hydra, nên F-Eco không biết khi nào Hydra phát hiện token bị dùng lại. Cần một trong hai:
+    Hydra, nên V-Eco không biết khi nào Hydra phát hiện token bị dùng lại. Cần một trong hai:
     - Hydra phát sự kiện (bản Ory Network có event stream);
     - hoặc đưa việc đổi token qua feco-server.
 
@@ -393,49 +393,49 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     hàng. Có cần phục vụ các gói này qua đường có xác thực, hoặc mã hóa theo quyền dùng không?
 98. **Lệnh hoàn chưa rõ kết quả.** Khi cổng không trả lời hoặc chữ ký phản hồi sai, lệnh hoàn giữ
     trạng thái "đang xử lý" và quản trị viên nhận cảnh báo đối chiếu. Hiện chưa có nút "đánh dấu
-    thất bại, trả F-Coin" trên trang quản trị. Lệnh hoàn VNPAY trả mã 94 cũng chưa được hỏi lại kết
+    thất bại, trả V-Coin" trên trang quản trị. Lệnh hoàn VNPAY trả mã 94 cũng chưa được hỏi lại kết
     quả. Có cần thêm thao tác này cho Tài chính không?
-99. **Quỹ nền tảng.** Cấp F-Coin từ quỹ nền tảng là phát hành thêm F-Coin không có tiền thật đối
+99. **Quỹ nền tảng.** Cấp V-Coin từ quỹ nền tảng là phát hành thêm V-Coin không có tiền thật đối
     ứng. Cần kế toán xác nhận cách hạch toán (chi phí khuyến mại) và có đặt hạn mức cấp mỗi tháng
     không.
-100. **Đăng xuất từ app con.** Bấm đăng xuất trong một app dùng đăng nhập F-Eco chỉ kết thúc phiên
-     của app đó; phiên F-Eco trên trình duyệt vẫn còn, nên lần đăng nhập OIDC sau không hỏi mật
-     khẩu. Trên máy dùng chung, có nên hỏi "Đăng xuất cả F-Eco?" và kết thúc luôn phiên F-Eco không?
+100. **Đăng xuất từ app con.** Bấm đăng xuất trong một app dùng đăng nhập V-Eco chỉ kết thúc phiên
+     của app đó; phiên V-Eco trên trình duyệt vẫn còn, nên lần đăng nhập OIDC sau không hỏi mật
+     khẩu. Trên máy dùng chung, có nên hỏi "Đăng xuất cả V-Eco?" và kết thúc luôn phiên V-Eco không?
 
 ## Thay đổi mobile-launcher (bản 1.10.0)
 
 101. **Phát hành trên Google Play.** APK hiện ký bằng khóa debug, chỉ để cài thử. Đưa lên Google
      Play cần:
-     - tài khoản Google Play Console (phí một lần 25 USD) của F-Eco;
+     - tài khoản Google Play Console (phí một lần 25 USD) của V-Eco;
      - khóa tải lên lưu trong kho bí mật (GitHub Secrets);
      - chính sách quyền riêng tư và mục "An toàn dữ liệu" trên Play.
 
      Ai tạo tài khoản và giữ khóa?
 102. **Phát hành trên App Store.** Bản iOS hiện chỉ chạy trên Simulator. Cài lên iPhone, TestFlight
      hoặc App Store cần tài khoản Apple Developer (99 USD/năm), chứng thư phân phối và provisioning
-     profile cho `vn.feco.launcher`. Mua app bằng F-Coin trong app iOS có thể bị xem là mua hàng số
+     profile cho `vn.feco.launcher`. Mua app bằng V-Coin trong app iOS có thể bị xem là mua hàng số
      phải qua In-App Purchase (Điều 3.1.1 của App Review Guidelines). Cần xem xét trước khi gửi duyệt:
      ẩn nút mua trên iOS, hoặc chỉ mở trang web.
-103. **App di động thật trong danh mục.** Hiện F-Store chỉ có app desktop và app web. Có cần thêm nền
+103. **App di động thật trong danh mục.** Hiện Store chỉ có app desktop và app web. Có cần thêm nền
      tảng `android`, `ios` để nhà phát triển đăng app di động (mở trang Google Play hoặc App Store
-     từ F-Launcher di động) không?
+     từ V-Launcher di động) không?
 
 ## Thay đổi mentor-integration (bản 1.11.0)
 
-104. **Giấy phép của Mentor.** Repo Mentor chưa có tệp LICENSE. Chủ dự án xác nhận tác giả cho phép F-Eco
+104. **Giấy phép của Mentor.** Repo Mentor chưa có tệp LICENSE. Chủ dự án xác nhận tác giả cho phép V-Eco
      tải, dựng, sửa phần đăng nhập và dùng logo, có ghi nguồn. Tác giả có thể thêm LICENSE (ví dụ MIT
-     hoặc Apache-2.0) vào repo để F-Store ghi đúng giấy phép không?
+     hoặc Apache-2.0) vào repo để Store ghi đúng giấy phép không?
 105. **Khóa FPT AI của Mentor.** Hỏi đáp, soạn khóa học và nghiên cứu của Mentor gọi FPT AI Factory
-     (`FPT_API_KEY`). F-Eco không giữ khóa này: người chạy gateway Mentor tự điền. Khi Mentor chạy cho
-     nhiều người dùng F-Eco, ai trả chi phí AI? Có tính vào F-Coin không?
-106. **Vai trò giáo viên.** Đăng nhập bằng F-Eco chỉ tạo tài khoản học sinh. Có nên dựa vào vai trò F-Eco
-     (ví dụ một vai trò "giáo viên" được quản trị F-Eco duyệt) để tự cấp vai trò giáo viên trong Mentor
+     (`FPT_API_KEY`). V-Eco không giữ khóa này: người chạy gateway Mentor tự điền. Khi Mentor chạy cho
+     nhiều người dùng V-Eco, ai trả chi phí AI? Có tính vào V-Coin không?
+106. **Vai trò giáo viên.** Đăng nhập bằng V-Eco chỉ tạo tài khoản học sinh. Có nên dựa vào vai trò V-Eco
+     (ví dụ một vai trò "giáo viên" được quản trị V-Eco duyệt) để tự cấp vai trò giáo viên trong Mentor
      không? Hiện quản trị Mentor nâng vai trò bằng `set-role`.
 107. **Gateway Mentor dùng chung.** App desktop và web hiện gọi gateway ở `http://localhost:8100`, nên
-     gateway phải chạy trên cùng máy. Có cần máy chủ Mentor chung (HTTPS) cho người dùng F-Eco không?
+     gateway phải chạy trên cùng máy. Có cần máy chủ Mentor chung (HTTPS) cho người dùng V-Eco không?
      Nếu có thì đặt ở đâu, và ai vận hành?
 108. **Ký số app desktop Mentor.** `Mentor.exe` chưa ký số, nên Windows SmartScreen có thể cảnh báo.
-     Gói vẫn được xác minh bằng chữ ký TUF của F-Eco. Có cần chứng thư ký mã cho app bên thứ ba
+     Gói vẫn được xác minh bằng chữ ký TUF của V-Eco. Có cần chứng thư ký mã cho app bên thứ ba
      không?
 
 ## Thay đổi chat-and-source-scan (bản 1.12.0)
@@ -454,7 +454,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      duyệt. Có nên hiện nó thành liên kết "Mã nguồn" trên trang app không?
 113. **Tắt nhóm "Tin nhắn".** Hiện tắt nhóm chỉ dừng email; thông báo trong trung tâm thông báo vẫn có,
      giống các nhóm tùy chọn khác. Có nên dừng cả thông báo trong app không?
-114. **Chủ app trong F-Store.** Nút "Nhắn nhà phát triển" chỉ hiện khi app thuộc một tài khoản nhà phát
+114. **Chủ app trong Store.** Nút "Nhắn nhà phát triển" chỉ hiện khi app thuộc một tài khoản nhà phát
      triển có chủ đang hoạt động. App đưa vào bằng `scripts/dev-apps.sh` (như Mentor) không có tài khoản
      nhà phát triển nên không có nút. Có nên cho quản trị gán người nhận tin cho các app này không?
 115. **Hỗ trợ xem tệp đính kèm.** Quản trị Hỗ trợ xem hội thoại bị báo cáo ở chế độ chỉ đọc, nhưng
@@ -463,38 +463,38 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      nhiều máy chủ, người đang xem trên máy chủ khác vẫn có thể nhận thông báo. Có cần lưu người đang
      xem vào cơ sở dữ liệu không?
 117. **Thu hồi rồi dùng lại refresh token.** App tự gọi `/oauth2/revoke` của Hydra rồi lại gửi chính
-     refresh token đó tới F-Eco sẽ làm người dùng nhận cảnh báo "có dấu hiệu bị sao chép" nhầm. App
-     chuẩn không làm vậy, và F-Launcher chỉ thu hồi khi đăng xuất. Có cần chuyển cả `/oauth2/revoke`
-     qua F-Eco để tránh trường hợp này không?
+     refresh token đó tới V-Eco sẽ làm người dùng nhận cảnh báo "có dấu hiệu bị sao chép" nhầm. App
+     chuẩn không làm vậy, và V-Launcher chỉ thu hồi khi đăng xuất. Có cần chuyển cả `/oauth2/revoke`
+     qua V-Eco để tránh trường hợp này không?
 118. **Chặn gọi thẳng điểm nhận token của Hydra.** Khi triển khai thật, có nên để proxy phía trước chỉ
-     mở `/oauth2/token` của F-Eco, không mở `/oauth2/token` của Hydra ra Internet không? Hiện gọi thẳng
-     Hydra vẫn chạy; F-Eco vẫn cảnh báo khi chủ token gửi token đã bị dùng lén lên F-Eco, nhưng không
+     mở `/oauth2/token` của V-Eco, không mở `/oauth2/token` của Hydra ra Internet không? Hiện gọi thẳng
+     Hydra vẫn chạy; V-Eco vẫn cảnh báo khi chủ token gửi token đã bị dùng lén lên V-Eco, nhưng không
      thấy được lần dùng lén đó.
 119. **Đăng nhập Google/GitHub khi đang đăng nhập vào app con.** Khi người dùng bấm "Đăng nhập bằng
-     Google" ở màn hình đăng nhập của một app con (luồng Hydra), F-Eco vẫn ghi nhật ký và kiểm tra
+     Google" ở màn hình đăng nhập của một app con (luồng Hydra), V-Eco vẫn ghi nhật ký và kiểm tra
      thiết bị mới. Có cần hiện lại màn hình đồng ý của app ngay sau lần liên kết tài khoản đầu tiên không?
 120. **Kratos trong CI dùng cơ sở dữ liệu bộ nhớ.** Hai lần CI gặp lỗi 500 "Could not update flow" của
      Kratos (`DSN=memory`) khi nhiều test chạy cùng lúc; chạy lại thì qua. Có nên chuyển Kratos của CI
      sang SQLite trên đĩa hoặc PostgreSQL không?
-121. **Thông báo của hệ điều hành và thông báo đẩy.** F-Launcher máy tính báo bản mới bằng hộp thoại,
+121. **Thông báo của hệ điều hành và thông báo đẩy.** V-Launcher máy tính báo bản mới bằng hộp thoại,
      huy hiệu và trung tâm thông báo, chưa có thông báo của Windows/macOS. Điện thoại chỉ biết khi
      mở app hoặc quay lại từ nền, chưa có thông báo đẩy. Cả hai cần thư viện mới (ví dụ `notify-rust`;
      Firebase Cloud Messaging/APNs với khóa dịch vụ). Có cần không, và dùng dịch vụ đẩy nào?
 122. **Một tài khoản, nhiều máy.** Máy chủ ghi "đã cài" theo tài khoản, không theo máy. Gỡ app ở một
      máy thì app rời "Ứng dụng của tôi" dù máy kia vẫn cài; máy kia báo lại khi cập nhật lần tới. Có
      cần ghi theo từng thiết bị không?
-123. **Kênh beta.** F-Launcher chưa có lựa chọn nhận bản beta, nên bản beta không có thông báo và không
+123. **Kênh beta.** V-Launcher chưa có lựa chọn nhận bản beta, nên bản beta không có thông báo và không
      hiện "Có bản mới". Có cần lựa chọn này (và thông báo cho người chọn beta) không?
 124. **Phiên bản theo nền tảng.** Thông báo cập nhật gửi theo phiên bản, không theo nền tảng: bản 1.2.0
      chỉ có gói Windows vẫn báo cho người cài trên macOS. Máy chủ chưa biết người dùng cài trên nền
-     tảng nào. Có cần ghi nền tảng khi F-Launcher báo đã cài không?
+     tảng nào. Có cần ghi nền tảng khi V-Launcher báo đã cài không?
 125. **Danh sách quản trị rất dài.** Bộ lọc chạy trên các dòng đã đọc: đơn 500 mới nhất, dự án 200,
      báo cáo tin nhắn 500. Khi vượt mức này, cần phân trang và lọc ngay trong cơ sở dữ liệu. Khi nào
      cần (ước lượng số đơn và dự án mỗi tháng)?
 126. **Tìm người dùng theo một phần email.** Trang "Hỗ trợ người dùng" chỉ tìm theo đúng email hoặc
      mã đơn và che email, để nhân viên hỗ trợ không duyệt được danh sách người dùng. Có cần tìm theo
      một phần email hay tên (kèm ghi nhật ký) không?
-127. **Bảng quản trị gốc trên máy tính và điện thoại.** Theo lựa chọn ngày 21/11/2026, F-Launcher và
+127. **Bảng quản trị gốc trên máy tính và điện thoại.** Theo lựa chọn ngày 21/11/2026, V-Launcher và
      app di động mở trang web quản trị. Nếu sau này cần màn hình gốc (xem danh sách không cần trình
      duyệt), phải thêm API quản trị riêng có passkey. Có kế hoạch không?
 128. **Tên miền gửi email khi ra mắt.** Máy dev dùng được Gmail với mật khẩu ứng dụng (khoảng 500
@@ -504,59 +504,120 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      của Kratos (`127.0.0.1` trên máy dev), nên mở trên điện thoại không được. Có nên đổi xác minh
      sang mã 6 số (như khôi phục mật khẩu) để nhập được từ bất kỳ thiết bị nào không?
 130. **Đề nghị tác giả app con nâng thư viện.** Mentor còn `soupsieve` 2.10 cho Python dưới 3.11.5
-     (nên nâng `requires-python`); ThesisAI upstream vẫn dùng Next.js 16.4.0 (bản vá của F-Eco nâng
-     lên 16.4.6) và `zod` 3 qua `shadcn`. Ai liên hệ tác giả, và có cần F-Eco gửi pull request?
+     (nên nâng `requires-python`); ThesisAI upstream vẫn dùng Next.js 16.4.0 (bản vá của V-Eco nâng
+     lên 16.4.6) và `zod` 3 qua `shadcn`. Ai liên hệ tác giả, và có cần V-Eco gửi pull request?
 131. **Gửi email thật khi chạy test.** E2E đọc email trong Mailpit. Khi Kratos dev gửi qua Gmail
      (`.dev/smtp-url`), chạy E2E sẽ gửi thư thật tới địa chỉ thử `@example.com` (đã xảy ra một lần
      ngày 23/11/2026). README nhắc khởi động lại Kratos với Mailpit trước khi test. Có cần chặn hẳn
      (E2E kiểm Kratos đang gửi tới Mailpit, không thì dừng) không?
-132. **Phát hành F-Launcher qua kho phân phối.** `release.yml` dựng gói F-Launcher nhưng chưa ký vào kho
+132. **Phát hành V-Launcher qua kho phân phối.** `release.yml` dựng gói V-Launcher nhưng chưa ký vào kho
      TUF production (chưa có kho production, task 1.4 và 5.1). Khi có, bước ký gói `feco-launcher`
      nên chạy tự động trong `release.yml` hay do người giữ khóa targets làm tay?
 133. **Giấy phép BinhAI Office.** Repo https://github.com/binhtran89/Demo_CraftAnything chưa có tệp
-     giấy phép; F-Eco tích hợp theo xác nhận rằng tác giả cho phép (23/11/2026). Có văn bản cho phép
+     giấy phép; V-Eco tích hợp theo xác nhận rằng tác giả cho phép (23/11/2026). Có văn bản cho phép
      của tác giả không, và nên đề nghị tác giả thêm giấy phép nào (ví dụ MIT)?
 134. **Nơi chạy BinhAI Office khi ra mắt.** App là trang tĩnh; máy dev phục vụ ở
-     `http://localhost:5180/`. Khi ra mắt, F-Eco có tự phục vụ bản dựng (CDN của F-Eco) không, hay
+     `http://localhost:5180/`. Khi ra mắt, V-Eco có tự phục vụ bản dựng (CDN của V-Eco) không, hay
      tác giả tự đặt ở đâu đó? Cần đổi `web_url` sang HTTPS.
 135. **Việc còn lại ở repo VPdf.**
      - Điền `reviewer` và `date` cho tám ngoại lệ trong `third_party/license-exceptions.toml`, theo
        lần duyệt ngày 23/11/2026, để `vpdf-license-check` qua.
      - Nâng `url` lên 2.5.9 (RUSTSEC-2026-0592).
-     - Có làm bản macOS (đang tạm hoãn) để F-Launcher trên macOS cài được không?
+     - Có làm bản macOS (đang tạm hoãn) để V-Launcher trên macOS cài được không?
 136. **VPdf thoát ngay khi mở tệp (chưa tái hiện).** Lúc thử gói VPdf trên máy dev (23/11/2026),
      vài lần đầu `vpdf-app.exe` có tệp PDF đi kèm thì thoát với mã 0, không có thông báo, kể cả
      chế độ `--self-test`. Sau đó không tái hiện được với cùng tệp và cùng gói: bản release, bản
      debug, và khi chuyển tệp sang cửa sổ đang mở đều chạy bình thường. Nghi do cơ chế một phiên
      bản (`instance.json`) khi có cửa sổ VPdf khác đang mở. Nếu người dùng gặp lại, cần nhật ký từ
      VPdf (bản release không có console) để tìm nguyên nhân.
-137. **Mentor 0.2.4 chưa đăng nhập bằng F-Eco.** Gói desktop tự chứa 0.2.4 (tích hợp 25/11/2026)
-     dùng tài khoản Mentor tạo trên máy; hai bản vá "Đăng nhập bằng F-Eco" của F-Eco không áp được
+137. **Mentor 0.2.4 chưa đăng nhập bằng V-Eco.** Gói desktop tự chứa 0.2.4 (tích hợp 25/11/2026)
+     dùng tài khoản Mentor tạo trên máy; hai bản vá "Đăng nhập bằng V-Eco" của V-Eco không áp được
      vì tác giả đã viết lại giao diện và gateway. Bản web vẫn là 0.2.2 có vá.
-     - Có đề nghị tác giả Mentor đưa đăng nhập F-Eco (OIDC) vào mã gốc, hay F-Eco viết lại bản vá cho 0.2.4?
+     - Có đề nghị tác giả Mentor đưa đăng nhập V-Eco (OIDC) vào mã gốc, hay V-Eco viết lại bản vá cho 0.2.4?
      - Gói chưa ký Authenticode (`Mentor.exe`, `gateway\mentor-gateway.exe`): kiểm duyệt thật sẽ từ chối.
      - Repo Mentor chưa có tệp LICENSE; `f-app.toml` của tác giả ghi `license = "TODO"`.
      - Gợi ý tác giả nâng `url` 2.5.9 và `cookie` 0.18.3 trong `apps/app/src-tauri/Cargo.lock`.
      - Gợi ý tác giả sửa test "adds a deadline by text" (`apps/app/src/research.test.tsx`). Test gõ
-       hạn "25/11" không có năm nên hỏng từ 26/11/2026, ở cả 0.2.2 và 0.2.4. F-Eco tạm cố định ngày
+       hạn "25/11" không có năm nên hỏng từ 26/11/2026, ở cả 0.2.2 và 0.2.4. V-Eco tạm cố định ngày
        trong `mentor-app.patch` (1.22.0).
      - Gói tải khóa học từ Google Drive của chủ dự án Mentor và gọi nhà cung cấp AI bằng khóa người
        dùng nhập: cần chính sách quyền riêng tư thật (`privacy_policy` đang là chỗ giữ chỗ).
-138. **F-Launcher trên Linux chưa thử với phiên đăng nhập thật.** CI kiểm lưu, đọc, xóa token qua
+138. **V-Launcher trên Linux chưa thử với phiên đăng nhập thật.** CI kiểm lưu, đọc, xóa token qua
      GNOME Keyring không giao diện và thông báo khi không có D-Bus. Chưa thử đăng nhập trọn luồng
      trên máy Linux có màn hình (KDE KWallet, KeePassXC), vì máy dev là Windows.
-139. **F-Builder có theo cài đặt cá nhân của F-Launcher không?** Từ 1.22.0, F-Builder dùng bảng màu
-     sáng/tối, bo góc Trang nhã và phông hệ thống như F-Launcher (thay đổi `f-builder-feco-look`),
-     với màu nhấn cố định là màu F-Eco `#0f6b5c`.
-     - F-Launcher cho chọn chủ đề "Theo hệ thống", màu nhấn (Xanh dương, Xanh lục lam…) và tám
-       phong cách họa sĩ. F-Builder có nên đọc các lựa chọn này (ví dụ khi được mở từ launcher), hay
+139. **V-Builder có theo cài đặt cá nhân của V-Launcher không?** Từ 1.22.0, V-Builder dùng bảng màu
+     sáng/tối, bo góc Trang nhã và phông hệ thống như V-Launcher (thay đổi `f-builder-feco-look`),
+     với màu nhấn cố định là màu V-Eco `#0f6b5c`.
+     - V-Launcher cho chọn chủ đề "Theo hệ thống", màu nhấn (Xanh dương, Xanh lục lam…) và tám
+       phong cách họa sĩ. V-Builder có nên đọc các lựa chọn này (ví dụ khi được mở từ launcher), hay
        giữ cài đặt riêng như hiện nay?
      - Màu nhấn Xanh lục lam của launcher (`#0d9488`) với chữ trắng chỉ đạt tương phản 3,7:1, dưới
-       mức AA 4,5:1, nên F-Builder giữ `#0f6b5c` cho nút có chữ.
+       mức AA 4,5:1, nên V-Builder giữ `#0f6b5c` cho nút có chữ.
+140. **Đổi tên hiển thị F- thành V- (quyết định của chủ dự án, 02/12/2026).** F-Eco → V-Eco,
+     F-Launcher → V-Launcher, F-Builder → V-Builder, F-Coin → V-Coin, F-SDK → V-SDK,
+     F-EcoSystem-Software → V-EcoSystem-Software; F-Store chỉ còn "Store". Đã đổi trong giao diện,
+     bản dịch, tài liệu và chữ trong spec. Tên kỹ thuật giữ nguyên để không hỏng dữ liệu hay tích
+     hợp: tiền tố `feco`/`FECO_*`, cookie `feco_*`, crate và binary `f-builder-*`, SDK `fsdk`,
+     manifest `f-app.toml`, CLI `f-dev`, thư mục dữ liệu (`%LOCALAPPDATA%\F-Eco\Launcher`,
+     `Documents\F-Builder`), khóa keychain `F-Eco Launcher`, gói cài MSI/DMG của V-Builder (thư mục
+     cài, khóa registry, tên `.app`), header `X-F-Builder-Stand-In`, dấu `# F-BUILDER-DRAFT`,
+     migration đã chạy, `NOTICE` gốc và các bản vá `.patch` cho repo bên ngoài.
+     - Có đổi luôn tên cài đặt của V-Builder (thư mục `Program Files\F-Builder`, tên `.app`, tên
+       hiển thị trong gói MSI/DMG) không? Cần một bản cài chuyển tiếp để không cài trùng hai bản.
+     - Tên miền ví dụ (`f-eco.vn`, `f-eco.example`) giữ nguyên; tên miền thật của sản phẩm là gì?
+
+141. **Giao diện web theo phản hồi người dùng (02/12/2026): ít màu kiểu cửa hàng ứng dụng, nhấn mạnh
+     sản phẩm Việt Nam và an tâm bảo mật.** Đã đổi: bảng màu trung tính (nền `#F5F5F7`, thẻ trắng,
+     viền 1px, một màu nhấn chàm của logo), phông Be Vietnam Pro (OFL-1.1, tự phục vụ ở `/fonts`,
+     `assets/fonts/be-vietnam-pro`), cờ đỏ sao vàng và họa tiết vòng tròn kiểu mặt trống đồng (vẽ
+     mới) làm điểm nhấn, trang chủ đưa bảng "kiểm tra trước mỗi lần cài" và phần bảo mật lên đầu,
+     thêm phần "Phần mềm tự chủ của người Việt".
+     - Người dùng muốn "để tiếng Việt". Hiện máy chủ đã mặc định tiếng Việt, nhưng spec
+       (platform-support: "Trình duyệt tiếng Nhật", "Trình duyệt tiếng Pháp") bắt buộc tự chọn ngôn
+       ngữ theo `Accept-Language`, nên trình duyệt tiếng Anh vẫn thấy tiếng Anh. Có bỏ việc tự nhận
+       theo trình duyệt (luôn tiếng Việt cho tới khi người dùng chọn ngôn ngữ khác) không? Nếu có
+       cần sửa spec và test E2E tương ứng.
+     - Các câu "Do VietSoft phát triển tại Việt Nam", "Sản phẩm của VietSoft, đội ngũ người Việt"
+       cần chủ dự án xác nhận là đúng sự thật trước khi phát hành. Có thêm câu về nơi lưu dữ liệu
+       (ví dụ máy chủ đặt tại Việt Nam) không? Chưa thêm vì chưa có thông tin hạ tầng.
+
+142. **Bộ logo 8 phần mềm VietSoft (02/12/2026, `assets/logos/apps/`, xem `docs/design/logos/index.html`).**
+     Vẽ mới, cùng hệ với logo VietSoft (ô bo 112/512, màu riêng mỗi app, điểm nhấn vàng `#FBBF24`).
+     - Tên "VietNotion" chứa nhãn hiệu Notion, trái quy định không dùng tên sản phẩm thương mại khác
+       (AGENTS.md). Đổi thành tên nào (ví dụ VietNote, VietPage, VietSpace)? Logo khối hiện tại hợp
+       với cả ba tên.
+     - "VietWord" và "VietCell" dùng từ thông dụng, rủi ro thấp hơn nhưng nên tra cứu nhãn hiệu tại
+       Cục Sở hữu trí tuệ trước khi đăng ký.
+
+143. **8 phần mềm sắp ra mắt ở phần đầu trang chủ (lưới logo bên phải) (02/12/2026, `src/upcoming.rs`, `/upcoming/{slug}`).**
+     Bản giao diện, danh sách cố định trong mã, logo lấy từ `docs/design/logos/bo-8-app-la-ban-nen-ngoc`
+     (chép vào `assets/logos/upcoming/`, khác bộ `assets/logos/apps/` của mục 142).
+     - Thứ tự ưu tiên đang tạm đặt (vòng trong cùng trước): VietWord, VietCell, VietSlide, VietPDF,
+       VietMail, VietCalendar, VietNotion, VietBrowser. Chủ dự án xác nhận thứ tự.
+     - ~~Mô tả và 3 tính năng dự kiến của từng sản phẩm là bản nháp~~: đã thay bằng dữ liệu Excel trong DB (mục 144).
+     - Có cần nút "Báo cho tôi khi ra mắt" (cần lưu email, chưa có trong spec) không? Chưa làm.
+     - ~~Khi có dữ liệu thật, danh sách nên chuyển sang Store~~: đã chuyển, `catalog_apps.status = 'upcoming'` (mục 144).
+
+144. **Dữ liệu 8 phần mềm sắp ra mắt chuyển vào DB (03/12/2026, migration `0023_upcoming_apps.sql`, `feco-catalog add-upcoming`).**
+     Nguồn: tệp "Vietsoft danh sach phan mem.xlsx" của nhóm sản phẩm, chuẩn hóa bằng
+     `docs/design/du-lieu-8-app/build.py` thành `upcoming.json` (xem trước: `docs/design/du-lieu-8-app/index.html`).
+     Thay cho 3 tính năng nháp của mục 143. Spec `app-catalog` thêm Requirement "Phần mềm sắp ra mắt".
+     - Dòng 54 (VietBrowser, nhóm "Tích hợp Store"): "Đăng nhập bằng tài khoản gmail". Có phải ý là đăng
+       nhập bằng tài khoản V-Eco? Đang giữ nguyên chữ trong Excel.
+     - 50/99 tính năng chưa có mô tả; VietMail và VietCalendar gần như chưa có. VietWord, VietCell,
+       VietSlide, VietPDF chưa chia nhóm tính năng. Nhóm sản phẩm bổ sung không?
+     - Nội dung chỉ có tiếng Việt: trang tiếng Anh, Pháp, Nhật hiện chữ tiếng Việt (trước đây có tagline
+       và 3 tính năng đã dịch). Cần bản dịch không, và lưu ở đâu (cột hoặc bảng theo ngôn ngữ)?
+     - Nhà phát triển ghi "VietSoft"; client_id và license để trống tới khi phát hành. Chưa có lệnh
+       chuyển "sắp ra mắt" sang "đã phát hành" (sẽ cần OAuth client, giấy phép và phiên bản đã duyệt).
+     - Tên F-Eco/F-Launcher/F-Coin/F-SDK trong Excel đã đổi sang tên V- (mục 140).
+     - Ảnh chụp màn hình (03/12/2026, migration 0024): trang chi tiết đã có khu ảnh, hiện chỗ dành
+       sẵn khi chưa có ảnh. Cần nhóm sản phẩm gửi ảnh thật cho từng phần mềm (PNG/JPEG/WebP, tối đa
+       8 ảnh, 2 MB, 4096 px) kèm chú thích ngắn; chú thích hiện chỉ có tiếng Việt.
 
 ## Thay đổi blob-storage-for-distribution
 
-140. **SDK Azure cho Rust không xác thực được bằng khóa tài khoản (task 1.1, design Open Questions 1).**
+145. **SDK Azure cho Rust không xác thực được bằng khóa tài khoản (task 1.1, design Open Questions 1).**
      Kiểm `azure_storage_blob` 1.1.0 (bản ổn định, 08/09/2026, MIT) và 1.2.0-beta.1 (09/11/2026):
      - Có đủ thao tác cần: `stage_block`/`commit_block_list`, `if_match`/`if_none_match`,
        `start_copy_from_url`, `set_metadata`, `list_blobs`, tải về theo luồng.

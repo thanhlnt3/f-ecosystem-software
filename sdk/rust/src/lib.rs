@@ -1,8 +1,8 @@
-//! F-SDK cho Rust (spec app-sdk). License MIT OR Apache-2.0.
+//! V-SDK cho Rust (spec app-sdk). License MIT OR Apache-2.0.
 //!
 //! ```no_run
 //! # async fn chay() -> Result<(), fsdk::Error> {
-//! // Được F-Launcher mở: đổi mã khởi chạy lấy phiên, không cần trình duyệt.
+//! // Được V-Launcher mở: đổi mã khởi chạy lấy phiên, không cần trình duyệt.
 //! // Chạy trực tiếp: mở trình duyệt để đăng nhập bằng PKCE.
 //! let config = fsdk::Config::from_env()?;
 //! let session = fsdk::session(&config).await?;
@@ -16,9 +16,9 @@
 //!   địa chỉ chuyển hướng loopback). App desktop không có client secret.
 //! - [`Session`]: tự làm mới access token; gọi `GET /v1/me`, `GET /v1/entitlements`, báo lỗi
 //!   khi chạy (`POST /v1/apps/crashes`).
-//! - [`verify_webhook`]: kiểm chữ ký `F-Eco-Signature` của webhook (app có máy chủ riêng).
+//! - [`verify_webhook`]: kiểm chữ ký `V-Eco-Signature` của webhook (app có máy chủ riêng).
 //!
-//! F-SDK chỉ gói gọn các chuẩn OAuth 2.0 và OpenID Connect; app vẫn tích hợp được bằng thư viện
+//! V-SDK chỉ gói gọn các chuẩn OAuth 2.0 và OpenID Connect; app vẫn tích hợp được bằng thư viện
 //! OIDC chuẩn bất kỳ.
 
 use std::{sync::Arc, time::Duration};
@@ -42,7 +42,7 @@ pub const DEFAULT_SCOPES: &str = "openid offline_access profile";
 const TIMEOUT: Duration = Duration::from_secs(20);
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(600);
 
-/// Lỗi của API F-Eco theo định dạng thống nhất (spec app-sdk, "Mã lỗi thống nhất").
+/// Lỗi của API V-Eco theo định dạng thống nhất (spec app-sdk, "Mã lỗi thống nhất").
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 pub struct ApiError {
     #[serde(default)]
@@ -70,12 +70,12 @@ impl std::fmt::Display for ApiError {
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// App không được launcher khởi chạy (không có `FECO_LAUNCH_CODE`).
-    #[error("app không được F-Launcher khởi chạy")]
+    #[error("app không được V-Launcher khởi chạy")]
     NotLaunched,
     /// Người dùng chưa từng đồng ý các scope này cho app: cần đăng nhập qua trình duyệt một lần.
     #[error("người dùng chưa đồng ý các scope này cho app")]
     ConsentRequired,
-    #[error("cấu hình F-SDK: {0}")]
+    #[error("cấu hình V-SDK: {0}")]
     Config(String),
     #[error("mạng: {0}")]
     Network(String),
@@ -97,7 +97,7 @@ pub struct Config {
     pub client_id: String,
     /// Máy chủ OAuth 2.0 / OIDC (issuer), ví dụ `https://auth.f-eco.vn/`.
     pub issuer: Url,
-    /// API F-Eco, ví dụ `https://id.f-eco.vn/`.
+    /// API V-Eco, ví dụ `https://id.f-eco.vn/`.
     pub server: Url,
     pub redirect_uri: String,
     pub scopes: String,
@@ -294,7 +294,7 @@ pub struct Me {
     pub zoneinfo: Option<String>,
     #[serde(default)]
     pub phone_number: Option<String>,
-    /// Toàn bộ phản hồi (gồm cả trường F-SDK chưa biết).
+    /// Toàn bộ phản hồi (gồm cả trường V-SDK chưa biết).
     #[serde(skip)]
     pub raw: Value,
 }
@@ -507,7 +507,7 @@ async fn token_request(
     serde_json::from_value(body).map_err(|e| Error::Auth(e.to_string()))
 }
 
-/// Mã khởi chạy mà F-Launcher truyền cho app.
+/// Mã khởi chạy mà V-Launcher truyền cho app.
 #[derive(Debug, Clone)]
 pub struct Launch {
     pub code: String,
@@ -523,7 +523,7 @@ impl Launch {
     }
 }
 
-/// Phiên từ mã khởi chạy: đổi mã lấy authorization code tại F-Eco, rồi đổi code lấy token bằng
+/// Phiên từ mã khởi chạy: đổi mã lấy authorization code tại V-Eco, rồi đổi code lấy token bằng
 /// PKCE verifier của chính app.
 pub async fn session_from_launch(config: &Config, launch: &Launch) -> Result<Session> {
     let http = http()?;
@@ -551,7 +551,7 @@ pub async fn session_from_launch(config: &Config, launch: &Launch) -> Result<Ses
     let body: Value = res.json().await.map_err(net)?;
     let code = body["authorization_code"]
         .as_str()
-        .ok_or_else(|| Error::Auth("F-Eco không trả authorization code".into()))?;
+        .ok_or_else(|| Error::Auth("V-Eco không trả authorization code".into()))?;
     let t = token_request(
         &http,
         &discovery.token_endpoint,
@@ -567,7 +567,7 @@ pub async fn session_from_launch(config: &Config, launch: &Launch) -> Result<Ses
     Ok(Session::from_tokens(http, config, discovery, t).await)
 }
 
-/// Phiên khi được F-Launcher khởi chạy (đọc `FECO_LAUNCH_CODE` và cấu hình từ biến môi trường).
+/// Phiên khi được V-Launcher khởi chạy (đọc `FECO_LAUNCH_CODE` và cấu hình từ biến môi trường).
 pub async fn session_from_launcher() -> Result<Session> {
     let launch = Launch::from_env().ok_or(Error::NotLaunched)?;
     session_from_launch(&Config::from_env()?, &launch).await
@@ -705,7 +705,7 @@ async fn wait_for_redirect(
     }
 }
 
-/// Kiểm chữ ký webhook `F-Eco-Signature: t=<giây>,v1=<hex>` với khóa ký của app; chấp nhận lệch
+/// Kiểm chữ ký webhook `V-Eco-Signature: t=<giây>,v1=<hex>` với khóa ký của app; chấp nhận lệch
 /// đồng hồ tối đa 5 phút.
 pub fn verify_webhook(secret: &str, header: &str, body: &[u8], now_unix: i64) -> bool {
     use hmac::{Hmac, KeyInit, Mac};

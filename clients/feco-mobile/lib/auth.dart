@@ -1,4 +1,4 @@
-/// Đăng nhập bằng tài khoản F-Eco (spec mobile-launcher, "Đăng nhập bằng tài khoản F-Eco trên
+/// Đăng nhập bằng tài khoản V-Eco (spec mobile-launcher, "Đăng nhập bằng tài khoản V-Eco trên
 /// điện thoại"): authorization code + PKCE qua trình duyệt hệ thống bằng AppAuth. Refresh token
 /// nằm trong Keychain/Keystore; access token chỉ giữ trong bộ nhớ.
 library;

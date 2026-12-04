@@ -12,8 +12,8 @@ Hệ thống hiện không tự phát hiện được những trường hợp n�
 
 1. **Quét lại 7 ngày một lần chỉ quét gói** (mã độc, chữ ký), không tra lại lỗ hổng thư viện của mã nguồn đã nộp. Lỗ hổng mới công bố sau khi duyệt sẽ không ai biết.
 2. **Cảnh báo quản trị** (`admin_alerts`) chỉ được gửi qua email và đọc được bằng `feco-catalog`, không có trong bảng quản trị.
-3. **App tích hợp từ bên ngoài** (Mentor, ThesisAI) chỉ được quét khi có commit mới đẩy lên repo F-Eco. Không đẩy gì thì không quét lại.
-4. **E2E ghi vào CSDL dev** khi không đặt `FECO_E2E_DATABASE_URL`. Hệ quả là khoảng 270 app thử nằm trên F-Store dev; đã dọn ngày 23/11/2026, có sao lưu.
+3. **App tích hợp từ bên ngoài** (Mentor, ThesisAI) chỉ được quét khi có commit mới đẩy lên repo V-Eco. Không đẩy gì thì không quét lại.
+4. **E2E ghi vào CSDL dev** khi không đặt `FECO_E2E_DATABASE_URL`. Hệ quả là khoảng 270 app thử nằm trên Store dev; đã dọn ngày 23/11/2026, có sao lưu.
 
 ## What Changes
 

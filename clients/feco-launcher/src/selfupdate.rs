@@ -1,4 +1,4 @@
-//! Cài bản F-Launcher đã tải về khi khởi động (thay đổi launcher-self-update, design S3).
+//! Cài bản V-Launcher đã tải về khi khởi động (thay đổi launcher-self-update, design S3).
 //!
 //! [`crate::Launcher::stage_self_update`] tải gói `feco-launcher` qua kho phân phối (TUF: chữ ký,
 //! hash, độ dài), giải nén vào `self-update/<phiên bản>/` và ghi `self-update/pending.json`.
@@ -17,7 +17,7 @@ use crate::paths::{safe_component, safe_relative};
 /// Tên tệp ghi bản đang chờ cài trong thư mục `self-update`.
 pub const PENDING_FILE: &str = "pending.json";
 
-/// Bản F-Launcher đã tải về, chờ cài khi khởi động lại.
+/// Bản V-Launcher đã tải về, chờ cài khi khởi động lại.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pending {
     pub version: String,

@@ -1,4 +1,4 @@
-# F-Eco trên một máy ảo (dev hoặc production): vietsoft-server, Ory Kratos, Ory Hydra, Caddy,
+# V-Eco trên một máy ảo (dev hoặc production): vietsoft-server, Ory Kratos, Ory Hydra, Caddy,
 # ClamAV, PostgreSQL 17. Hướng dẫn: deploy/README.md.
 #
 #   cd deploy && docker compose up -d

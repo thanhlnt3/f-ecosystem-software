@@ -491,9 +491,9 @@ impl AgentAdapter for ClaudeCode {
                     p.failure = Some(TurnFailure::new(FailureKind::ToolsUnavailable));
                     let status = server.get("status").and_then(Value::as_str).unwrap_or_default();
                     out.push(AgentEvent::Error {
-                        message: format!("F-Builder's tools did not start in Claude Code (server status: {status})."),
+                        message: format!("V-Builder's tools did not start in Claude Code (server status: {status})."),
                         remediation: Some(
-                            "Check the F-Builder CLI and the agent failure log, then start a new build attempt after fixing the tool connection.".into(),
+                            "Check the V-Builder CLI and the agent failure log, then start a new build attempt after fixing the tool connection.".into(),
                         ),
                         log: None,
                     });
@@ -719,7 +719,7 @@ pub fn claude_names_account(file: &std::path::Path) -> bool {
 /// Longest single request or reply in a handoff; a first brief runs to many thousands.
 const HANDOFF_ENTRY: usize = 1500;
 
-/// A Claude Code session read back as a handoff: the messages F-Builder sent and the text
+/// A Claude Code session read back as a handoff: the messages V-Builder sent and the text
 /// the builder answered with, oldest first, leaving out tool calls, their results, thinking and
 /// side tasks. The newest are kept when it's longer than `max` characters.
 pub fn claude_handoff(saved: &str, max: usize) -> Option<String> {
@@ -736,7 +736,7 @@ pub fn claude_handoff(saved: &str, max: usize) -> Option<String> {
         match v.get("type").and_then(Value::as_str) {
             Some("user") => {
                 if let Some(t) = content.and_then(Value::as_str).filter(|t| !t.trim().is_empty()) {
-                    entries.push(format!("F-Builder asked you: {}", clip(t)));
+                    entries.push(format!("V-Builder asked you: {}", clip(t)));
                 }
             }
             Some("assistant") => {
@@ -1003,13 +1003,13 @@ fn remote_check(host: &str, stop: Option<&CancelToken>) -> Result<(), ToolError>
 /// Map the remote failure onto the fix, reusing the ssh failure wording other remote runs use.
 pub(super) fn remote_failure(host: &str, out: &f_builder_platform::Output) -> ToolError {
     if let Some(failure) = crate::ssh::diagnose(host, "f-builder-cli", crate::ssh::is_git_server(host), out.code, out.stderr_text().as_str()) {
-        return ToolError::new(ErrorCode::EngineMissing, format!("F-Builder can't set up its tools on {host}: {}.", failure.what))
+        return ToolError::new(ErrorCode::EngineMissing, format!("V-Builder can't set up its tools on {host}: {}.", failure.what))
             .with_remediation(failure.fix);
     }
     let stderr = out.stderr_text();
     let snippet: String = stderr.trim().chars().take(200).collect();
     let exit = out.code.map_or_else(|| "it was stopped".to_string(), |code| format!("exit {code}"));
-    ToolError::new(ErrorCode::EngineMissing, format!("F-Builder couldn't set up its tools on {host}: ssh didn't come back as expected ({exit})."))
+    ToolError::new(ErrorCode::EngineMissing, format!("V-Builder couldn't set up its tools on {host}: ssh didn't come back as expected ({exit})."))
         .with_remediation(if snippet.is_empty() {
             "Check that f-builder-cli is on the PATH this ssh session uses, and that the host lets you run programs over ssh.".to_string()
         } else {

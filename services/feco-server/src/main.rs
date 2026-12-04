@@ -148,7 +148,7 @@ fn spawn_background_jobs(state: Arc<AppState>) {
     // kho TUF đi qua bộ xử lý này, chạy mỗi 2 giây và ngay khi có yêu cầu mới.
     tokio::spawn(feco_server::tuf_queue::run_forever(state.clone()));
     // Lúc khởi động và mỗi 5 phút: thêm yêu cầu ký lại metadata TUF trước khi hết hạn (timestamp
-    // chỉ có hạn 1 giờ), để F-Launcher không gặp metadata hết hạn (thay đổi
+    // chỉ có hạn 1 giờ), để V-Launcher không gặp metadata hết hạn (thay đổi
     // distribution-upkeep-and-real-email). Bộ xử lý hàng đợi ký, hoặc không làm gì nếu còn hạn.
     let s = state.clone();
     tokio::spawn(async move {

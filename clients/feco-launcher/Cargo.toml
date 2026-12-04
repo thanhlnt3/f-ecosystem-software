@@ -1,6 +1,6 @@
 [package]
 name = "feco-launcher"
-description = "F-Launcher: đăng nhập một lần, cài, cập nhật, mở và gỡ app con của F-Eco (xác minh bằng TUF)"
+description = "V-Launcher: đăng nhập một lần, cài, cập nhật, mở và gỡ app con của V-Eco (xác minh bằng TUF)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

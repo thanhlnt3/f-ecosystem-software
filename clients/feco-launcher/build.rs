@@ -1,4 +1,4 @@
-//! Đóng gói sẵn cấu hình vào F-Launcher lúc dựng (task 6.6), để bản phát hành chạy được mà không
+//! Đóng gói sẵn cấu hình vào V-Launcher lúc dựng (task 6.6), để bản phát hành chạy được mà không
 //! cần biến môi trường. Biến lúc dựng (đều tùy chọn; để trống thì launcher dùng biến môi trường
 //! lúc chạy như trước):
 //!

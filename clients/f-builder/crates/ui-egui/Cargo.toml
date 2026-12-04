@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-ui-egui"
-description = "The F-Builder egui interface: Beginner and Experienced modes"
+description = "The V-Builder egui interface: Beginner and Experienced modes"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

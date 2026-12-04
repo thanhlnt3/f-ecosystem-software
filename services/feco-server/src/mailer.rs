@@ -1,4 +1,4 @@
-//! Gửi email của chính F-Eco (cảnh báo bảo mật). Email xác minh và khôi phục do
+//! Gửi email của chính V-Eco (cảnh báo bảo mật). Email xác minh và khôi phục do
 //! Kratos gửi. Nội dung email không bao giờ chứa mật khẩu hay mã bí mật
 //! (spec notifications, "Không lộ thông tin nhạy cảm qua thông báo").
 
@@ -185,13 +185,13 @@ pub mod templates {
         let subject = "Cảnh báo đăng nhập sai nhiều lần / Repeated failed sign-ins".to_owned();
         let body = format!(
             "Xin chào,\n\n\
-             Có 5 lần đăng nhập sai vào tài khoản F-Eco của bạn trong 15 phút qua. \
+             Có 5 lần đăng nhập sai vào tài khoản V-Eco của bạn trong 15 phút qua. \
              Các lần đăng nhập tiếp theo sẽ cần vượt qua thử thách chống bot.\n\n\
              Nếu đó là bạn, bạn không cần làm gì. Nếu không phải bạn, hãy đổi mật khẩu \
              và bật xác thực hai lớp tại {public_url}settings\n\n\
              ---\n\
              Hello,\n\n\
-             There were 5 failed sign-in attempts to your F-Eco account in the last 15 minutes. \
+             There were 5 failed sign-in attempts to your V-Eco account in the last 15 minutes. \
              Further attempts will require an anti-bot challenge.\n\n\
              If this was you, no action is needed. If not, change your password and turn on \
              two-factor authentication at {public_url}settings\n"
@@ -201,17 +201,17 @@ pub mod templates {
 
     pub fn new_device(device: &str, location: &str, when: &str, not_me: &str) -> (String, String) {
         let loc = if location.is_empty() { "?" } else { location };
-        let subject = "Đăng nhập từ thiết bị mới / New sign-in to your F-Eco account".to_owned();
+        let subject = "Đăng nhập từ thiết bị mới / New sign-in to your V-Eco account".to_owned();
         let body = format!(
             "Xin chào,\n\n\
-             Tài khoản F-Eco của bạn vừa được đăng nhập từ một thiết bị mới.\n\
+             Tài khoản V-Eco của bạn vừa được đăng nhập từ một thiết bị mới.\n\
              Thiết bị: {device}\nVị trí gần đúng: {loc}\nThời điểm: {when}\n\n\
              Nếu đó là bạn, bạn không cần làm gì. Nếu không phải bạn, hãy mở liên kết sau để \
              đăng xuất mọi thiết bị rồi đặt lại mật khẩu (liên kết dùng được một lần, trong 7 ngày):\n\
              {not_me}\n\n\
              ---\n\
              Hello,\n\n\
-             Your F-Eco account was just signed in from a new device.\n\
+             Your V-Eco account was just signed in from a new device.\n\
              Device: {device}\nApproximate location: {loc}\nTime: {when}\n\n\
              If this was you, no action is needed. If not, open this link to sign out all \
              devices and then reset your password (single use, valid for 7 days):\n{not_me}\n"
@@ -239,13 +239,13 @@ pub mod templates {
             "Có người thử đăng ký bằng email của bạn / Sign-up attempt with your email".to_owned();
         let body = format!(
             "Xin chào,\n\n\
-             Có người vừa thử tạo tài khoản F-Eco mới bằng địa chỉ email này, nhưng email này \
+             Có người vừa thử tạo tài khoản V-Eco mới bằng địa chỉ email này, nhưng email này \
              đã có tài khoản. Không có tài khoản mới nào được tạo.\n\n\
              Nếu đó là bạn và bạn quên mật khẩu, hãy khôi phục tài khoản tại {public_url}recovery\n\
              Nếu không phải bạn, bạn có thể bỏ qua email này.\n\n\
              ---\n\
              Hello,\n\n\
-             Someone tried to create a new F-Eco account with this email address, but it already \
+             Someone tried to create a new V-Eco account with this email address, but it already \
              has an account. No new account was created.\n\n\
              If this was you and you forgot your password, recover your account at {public_url}recovery\n\
              If not, you can ignore this email.\n"
@@ -290,7 +290,7 @@ Hello,"
 
     #[test]
     fn smtp_schemes_and_encryption() {
-        let from = "F-Eco <no-reply@f-eco.example>";
+        let from = "V-Eco <no-reply@f-eco.example>";
         let url = Url::parse("http://mail.example.com").unwrap();
         assert!(matches!(
             Mailer::smtp(&url, from),

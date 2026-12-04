@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Cổng nhà phát triển giúp lập trình viên và công ty bên thứ ba đăng ký, khai báo app, nộp phiên bản, theo dõi kiểm duyệt và phát hành app con trên F-Eco.
+Cổng nhà phát triển giúp lập trình viên và công ty bên thứ ba đăng ký, khai báo app, nộp phiên bản, theo dõi kiểm duyệt và phát hành app con trên V-Eco.
 
 ## ADDED Requirements
 
@@ -62,7 +62,7 @@ Mỗi app SHALL có client ID và các địa chỉ chuyển hướng đã đăn
 - **THEN** máy chủ xác thực từ chối và không cấp mã
 
 ### Requirement: Số liệu cho nhà phát triển
-Cổng SHALL hiện số lượt cài, số người dùng hoạt động trong 7 và 30 ngày, phân bố phiên bản, số lần app bị lỗi khi chạy (nếu app dùng F-SDK để báo), và điểm đánh giá. Số liệu MUST là số tổng hợp, không cho nhà phát triển thấy danh tính người dùng.
+Cổng SHALL hiện số lượt cài, số người dùng hoạt động trong 7 và 30 ngày, phân bố phiên bản, số lần app bị lỗi khi chạy (nếu app dùng V-SDK để báo), và điểm đánh giá. Số liệu MUST là số tổng hợp, không cho nhà phát triển thấy danh tính người dùng.
 
 #### Scenario: Xem số liệu
 - **WHEN** nhà phát triển mở trang số liệu của SoundLab

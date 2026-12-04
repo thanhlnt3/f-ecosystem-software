@@ -1,4 +1,4 @@
-/// Gọi API của F-Eco (design M4 của thay đổi mobile-launcher).
+/// Gọi API của V-Eco (design M4 của thay đổi mobile-launcher).
 library;
 
 import 'dart:convert';

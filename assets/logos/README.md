@@ -1,27 +1,29 @@
 # Logo
 
-Logo của F-Launcher và các app trong danh mục dev.
+Logo của V-Launcher và các app trong danh mục dev.
 
-- F-Launcher hiện logo app trong Thư viện, Cửa hàng và cửa sổ chi tiết.
-- F-Store trên web hiện logo ở `/store/{id}/icon.png`.
+- V-Launcher hiện logo app trong Thư viện, Cửa hàng và cửa sổ chi tiết.
+- Store trên web hiện logo ở `/store/{id}/icon.png`.
 
 Logo được nhúng (PNG 128 px, mã hóa base64) vào metadata TUF đã ký và vào danh mục.
 
 | Tệp | Nguồn | Giấy phép |
 |---|---|---|
-| `f-launcher.svg` | F-Eco tự thiết kế | MIT OR Apache-2.0 (như dự án) |
-| `f-notes.svg` | F-Eco tự thiết kế | MIT OR Apache-2.0 |
-| `f-timer.svg` | F-Eco tự thiết kế | MIT OR Apache-2.0 |
+| `vietsoft.svg` | Logo VietSoft (`docs/design/template/assets/vietsoft.svg`), dùng làm biểu tượng trang web | MIT OR Apache-2.0 (như dự án) |
+| `f-launcher.svg` | V-Eco tự thiết kế | MIT OR Apache-2.0 (như dự án) |
+| `f-notes.svg` | V-Eco tự thiết kế | MIT OR Apache-2.0 |
+| `f-timer.svg` | V-Eco tự thiết kế | MIT OR Apache-2.0 |
 | `bottom.svg` | `assets/icons/bottom-system-monitor.svg` của [ClementTsang/bottom](https://github.com/ClementTsang/bottom) | MIT, © Clement Tsang |
 | `kibi.svg` | `assets/kibi.svg` của [ilai-deutel/kibi](https://github.com/ilai-deutel/kibi) | MIT OR Apache-2.0, © Ilaï Deutel và cộng sự |
 | `eframe-template.png` | `assets/favicon-512x512.png` của [emilk/eframe_template](https://github.com/emilk/eframe_template) | MIT OR Apache-2.0, © Emil Ernerfeldt |
-| `thesisai.svg` | `public/logo.svg` của [justAchillGuy8386/thesisai-fe](https://github.com/justAchillGuy8386/thesisai-fe); hình mặt trời giống icon `sun` của Lucide | Chưa công bố giấy phép; tác giả cho phép F-Eco dùng (integrations/thesisai/NOTICE.md). Lucide: ISC |
+| `thesisai.svg` | `public/logo.svg` của [justAchillGuy8386/thesisai-fe](https://github.com/justAchillGuy8386/thesisai-fe); hình mặt trời giống icon `sun` của Lucide | Chưa công bố giấy phép; tác giả cho phép V-Eco dùng (integrations/thesisai/NOTICE.md). Lucide: ISC |
+| `upcoming/viet*.svg` (8 tệp) | Bộ logo la bàn nền ngọc của 8 phần mềm Việt sắp ra mắt (`docs/design/logos/bo-8-app-la-ban-nen-ngoc/svg`), bỏ `<title>` và kích thước cố định | Thiết kế của dự án; chờ xác nhận giấy phép và tên (QUESTIONS 142) |
 
 Các tệp `*-256.png` và `*-128.png` được vẽ lại từ tệp gốc:
 - SVG: dùng Chrome headless;
 - PNG: thu nhỏ bằng Pillow.
 
-## Logo F-Launcher
+## Logo V-Launcher
 
 Chữ F nghiêng ghép từ ba thanh màu: cam, xanh lá, xanh dương. Logo chỉ lấy cảm hứng từ bộ ba màu của Tập đoàn FPT, không dùng lại hình hay chữ trong logo FPT.
 

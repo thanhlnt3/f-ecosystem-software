@@ -1,7 +1,7 @@
-//! Điểm nhận token của F-Eco (thay đổi oidc-login-and-token-reuse, design T1–T3).
+//! Điểm nhận token của V-Eco (thay đổi oidc-login-and-token-reuse, design T1–T3).
 //!
 //! `POST /oauth2/token` chuyển nguyên yêu cầu tới Hydra và trả nguyên phản hồi. Mọi xử lý OAuth
-//! (kiểm client, PKCE, xoay vòng, thu hồi chuỗi khi token bị dùng lại) vẫn do Hydra làm. F-Eco
+//! (kiểm client, PKCE, xoay vòng, thu hồi chuỗi khi token bị dùng lại) vẫn do Hydra làm. V-Eco
 //! chỉ ghi băm SHA-256 của refresh token Hydra cấp, để khi Hydra từ chối một refresh token đã
 //! biết thì gửi cảnh báo bảo mật cho người dùng (spec account-identity, "Refresh token bị dùng
 //! lại"). Thân yêu cầu và phản hồi chứa client secret và token nên không bao giờ được ghi log.
@@ -236,7 +236,7 @@ pub async fn on_rejected(
         format!("Phiên đăng nhập {app} có dấu hiệu bị sao chép"),
         format!(
             "Lúc {when}, một refresh token cũ của {app} được dùng lại (thiết bị: {device}, IP: {ip}). \
-             Có thể ai đó đã sao chép phiên đăng nhập của bạn, nên F-Eco đã đăng xuất phiên đó; \
+             Có thể ai đó đã sao chép phiên đăng nhập của bạn, nên V-Eco đã đăng xuất phiên đó; \
              thiết bị của bạn cần đăng nhập lại. Nếu bạn không nhận ra việc này, hãy đổi mật khẩu \
              và xem các thiết bị đang đăng nhập."
         ),
@@ -246,7 +246,7 @@ pub async fn on_rejected(
         format!("Your {app} session may have been copied"),
         format!(
             "At {when}, an old refresh token of {app} was used again (device: {device}, IP: {ip}). \
-             Someone may have copied your session, so F-Eco signed that session out; your device \
+             Someone may have copied your session, so V-Eco signed that session out; your device \
              needs to sign in again. If you don't recognise this, change your password and review \
              your signed-in devices."
         ),

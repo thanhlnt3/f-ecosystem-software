@@ -55,8 +55,8 @@ pub const CLAUSES: [Clause; 8] = [
         title_en: "Malware",
         rule_vi: "App không được chứa mã độc, phần mềm gián điệp hay mã tải về và chạy mã độc.",
         rule_en: "Apps must not contain malware, spyware, or code that downloads and runs malware.",
-        fix_vi: "Gỡ thành phần độc hại, quét lại toàn bộ gói và chuỗi build, rồi liên hệ F-Eco để mở khóa tài khoản.",
-        fix_en: "Remove the malicious component, rescan the package and your build chain, then contact F-Eco to unlock the account.",
+        fix_vi: "Gỡ thành phần độc hại, quét lại toàn bộ gói và chuỗi build, rồi liên hệ V-Eco để mở khóa tài khoản.",
+        fix_en: "Remove the malicious component, rescan the package and your build chain, then contact V-Eco to unlock the account.",
     },
     Clause {
         code: "undeclared_data",
@@ -202,7 +202,7 @@ pub async fn admin_alert(state: &AppState, kind: &str, message: &str, details: V
         tracing::error!(error = %e, "không ghi được cảnh báo quản trị");
     }
     for to in &state.admin_emails {
-        let subject = format!("[F-Eco kiểm duyệt] {message}");
+        let subject = format!("[V-Eco kiểm duyệt] {message}");
         let body = format!(
             "{message}\n\n{}\n",
             serde_json::to_string_pretty(&details).unwrap_or_default()
@@ -759,7 +759,7 @@ async fn run_rescan(state: &AppState, version_id: Uuid) -> Result<JobResult, Str
             v.app_id, v.version, v.app_id, v.version
         );
         let body = format!(
-            "Lần quét lại định kỳ của F-Eco phát hiện lỗ hổng mới công bố trong thư viện mà {app} {version} đang dùng:\n\n{list}\n\nCách sửa: nâng các thư viện trên lên bản đã vá (xem mã lỗ hổng trên https://osv.dev), dựng lại và nộp phiên bản mới. Phiên bản hiện tại vẫn đang phát hành; người duyệt của F-Eco có thể liên hệ nếu lỗ hổng ảnh hưởng tới người dùng.\n\n---\n\nF-Eco's periodic rescan found newly published vulnerabilities in libraries used by {app} {version} (listed above). Fix: upgrade those libraries to a patched release, rebuild and submit a new version. The current version stays published.\n",
+            "Lần quét lại định kỳ của V-Eco phát hiện lỗ hổng mới công bố trong thư viện mà {app} {version} đang dùng:\n\n{list}\n\nCách sửa: nâng các thư viện trên lên bản đã vá (xem mã lỗ hổng trên https://osv.dev), dựng lại và nộp phiên bản mới. Phiên bản hiện tại vẫn đang phát hành; người duyệt của V-Eco có thể liên hệ nếu lỗ hổng ảnh hưởng tới người dùng.\n\n---\n\nV-Eco's periodic rescan found newly published vulnerabilities in libraries used by {app} {version} (listed above). Fix: upgrade those libraries to a patched release, rebuild and submit a new version. The current version stays published.\n",
             app = v.app_id,
             version = v.version,
             list = lines.join("\n"),
@@ -1259,9 +1259,9 @@ pub async fn revoke(
         app_id,
         &format!("{app_id}: thu hồi khẩn cấp / emergency revocation"),
         &format!(
-            "F-Eco đã thu hồi {scope} của {app_id}.\nLý do: {}\n\nApp biến khỏi F-Store và F-Launcher chặn mở các phiên bản bị thu hồi.\n\
+            "V-Eco đã thu hồi {scope} của {app_id}.\nLý do: {}\n\nApp biến khỏi Store và V-Launcher chặn mở các phiên bản bị thu hồi.\n\
              Bạn có thể phản hồi qua {}developer/apps/{app_id}\n\n---\n\
-             F-Eco revoked {scope_en} of {app_id}.\nReason: {0}\n\nThe app is removed from F-Store and F-Launcher blocks revoked versions.\n\
+             V-Eco revoked {scope_en} of {app_id}.\nReason: {0}\n\nThe app is removed from Store and V-Launcher blocks revoked versions.\n\
              You can respond at {1}developer/apps/{app_id}\n",
             reason.trim(),
             state.public_url

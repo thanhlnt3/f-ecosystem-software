@@ -53,7 +53,7 @@ pub struct Misa {
 }
 
 fn num_words(n: i64) -> String {
-    // Số tiền bằng chữ do MISA tự sinh khi để trống; F-Eco gửi kèm dạng số cho dễ đối chiếu.
+    // Số tiền bằng chữ do MISA tự sinh khi để trống; V-Eco gửi kèm dạng số cho dễ đối chiếu.
     format!("{} đồng", crate::orders::vnd(n).trim_end_matches(" ₫"))
 }
 

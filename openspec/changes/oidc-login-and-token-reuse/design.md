@@ -55,7 +55,7 @@ Không khai báo thì trang đăng nhập không có nút, như hiện nay.
   - người dùng nhập mật khẩu tài khoản cũ;
   - Kratos thêm thông tin OIDC vào tài khoản đó. Lần sau GitHub đăng nhập thẳng.
 
-### Việc của F-Eco sau khi đăng nhập bằng OIDC
+### Việc của V-Eco sau khi đăng nhập bằng OIDC
 
 Callback của OIDC đi thẳng tới Kratos, không qua bước gửi biểu mẫu của feco-server. Để vẫn ghi nhật ký kiểm toán `auth.login`, báo thiết bị mới và hủy yêu cầu xóa tài khoản đang chờ:
 
@@ -63,10 +63,10 @@ Callback của OIDC đi thẳng tới Kratos, không qua bước gửi biểu m�
 - `GET /auth/after-login`:
   - chỉ xử lý khi phiên vừa xác thực trong 5 phút và có phương thức `oidc`;
   - mỗi phiên xử lý một lần (tra `audit_log` theo id phiên);
-  - xong thì chuyển tới `next`, chỉ nhận đường dẫn trong F-Eco.
+  - xong thì chuyển tới `next`, chỉ nhận đường dẫn trong V-Eco.
 - Đăng nhập bằng mật khẩu đã làm các việc này lúc gửi biểu mẫu, nên ở đây chỉ chuyển tiếp.
 
-## T1. Điểm nhận token của F-Eco
+## T1. Điểm nhận token của V-Eco
 
 `POST /oauth2/token` trên feco-server (`src/token_proxy.rs`):
 
@@ -75,7 +75,7 @@ Callback của OIDC đi thẳng tới Kratos, không qua bước gửi biểu m�
 - không ghi thân yêu cầu hay phản hồi vào log, vì trong đó có client secret và token;
 - không cần CSRF (không dùng cookie); vẫn qua giới hạn yêu cầu theo IP.
 
-Hydra trỏ `token_endpoint` của tài liệu discovery về đây: `webfinger.oidc_discovery.token_url`, triển khai thật đặt bằng `WEBFINGER_OIDC_DISCOVERY_TOKEN_URL`. Ai dùng thư viện OIDC chuẩn (F-Launcher di động qua AppAuth, F-SDK, Mentor, app bên thứ ba) tự đi qua F-Eco. F-Launcher máy tính tự ghép đường dẫn, nên đổi sang `{máy chủ F-Eco}/oauth2/token`. Gọi thẳng Hydra vẫn chạy; xem T3 cho trường hợp này.
+Hydra trỏ `token_endpoint` của tài liệu discovery về đây: `webfinger.oidc_discovery.token_url`, triển khai thật đặt bằng `WEBFINGER_OIDC_DISCOVERY_TOKEN_URL`. Ai dùng thư viện OIDC chuẩn (V-Launcher di động qua AppAuth, V-SDK, Mentor, app bên thứ ba) tự đi qua V-Eco. V-Launcher máy tính tự ghép đường dẫn, nên đổi sang `{máy chủ V-Eco}/oauth2/token`. Gọi thẳng Hydra vẫn chạy; xem T3 cho trường hợp này.
 
 Ghi chú: đây chỉ là chuyển tiếp. Mọi xử lý OAuth (kiểm client, PKCE, xoay vòng, thu hồi chuỗi) vẫn do Hydra làm.
 
@@ -105,7 +105,7 @@ Khi Hydra trả 200:
 
 ## T3. Phát hiện dùng lại
 
-Hydra trả 400 `invalid_grant` cho `grant_type=refresh_token`, và token gửi lên có trong bảng. F-Eco coi là dùng lại khi đủ ba điều:
+Hydra trả 400 `invalid_grant` cho `grant_type=refresh_token`, và token gửi lên có trong bảng. V-Eco coi là dùng lại khi đủ ba điều:
 
 - token được cấp chưa quá 720 giờ (hạn refresh token của Hydra);
 - chuỗi chưa bị thu hồi chủ động;
@@ -114,18 +114,18 @@ Hydra trả 400 `invalid_grant` cho `grant_type=refresh_token`, và token gửi 
 Có hai trường hợp, cả hai đều cảnh báo:
 
 - **Token đã xoay vòng (`rotated_at` có giá trị)** bị gửi lại.
-- **Token chưa xoay vòng mà Hydra từ chối.** Nghĩa là ai đó đã dùng nó thẳng với Hydra (bỏ qua F-Eco) rồi chủ token mới gửi lên.
+- **Token chưa xoay vòng mà Hydra từ chối.** Nghĩa là ai đó đã dùng nó thẳng với Hydra (bỏ qua V-Eco) rồi chủ token mới gửi lên.
 
-Khi đó F-Eco:
+Khi đó V-Eco:
 
 - đặt `reuse_detected_at`;
 - gửi thông báo loại **Bảo mật** (bắt buộc, có email), tiếng Việt và tiếng Anh (tiếng Nhật và tiếng Pháp dùng bản tiếng Anh, như các thông báo khác):
   - nội dung: tên app (`client_name` của Hydra), thời điểm, thiết bị (User-Agent) và IP của yêu cầu;
-  - "F-Eco đã đăng xuất phiên đó";
+  - "V-Eco đã đăng xuất phiên đó";
   - liên kết tới `/sessions` và lời khuyên đổi mật khẩu;
 - ghi `audit_log` `auth.refresh_token_reused`.
 
-Hydra đã thu hồi cả chuỗi (`rotation_grace_period` mặc định 0). F-Eco không thu hồi thêm, để các thiết bị khác của người dùng không bị đăng xuất.
+Hydra đã thu hồi cả chuỗi (`rotation_grace_period` mặc định 0). V-Eco không thu hồi thêm, để các thiết bị khác của người dùng không bị đăng xuất.
 
 **Thu hồi chủ động:**
 
@@ -139,8 +139,8 @@ Worker hằng ngày xóa chuỗi tạo quá 31 ngày.
 ## T4. Kiểm thử
 
 - **E2E `refresh_token_reuse_alert`:**
-  - discovery trỏ về F-Eco;
-  - xoay vòng hai lần qua F-Eco;
+  - discovery trỏ về V-Eco;
+  - xoay vòng hai lần qua V-Eco;
   - gửi lại token cũ: 400, một email và một thông báo; token mới nhất cũng hết hiệu lực;
   - gửi lại lần nữa: không có email thứ hai;
   - chuỗi thứ hai bị dùng thẳng với Hydra rồi chủ token gửi lên: có cảnh báo;

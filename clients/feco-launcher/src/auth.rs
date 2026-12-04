@@ -1,6 +1,6 @@
 //! Đăng nhập launcher (spec launcher, "Đăng nhập trong launcher"; design D4).
 //!
-//! - Mở trang đăng nhập F-Eco trong trình duyệt mặc định (OAuth 2.0 Authorization Code + PKCE,
+//! - Mở trang đăng nhập V-Eco trong trình duyệt mặc định (OAuth 2.0 Authorization Code + PKCE,
 //!   client công khai, địa chỉ chuyển hướng loopback `http://127.0.0.1:47201/callback`).
 //!   Launcher không có ô nhập mật khẩu.
 //! - Refresh token nằm trong kho bảo mật của hệ điều hành (Windows Credential Manager, macOS
@@ -148,7 +148,7 @@ fn install_os_store() -> Result<(), String> {
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn install_os_store() -> Result<(), String> {
     Err(
-        "F-Launcher chỉ hỗ trợ Windows, macOS và Linux: chưa có kho bảo mật cho hệ điều hành này"
+        "V-Launcher chỉ hỗ trợ Windows, macOS và Linux: chưa có kho bảo mật cho hệ điều hành này"
             .into(),
     )
 }
@@ -343,7 +343,7 @@ impl Auth {
     }
 
     async fn token_request(&self, form: &[(&str, &str)]) -> Result<Value, AuthError> {
-        // Đổi token qua điểm nhận token của F-Eco (chuyển tiếp tới Hydra), để F-Eco nhận ra
+        // Đổi token qua điểm nhận token của V-Eco (chuyển tiếp tới Hydra), để V-Eco nhận ra
         // refresh token bị dùng lại (thay đổi oidc-login-and-token-reuse, design T1).
         let url = self
             .server
@@ -474,7 +474,7 @@ impl Auth {
         Ok(AccountRole::from_json(&body))
     }
 
-    /// Giá F-Coin của các app có giá, từ danh mục công khai (`GET /v1/catalog`), để hiện giá cả
+    /// Giá V-Coin của các app có giá, từ danh mục công khai (`GET /v1/catalog`), để hiện giá cả
     /// khi chưa đăng nhập.
     pub async fn catalog_prices(&self) -> Result<HashMap<String, i64>, AuthError> {
         let url = self.server.join("v1/catalog").expect("URL máy chủ hợp lệ");
@@ -497,7 +497,7 @@ impl Auth {
         Ok(parse_catalog_prices(&body))
     }
 
-    /// Ví F-Coin của người dùng (`GET /v1/wallet`, chỉ token của launcher).
+    /// Ví V-Coin của người dùng (`GET /v1/wallet`, chỉ token của launcher).
     pub async fn wallet(&self, access: &str) -> Result<WalletInfo, AuthError> {
         let url = self.server.join("v1/wallet").expect("URL máy chủ hợp lệ");
         let res = self
@@ -519,8 +519,8 @@ impl Auth {
         Ok(WalletInfo::from_json(&body))
     }
 
-    /// Mua app bằng F-Coin (`POST /v1/wallet/purchases`). Trả số dư sau khi mua; lỗi nghiệp vụ
-    /// (không đủ F-Coin, giá đổi...) trả mã lỗi của máy chủ.
+    /// Mua app bằng V-Coin (`POST /v1/wallet/purchases`). Trả số dư sau khi mua; lỗi nghiệp vụ
+    /// (không đủ V-Coin, giá đổi...) trả mã lỗi của máy chủ.
     pub async fn purchase(
         &self,
         access: &str,
@@ -587,7 +587,7 @@ impl Auth {
             .collect())
     }
 
-    /// Báo F-Store rằng người dùng đã cài app (điều kiện để đánh giá; spec app-catalog).
+    /// Báo Store rằng người dùng đã cài app (điều kiện để đánh giá; spec app-catalog).
     pub async fn record_install(
         &self,
         access: &str,
@@ -613,7 +613,7 @@ impl Auth {
         }
     }
 
-    /// Báo F-Store đã gỡ app (`DELETE /v1/catalog/installs/{app}`, thay đổi app-update-notices).
+    /// Báo Store đã gỡ app (`DELETE /v1/catalog/installs/{app}`, thay đổi app-update-notices).
     pub async fn remove_install(&self, access: &str, app_id: &str) -> Result<(), AuthError> {
         let mut url = self
             .server
@@ -825,7 +825,7 @@ pub async fn wait_for_callback(
                     return (
                         StatusCode::BAD_REQUEST,
                         Html(
-                            "<!doctype html><meta charset=utf-8><title>F-Launcher</title>\
+                            "<!doctype html><meta charset=utf-8><title>V-Launcher</title>\
                              <p>Yêu cầu không hợp lệ.</p><p>Invalid request.</p>",
                         ),
                     );
@@ -836,9 +836,9 @@ pub async fn wait_for_callback(
                 (
                     StatusCode::OK,
                     Html(
-                        "<!doctype html><meta charset=utf-8><title>F-Launcher</title>\
-                         <p>Đã đăng nhập. Hãy quay lại F-Launcher.</p>\
-                         <p>Signed in. Return to F-Launcher.</p>",
+                        "<!doctype html><meta charset=utf-8><title>V-Launcher</title>\
+                         <p>Đã đăng nhập. Hãy quay lại V-Launcher.</p>\
+                         <p>Signed in. Return to V-Launcher.</p>",
                     ),
                 )
             }
@@ -951,7 +951,7 @@ impl AccountRole {
     }
 }
 
-/// Giá F-Coin (> 0) theo app từ `GET /v1/catalog`.
+/// Giá V-Coin (> 0) theo app từ `GET /v1/catalog`.
 pub fn parse_catalog_prices(body: &Value) -> HashMap<String, i64> {
     body["apps"]
         .as_array()
@@ -964,16 +964,16 @@ pub fn parse_catalog_prices(body: &Value) -> HashMap<String, i64> {
         .collect()
 }
 
-/// Ví F-Coin như máy chủ trả về (thay đổi fcoin-wallet-and-marketplace).
+/// Ví V-Coin như máy chủ trả về (thay đổi fcoin-wallet-and-marketplace).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WalletInfo {
     pub balance: i64,
-    /// Số đồng cho 1 F-Coin.
+    /// Số đồng cho 1 V-Coin.
     pub rate_vnd: i64,
     pub frozen: bool,
-    /// App đã mua bằng F-Coin.
+    /// App đã mua bằng V-Coin.
     pub owned: Vec<String>,
-    /// Giá các app có giá (F-Coin).
+    /// Giá các app có giá (V-Coin).
     pub prices: HashMap<String, i64>,
     /// Trang ví trên web (nạp, rút).
     pub wallet_url: Option<String>,
@@ -1143,7 +1143,7 @@ mod notification_tests {
     #[test]
     fn notifications_keep_only_web_links() {
         let body = serde_json::json!({"notifications": [
-            {"title": "Báo giá cho đơn DH-000001", "body": "Đội F-Eco đã gửi báo giá.", "link": "https://f-eco.vn/orders/1#quote", "created_at": "2026-11-12T03:00:00Z", "read": false},
+            {"title": "Báo giá cho đơn DH-000001", "body": "Đội V-Eco đã gửi báo giá.", "link": "https://f-eco.vn/orders/1#quote", "created_at": "2026-11-12T03:00:00Z", "read": false},
             {"title": "Lạ", "body": "", "link": "file:///etc/passwd", "created_at": "", "read": true},
             {"body": "thiếu tiêu đề"}
         ]});

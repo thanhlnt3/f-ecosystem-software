@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-engine"
-description = "F-Builder engine: session, projects, the tool registry every surface dispatches through, settings and jobs"
+description = "V-Builder engine: session, projects, the tool registry every surface dispatches through, settings and jobs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

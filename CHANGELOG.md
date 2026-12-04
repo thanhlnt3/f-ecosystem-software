@@ -2,28 +2,28 @@
 
 ## 1.22.0 (27/11/2026)
 
-Thay đổi OpenSpec `f-builder-feco-look`: F-Builder theo giao diện F-Launcher, chữ tiếng Việt hiện đủ dấu.
+Thay đổi OpenSpec `f-builder-feco-look`: V-Builder theo giao diện V-Launcher, chữ tiếng Việt hiện đủ dấu.
 
 - **Lỗi phông tiếng Việt**:
-  - Nguyên nhân: DM Sans nhúng trong F-Builder thiếu 70 chữ tiếng Việt có dấu (ả, ạ, ằ, ơ, ư, ự…) và mũi tên. Bản dựng không có bộ phông tùy chọn hiện các chữ đó bằng phông khác nét hoặc thành ô vuông ("Settings □ AI").
-  - F-Builder đọc phông giao diện của hệ điều hành theo cùng danh sách với F-Launcher: Segoe UI và Segoe UI Semibold trên Windows; Arial trên macOS; Noto Sans hoặc DejaVu Sans trên Linux.
-  - Phông chỉ được dùng khi đọc được và có đủ 146 chữ tiếng Việt cùng mũi tên. F-Builder kiểm bằng `skrifa`, thư viện egui đang dùng (MIT OR Apache-2.0, không thêm crate mới). Tệp hỏng bị bỏ qua, app không dừng.
+  - Nguyên nhân: DM Sans nhúng trong V-Builder thiếu 70 chữ tiếng Việt có dấu (ả, ạ, ằ, ơ, ư, ự…) và mũi tên. Bản dựng không có bộ phông tùy chọn hiện các chữ đó bằng phông khác nét hoặc thành ô vuông ("Settings □ AI").
+  - V-Builder đọc phông giao diện của hệ điều hành theo cùng danh sách với V-Launcher: Segoe UI và Segoe UI Semibold trên Windows; Arial trên macOS; Noto Sans hoặc DejaVu Sans trên Linux.
+  - Phông chỉ được dùng khi đọc được và có đủ 146 chữ tiếng Việt cùng mũi tên. V-Builder kiểm bằng `skrifa`, thư viện egui đang dùng (MIT OR Apache-2.0, không thêm crate mới). Tệp hỏng bị bỏ qua, app không dừng.
   - `F_BUILDER_UI_FONT=<đường dẫn .ttf>` chọn phông khác. DM Sans và bộ phông tùy chọn vẫn là phông dự phòng.
-- **Giao diện như F-Launcher**:
+- **Giao diện như V-Launcher**:
   - bảng màu sáng (nền `#f6f8fc`, thanh bên và thẻ trắng) và tối của launcher;
   - bo góc Trang nhã: 14 cho nút, 16 cho thẻ;
-  - nút chính, mục đang chọn ở thanh bên và các bước đã xong tô màu F-Eco `#0f6b5c`, chữ trắng.
+  - nút chính, mục đang chọn ở thanh bên và các bước đã xong tô màu V-Eco `#0f6b5c`, chữ trắng.
   - Chữ đạt tương phản WCAG AA, kể cả khi di chuột hay bấm nút.
-- **Mặc định chủ đề sáng** như F-Launcher. Người đã lưu chủ đề giữ lựa chọn của mình.
-- Câu hỏi mở: F-Builder có nên theo màu nhấn và phong cách người dùng chọn trong F-Launcher không (QUESTIONS.md 139).
-- Test giao diện của F-Builder dùng phông đóng gói sẵn, không dùng phông của máy. Lý do: trên Ubuntu, DejaVu Sans làm dòng thấp hơn và hai test khung Tác tử hỏng. Việc chọn phông hệ thống có unit test riêng.
+- **Mặc định chủ đề sáng** như V-Launcher. Người đã lưu chủ đề giữ lựa chọn của mình.
+- Câu hỏi mở: V-Builder có nên theo màu nhấn và phong cách người dùng chọn trong V-Launcher không (QUESTIONS.md 139).
+- Test giao diện của V-Builder dùng phông đóng gói sẵn, không dùng phông của máy. Lý do: trên Ubuntu, DejaVu Sans làm dòng thấp hơn và hai test khung Tác tử hỏng. Việc chọn phông hệ thống có unit test riêng.
 - **CI Mentor**: test "adds a deadline by text" của Mentor gõ hạn "25/11" không có năm, nên hỏng từ 26/11/2026 (job `mentor-desktop`). `mentor-app.patch` cố định ngày trong test đó là 20/11/2026. Bản 0.2.4 của tác giả còn đúng test này (QUESTIONS.md 137).
 
 ## 1.21.0 (25/11/2026)
 
-Thay đổi OpenSpec `launcher-linux-keyring`: F-Launcher đăng nhập được trên Linux.
+Thay đổi OpenSpec `launcher-linux-keyring`: V-Launcher đăng nhập được trên Linux.
 
-- **Kho bảo mật trên Linux**: F-Launcher lưu refresh token qua Secret Service (D-Bus), giao diện chung của GNOME Keyring, KWallet và KeePassXC.
+- **Kho bảo mật trên Linux**: V-Launcher lưu refresh token qua Secret Service (D-Bus), giao diện chung của GNOME Keyring, KWallet và KeePassXC.
   - Thư viện `zbus-secret-service-keyring-store` 1.0.1 (MIT OR Apache-2.0), thuần Rust, mã hóa phiên bằng RustCrypto; không cần `libdbus` hay OpenSSL. Chỉ biên dịch cho Linux. Chủ dự án cho phép thêm ngày 25/11/2026.
   - Không có Secret Service hoặc kho đang khóa: launcher báo cần GNOME Keyring, KWallet hoặc KeePassXC đang chạy và đã mở khóa, và không lưu token ra tệp. Lỗi khởi tạo kho không bị ghi nhớ: cài hoặc mở khóa xong thì bấm Đăng nhập lại, không cần mở lại launcher.
   - `deny.toml`: ngoại lệ có hạn cho RUSTSEC-2026-0370, 0371, 0372. Đây là cảnh báo `zvariant`, `zbus_names`, `zvariant_derive` ngừng bảo trì vì đã gộp vào zbus 6, không phải lỗ hổng. Gỡ khi thư viện Secret Service chuyển sang zbus 6. Chủ dự án duyệt ngày 25/11/2026.
@@ -34,26 +34,26 @@ Thay đổi OpenSpec `mentor-desktop-0.2.4`: app desktop Mentor 0.2.4.
 
 - **Quét trước khi tích hợp** (tag `v0.2.4`, commit `c7ac6f2`): critical 0, high 0, medium 9 (`url`, `cookie` chưa nâng; `glib` chỉ trên Linux; còn lại ngừng bảo trì). Chi tiết trong `integrations/mentor/SCAN.md`.
 - **Gói của tác giả, ghim theo mã băm**: `integrations/mentor/DESKTOP_PACKAGE` (SHA-256 `3032e27f…ae369`, khớp mã băm GitHub công bố). `fetch-desktop.sh` quét mã nguồn ở commit của tag, tải gói, so SHA-256, kiểm cấu trúc gói; Windows Defender không phát hiện mối đe dọa.
-- **Mentor 0.2.4 tự chứa**: `Mentor.exe` tự bật gateway đi kèm; giao diện Làng gà; tài khoản Mentor tạo ngay trên máy. **Chưa đăng nhập bằng F-Eco** (bản vá cũ không áp được), chưa ký Authenticode (QUESTIONS.md 137).
-- **Bản phát hành F-Eco** đính gói Mentor 0.2.4 nguyên vẹn (job `mentor` của `release.yml` dùng `fetch-desktop.sh`) thay cho bản 0.2.2 tự dựng. Bản web vẫn là 0.2.2 có vá đăng nhập F-Eco.
+- **Mentor 0.2.4 tự chứa**: `Mentor.exe` tự bật gateway đi kèm; giao diện Làng gà; tài khoản Mentor tạo ngay trên máy. **Chưa đăng nhập bằng V-Eco** (bản vá cũ không áp được), chưa ký Authenticode (QUESTIONS.md 137).
+- **Bản phát hành V-Eco** đính gói Mentor 0.2.4 nguyên vẹn (job `mentor` của `release.yml` dùng `fetch-desktop.sh`) thay cho bản 0.2.2 tự dựng. Bản web vẫn là 0.2.2 có vá đăng nhập V-Eco.
 - **Kho dev**: `scripts/dev-apps.sh mentor` có `MENTOR_DESKTOP_VERSION` và `MENTOR_SKIP_WEB=1`; quét hằng tuần thêm commit của gói desktop.
 
 ## 1.20.0 (23/11/2026)
 
-Gộp PR [#1](https://github.com/thanhlnt3/f-ecosystem-software/pull/1) "Polish UI across F-Eco apps" (`87abdb6`, đóng góp của collaborator), và cập nhật README.
+Gộp PR [#1](https://github.com/thanhlnt3/f-ecosystem-software/pull/1) "Polish UI across V-Eco apps" (`87abdb6`, đóng góp của collaborator), và cập nhật README.
 
 - **Web**:
-  - người chưa đăng nhập thấy trang chào mới, giới thiệu F-Store, cổng nhà phát triển, quyền riêng tư, kèm nút Đăng ký và Đăng nhập;
+  - người chưa đăng nhập thấy trang chào mới, giới thiệu Store, cổng nhà phát triển, quyền riêng tư, kèm nút Đăng ký và Đăng nhập;
   - thanh trên cùng, chữ và khoảng cách được làm lại (`base.html`);
   - chuỗi mới có đủ tiếng Việt, Anh, Pháp, Nhật.
-- **F-Launcher**:
+- **V-Launcher**:
   - mặc định mới: phong cách Trang nhã, chủ đề sáng, ô lưới lớn, cửa sổ 1280 × 800. Cài đặt đã lưu không đổi;
   - đầu trang Thư viện có phần "Không gian của bạn": lời chào, số app đã cài, số bản cập nhật;
   - thanh bên rộng hơn, chấm trạng thái kết nối; cửa sổ hẹp hơn 840 px (trước là 720 px) thì thanh bên tự thu gọn;
   - Chân phương dùng bảng màu theo màu nhấn, chữ trên nút tự chọn trắng hoặc đen cho đủ tương phản.
-- **Bảng màu chung** (`feco-core`): Chân phương và Trang nhã chuyển sang tông xanh lục lam; F-Launcher di động dùng cùng màu thương hiệu.
-- **README** (Việt, Anh): cập nhật lên 1.20.0, bổ sung tóm tắt các tính năng từ 1.6.0 tới nay (ví F-Coin, tin nhắn, bộ lọc quản trị, thông báo cập nhật, F-Launcher tự cập nhật, quét mã nguồn, app tích hợp, F-Launcher di động, email thật) và giao diện mới. Từ bản này, mỗi lần nâng phiên bản đều cập nhật README.
-- **Bảo mật thư viện**: nâng `cookie` 0.18.2 → 0.18.3 (RUSTSEC-2026-0594, nonce của cookie mã hóa có thể lặp khi tiến trình `fork()`; F-Eco không fork nên không bị ảnh hưởng, nhưng `cargo deny` chặn bản cũ). Chủ dự án cho phép nâng ngày 24/11/2026.
+- **Bảng màu chung** (`feco-core`): Chân phương và Trang nhã chuyển sang tông xanh lục lam; V-Launcher di động dùng cùng màu thương hiệu.
+- **README** (Việt, Anh): cập nhật lên 1.20.0, bổ sung tóm tắt các tính năng từ 1.6.0 tới nay (ví V-Coin, tin nhắn, bộ lọc quản trị, thông báo cập nhật, V-Launcher tự cập nhật, quét mã nguồn, app tích hợp, V-Launcher di động, email thật) và giao diện mới. Từ bản này, mỗi lần nâng phiên bản đều cập nhật README.
+- **Bảo mật thư viện**: nâng `cookie` 0.18.2 → 0.18.3 (RUSTSEC-2026-0594, nonce của cookie mã hóa có thể lặp khi tiến trình `fork()`; V-Eco không fork nên không bị ảnh hưởng, nhưng `cargo deny` chặn bản cũ). Chủ dự án cho phép nâng ngày 24/11/2026.
 - Kiểm tra trước khi gộp: không xung đột với `main`; clippy sạch; unit test của `feco-launcher`, `feco-core`, `feco-server` qua. Job `secrets` của lượt chạy `pull_request` lỗi vì gitleaks-action thiếu quyền đọc PR (`Resource not accessible by integration`); lượt chạy `push` cùng commit đã quét sạch.
 
 ## 1.19.0 (23/11/2026)
@@ -72,7 +72,7 @@ Thay đổi OpenSpec `vpdf-integration`: đưa app desktop VPdf (https://github.
 - **CI**:
   - job mới `vpdf` (Windows) dựng gói và kiểm gói đủ tệp;
   - `integration-scan` quét lại VPdf ở mỗi lần CI và mỗi thứ Hai.
-- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop và ghi F-Store.
+- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop và ghi Store.
 - **CI Android**: job `mobile-android` dọn dung lượng đĩa trước khi cài trình giả lập. Máy CI đã hết đĩa khi cài ảnh hệ thống.
 
 ## 1.18.0 (23/11/2026)
@@ -89,8 +89,8 @@ Thay đổi OpenSpec `binhai-office-integration`: đưa app web BinhAI Office (h
 - **CI**:
   - job mới `binhai-office` dựng và so `dist`;
   - `integration-scan` (mỗi lần CI và mỗi thứ Hai) quét lại BinhAI Office cùng Mentor và ThesisAI.
-- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (`http://localhost:5180/`) và ghi F-Store.
-- **Giấy phép**: repo chưa có giấy phép; chủ dự án xác nhận tác giả cho phép F-Eco tích hợp (`NOTICE.md`).
+- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (`http://localhost:5180/`) và ghi Store.
+- **Giấy phép**: repo chưa có giấy phép; chủ dự án xác nhận tác giả cho phép V-Eco tích hợp (`NOTICE.md`).
 
 ## 1.17.0 (23/11/2026)
 
@@ -114,18 +114,18 @@ Ba thay đổi OpenSpec: `dependency-rescan`, `launcher-self-update`, cùng vi�
 - Workflow mới `integration-scan.yml` quét lại Mentor và ThesisAI mỗi thứ Hai. Script dùng chung: `scripts/scan-integrations-all.sh`.
 - `e2e_auth` mặc định dùng cơ sở dữ liệu `feco_e2e`, không còn ghi vào CSDL dev.
 
-### F-Launcher tự cập nhật (`launcher-self-update`)
+### V-Launcher tự cập nhật (`launcher-self-update`)
 
-- Gói F-Launcher nằm trong kho phân phối với mã app dành riêng `feco-launcher`, không hiện trong Cửa hàng.
-- Sau mỗi lần đồng bộ, F-Launcher tải bản mới hơn về nền. Gói được kiểm bằng chữ ký, hash và độ dài của kho; gói bị sửa bị từ chối và ghi sự kiện bảo mật.
-- Khi tải xong, F-Launcher hiện nút **Khởi động lại để cập nhật**. Bản mới được cài lúc khởi động; cài lỗi thì giữ bản cũ.
+- Gói V-Launcher nằm trong kho phân phối với mã app dành riêng `feco-launcher`, không hiện trong Cửa hàng.
+- Sau mỗi lần đồng bộ, V-Launcher tải bản mới hơn về nền. Gói được kiểm bằng chữ ký, hash và độ dài của kho; gói bị sửa bị từ chối và ghi sự kiện bảo mật.
+- Khi tải xong, V-Launcher hiện nút **Khởi động lại để cập nhật**. Bản mới được cài lúc khởi động; cài lỗi thì giữ bản cũ.
 - `scripts/dev-launcher.sh publish-self` ký bản vừa dựng vào kho dev.
 - Còn chờ chứng thư: kiểm Authenticode và Developer ID của bản mới, notarize (task 6.6).
 
 ### Mentor 0.2.2 và ThesisAI
 
 - **Mentor** `5ad3c9f` (0.2.2):
-  - bản vá của F-Eco nâng `pypdf` 6.21.4, `soupsieve` 4.1.3, `opentelemetry-api` 1.45.2, `url` 2.5.9;
+  - bản vá của V-Eco nâng `pypdf` 6.21.4, `soupsieve` 4.1.3, `opentelemetry-api` 1.45.2, `url` 2.5.9;
   - phát hiện high giảm từ 5 xuống 2. Còn `soupsieve` 2.10, chỉ dùng cho Python dưới 3.11.5 (`integrations/mentor/SCAN.md`).
 - **ThesisAI**: frontend `6718221`, backend `db66b57`. Bản vá áp được không cần sửa, quét như trước.
 
@@ -136,7 +136,7 @@ Ba thay đổi OpenSpec: `dependency-rescan`, `launcher-self-update`, cùng vi�
   - OSV giả công bố lỗ hổng mới thì có email nêu `GHSA-e2e0-late-0002`, có cảnh báo quản trị, phiên bản vẫn phát hành, trang phiên bản có 2 dòng;
   - quét lại lần nữa không báo thêm;
   - Hàng chờ duyệt hiện cảnh báo, lọc theo loại được.
-- **F-Launcher**:
+- **V-Launcher**:
   - `self_update_downloads_verifies_and_installs_on_restart`: kho TUF thật, gói bị sửa, chờ cài, thay tệp, bản bị thu hồi;
   - `selfupdate::tests`: thay tệp, bỏ bản chờ cũ hoặc không an toàn, đặt lại bản cũ khi chép lỗi.
 
@@ -148,17 +148,17 @@ Thay đổi OpenSpec `distribution-upkeep-and-real-email`.
 
 - **Nguyên nhân**:
   - metadata `timestamp` của kho phân phối TUF chỉ có hạn 1 giờ (chống tấn công "đóng băng"), nhưng không có gì ký lại định kỳ;
-  - F-Launcher coi mọi lần đồng bộ lỗi là ngoại tuyến, nên hiện cả "Đang ngoại tuyến" lẫn chuỗi lỗi kỹ thuật.
+  - V-Launcher coi mọi lần đồng bộ lỗi là ngoại tuyến, nên hiện cả "Đang ngoại tuyến" lẫn chuỗi lỗi kỹ thuật.
 - **Máy chủ**:
   - `Repo::maintain` trong `feco-tuf` ký lại `timestamp`, `snapshot` khi còn dưới một nửa thời hạn, và `targets` khi còn dưới một phần ba;
   - feco-server chạy việc này lúc khởi động và mỗi 5 phút khi có `FECO_TUF_REPO`;
   - máy chủ tắt nhiều ngày thì tự sửa khi bật lại.
-- **F-Launcher**:
+- **V-Launcher**:
   - metadata hết hạn hoặc không hợp lệ không còn bị coi là ngoại tuyến;
   - trang Cửa hàng hiện một thông báo dễ hiểu, bốn thứ tiếng, không có chi tiết kỹ thuật; thông báo tự mất khi lần đồng bộ sau thành công;
   - chi tiết vẫn ghi trong nhật ký sự kiện (`expired_metadata`).
 - **Điện thoại**:
-  - máy chủ trả lỗi thì báo "Máy chủ F-Eco đang gặp lỗi", không còn báo nhầm là mất kết nối;
+  - máy chủ trả lỗi thì báo "Máy chủ V-Eco đang gặp lỗi", không còn báo nhầm là mất kết nối;
   - quay lại app sau lỗi thì tự tải lại.
 - Web không dùng kho phân phối nên không bị ảnh hưởng.
 
@@ -170,24 +170,24 @@ Thay đổi OpenSpec `distribution-upkeep-and-real-email`.
 
 ### Thư viện
 
-- `url` 2.5.8 lên 2.5.9 (kèm `form_urlencoded` 1.2.3) ở F-Eco và F-Builder, vá RUSTSEC-2026-0592 (tràn stack trong `Url::origin()` với URL `blob:` lồng nhau, công bố 20/11/2026).
+- `url` 2.5.8 lên 2.5.9 (kèm `form_urlencoded` 1.2.3) ở V-Eco và V-Builder, vá RUSTSEC-2026-0592 (tràn stack trong `Url::origin()` với URL `blob:` lồng nhau, công bố 20/11/2026).
 - Mật khẩu quản trị viên mặc định tự sinh (dev) luôn có đủ chữ hoa, chữ thường và chữ số, lấy trực tiếp từ nguồn ngẫu nhiên của hệ điều hành. Trước đây khoảng 0,6% lần sinh không có chữ hoa, làm test `password_file_rules` thỉnh thoảng hỏng.
 
 ### Kiểm thử
 
 - `feco-tuf`: `maintain_renews_metadata_before_it_expires`.
 - **E2E** `developer_portal_end_to_end`: máy chủ tắt 3 ngày, việc định kỳ ký lại, launcher đồng bộ được.
-- **F-Launcher**: `expired_metadata_is_not_offline_and_clears_after_renewal`; `fake_manifest_is_rejected` cập nhật.
+- **V-Launcher**: `expired_metadata_is_not_offline_and_clears_after_renewal`; `fake_manifest_is_rejected` cập nhật.
 - **Điện thoại**: widget test `scenario_loi_may_chu_va_quay_lai`.
 - **feco-config**: `smtp_url_from_secret_file`.
 
 ## 1.15.0 (21/11/2026)
 
-Thay đổi OpenSpec `admin-list-tools`: lọc, sắp xếp và tìm kiếm trong bảng quản trị, dùng chung trên web, F-Launcher máy tính và điện thoại.
+Thay đổi OpenSpec `admin-list-tools`: lọc, sắp xếp và tìm kiếm trong bảng quản trị, dùng chung trên web, V-Launcher máy tính và điện thoại.
 
 ### Bảng quản trị trên web
 
-- **Thanh công cụ chung** cho mọi danh sách: hàng chờ duyệt app, đơn xây app, hoàn tiền, phân quyền (yêu cầu vai trò và người có quyền), dự án, báo cáo tin nhắn, hàng chờ rút và yêu cầu cấp F-Coin.
+- **Thanh công cụ chung** cho mọi danh sách: hàng chờ duyệt app, đơn xây app, hoàn tiền, phân quyền (yêu cầu vai trò và người có quyền), dự án, báo cáo tin nhắn, hàng chờ rút và yêu cầu cấp V-Coin.
   - Tìm kiếm không phân biệt hoa thường và dấu tiếng Việt ("au lac" tìm được "Âu Lạc"); nhiều từ thì phải khớp tất cả.
   - Lọc trạng thái và khoảng ngày.
   - Sắp xếp: thứ tự mặc định (ưu tiên như trước), mới nhất, cũ nhất, người gửi A–Z, Z–A.
@@ -197,10 +197,10 @@ Thay đổi OpenSpec `admin-list-tools`: lọc, sắp xếp và tìm kiếm tron
 - Trên điện thoại, bảng cuộn ngang và thanh công cụ xuống dòng.
 - Trang "Hỗ trợ người dùng" giữ cách tìm theo đúng email hoặc mã đơn, để không lộ danh sách người dùng.
 
-### F-Launcher máy tính và điện thoại
+### V-Launcher máy tính và điện thoại
 
 - `GET /v1/account/role` trả thêm `admin_sections`: các mục quản trị tài khoản được vào.
-- **F-Launcher**: nút "Bảng quản trị" mở menu trang chủ quản trị và từng mục.
+- **V-Launcher**: nút "Bảng quản trị" mở menu trang chủ quản trị và từng mục.
 - **Điện thoại**: tab Tài khoản có thẻ "Bảng quản trị" cho quản trị viên, bốn thứ tiếng.
 - Chỉ mở địa chỉ HTTPS (HTTP chỉ với máy dev). Thao tác quản trị vẫn trên web, với passkey như trước.
 
@@ -214,13 +214,13 @@ Thay đổi OpenSpec `admin-list-tools`: lọc, sắp xếp và tìm kiếm tron
   - `admin_sections` theo vai trò.
 - **Unit test**:
   - `listing::tests`;
-  - F-Launcher: `admin_sections_are_parsed_safely`, `admin_section_labels`;
+  - V-Launcher: `admin_sections_are_parsed_safely`, `admin_section_labels`;
   - điện thoại: `admin_sections_from_the_server`.
 - **Widget test**: `scenario_bang_quan_tri_tren_dien_thoai`, `scenario_nguoi_dung_thuong_khong_co_bang_quan_tri`.
 
 ## 1.14.0 (21/11/2026)
 
-Thay đổi OpenSpec `app-update-notices`: rà soát việc phát hiện app con có bản mới và báo người dùng trên F-Launcher máy tính, web và điện thoại. Kèm bản sửa lỗ hổng Next.js của ThesisAI (QUESTIONS.md 109).
+Thay đổi OpenSpec `app-update-notices`: rà soát việc phát hiện app con có bản mới và báo người dùng trên V-Launcher máy tính, web và điện thoại. Kèm bản sửa lỗ hổng Next.js của ThesisAI (QUESTIONS.md 109).
 
 ### Thông báo cập nhật app
 
@@ -232,9 +232,9 @@ Thay đổi OpenSpec `app-update-notices`: rà soát việc phát hiện app con
 ### "Ứng dụng của tôi" trên web và điện thoại
 
 - "Có bản mới" chỉ tính bản phát hành trên kênh ổn định cho mọi thiết bị. Trước đây bản beta, bản 10% và bản tạm dừng cũng làm hiện nhãn này.
-- `DELETE /v1/catalog/installs/{app}`: F-Launcher báo đã gỡ app. App rời danh sách (trừ app đã mua) và không còn nhận thông báo cập nhật.
+- `DELETE /v1/catalog/installs/{app}`: V-Launcher báo đã gỡ app. App rời danh sách (trừ app đã mua) và không còn nhận thông báo cập nhật.
 
-### F-Launcher máy tính
+### V-Launcher máy tính
 
 - Báo máy chủ phiên bản đang cài sau khi cập nhật một app, cập nhật tất cả, tự cập nhật và quay lại bản trước. Trước đây chỉ báo khi cài hoặc mua, nên web và điện thoại vẫn hiện "Có bản mới" sau khi đã cập nhật.
 - Báo máy chủ khi gỡ app.
@@ -243,7 +243,7 @@ Thay đổi OpenSpec `app-update-notices`: rà soát việc phát hiện app con
 ### Điện thoại
 
 - Quay lại app từ nền thì tải lại "Ứng dụng của tôi" và thông báo, trước đây chỉ tải lại tin nhắn.
-- Tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Số app có bản mới: N. Mở F-Launcher trên máy tính để cập nhật." (bốn thứ tiếng).
+- Tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Số app có bản mới: N. Mở V-Launcher trên máy tính để cập nhật." (bốn thứ tiếng).
 - App web không còn nhãn "Có bản mới", vì app web luôn mở bản mới nhất.
 
 ### ThesisAI: Next.js 16.4.6
@@ -258,7 +258,7 @@ Thay đổi OpenSpec `app-update-notices`: rà soát việc phát hiện app con
 - **E2E**:
   - `app_update_notices`: kênh beta, người đã có bản mới, phát hành bằng công cụ vận hành, gỡ app, app đã mua;
   - `developer_portal_end_to_end`: phát hành 10%, tạm dừng, 100%, phát hành lại, qua cổng nhà phát triển thật.
-- **F-Launcher**: `update_all_leaves_skipped_versions`, `reports_installed_version_and_uninstall`.
+- **V-Launcher**: `update_all_leaves_skipped_versions`, `reports_installed_version_and_uninstall`.
 - **Điện thoại**: widget test `scenario_bao_ban_moi_tren_dien_thoai`.
 
 ## 1.13.0 (20/11/2026)
@@ -270,18 +270,18 @@ Thay đổi OpenSpec `oidc-login-and-token-reuse`: xong phần lập trình củ
 - Kratos bật phương thức `oidc`. Nhà cung cấp khai báo khi triển khai bằng `SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS`; client ID và secret không nằm trong repo.
 - Nút "Đăng nhập bằng Google/GitHub" và "Đăng ký bằng …" bốn thứ tiếng.
 - **Email**:
-  - chỉ nhận email nhà cung cấp đã xác minh, và tính là đã xác minh trên F-Eco (`infra/kratos/oidc/mapper.jsonnet`);
+  - chỉ nhận email nhà cung cấp đã xác minh, và tính là đã xác minh trên V-Eco (`infra/kratos/oidc/mapper.jsonnet`);
   - email chưa xác minh thì phải nhập email và xác minh như thường.
 - **Liên kết tài khoản**: email trùng tài khoản có sẵn thì phải đăng nhập bằng mật khẩu cũ một lần, không tự gộp.
-- **Sau khi đăng nhập**: `/auth/after-login` ghi nhật ký kiểm toán `auth.login` (phương thức `oidc`), báo thiết bị mới, hủy yêu cầu xóa tài khoản đang chờ. Mỗi phiên một lần; chỉ chuyển tới đường dẫn trong F-Eco.
+- **Sau khi đăng nhập**: `/auth/after-login` ghi nhật ký kiểm toán `auth.login` (phương thức `oidc`), báo thiết bị mới, hủy yêu cầu xóa tài khoản đang chờ. Mỗi phiên một lần; chỉ chuyển tới đường dẫn trong V-Eco.
 
 ### Cảnh báo refresh token bị dùng lại
 
-- **`POST /oauth2/token` của F-Eco**:
+- **`POST /oauth2/token` của V-Eco**:
   - chuyển nguyên yêu cầu tới Hydra;
   - tài liệu discovery của Hydra trỏ `token_endpoint` về đây (`webfinger.oidc_discovery.token_url`);
-  - F-Launcher máy tính đổi token qua đây.
-- **F-Eco chỉ lưu băm SHA-256** của refresh token (`0021_refresh_tokens.sql`), xóa sau 31 ngày.
+  - V-Launcher máy tính đổi token qua đây.
+- **V-Eco chỉ lưu băm SHA-256** của refresh token (`0021_refresh_tokens.sql`), xóa sau 31 ngày.
 - **Khi Hydra từ chối một refresh token đã biết, còn hạn**:
   - người dùng nhận một thông báo và email "Bảo mật" cho mỗi chuỗi phiên, ghi app, thời điểm, thiết bị và IP;
   - có nhật ký kiểm toán `auth.refresh_token_reused`;
@@ -303,7 +303,7 @@ Thay đổi OpenSpec `chat-and-source-scan`: chat giữa khách hàng và nhà p
 ### Chat
 
 - **Hội thoại trực tiếp**:
-  - nút **Nhắn nhà phát triển** ở trang app trong F-Store và ở danh sách nhà phát triển trong Dự án;
+  - nút **Nhắn nhà phát triển** ở trang app trong Store và ở danh sách nhà phát triển trong Dự án;
   - mỗi cặp khách hàng và nhà phát triển có một hội thoại;
   - nhà phát triển chặn được; ai cũng báo cáo được (Hỗ trợ xử lý ở `/admin/chat-reports`).
 - **Hội thoại dự án** thay luồng tin nhắn cũ; tin cũ được chuyển sang và tính là đã đọc. Quản lý dự án gửi tin trong hội thoại khi xử lý tranh chấp.
@@ -313,8 +313,8 @@ Thay đổi OpenSpec `chat-and-source-scan`: chat giữa khách hàng và nhà p
   - đánh dấu đã đọc, số chưa đọc ở thanh trên cùng.
 - **Giới hạn**: 20 hội thoại mới mỗi 24 giờ, 30 tin mỗi phút.
 - **Tin đến ngay** trên web (Server-Sent Events, PostgreSQL `LISTEN/NOTIFY` giữa các máy chủ).
-- **F-Launcher máy tính**: mục "Tin nhắn" ở thanh bên (có huy hiệu), danh sách, luồng tin, gửi tin, hỏi tin mới mỗi 5 giây.
-- **F-Launcher di động**: tab "Tin nhắn" (sáu tab); phiên bản app lấy từ một hằng số, test so với `pubspec.yaml`.
+- **V-Launcher máy tính**: mục "Tin nhắn" ở thanh bên (có huy hiệu), danh sách, luồng tin, gửi tin, hỏi tin mới mỗi 5 giây.
+- **V-Launcher di động**: tab "Tin nhắn" (sáu tab); phiên bản app lấy từ một hằng số, test so với `pubspec.yaml`.
 - **API** `/v1/chat/*` cho launcher.
 - **Thông báo**:
   - nhóm "Tin nhắn" (bật mặc định, tắt email được);
@@ -347,33 +347,33 @@ Thay đổi OpenSpec `chat-and-source-scan`: chat giữa khách hàng và nhà p
 
 ## 1.11.0 (19/11/2026)
 
-Thay đổi OpenSpec `mentor-integration`: Mentor trong F-Eco.
+Thay đổi OpenSpec `mentor-integration`: Mentor trong V-Eco.
 
-- **Mentor** (https://github.com/katD2707/agent-mentor-maximum-experience), ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Mentor vào F-Store và F-Launcher dưới hai dạng:
-  - app web (mọi máy, kể cả F-Launcher di động);
+- **Mentor** (https://github.com/katD2707/agent-mentor-maximum-experience), ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Mentor vào Store và V-Launcher dưới hai dạng:
+  - app web (mọi máy, kể cả V-Launcher di động);
   - app desktop Windows.
-- **Đăng nhập Mentor bằng tài khoản F-Eco** (`integrations/mentor/`, bản vá cho gateway và app Mentor):
+- **Đăng nhập Mentor bằng tài khoản V-Eco** (`integrations/mentor/`, bản vá cho gateway và app Mentor):
   - OIDC authorization code + PKCE, client phía máy chủ, thư viện Authlib;
   - chỉ quay về địa chỉ app được phép, trả mã dùng một lần sống 120 giây; token phiên không nằm trong địa chỉ;
   - lần đầu đăng nhập tạo tài khoản học sinh; giáo viên do quản trị Mentor nâng vai trò (`set-role`);
   - đăng nhập bằng mật khẩu của Mentor vẫn giữ.
-- **`scripts/dev-apps.sh mentor`**: client OAuth, target web (mở thẳng đăng nhập F-Eco), target desktop khi có `MENTOR_DESKTOP_ZIP`, logo, danh mục F-Store.
+- **`scripts/dev-apps.sh mentor`**: client OAuth, target web (mở thẳng đăng nhập V-Eco), target desktop khi có `MENTOR_DESKTOP_ZIP`, logo, danh mục Store.
 - **CI và bản phát hành**:
   - job `mentor-desktop` lấy Mentor đúng commit, áp bản vá, chạy pytest và vitest của Mentor, rồi dựng app desktop bằng Tauri;
   - bản phát hành kèm `mentor-<phiên bản>-windows-x64.zip`.
 - **Thư viện của máy chủ** (cảnh báo RustSec mới):
   - `lettre` 0.11.23 lên 0.11.24 (RUSTSEC-2026-0560 tới 0565);
   - bỏ `humantime` (ngừng bảo trì, RUSTSEC-2026-0542), đọc và ghi thời điểm RFC 3339 bằng thư viện `time` sẵn có.
-- **F-Builder**: `wasmtime` 49.0.5 lên 49.0.6 (RUSTSEC-2026-0566 tới 0570).
+- **V-Builder**: `wasmtime` 49.0.5 lên 49.0.6 (RUSTSEC-2026-0566 tới 0570).
 
 ## 1.10.0 (17/11/2026)
 
-Thay đổi OpenSpec `mobile-launcher`: F-Launcher trên điện thoại.
+Thay đổi OpenSpec `mobile-launcher`: V-Launcher trên điện thoại.
 
-- **Ứng dụng mới `clients/feco-mobile`** (Flutter 3.50), gói `vn.feco.launcher`, biểu tượng là logo F-Launcher.
+- **Ứng dụng mới `clients/feco-mobile`** (Flutter 3.50), gói `vn.feco.launcher`, biểu tượng là logo V-Launcher.
   - Android 10 (API 29) trở lên, nhắm Android 16 (API 36); iOS 18 trở lên. Theo số liệu tháng 10–11/2026, các phiên bản này chiếm khoảng 95% máy Android và 98% iPhone đang dùng.
-  - Đăng nhập bằng tài khoản F-Eco qua trình duyệt hệ thống (OIDC, PKCE, AppAuth). Refresh token trong Keychain hoặc Keystore; tự làm mới khi API trả 401.
-  - Năm tab: Ứng dụng của tôi, Cửa hàng (tìm, lọc nhóm, mở và thêm app web, app desktop ghi "Dùng trên máy tính qua F-Launcher"), Ví (số dư, mua app, báo số còn thiếu, mở trang nạp và rút), Thông báo, Tài khoản.
+  - Đăng nhập bằng tài khoản V-Eco qua trình duyệt hệ thống (OIDC, PKCE, AppAuth). Refresh token trong Keychain hoặc Keystore; tự làm mới khi API trả 401.
+  - Năm tab: Ứng dụng của tôi, Cửa hàng (tìm, lọc nhóm, mở và thêm app web, app desktop ghi "Dùng trên máy tính qua V-Launcher"), Ví (số dư, mua app, báo số còn thiếu, mở trang nạp và rút), Thông báo, Tài khoản.
   - Bốn thứ tiếng: tiếng Việt, English, Français, 日本語.
   - Chế độ dữ liệu mẫu `--dart-define=FECO_DEMO=true`.
 - **Máy chủ**:
@@ -393,11 +393,11 @@ Thay đổi OpenSpec `production-readiness`: chuẩn bị phát hành production
 - Tài khoản này không bị hạ vai trò, bỏ vai trò Quản trị hệ thống, hay xóa.
 - Mật khẩu ban đầu lấy từ tệp `FECO_ADMIN_PASSWORD_FILE` (tối thiểu 12 ký tự). Dev tự sinh vào `.dev/admin-password`. Production thiếu biến thì không khởi động.
 
-### Quản trị viên chuyển F-Coin
+### Quản trị viên chuyển V-Coin
 
-- Ở trang Ví F-Coin của bảng quản trị, vai trò Tài chính chuyển F-Coin cho một người dùng đã xác minh email. Có hai nguồn:
+- Ở trang Ví V-Coin của bảng quản trị, vai trò Tài chính chuyển V-Coin cho một người dùng đã xác minh email. Có hai nguồn:
   - **Ví của tôi**;
-  - **Quỹ nền tảng**: phát hành thêm F-Coin; từ 1.000.000 ₫ cần một quản trị viên Tài chính khác duyệt.
+  - **Quỹ nền tảng**: phát hành thêm V-Coin; từ 1.000.000 ₫ cần một quản trị viên Tài chính khác duyệt.
 - Bắt buộc lý do; không chuyển cho chính mình; gửi lại biểu mẫu không chuyển hai lần.
 - Người nhận có thông báo và email; nhật ký kiểm toán ghi mọi lần chuyển. Hai loại bút toán mới `admin_transfer`, `admin_grant` (migration 0018).
 
@@ -424,7 +424,7 @@ Rà soát ba vùng: xác thực và web, luồng tiền, launcher và chuỗi ti
   - ngưỡng hai người duyệt tính theo tổng rút 24 giờ;
   - mỗi lần đổi tỷ giá tối đa 20%;
   - lệnh nạp hết hạn sau 30 phút hoặc khi tỷ giá đổi;
-  - callback lặp lại làm nốt việc cộng F-Coin hoặc bắt đầu đơn nếu lần trước dừng giữa chừng;
+  - callback lặp lại làm nốt việc cộng V-Coin hoặc bắt đầu đơn nếu lần trước dừng giữa chừng;
   - giao dịch nạp chỉ hoàn qua lệnh rút;
   - chấp nhận báo giá một lần;
   - bên của dự án không xử lý tranh chấp;
@@ -470,19 +470,19 @@ Thay đổi OpenSpec `role-at-registration`.
 - **Trang Phân quyền**:
   - mỗi yêu cầu ghi nguồn ("Chọn khi đăng ký" hoặc "Trang Vai trò") và trạng thái xác minh email;
   - duyệt, hoặc từ chối kèm lý do; người dùng nhận thông báo và email.
-- Các trường vai trò là trường của F-Eco: không gửi tới Kratos, không đổi schema danh tính, không có migration mới.
+- Các trường vai trò là trường của V-Eco: không gửi tới Kratos, không đổi schema danh tính, không có migration mới.
 
 ## 1.7.0 (16/11/2026)
 
 Thay đổi OpenSpec `launcher-sidebar-and-web-apps`.
 
-### Thanh bên của F-Launcher
+### Thanh bên của V-Launcher
 
 - Nút ẩn/hiện cạnh logo và phím tắt Ctrl+B: thanh bên thu gọn còn 56 px, chỉ có icon.
 - Ở chế độ thu gọn:
   - tooltip ghi tên từng mục;
   - số thông báo chưa đọc và số bản cập nhật hiện thành huy hiệu ("9+" khi trên 9);
-  - mọi chức năng vẫn còn: đồng bộ, F-Eco trên web, bảng quản trị, cổng nhà phát triển, ví, đăng nhập, đăng xuất.
+  - mọi chức năng vẫn còn: đồng bộ, V-Eco trên web, bảng quản trị, cổng nhà phát triển, ví, đăng nhập, đăng xuất.
 - Launcher nhớ lựa chọn trong `settings.json` (`sidebar_collapsed`); cửa sổ hẹp hơn 720 px thì thanh bên tự thu gọn.
 
 ### App web
@@ -490,11 +490,11 @@ Thay đổi OpenSpec `launcher-sidebar-and-web-apps`.
 - **Metadata TUF**: thêm trường `web_url`, ký cùng target nền tảng `web`.
   - `feco-tuf publish --web-url` chỉ nhận `https://`, hoặc `http://localhost` và `http://127.0.0.1`.
   - Địa chỉ có tên đăng nhập hay mật khẩu bị từ chối.
-- **F-Launcher**:
+- **V-Launcher**:
   - hiện app web trên mọi hệ điều hành, nhãn "App web";
   - "Thêm" ghi app vào Thư viện; "Mở" mở địa chỉ bằng trình duyệt, không cấp mã khởi chạy;
   - app có gói cho máy đang dùng thì dùng gói đó.
-- **F-Store**:
+- **Store**:
   - cột `catalog_apps.web_url` (migration `0017_web_apps.sql`);
   - trang app có nút "Mở ứng dụng web", nền tảng ghi "Web";
   - bộ lọc Windows, macOS, Linux vẫn hiện app web;
@@ -503,11 +503,11 @@ Thay đổi OpenSpec `launcher-sidebar-and-web-apps`.
 
 ### ThesisAI
 
-- ThesisAI (luyện bảo vệ đồ án tốt nghiệp với hội đồng AI) có trong F-Store và F-Launcher dưới dạng app web, kèm logo của ThesisAI.
-- `integrations/thesisai/`: bản vá "Đăng nhập bằng F-Eco" cho hai repo ThesisAI.
+- ThesisAI (luyện bảo vệ đồ án tốt nghiệp với hội đồng AI) có trong Store và V-Launcher dưới dạng app web, kèm logo của ThesisAI.
+- `integrations/thesisai/`: bản vá "Đăng nhập bằng V-Eco" cho hai repo ThesisAI.
   - Backend: Authlib, cột `feco_subject`.
   - Frontend: trang `/auth/feco` và nút đăng nhập.
-  - Kèm hướng dẫn chạy cùng F-Eco và ghi nguồn gốc.
+  - Kèm hướng dẫn chạy cùng V-Eco và ghi nguồn gốc.
 - `scripts/dev-apps.sh thesisai`: client OAuth, gói app web, danh mục; in biến môi trường cho backend ThesisAI.
 
 ### Sửa lỗi
@@ -523,7 +523,7 @@ Thay đổi OpenSpec `launcher-sidebar-and-web-apps`.
 
 Gồm hai thay đổi OpenSpec: `fcoin-wallet-and-marketplace` và `launcher-logos-and-updates`.
 
-### F-Coin và chợ phần mềm
+### V-Coin và chợ phần mềm
 
 - **Sáu vai trò nền tảng**:
   - Người dùng phổ thông;
@@ -534,37 +534,37 @@ Gồm hai thay đổi OpenSpec: `fcoin-wallet-and-marketplace` và `launcher-log
   - Quản trị viên.
 
   Trang Vai trò (`/account/role`) để xin vai trò. Vai trò doanh nghiệp và công ty khai tên pháp lý và mã số thuế. Quản trị hệ thống duyệt ở trang Phân quyền.
-- **Ví F-Coin** cho mọi tài khoản:
+- **Ví V-Coin** cho mọi tài khoản:
   - sổ cái ghi kép, số dư không âm, idempotent; lệnh `feco-catalog wallet-check` kiểm sổ cái;
-  - tỷ giá do Tài chính đặt, kèm lý do và lịch sử; ban đầu 1 F-Coin = 1.000 ₫;
+  - tỷ giá do Tài chính đặt, kèm lý do và lịch sử; ban đầu 1 V-Coin = 1.000 ₫;
   - nạp qua ZaloPay, VNPAY, MoMo;
-  - rút về giao dịch nạp (qua cổng) hoặc chuyển khoản ngân hàng: F-Coin bị giữ ngay, lệnh từ 10.000.000 ₫ cần hai người duyệt, số tài khoản được mã hóa;
+  - rút về giao dịch nạp (qua cổng) hoặc chuyển khoản ngân hàng: V-Coin bị giữ ngay, lệnh từ 10.000.000 ₫ cần hai người duyệt, số tài khoản được mã hóa;
   - lịch sử có lọc và phân trang; thống kê thu chi 12 tháng.
-- **Mua app bằng F-Coin**:
+- **Mua app bằng V-Coin**:
   - nhà phát triển đặt giá ở Cổng nhà phát triển;
-  - F-Store hiện giá F-Coin kèm số tiền quy đổi;
-  - người mua nhận quyền sử dụng `license`; người bán nhận F-Coin trừ phí nền tảng (mặc định 0).
+  - Store hiện giá V-Coin kèm số tiền quy đổi;
+  - người mua nhận quyền sử dụng `license`; người bán nhận V-Coin trừ phí nền tảng (mặc định 0).
 - **Dự án phần mềm**:
   - hồ sơ nhận việc, khách hàng gửi yêu cầu, thương lượng giá và thời hạn;
-  - ký quỹ F-Coin, bàn giao, yêu cầu sửa, chấp nhận thì chuyển F-Coin cho người nhận việc;
+  - ký quỹ V-Coin, bàn giao, yêu cầu sửa, chấp nhận thì chuyển V-Coin cho người nhận việc;
   - tranh chấp do Quản lý dự án giải ngân, hoàn hoặc chia;
   - hợp đồng: doanh nghiệp hoặc công ty lập từ mẫu, hai bên ký bằng họ tên, lưu SHA-256; dự án có hợp đồng thì phải ký đủ mới ký quỹ được.
 - **Bảng quản trị**:
-  - trang Ví F-Coin: số liệu, biểu đồ 30 ngày, tỷ giá, phí, hàng đợi lệnh rút, khóa ví, tra giao dịch;
+  - trang Ví V-Coin: số liệu, biểu đồ 30 ngày, tỷ giá, phí, hàng đợi lệnh rút, khóa ví, tra giao dịch;
   - trang Dự án;
   - yêu cầu vai trò hiện vai trò xin và thông tin doanh nghiệp.
-- **F-Launcher**:
-  - số dư F-Coin ở thanh bên (bấm vào thì mở trang ví);
-  - nút "Mua · N F-Coin" cho app có giá, hộp thoại xác nhận (số dư sau khi mua, hoặc số còn thiếu kèm nút Nạp F-Coin), mua xong cài ngay;
+- **V-Launcher**:
+  - số dư V-Coin ở thanh bên (bấm vào thì mở trang ví);
+  - nút "Mua · N V-Coin" cho app có giá, hộp thoại xác nhận (số dư sau khi mua, hoặc số còn thiếu kèm nút Nạp V-Coin), mua xong cài ngay;
   - tên sáu vai trò.
 - **API mới**: `GET /v1/wallet`, `POST /v1/wallet/purchases` (chỉ token của launcher); mã lỗi `insufficient_funds`, `wallet_frozen`, `price_changed`, `already_owned`...
 
 ### Logo, cửa sổ, đồng bộ tính năng, gợi ý cập nhật
 
 - **Logo**:
-  - logo F-Launcher mới: chữ F nghiêng ba màu, dùng cho biểu tượng cửa sổ, thanh bên và biểu tượng trang web;
-  - logo app được ký trong metadata TUF (`feco-tuf publish --icon`, `feco-tuf set-icon`) và hiện trong launcher và F-Store (`/store/{id}/icon.png`);
-  - logo bottom, kibi, eframe template lấy từ repo gốc; logo Ghi chú và Bấm giờ do F-Eco thiết kế.
+  - logo V-Launcher mới: chữ F nghiêng ba màu, dùng cho biểu tượng cửa sổ, thanh bên và biểu tượng trang web;
+  - logo app được ký trong metadata TUF (`feco-tuf publish --icon`, `feco-tuf set-icon`) và hiện trong launcher và Store (`/store/{id}/icon.png`);
+  - logo bottom, kibi, eframe template lấy từ repo gốc; logo Ghi chú và Bấm giờ do V-Eco thiết kế.
 - **Cửa sổ**: launcher mở giữa màn hình. Cài đặt và chi tiết app mở giữa màn hình và là cửa sổ chặn: cửa sổ chính bị phủ mờ, bấm vào thì đưa cửa sổ con lên trước.
 - **Gợi ý cập nhật**:
   - sau mỗi lần đồng bộ, launcher báo bản mới của app đã cài: phiên bản cũ → mới, ghi chú phát hành;
@@ -572,19 +572,19 @@ Gồm hai thay đổi OpenSpec: `fcoin-wallet-and-marketplace` và `launcher-log
   - Thư viện có băng nhắc.
 - **Đồng bộ launcher và web**:
   - web có trang "Ứng dụng của tôi" (`/library`, báo bản mới);
-  - launcher có menu "F-Eco trên web" (hồ sơ, ví, ứng dụng của tôi, dự án, đơn xây app, thông báo).
+  - launcher có menu "V-Eco trên web" (hồ sơ, ví, ứng dụng của tôi, dự án, đơn xây app, thông báo).
 
 ### Ghi chú nâng cấp
 
 - Migration `0015_fcoin.sql` và `0016_app_icons.sql` chạy tự động khi máy chủ khởi động.
 - Gắn logo cho app dev: `scripts/dev-apps.sh icons`.
-- Rút F-Coin đổi được ra tiền thật, cần ý kiến pháp lý trước khi mở cho người dùng thật (QUESTIONS.md 85). `FECO_WALLET_WITHDRAWALS=false` tắt việc tạo lệnh rút mới.
+- Rút V-Coin đổi được ra tiền thật, cần ý kiến pháp lý trước khi mở cho người dùng thật (QUESTIONS.md 85). `FECO_WALLET_WITHDRAWALS=false` tắt việc tạo lệnh rút mới.
 
 ## 1.5.0 (15/11/2026)
 
 Thay đổi OpenSpec `launcher-windows-and-web-profile`, cùng nhóm task 15 (yêu cầu chung và ra mắt).
 
-### F-Launcher
+### V-Launcher
 
 - Nút công cụ dùng icon kèm tooltip thay cho chữ: Cài đặt, Lưới, Danh sách, Xóa bộ lọc, Đồng bộ,
   Đăng xuất, Bảng quản trị, Cổng nhà phát triển, menu thao tác, Mã nguồn, Website, Quay lại, Gỡ, app
@@ -628,7 +628,7 @@ Thay đổi OpenSpec `web-ui-and-japanese`.
 
 ### Tiếng Nhật
 
-- F-Launcher có tiếng Nhật (日本語) trong Cài đặt → Giao diện, cùng tiếng Việt, tiếng Anh, tiếng
+- V-Launcher có tiếng Nhật (日本語) trong Cài đặt → Giao diện, cùng tiếng Việt, tiếng Anh, tiếng
   Pháp. Chữ Nhật dùng phông có sẵn của hệ điều hành (Yu Gothic, Meiryo, MS Gothic trên Windows;
   Hiragino trên macOS; Noto CJK hoặc IPA trên Linux), không đóng gói phông. Có thể chỉ định bằng
   `FECO_LAUNCHER_JA_FONT`.
@@ -641,10 +641,10 @@ Thay đổi OpenSpec `web-ui-and-japanese`.
 
 - Thiết kế mới: thanh trên cùng (Tài khoản, Cửa hàng, Đơn hàng, Thông báo, Nhà phát triển), chọn
   ngôn ngữ, lối tới trang **Giao diện**; dải màu trang trí theo phong cách.
-- Trang **Giao diện** (`/preferences`): ngôn ngữ, phong cách (10 phong cách như F-Launcher), chủ đề
+- Trang **Giao diện** (`/preferences`): ngôn ngữ, phong cách (10 phong cách như V-Launcher), chủ đề
   (theo hệ thống, sáng, tối), màu nhấn, mật độ (thường, gọn), cỡ chữ 90–125%. Lưu trong cookie
   `feco_ui`, áp dụng từ lần vẽ đầu của mọi trang, không cần JavaScript; giá trị hỏng về mặc định.
-- Bảng màu dùng chung: `feco_core::ui_palette` là nguồn duy nhất cho F-Launcher và CSS của web
+- Bảng màu dùng chung: `feco_core::ui_palette` là nguồn duy nhất cho V-Launcher và CSS của web
   (`/ui.css`), có kiểm thử độ tương phản WCAG 2.1.
 - Đổi ngôn ngữ giờ quay lại đúng trang đang xem.
 
@@ -676,10 +676,10 @@ Thay đổi OpenSpec `platform-roles`, cùng các thay đổi về thanh toán v
   - người chưa có quyền thấy trang "Cần quyền Lập trình viên" và gửi được yêu cầu;
   - token `f-dev` của người bị thu hồi quyền bị từ chối ngay (`developer_role_required`);
   - thành viên nhà phát triển có từ trước được cấp sẵn quyền.
-- F-Launcher hiện vai trò ở thanh bên, có lối tắt "Cổng nhà phát triển" và "Bảng quản trị".
+- V-Launcher hiện vai trò ở thanh bên, có lối tắt "Cổng nhà phát triển" và "Bảng quản trị".
 - `feco-catalog role-set`, `role-requests`, `role-decide`.
 
-### F-Launcher
+### V-Launcher
 
 - Tên phong cách đổi sang tên phổ thông: Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ,
   Phố cổ, Sơn mài. Cài đặt của bản 1.2 vẫn đọc đúng.
@@ -692,7 +692,7 @@ Thay đổi OpenSpec `platform-roles`, cùng các thay đổi về thanh toán v
   - sửa lỗi đọc nhầm trait `language` thay vì `locale`, khiến mọi người dùng chỉ nhận tiếng Việt;
   - thông báo đơn hàng, thanh toán, hoàn tiền và email hóa đơn có bản tiếng Anh;
   - email kiểm duyệt gửi nhà phát triển có đủ phần tiếng Anh.
-- Thông báo thanh toán và hoàn tiền giờ cũng hiện trong trung tâm thông báo (web và F-Launcher).
+- Thông báo thanh toán và hoàn tiền giờ cũng hiện trong trung tâm thông báo (web và V-Launcher).
 - `feco-catalog payments-check` kiểm khóa ZaloPay, VNPAY, MoMo và tài khoản MISA bằng truy vấn vô hại.
 - Lỗi khi cổng thanh toán trả trang HTML (ví dụ 403 do chặn IP) được báo rõ mã HTTP.
 - Hướng dẫn đăng ký và cấu hình cổng thanh toán, hóa đơn điện tử, tên miền email:
@@ -700,7 +700,7 @@ Thay đổi OpenSpec `platform-roles`, cùng các thay đổi về thanh toán v
 
 ## 1.2.0 (13/11/2026)
 
-Thay đổi OpenSpec `launcher-personalization`: tùy biến giao diện F-Launcher.
+Thay đổi OpenSpec `launcher-personalization`: tùy biến giao diện V-Launcher.
 
 - **Ngôn ngữ**: tiếng Việt (mặc định), tiếng Anh, tiếng Pháp, chọn ở Cài đặt → Giao diện → Ngôn
   ngữ.
@@ -715,7 +715,7 @@ Thay đổi OpenSpec `launcher-personalization`: tùy biến giao diện F-Launc
     van Gogh, Claude Monet, Pablo Picasso, Tô Ngọc Vân, Bùi Xuân Phái, Nguyễn Gia Trí.
 
   Phong cách họa sĩ có bảng màu, bo góc và dải họa tiết riêng. Chúng chỉ dùng màu và hình khối do
-  F-Eco tự vẽ, không dùng hình ảnh tác phẩm. Mọi phong cách đạt độ tương phản WCAG 2.1 và được kiểm
+  V-Eco tự vẽ, không dùng hình ảnh tác phẩm. Mọi phong cách đạt độ tương phản WCAG 2.1 và được kiểm
   bằng test tự động.
 - Màu cảnh báo và màu lỗi đổi theo nền sáng hoặc tối, nên dễ đọc hơn.
 - CI kiểm `Cargo.lock` của cả hai workspace khớp `Cargo.toml` (workflow release dựng bằng
@@ -725,7 +725,7 @@ Thay đổi OpenSpec `launcher-personalization`: tùy biến giao diện F-Launc
 
 Thay đổi OpenSpec `improve-launcher-experience`. Gồm cả các bản sửa của 1.0.1.
 
-### F-Launcher
+### V-Launcher
 
 - Bố cục mới:
   - thanh bên với Thư viện, Cửa hàng, Thông báo, Cài đặt và tài khoản;
@@ -756,37 +756,37 @@ Thay đổi OpenSpec `improve-launcher-experience`. Gồm cả các bản sửa 
   (tối đa 12 dòng) và `release_notes`.
 - Máy chủ ký vào target TUF các trường mô tả ngắn, giới thiệu, tính năng, nhóm, nhà phát triển,
   mã nguồn, website, ghi chú phát hành, giấy phép, thời điểm phát hành, terminal. `release_notes`
-  cũng là lịch sử thay đổi của phiên bản trên F-Store. App không khai scope thì target không có
+  cũng là lịch sử thay đổi của phiên bản trên Store. App không khai scope thì target không có
   `client_id`.
 - `f-dev pack` đóng gói và kiểm tra trước khi nộp. Gói của app có `source` phải kèm giấy phép gốc.
-- App mẫu dùng F-SDK: Ghi chú (`examples/apps/f-notes`) và Bấm giờ (`examples/apps/f-timer`).
+- App mẫu dùng V-SDK: Ghi chú (`examples/apps/f-notes`) và Bấm giờ (`examples/apps/f-timer`).
 - `scripts/dev-apps.sh` đưa vào môi trường dev hai app mẫu và các app mã nguồn mở dựng từ GitHub
   (kibi, bottom, eframe template). Cách làm có trong `docs/github-apps.md`.
 
 ## 1.0.1 (13/11/2026)
 
-Bản vá cho F-Launcher.
+Bản vá cho V-Launcher.
 
-- **F-Launcher hiện cửa sổ trắng trên một số máy Windows.** Trên Windows 10 với card NVIDIA,
+- **V-Launcher hiện cửa sổ trắng trên một số máy Windows.** Trên Windows 10 với card NVIDIA,
   renderer glow (OpenGL) của eframe 0.37 không vẽ được gì. Launcher chuyển sang renderer wgpu
   (DirectX 12 trên Windows, Metal trên macOS, Vulkan trên Linux). Tệp chạy lớn hơn một chút; các
   thư viện mới đều MIT hoặc Apache-2.0 và có trong `THIRD_PARTY_NOTICES` và SBOM của gói.
 - Thời điểm đồng bộ và thời điểm của thông báo trong launcher hiện theo giờ của máy, không còn
   hiện giờ UTC.
-- F-SDK cho Python và TypeScript có số phiên bản 1.0.1, mã không đổi.
+- V-SDK cho Python và TypeScript có số phiên bản 1.0.1, mã không đổi.
 
 ## 1.0.0 (13/11/2026)
 
-Bản 1.0 đầu tiên của F-Eco: nền tảng tài khoản, đăng nhập một lần, F-Store và F-Launcher để
-cài và mở các app con, cổng nhà phát triển kèm kiểm duyệt, F-SDK, F-Builder, đơn xây app theo yêu
+Bản 1.0 đầu tiên của V-Eco: nền tảng tài khoản, đăng nhập một lần, Store và V-Launcher để
+cài và mở các app con, cổng nhà phát triển kèm kiểm duyệt, V-SDK, V-Builder, đơn xây app theo yêu
 cầu, thanh toán, bảng quản trị và thông báo.
 
 ### Tích hợp app con
 
-- **F-Launcher** (Windows, macOS, Linux): đăng nhập PKCE, đồng bộ danh mục qua TUF, cài và cập
+- **V-Launcher** (Windows, macOS, Linux): đăng nhập PKCE, đồng bộ danh mục qua TUF, cài và cập
   nhật nguyên tử, quay lại bản trước, gỡ app, chặn bản bị thu hồi, mở app bằng mã khởi chạy
   dùng một lần, API cục bộ để app xin mã mới, app riêng tư, trung tâm thông báo.
-- **F-SDK** cho Rust, C (ABI ổn định, phiên bản 1), Python và TypeScript/Node.js: phiên từ
+- **V-SDK** cho Rust, C (ABI ổn định, phiên bản 1), Python và TypeScript/Node.js: phiên từ
   launcher hoặc đăng nhập trình duyệt, tự làm mới token, `/v1/me`, `/v1/entitlements`, báo lỗi khi
   chạy, kiểm chữ ký webhook. App dùng thư viện OIDC chuẩn cũng tích hợp được.
 - **Cổng nhà phát triển** và CLI `f-dev`: manifest `f-app.toml` có trình kiểm tra, nộp gói, kiểm
@@ -806,8 +806,8 @@ cầu, thanh toán, bảng quản trị và thông báo.
 
 ### Sản phẩm và vận hành
 
-- F-Store: tìm kiếm không dấu, bộ lọc, đánh giá, báo cáo vi phạm.
-- F-Builder: tạo app từ mô tả hoặc OpenSpec, bộ giám sát chống treo, clean room, nộp lên F-Store.
+- Store: tìm kiếm không dấu, bộ lọc, đánh giá, báo cáo vi phạm.
+- V-Builder: tạo app từ mô tả hoặc OpenSpec, bộ giám sát chống treo, clean room, nộp lên Store.
 - Đơn xây app theo yêu cầu: báo giá theo mốc, bàn giao dưới dạng app riêng tư, nghiệm thu, tranh
   chấp, hủy đơn.
 - Thanh toán qua ZaloPay, VNPAY, MoMo (sandbox), hoàn tiền có hai người duyệt, đối soát, hóa đơn

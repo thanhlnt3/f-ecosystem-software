@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-cli"
-description = "F-Builder on the command line: every tool, the MCP server, setup and doctor"
+description = "V-Builder on the command line: every tool, the MCP server, setup and doctor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

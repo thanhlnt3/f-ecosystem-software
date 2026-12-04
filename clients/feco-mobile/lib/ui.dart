@@ -10,7 +10,7 @@ import 'chat_ui.dart';
 import 'i18n.dart';
 import 'models.dart';
 
-/// Màu thương hiệu F-Eco.
+/// Màu thương hiệu V-Eco.
 const brandTeal = Color(0xFF0F6B5C);
 const brandOrange = Color(0xFFF37021);
 
@@ -22,7 +22,7 @@ class FecoApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: state,
     builder: (context, _) => MaterialApp(
-      title: 'F-Launcher',
+      title: 'V-Launcher',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: brandTeal),
@@ -725,7 +725,7 @@ class AccountPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    a?.name ?? 'F-Launcher',
+                    a?.name ?? 'V-Launcher',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   if (a != null)

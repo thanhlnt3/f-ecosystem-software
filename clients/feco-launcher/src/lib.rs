@@ -1,4 +1,4 @@
-//! F-Launcher (spec `launcher`, design D4).
+//! V-Launcher (spec `launcher`, design D4).
 //!
 //! Thư viện chứa toàn bộ phần logic để kiểm thử được mà không cần giao diện; `main.rs` chỉ là
 //! giao diện egui gọi vào đây.

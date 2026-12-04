@@ -2,7 +2,7 @@
 
 > English translation of [the Vietnamese original](../../security/tuf-keys.md). If they differ, the Vietnamese version is authoritative.
 
-F-Eco's installation packages are distributed using The Update Framework (TUF) model, design D3. The code is in
+V-Eco's installation packages are distributed using The Update Framework (TUF) model, design D3. The code is in
 `crates/feco-tuf` (the `feco-tuf` library and tool); every signing and verification step uses the `tough` crate.
 
 ## Roles and key custody

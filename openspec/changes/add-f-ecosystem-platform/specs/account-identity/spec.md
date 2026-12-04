@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Cho phép người dùng tạo một tài khoản F-Eco duy nhất, đăng nhập an toàn trên web và launcher, rồi dùng chính tài khoản đó để đăng nhập một lần vào mọi app con.
+Cho phép người dùng tạo một tài khoản V-Eco duy nhất, đăng nhập an toàn trên web và launcher, rồi dùng chính tài khoản đó để đăng nhập một lần vào mọi app con.
 
 ## ADDED Requirements
 
@@ -31,7 +31,7 @@ Nền tảng SHALL cho đăng nhập bằng Google và GitHub qua OpenID Connect
 
 #### Scenario: Đăng nhập Google lần đầu
 - **WHEN** người dùng chưa có tài khoản chọn "Đăng nhập bằng Google" và đồng ý
-- **THEN** một tài khoản F-Eco mới được tạo với email đã xác minh từ Google
+- **THEN** một tài khoản V-Eco mới được tạo với email đã xác minh từ Google
 
 #### Scenario: Liên kết với tài khoản có sẵn
 - **GIVEN** đã có tài khoản email `lan@example.com`
@@ -80,15 +80,15 @@ Nền tảng SHALL làm chậm dần các lần đăng nhập sai liên tiếp c
 - **THEN** lần thử tiếp theo phải vượt qua thử thách chống bot, và chủ tài khoản nhận email cảnh báo
 
 ### Requirement: Đăng nhập một lần cho app con
-Khi người dùng đã đăng nhập launcher, app con SHALL nhận được phiên đăng nhập qua luồng OAuth 2.0 Authorization Code + PKCE do launcher làm trung gian, không cần nhập lại mật khẩu. App con MUST không bao giờ nhận được mật khẩu hay refresh token của tài khoản F-Eco.
+Khi người dùng đã đăng nhập launcher, app con SHALL nhận được phiên đăng nhập qua luồng OAuth 2.0 Authorization Code + PKCE do launcher làm trung gian, không cần nhập lại mật khẩu. App con MUST không bao giờ nhận được mật khẩu hay refresh token của tài khoản V-Eco.
 
 #### Scenario: Mở app con khi đã đăng nhập
-- **GIVEN** người dùng đã đăng nhập F-Launcher và đã đồng ý cho app "SoundLab"
+- **GIVEN** người dùng đã đăng nhập V-Launcher và đã đồng ý cho app "SoundLab"
 - **WHEN** người dùng mở SoundLab từ launcher
 - **THEN** SoundLab nhận access token dành riêng cho nó và hiện tên người dùng, không hỏi mật khẩu
 
 #### Scenario: Đăng xuất launcher
-- **WHEN** người dùng đăng xuất khỏi F-Launcher
+- **WHEN** người dùng đăng xuất khỏi V-Launcher
 - **THEN** mọi token đã cấp cho các app con trên thiết bị đó bị thu hồi
 
 ### Requirement: Xóa tài khoản
@@ -96,7 +96,7 @@ Người dùng SHALL tự xóa được tài khoản sau khi xác thực lại. 
 
 #### Scenario: Xóa tài khoản
 - **WHEN** người dùng xác nhận xóa tài khoản và không đăng nhập lại trong 30 ngày
-- **THEN** hồ sơ, dữ liệu đã cấp cho app con và lịch sử F-Builder bị xóa; hóa đơn được giữ ở dạng tách khỏi hồ sơ
+- **THEN** hồ sơ, dữ liệu đã cấp cho app con và lịch sử V-Builder bị xóa; hóa đơn được giữ ở dạng tách khỏi hồ sơ
 
 #### Scenario: Còn đơn hàng đang thực hiện
 - **GIVEN** người dùng có một đơn xây app chưa nghiệm thu

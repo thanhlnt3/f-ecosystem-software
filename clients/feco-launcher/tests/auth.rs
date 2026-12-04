@@ -180,7 +180,7 @@ async fn restart_restores_session_from_stored_refresh_token() {
     assert!(a.restore().await.unwrap().is_some());
 }
 
-/// Thay đổi oidc-login-and-token-reuse: đổi token qua máy chủ F-Eco, không gọi thẳng Hydra.
+/// Thay đổi oidc-login-and-token-reuse: đổi token qua máy chủ V-Eco, không gọi thẳng Hydra.
 #[tokio::test]
 async fn token_requests_go_through_feco_server() {
     let valid = Arc::new(Mutex::new("refresh-0".to_owned()));
@@ -190,7 +190,7 @@ async fn token_requests_go_through_feco_server() {
     let store = Arc::new(MemoryStore::default());
     store.save("refresh-0").unwrap();
     let a = Auth::new(hydra, server, "launcher", free_port(), store.clone());
-    let session = a.restore().await.unwrap().expect("làm mới qua F-Eco");
+    let session = a.restore().await.unwrap().expect("làm mới qua V-Eco");
     assert_eq!(session.name.as_deref(), Some("Lan Nguyễn"));
     assert_eq!(store.load().unwrap().unwrap(), *valid.lock().unwrap());
 }
@@ -235,7 +235,7 @@ fn os_keyring_round_trip() {
 }
 
 /// Scenario "Cập nhật rồi báo máy chủ" và "Gỡ rồi báo máy chủ" (thay đổi app-update-notices):
-/// F-Launcher gửi `POST /v1/catalog/installs` với phiên bản mới và
+/// V-Launcher gửi `POST /v1/catalog/installs` với phiên bản mới và
 /// `DELETE /v1/catalog/installs/{app}` khi gỡ, kèm access token.
 #[tokio::test]
 async fn reports_installed_version_and_uninstall() {

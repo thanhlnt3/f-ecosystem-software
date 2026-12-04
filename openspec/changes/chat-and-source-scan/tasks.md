@@ -28,9 +28,9 @@
       - không báo khi đang mở hội thoại;
       - nhóm "Tin nhắn" bật mặc định và tắt được.
 
-## 2. Chat trong F-Launcher
+## 2. Chat trong V-Launcher
 
-- [x] 2.1 F-Launcher máy tính: mục "Tin nhắn", huy hiệu, danh sách, luồng tin, gửi, hỏi 5 giây; xác minh bằng test scenario "Huy hiệu chưa đọc", "Trả lời trong launcher"
+- [x] 2.1 V-Launcher máy tính: mục "Tin nhắn", huy hiệu, danh sách, luồng tin, gửi, hỏi 5 giây; xác minh bằng test scenario "Huy hiệu chưa đọc", "Trả lời trong launcher"
   - Xác minh: `clients/feco-launcher/tests/chat.rs`, với máy chủ `/v1/chat` giả:
     - `unread_badge_after_sync`: Huy hiệu chưa đọc. 3 tin chưa đọc thì huy hiệu "3", lần hỏi 60 giây sau thì "4"; token sai được coi là hết phiên.
     - `reply_in_launcher`: Trả lời trong launcher.
@@ -39,7 +39,7 @@
       - lần hỏi sau lấy được tin trả lời mà không trùng tin vừa gửi.
 
     Thêm: unit test đọc JSON, gộp trang, lịch hỏi 5 giây và 60 giây, thông báo lỗi; `every_icon_paints_inside_its_box` có icon `Chat`, `Send`. feco-launcher: 74 test qua.
-- [x] 2.2 F-Launcher di động: tab "Tin nhắn"; xác minh bằng widget test scenario "Gửi tin từ điện thoại", "Chưa đăng nhập"
+- [x] 2.2 V-Launcher di động: tab "Tin nhắn"; xác minh bằng widget test scenario "Gửi tin từ điện thoại", "Chưa đăng nhập"
   - Xác minh:
     - widget test `scenario_gui_tin_tu_dien_thoai` và `scenario_tin_nhan_chua_dang_nhap`;
     - thêm: hỏi 5 giây và dừng khi rời luồng tin, tệp đính kèm chỉ xem, unit test JSON và đường dẫn HTTP, `app_version_matches_pubspec`;

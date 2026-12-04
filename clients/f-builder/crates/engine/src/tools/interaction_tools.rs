@@ -279,7 +279,7 @@ fn guarded_kind(part: &str) -> Option<ActionKind> {
     }
 }
 
-/// The app run as F-Builder's checks run it (a screenshot or its self-test), which is part of
+/// The app run as V-Builder's checks run it (a screenshot or its self-test), which is part of
 /// checking the build rather than running it for its own sake.
 fn check_run(part: &str) -> bool {
     part.split_whitespace().any(|w| w == "--screenshot" || w == "--self-test")
@@ -424,7 +424,7 @@ fn decide_command(cmd: &str, app: &Path) -> Decision {
     let parts: Vec<&str> = c.split("&&").map(str::trim).collect();
     if parts.iter().any(|p| never_exits(p)) {
         return Decision::Deny(
-            "Don't start dev servers or watchers: they never exit. Run `npm run build` (or `cargo build`) instead; F-Builder serves and checks the build itself.".into(),
+            "Don't start dev servers or watchers: they never exit. Run `npm run build` (or `cargo build`) instead; V-Builder serves and checks the build itself.".into(),
         );
     }
     if c.contains(['|', ';', '<', '>', '`', '$', '\n']) || c.replace("&&", "").contains('&') {
@@ -1238,7 +1238,7 @@ mod tests {
     /// tasks.md 11.5 (spec app-builder "Chạy lệnh có kiểm soát", scenario "Agent muốn cài thư
     /// viện"): installing, network commands and running the app ask even in Auto mode, the first
     /// npm install suggests --ignore-scripts, and "allow without asking" for the project lets them
-    /// through. F-Builder's own check runs (a screenshot, the self-test) go ahead.
+    /// through. V-Builder's own check runs (a screenshot, the self-test) go ahead.
     #[test]
     fn installs_network_and_running_the_app_ask_unless_the_project_allows_them() {
         let (_d, mut w) = ws();
@@ -1260,7 +1260,7 @@ mod tests {
             assert_eq!(kind_of(Some(&w), "Bash", &bash(cmd)), kind, "{cmd}");
             assert!(matches!(outcome(Some(&w), true, "Bash", &bash(cmd)), Outcome::Ask { .. }), "asked even in Auto mode: {cmd}");
         }
-        // A dev server never exits: refused outright, as before (F-Builder serves the build).
+        // A dev server never exits: refused outright, as before (V-Builder serves the build).
         assert!(matches!(outcome(Some(&w), true, "Bash", &bash("npm start")), Outcome::Refuse(_)));
         // The checks' own runs and the build go ahead.
         assert_eq!(decide_command("cargo run -- --screenshot shots/now.png", &app), Decision::Allow);

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VietSoft logo concepts</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #EEF2FF; --card: #fff; --ink: #1E1B4B; --muted: #475569; --line: #C7D2FE; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 "DM Sans", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 16px 96px; }
+  h1, h2 { font-family: "Space Grotesk", sans-serif; letter-spacing: -0.02em; margin: 0; }
+  h1 { font-size: clamp(32px, 5vw, 52px); }
+  .lead { color: var(--muted); max-width: 60ch; margin: 8px 0 40px; }
+  .concept { display: grid; gap: 24px; padding: 32px; margin-bottom: 32px; background: var(--card); border: 2px solid var(--line); border-radius: 20px; }
+  .concept.is-rec { border-color: var(--ink); box-shadow: 6px 6px 0 var(--ink); }
+  .concept header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+  .concept h2 { font-size: 26px; }
+  .tag { padding: 2px 10px; border-radius: 6px; background: #16A34A; color: #000; font-weight: 700; font-size: 13px; }
+  .concept p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .tile { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 150px; padding: 20px; border-radius: 14px; }
+  .tile--light { background: var(--bg); }
+  .tile--dark { background: #0E0C29; }
+  .sizes { display: flex; align-items: flex-end; gap: 16px; }
+  .lockup { display: flex; align-items: center; gap: 12px; font: 700 30px "Space Grotesk", sans-serif; letter-spacing: -0.02em; color: var(--ink); }
+  .tile--dark .lockup { color: #EEF2FF; }
+  .tab { display: flex; align-items: center; gap: 8px; width: 220px; padding: 8px 12px; border-radius: 10px 10px 0 0; background: #fff; font-size: 13px; color: #333; box-shadow: 0 -1px 0 #ddd inset; }
+  .tab img { width: 16px; height: 16px; }
+  .old { display: flex; align-items: center; gap: 16px; padding: 20px; border: 2px dashed var(--line); border-radius: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>VietSoft logo concepts</h1>
+  <p class="lead">Three marks in the site’s Vibrant &amp; Block-based style: indigo #4F46E5, sun #FBBF24, ink #1E1B4B and the same hard offset shadow used on cards and blocks (A is now flat, without the shadow). Each is shown from favicon size up, on light and dark, and next to the wordmark.</p>
+
+  <section class="concept is-rec" data-mark="mark-a.svg">
+    <header><h2>A · Verified V</h2><span class="tag">Applied to the site</span></header>
+    <p>The V is drawn as a check mark: a short white stroke and a long yellow one. It says “VietSoft” and “every app is verified” at once, which is the marketplace’s main promise. The solid tile stays readable at 16 px.</p>
+  </section>
+
+  <section class="concept" data-mark="mark-b.svg">
+    <header><h2>B · App grid and star</h2></header>
+    <p>Four app tiles, one replaced by the yellow star of Vietnam. Reads instantly as “an app store from Vietnam” and reuses the block colours from the hero bento. Busier at 16 px.</p>
+  </section>
+
+  <section class="concept" data-mark="mark-c.svg">
+    <header><h2>C · Block V</h2></header>
+    <p>A bold V built from two solid blocks with the hard shadow from the cards. The most playful of the three; without a tile behind it, it needs some space around it.</p>
+  </section>
+
+  <div class="old"><img src="vietsoft-old.svg" width="48" height="48" alt="Previous logo"><span>Previous logo, kept as <code>assets/logo/vietsoft-old.svg</code>. Its teal is outside the design-system palette.</span></div>
+</main>
+<script>
+  document.querySelectorAll('[data-mark]').forEach((s) => {
+    const m = s.dataset.mark;
+    const img = (px, alt = '') => `<img src="${m}" width="${px}" height="${px}" alt="${alt}">`;
+    s.insertAdjacentHTML('beforeend', `
+      <div class="row">
+        <div class="tile tile--light"><div class="sizes">${img(16)}${img(24)}${img(32)}${img(48)}${img(96, 'Logo mark')}</div></div>
+        <div class="tile tile--dark"><div class="sizes">${img(16)}${img(24)}${img(32)}${img(48)}${img(96)}</div></div>
+      </div>
+      <div class="row">
+        <div class="tile tile--light"><span class="lockup">${img(44)}VietSoft</span></div>
+        <div class="tile tile--dark"><span class="lockup">${img(44)}VietSoft</span></div>
+        <div class="tile tile--light" style="align-items:flex-end"><div class="tab">${img(16)}VietSoft, the AI app…</div></div>
+      </div>`);
+  });
+</script>
+</body>
+</html>

@@ -189,7 +189,7 @@ pub struct LaunchAccess {
     pub price_coin: i64,
     /// Người dùng là chủ app hoặc thành viên tài khoản nhà phát triển của app.
     pub developer: bool,
-    /// Người dùng đã mua app bằng F-Coin hoặc có quyền sử dụng còn hiệu lực.
+    /// Người dùng đã mua app bằng V-Coin hoặc có quyền sử dụng còn hiệu lực.
     pub owns: bool,
 }
 

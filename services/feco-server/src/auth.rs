@@ -2,7 +2,7 @@
 //!
 //! Mỗi trang là một luồng tự phục vụ của Kratos. feco-server dựng trang, nhận biểu
 //! mẫu, rồi chuyển tiếp tới Kratos kèm cookie của trình duyệt. Những quy tắc riêng
-//! của F-Eco được chèn ở giữa:
+//! của V-Eco được chèn ở giữa:
 //! - đăng nhập sai: làm chậm dần, bắt buộc thử thách chống bot từ lần sai thứ 5
 //!   trong 15 phút, và gửi email cảnh báo cho chủ tài khoản;
 //! - đăng ký bằng email đã có tài khoản: hiện cùng thông báo như đăng ký mới, và gửi
@@ -89,6 +89,10 @@ struct HomePage {
     i18n: Lang,
     user: Option<crate::profile::Profile>,
     notices: Vec<Msg>,
+    /// App nổi bật của Store (chỉ trang giới thiệu khi chưa đăng nhập).
+    featured: Vec<crate::store_web::Card>,
+    /// Phần mềm Việt sắp ra mắt (lưới logo ở phần đầu trang).
+    upcoming: Vec<crate::upcoming::Product>,
 }
 
 fn render(t: impl Template, lang: Lang) -> Response {
@@ -213,7 +217,7 @@ fn flow_page_with(
 }
 
 /// Ghi lại giá trị người dùng đã nhập vào các ô của luồng (trừ mật khẩu), để hiện lại trang khi
-/// F-Eco từ chối biểu mẫu trước khi gửi tới Kratos.
+/// V-Eco từ chối biểu mẫu trước khi gửi tới Kratos.
 fn keep_values(flow: &mut Value, form: &[(String, String)]) {
     let Some(nodes) = flow["ui"]["nodes"].as_array_mut() else {
         return;
@@ -338,7 +342,7 @@ pub async fn submit_flow(
     let challenge_answer = field(&form, challenge::FIELD).map(str::to_owned);
     // Vai trò chọn khi đăng ký (role-at-registration).
     let role_choice = (kind == FlowKind::Registration).then(|| RoleChoice::from_form(&form));
-    // Trường của F-Eco không được chuyển tới Kratos.
+    // Trường của V-Eco không được chuyển tới Kratos.
     form.retain(|(k, _)| !k.starts_with("feco_"));
     let cookie = cookie(&headers);
 
@@ -677,6 +681,8 @@ pub async fn home(
                 i18n: lang,
                 user: None,
                 notices,
+                featured: crate::store_web::featured(&state, lang).await,
+                upcoming: crate::upcoming::list_or_empty(&state.db).await,
             },
             lang,
         ),
@@ -685,6 +691,8 @@ pub async fn home(
                 i18n: lang,
                 user: Some(crate::profile::load(&state, lang, &session).await),
                 notices,
+                featured: Vec::new(),
+                upcoming: crate::upcoming::list_or_empty(&state.db).await,
             },
             lang,
         ),
@@ -696,7 +704,7 @@ pub struct AfterLoginQuery {
     pub next: Option<String>,
 }
 
-/// Đích sau đăng nhập: chỉ nhận đường dẫn trong F-Eco, còn lại về trang chủ.
+/// Đích sau đăng nhập: chỉ nhận đường dẫn trong V-Eco, còn lại về trang chủ.
 fn safe_next(public_url: &url::Url, next: Option<&str>) -> String {
     let Some(next) = next.filter(|n| !n.is_empty()) else {
         return "/".into();

@@ -6,7 +6,7 @@
 //!   truy vấn hoàn tiền `app_id|m_refund_id|timestamp`.
 //! - `key2` kiểm chữ ký callback: HMAC-SHA256 của chuỗi `data`.
 //!
-//! Khách nhập thẻ trên trang của ZaloPay (`order_url`): F-Eco không bao giờ nhận số thẻ hay CVV
+//! Khách nhập thẻ trên trang của ZaloPay (`order_url`): V-Eco không bao giờ nhận số thẻ hay CVV
 //! (spec payments, "Không lưu dữ liệu thẻ").
 
 use feco_config::{Secret, ZalopayConfig};
@@ -409,7 +409,7 @@ pub mod testing {
     pub struct Inner {
         pub orders: HashMap<String, FakeOrder>,
         pub refunds: HashMap<String, (String, i64)>,
-        /// Số thẻ khách nhập trên trang của cổng (chỉ cổng giữ, không bao giờ gửi cho F-Eco).
+        /// Số thẻ khách nhập trên trang của cổng (chỉ cổng giữ, không bao giờ gửi cho V-Eco).
         pub cards: Vec<String>,
         /// Cổng từ chối mọi lệnh hoàn (kiểm thử "Cổng từ chối hoàn").
         pub reject_refunds: bool,
@@ -610,7 +610,7 @@ pub mod testing {
         }
 
         /// Khách trả tiền trên trang của cổng. `card` là số thẻ khách nhập (chỉ cổng giữ). Trả về
-        /// thân callback đã ký (`data`, `mac`, `type`) để test gửi tới F-Eco, hoặc không gửi để mô
+        /// thân callback đã ký (`data`, `mac`, `type`) để test gửi tới V-Eco, hoặc không gửi để mô
         /// phỏng mất webhook.
         pub fn pay(&self, app_trans_id: &str, channel: i64, card: Option<&str>) -> Value {
             let mut inner = self.inner.lock().unwrap();

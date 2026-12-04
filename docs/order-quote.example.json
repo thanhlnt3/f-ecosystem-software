@@ -5,7 +5,7 @@
   "valid_days": 7,
   "milestones": [
     { "title": "Đặt cọc", "deliverable": "Spec chi tiết đã thống nhất", "amount_vnd": 9000000, "days": 7 },
-    { "title": "Bản chạy thử", "deliverable": "Nhập, xuất, tồn kho chạy được qua F-Launcher", "amount_vnd": 12000000, "days": 30, "free_revisions": 2 },
+    { "title": "Bản chạy thử", "deliverable": "Nhập, xuất, tồn kho chạy được qua V-Launcher", "amount_vnd": 12000000, "days": 30, "free_revisions": 2 },
     { "title": "Bản hoàn chỉnh", "deliverable": "In mã vạch, báo cáo, tài liệu hướng dẫn", "amount_vnd": 9000000, "days": 45 }
   ]
 }

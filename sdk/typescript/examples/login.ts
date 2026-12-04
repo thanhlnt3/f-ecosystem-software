@@ -1,4 +1,4 @@
-// App mẫu TypeScript dùng F-SDK: qua launcher thì đăng nhập bằng mã khởi chạy, chạy thẳng thì mở
+// App mẫu TypeScript dùng V-SDK: qua launcher thì đăng nhập bằng mã khởi chạy, chạy thẳng thì mở
 // trình duyệt (PKCE); rồi in /v1/me (và quyền sử dụng nếu xin scope `purchases`) dạng JSON.
 //
 //   node sdk/typescript/examples/login.ts

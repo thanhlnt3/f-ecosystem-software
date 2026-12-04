@@ -4,7 +4,7 @@
 
 Chủ dự án yêu cầu (23/11/2026) đưa vào kho ứng dụng app https://github.com/binhtran89/Demo_CraftAnything ("BinhAI Office"), sau khi kiểm tra lỗi bảo mật.
 
-BinhAI Office là web app tĩnh (React, Vite, three.js), chạy hoàn toàn trong trình duyệt với dữ liệu mô phỏng. Repo chưa có giấy phép; chủ dự án xác nhận tác giả cho phép F-Eco tích hợp. Chủ dự án chọn dựng từ mã nguồn thay vì dùng `app/dist` dựng sẵn.
+BinhAI Office là web app tĩnh (React, Vite, three.js), chạy hoàn toàn trong trình duyệt với dữ liệu mô phỏng. Repo chưa có giấy phép; chủ dự án xác nhận tác giả cho phép V-Eco tích hợp. Chủ dự án chọn dựng từ mã nguồn thay vì dùng `app/dist` dựng sẵn.
 
 ## What Changes
 
@@ -18,7 +18,7 @@ BinhAI Office là web app tĩnh (React, Vite, three.js), chạy hoàn toàn tron
 - **CI**:
   - job `binhai-office` dựng và kiểm `dist`;
   - `scripts/scan-integrations-all.sh` thêm BinhAI Office, nên job `integration-scan` và workflow hằng tuần quét lại.
-- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (địa chỉ `http://localhost:5180/`) vào kho TUF và ghi danh mục F-Store.
+- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (địa chỉ `http://localhost:5180/`) vào kho TUF và ghi danh mục Store.
 
 ## Capabilities
 
@@ -28,4 +28,4 @@ BinhAI Office là web app tĩnh (React, Vite, three.js), chạy hoàn toàn tron
 ## Impact
 
 - `integrations/binhai-office/` (mới), `scripts/scan-integrations-all.sh`, `scripts/dev-apps.sh`, `.github/workflows/ci.yml`, README, CHANGELOG, QUESTIONS.md.
-- Không đổi mã của feco-server, F-Launcher hay app di động.
+- Không đổi mã của feco-server, V-Launcher hay app di động.

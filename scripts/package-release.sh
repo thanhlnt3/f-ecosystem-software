@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Đóng gói một bản phát hành F-Eco cho một nền tảng, từ các tệp đã dựng bằng
+# Đóng gói một bản phát hành V-Eco cho một nền tảng, từ các tệp đã dựng bằng
 #   cargo build --release --locked -p feco-launcher -p feco-server -p f-dev -p feco-tuf -p fsdk-c
-# Kết quả: dist/feco-<phiên bản>-<target>.zip gồm chương trình, F-SDK, tài liệu, giấy phép,
+# Kết quả: dist/feco-<phiên bản>-<target>.zip gồm chương trình, V-SDK, tài liệu, giấy phép,
 # THIRD_PARTY_NOTICES và SBOM (CycloneDX) của từng sản phẩm.
 #
 #   scripts/package-release.sh x86_64-pc-windows-msvc [thư mục target]
@@ -27,7 +27,7 @@ for bin in feco-launcher feco-server feco-catalog f-dev feco-tuf; do
   cp "$build/$bin$exe" "$out/bin/"
 done
 
-# F-SDK: C ABI (header + thư viện), Python (gọi qua C ABI), TypeScript, mã nguồn Rust.
+# V-SDK: C ABI (header + thư viện), Python (gọi qua C ABI), TypeScript, mã nguồn Rust.
 cp "$root/sdk/c/include/fsdk.h" "$out/sdk/c/include/"
 cp "$build/$lib" "$out/sdk/c/lib/"
 [ -n "$extra_lib" ] && [ -f "$build/$extra_lib" ] && cp "$build/$extra_lib" "$out/sdk/c/lib/"

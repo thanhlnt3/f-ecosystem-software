@@ -7,7 +7,7 @@ Bổ sung cho capability `launcher`: icon kèm tooltip, cửa sổ riêng cho C�
 ## ADDED Requirements
 
 ### Requirement: Nút icon kèm tooltip
-F-Launcher SHALL dùng icon thay cho chữ ở các nút công cụ: Cài đặt, Lưới, Danh sách, Xóa bộ lọc, Đồng bộ, Đăng xuất, Bảng quản trị, Cổng nhà phát triển, menu thao tác của app, Mã nguồn, Website, Quay lại bản trước, Gỡ, app trước và app sau. Mỗi nút chỉ có icon MUST có tooltip (đã dịch) nói nút làm gì. Icon MUST theo màu của phong cách và chủ đề đang chọn, và không cần phông chữ hay tệp ảnh riêng.
+V-Launcher SHALL dùng icon thay cho chữ ở các nút công cụ: Cài đặt, Lưới, Danh sách, Xóa bộ lọc, Đồng bộ, Đăng xuất, Bảng quản trị, Cổng nhà phát triển, menu thao tác của app, Mã nguồn, Website, Quay lại bản trước, Gỡ, app trước và app sau. Mỗi nút chỉ có icon MUST có tooltip (đã dịch) nói nút làm gì. Icon MUST theo màu của phong cách và chủ đề đang chọn, và không cần phông chữ hay tệp ảnh riêng.
 
 #### Scenario: Chuyển lưới bằng icon
 - **WHEN** người dùng rê chuột lên icon lưới ở thanh công cụ
@@ -21,12 +21,12 @@ F-Launcher SHALL dùng icon thay cho chữ ở các nút công cụ: Cài đặt
 Bấm Cài đặt hoặc bấm vào một app SHALL mở một cửa sổ riêng của hệ điều hành, cửa sổ chính vẫn giữ trang đang xem. Mỗi app MUST mở trong một cửa sổ chi tiết riêng, tối đa 6 cửa sổ. Bấm lại một app hoặc Cài đặt đang mở thì cửa sổ đó MUST được đưa lên trước, không mở thêm. Esc MUST đóng cửa sổ (trừ khi đang gõ chữ). Hộp thoại xác nhận cài, gỡ MUST hiện ở cửa sổ nơi người dùng bấm.
 
 #### Scenario: Mở chi tiết trong cửa sổ mới
-- **WHEN** người dùng bấm vào ô của app "F-Notes" trong Cửa hàng
-- **THEN** một cửa sổ "F-Notes · F-Launcher" mở ra với trang chi tiết, và cửa sổ chính vẫn hiện Cửa hàng
+- **WHEN** người dùng bấm vào ô của app "V-Notes" trong Cửa hàng
+- **THEN** một cửa sổ "V-Notes · V-Launcher" mở ra với trang chi tiết, và cửa sổ chính vẫn hiện Cửa hàng
 
 #### Scenario: Bấm lại app đang mở
-- **GIVEN** cửa sổ chi tiết của F-Notes đang mở
-- **WHEN** người dùng bấm lại F-Notes
+- **GIVEN** cửa sổ chi tiết của V-Notes đang mở
+- **WHEN** người dùng bấm lại V-Notes
 - **THEN** cửa sổ đó được đưa lên trước, không có cửa sổ thứ hai
 
 ### Requirement: Ô lưới đều nhau
