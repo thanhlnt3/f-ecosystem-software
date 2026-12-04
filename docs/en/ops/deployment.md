@@ -48,7 +48,6 @@ through the TUF repository. Status as of 2026-12-02; only the **dev** environmen
 | `deploy/init-env.sh` | Generates `deploy/.env` with random secrets on the VM |
 | `deploy/deploy.sh` | Run by Jenkins on the VM: switch image, wait for healthy, roll back |
 | `deploy/publish-launcher.sh` | Run by hand on the VM: sign a launcher version into TUF |
-| `deploy/sync-store-downloads.sh` | Cron on the VM: copies F-Store app packages into `downloads` (section 9) |
 | `deploy/.env.example` | Every variable, with comments |
 | `azure-pipelines-desktop.yml` | Desktop pipeline: 9 build jobs and the Publish stage |
 | `scripts/package-devkit.sh` | Packages F-Devkit |
@@ -361,7 +360,7 @@ downloads/f-launcher/<label>/f-launcher-<version>-<platform>.zip (+ .sha256), SH
 downloads/f-devkit/<label>/…
 downloads/f-builder/<label>/…
 downloads/<product>/latest.json      version, files, sizes, SHA-256, URLs
-downloads/<app>/<version>/<app>-<version>-<platform>.zip   F-Store app packages (copied by the VM)
+downloads/<app>/<version>/<app>-<version>-<platform>.zip   F-Store app packages (written by vietsoft-server)
 ```
 
 - `<label>`: for tags `vX.Y.Z` the tag's version (`1.23.0`); otherwise `<version in Cargo.toml>-<branch>.<buildId>`.
@@ -374,45 +373,42 @@ downloads/<app>/<version>/<app>-<version>-<platform>.zip   F-Store app packages 
 - The federated service connection (`id-vietsoft-pipeline`) would remove the token but needs an
   admin to assign `Reader` on `casanos` and `Storage Blob Data Contributor` on `downloads`.
 
-### F-Store app packages in Blob (`deploy/sync-store-downloads.sh`)
+### F-Store app packages in Blob
 
-Packages developers submit (`f-dev publish`, the developer portal) live on the VM's disk, in the
-`packages` volume; the server only uses that copy. `sync-store-downloads.sh` also copies each
-package into `downloads`, next to `f-launcher/` and `f-builder/`, every 15 minutes:
+With `FECO_STORAGE=blob`, `vietsoft-server` writes straight to Blob; no cron copies anything:
 
 ```text
-packages/<app>/<version>/<platform>.zip  ->  downloads/<app>/<version>/<app>-<version>-<platform>.zip
+developer packages     ->  downloads/<app>/<version>/<app>-<version>-<platform>.zip
+submitted source code  ->  files/source/<app>/<version>/source.zip
+order files, handover  ->  files/orders/<order id>/...
+chat attachments       ->  files/chat/<conversation>/...
 ```
 
-- Every uploaded version is copied (draft, in review, rejected, released), so `downloads` must be
-  **private** (read only with a SAS). Source code (`source.zip`), order files and chat attachments
-  are not copied. Nothing is deleted in Blob; a changed package (a draft uploaded again) is
-  overwritten.
-- An app whose id matches a pipeline product (for example `f-builder`) shares the version folder;
-  the file names differ, so neither overwrites the other. `latest.json` stays the pipeline's.
-- Blob access: the VM keeps the storage account key in `.env` and creates a short-lived SAS (30
-  minutes) with the Azure CLI for each read or write (`deploy/blob-sas.sh`): one create/write SAS
-  per uploaded file, one read-only SAS for `publish-launcher.sh`. No long-lived SAS is kept on the VM.
-- The account key has **full control** over every container in the account: keep it only in
-  `deploy/.env` on the VM (mode 600), never in chat, email or a commit. If it leaks, Portal >
-  Access keys > **Rotate key**, then update `.env`.
-- One-time setup: install the Azure CLI (MIT), copy the connection string from Portal > storage
-  account > **Access keys** > key1 > Connection string, and put it in `.env`.
+- A package is checked as a temp file (`.incoming/` in the `packages` volume), then uploaded, and
+  the temp file is deleted. Automatic review reads packages from Blob; release copies the package
+  from `downloads` to `tuf` with a server-side Copy Blob.
+- `downloads` must be **private**: it also holds packages not reviewed yet. Private files live in
+  `files`, never next to the downloads. App ids `f-launcher` and `f-devkit` are refused in the
+  developer portal (pipeline folders); an app whose id matches another product (for example
+  `f-builder`) shares the version folder with different file names.
+- The server only reads short-lived per-container SAS tokens that the `blob-sas` container writes
+  to `/run/blob-sas`; the account key is only in `deploy/.env` (mode 600) for `blob-sas` and
+  `publish-launcher.sh`. If it leaks, Portal > Access keys > **Rotate key**, then update `.env`.
+  One-time setup: install Azure CLI (MIT) for `publish-launcher.sh`, take the connection string
+  from Portal > storage account > **Access keys** > key1 > Connection string, and put it in `.env`:
 
-```bash
-curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash && az version
-cd /workspace/vietsoft/deploy
-bash init-env.sh --force dev <domain> <email> 'AZURE_STORAGE_CONNECTION_STRING=<connection string>'
-DRY_RUN=1 sudo bash sync-store-downloads.sh   # print what it would do, no upload
-sudo bash sync-store-downloads.sh             # first run copies everything
-echo '*/15 * * * * root bash /workspace/vietsoft/deploy/sync-store-downloads.sh >> /var/log/vietsoft-store-downloads.log 2>&1' |
-  sudo tee /etc/cron.d/vietsoft-store-downloads
-```
+  ```bash
+  curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash && az version
+  cd /workspace/vietsoft/deploy
+  bash init-env.sh --force dev <domain> <email> 'AZURE_STORAGE_CONNECTION_STRING=<connection string>'
+  ```
 
-- Results: `sudo tail -n 20 /var/log/vietsoft-store-downloads.log`. Files already copied are listed
-  in `/var/lib/vietsoft-store-downloads/uploaded`; delete it to copy everything again.
-- It runs as root because only root can read Docker volumes. Instead of the connection string you
-  can set `AZURE_STORAGE_ACCOUNT` and `AZURE_STORAGE_KEY`.
+- Files written before the move to Blob (database rows that still hold disk paths): stop
+  `vietsoft-server`, run `feco-catalog storage-migrate files`, start the server again. The command
+  never overwrites different content, keeps the disk files, and is safe to run again.
+- The old cron script `sync-store-downloads.sh` is gone. On a VM that had it, delete
+  `/etc/cron.d/vietsoft-store-downloads`; `/var/log/vietsoft-store-downloads.log` and
+  `/var/lib/vietsoft-store-downloads/` can be deleted.
 
 ## 10. TUF update repository
 
@@ -563,7 +559,7 @@ grep -E '^FECO_ADMIN_(EMAIL|PASSWORD)=' .env     # default admin (passkey needed
 ## 13. Known gaps
 
 - PostgreSQL point-in-time backups (WAL-G or pgBackRest) and VM disk snapshots.
-  F-Store app packages are copied into `downloads` (section 9); the `tuf` volume has no copy.
+  With `FECO_STORAGE=blob`, F-Store app packages, private files and the TUF repository live in Blob (sections 9, 10).
 - No tests run before deploy (the repository is on Azure DevOps, so `.github/workflows` never run).
 - Launcher: configuration is now built in (section 8); still unsigned, no installer
   (task 6.6); OAuth client for mobile not registered in Hydra.
