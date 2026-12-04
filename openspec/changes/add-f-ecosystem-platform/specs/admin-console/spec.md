@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bảng quản trị cho đội vận hành F-Eco: duyệt app, xử lý báo cáo, quản lý đơn xây app, hoàn tiền, hỗ trợ người dùng, với phân quyền chặt và mọi thao tác được ghi nhật ký.
+Bảng quản trị cho đội vận hành V-Eco: duyệt app, xử lý báo cáo, quản lý đơn xây app, hoàn tiền, hỗ trợ người dùng, với phân quyền chặt và mọi thao tác được ghi nhật ký.
 
 ## ADDED Requirements
 

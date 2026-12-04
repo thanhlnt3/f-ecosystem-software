@@ -1,4 +1,4 @@
-//! Dịch vụ HTTP của F-Eco: sức khỏe, trang tài khoản (nhóm 2), đồng ý dữ liệu và
+//! Dịch vụ HTTP của V-Eco: sức khỏe, trang tài khoản (nhóm 2), đồng ý dữ liệu và
 //! đăng nhập một lần cho app con qua Hydra (nhóm 3).
 //! Các API khác (danh mục, đơn hàng, thanh toán) được thêm theo từng nhóm task.
 
@@ -51,6 +51,7 @@ pub mod projects_web;
 pub mod ratelimit;
 pub mod status;
 pub mod ui_prefs;
+pub mod upcoming;
 
 pub mod review;
 pub mod roles;
@@ -105,9 +106,9 @@ pub struct AppState {
     pub hydra: HydraClient,
     /// API công khai của Hydra (feco-server tự đi luồng ủy quyền khi đổi mã khởi chạy).
     pub hydra_public: Url,
-    /// Client ID của F-Launcher (xem `feco_config::AuthConfig::launcher_client_id`).
+    /// Client ID của V-Launcher (xem `feco_config::AuthConfig::launcher_client_id`).
     pub launcher_client_id: Option<String>,
-    /// Client ID của F-Launcher di động (`feco_config::AuthConfig::mobile_client_id`).
+    /// Client ID của V-Launcher di động (`feco_config::AuthConfig::mobile_client_id`).
     pub mobile_client_id: Option<String>,
     pub pairwise: Pairwise,
     /// HTTP client gửi webhook cho app con.
@@ -146,7 +147,7 @@ pub struct AppState {
     pub misa: Option<misa::Misa>,
     /// Gốc địa chỉ cổng thanh toán gọi callback (mặc định `public_url`).
     pub payment_callback_base: Url,
-    /// Cho phép tạo lệnh rút F-Coin mới (`FECO_WALLET_WITHDRAWALS`).
+    /// Cho phép tạo lệnh rút V-Coin mới (`FECO_WALLET_WITHDRAWALS`).
     pub withdrawals_enabled: bool,
     /// Proxy được tin `X-Forwarded-For` (`FECO_TRUSTED_PROXIES`).
     pub trusted_proxies: Vec<std::net::IpAddr>,
@@ -183,7 +184,7 @@ pub enum StartError {
 }
 
 impl AppState {
-    /// Client là F-Launcher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
+    /// Client là V-Launcher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
     /// launcher (thay đổi mobile-launcher).
     pub fn is_launcher_client(&self, client_id: &str) -> bool {
         [&self.launcher_client_id, &self.mobile_client_id]
@@ -448,6 +449,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/store/{id}/icon.png", get(store_web::icon))
         .route("/library", get(store_web::library))
         .route("/favicon.svg", get(ui_prefs::favicon))
+        .route("/fonts/{name}", get(ui_prefs::font))
         .route("/admin/wallet", get(wallet_web::admin_page))
         .route("/admin/wallet/{action}", post(wallet_web::admin_action))
         .route(
@@ -478,6 +480,9 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(projects_web::admin_resolve),
         )
         .route("/store", get(store_web::list))
+        .route("/upcoming", get(upcoming::index))
+        .route("/upcoming/{slug}", get(upcoming::show))
+        .route("/upcoming/{slug}/shots/{n}", get(upcoming::shot))
         .route("/store/{id}", get(store_web::show))
         .route("/store/{id}/reviews", post(store_web::submit_review))
         .route(

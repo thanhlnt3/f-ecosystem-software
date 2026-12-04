@@ -61,17 +61,17 @@ Nền tảng SHALL ghi lại mỗi lần app con đọc dữ liệu người dù
 - **THEN** danh sách hiện các lần SoundLab đọc `profile` và `email` kèm thời điểm
 
 ### Requirement: Xuất dữ liệu cá nhân
-Người dùng SHALL yêu cầu xuất toàn bộ dữ liệu cá nhân nền tảng đang lưu (hồ sơ, đồng ý, nhật ký truy cập, đơn hàng, hóa đơn, dự án F-Builder) thành một file ZIP chứa JSON và các file gốc. Liên kết tải MUST sẵn sàng trong vòng 72 giờ và hết hạn sau 7 ngày.
+Người dùng SHALL yêu cầu xuất toàn bộ dữ liệu cá nhân nền tảng đang lưu (hồ sơ, đồng ý, nhật ký truy cập, đơn hàng, hóa đơn, dự án V-Builder) thành một file ZIP chứa JSON và các file gốc. Liên kết tải MUST sẵn sàng trong vòng 72 giờ và hết hạn sau 7 ngày.
 
 #### Scenario: Xuất dữ liệu
 - **WHEN** người dùng yêu cầu xuất dữ liệu
 - **THEN** người dùng nhận email có liên kết tải trong vòng 72 giờ, và file chứa đủ các nhóm dữ liệu trên
 
 ### Requirement: Mục đích và căn cứ xử lý
-Nền tảng SHALL công bố chính sách quyền riêng tư nêu rõ: dữ liệu thu thập, mục đích, căn cứ xử lý, thời hạn lưu, bên nhận dữ liệu (gồm nhà cung cấp thanh toán, email, AI) và quyền của chủ thể dữ liệu. Nền tảng MUST không dùng dữ liệu người dùng để quảng cáo cho bên thứ ba, và MUST không dùng nội dung dự án F-Builder để huấn luyện mô hình AI nếu người dùng chưa đồng ý riêng.
+Nền tảng SHALL công bố chính sách quyền riêng tư nêu rõ: dữ liệu thu thập, mục đích, căn cứ xử lý, thời hạn lưu, bên nhận dữ liệu (gồm nhà cung cấp thanh toán, email, AI) và quyền của chủ thể dữ liệu. Nền tảng MUST không dùng dữ liệu người dùng để quảng cáo cho bên thứ ba, và MUST không dùng nội dung dự án V-Builder để huấn luyện mô hình AI nếu người dùng chưa đồng ý riêng.
 
 #### Scenario: Đồng ý huấn luyện AI
-- **GIVEN** người dùng chưa bật "Cho phép dùng dự án để cải thiện F-Builder"
+- **GIVEN** người dùng chưa bật "Cho phép dùng dự án để cải thiện V-Builder"
 - **WHEN** hệ thống gom dữ liệu để cải thiện mô hình
 - **THEN** dự án của người dùng này không bị đưa vào
 

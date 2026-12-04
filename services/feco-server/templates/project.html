@@ -34,7 +34,7 @@
   <h2>{{ i18n.t("proj.make_offer") }}</h2>
   <form method="post" action="/projects/{{ p.id }}/offer" id="offer-form">
     <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <label for="of-price">{{ i18n.t("proj.price") }} (F-Coin)</label>
+    <label for="of-price">{{ i18n.t("proj.price") }} (V-Coin)</label>
     <input type="text" inputmode="numeric" name="price" id="of-price" required>
     <label for="of-days">{{ i18n.t("proj.days_label") }}</label>
     <input type="text" inputmode="numeric" name="days" id="of-days" required>

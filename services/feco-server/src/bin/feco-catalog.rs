@@ -23,9 +23,11 @@ async fn subject_by_email(state: &AppState, email: &str) -> Result<uuid::Uuid, S
 }
 
 const USAGE: &str = "\
-feco-catalog: quản trị danh mục F-Store (tạm thời)
+feco-catalog: quản trị danh mục Store (tạm thời)
 
   feco-catalog add-app <app.json>                 thêm hoặc cập nhật app (xem docs/catalog-app.example.json)
+  feco-catalog add-upcoming <upcoming.json>       thêm hoặc cập nhật phần mềm sắp ra mắt (mảng JSON,
+                                                  xem docs/design/du-lieu-8-app/upcoming.json)
   feco-catalog release <app> <version> <platform> <size-bytes> <tuf-target> [changelog]
   feco-catalog remove <app> <lý do>               gỡ app khỏi danh mục (không đụng tới TUF)
   feco-catalog reports                            hàng chờ báo cáo vi phạm
@@ -48,7 +50,7 @@ Quyền sử dụng (tạm, tới nhóm 12-13):
   feco-catalog grant <app|client ID> <email> owner|license|subscription <nguồn>
   feco-catalog ungrant <app|client ID> <email> owner|license|subscription
 
-Đơn xây app (đội F-Eco ghi tên bằng FECO_REVIEWER; mã đơn dạng DH-000001):
+Đơn xây app (đội V-Eco ghi tên bằng FECO_REVIEWER; mã đơn dạng DH-000001):
   feco-catalog orders [trạng thái]                 danh sách đơn (submitted, quoted, in_progress...)
   feco-catalog order <mã đơn>                      chi tiết: mốc, yêu cầu thanh toán, tin nhắn, lịch sử
   feco-catalog order-quote <mã đơn> <quote.json>   gửi báo giá (xem docs/order-quote.example.json)
@@ -78,7 +80,7 @@ Thanh toán (quản trị viên ghi tên bằng FECO_REVIEWER):
   feco-catalog payments-due                        chạy ngay truy vấn giao dịch quá 15 phút, lệnh hoàn
   feco-catalog reconcile [yyyy-mm-dd]              đối soát một ngày (mặc định hôm qua)
   feco-catalog role-set <email> user|customer|business_customer|developer|dev_company|admin:<vai trò con,...> <lý do>
-  feco-catalog wallet-check              kiểm tra sổ cái F-Coin (tổng bằng 0, số dư khớp các dòng)
+  feco-catalog wallet-check              kiểm tra sổ cái V-Coin (tổng bằng 0, số dư khớp các dòng)
                                                    đổi vai trò nền tảng (Người sử dụng ứng dụng,
                                                    Lập trình viên, Quản trị viên)
   feco-catalog role-requests                       yêu cầu quyền Lập trình viên đang chờ
@@ -150,6 +152,45 @@ async fn run(args: Vec<String>) -> Result<(), String> {
                 .await
                 .map_err(e)?;
             println!("đã lưu app {}", input.id);
+        }
+        "add-upcoming" => {
+            let path = arg(&args, 1)?;
+            let json = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+            let items: Vec<feco_server::upcoming::UpcomingInput> =
+                serde_json::from_str(&json).map_err(|e| format!("{path} không hợp lệ: {e}"))?;
+            let dir = std::path::Path::new(path)
+                .parent()
+                .unwrap_or(std::path::Path::new("."));
+            for item in &items {
+                // "screenshots": [{"file": "shots/x.png", "alt": "..."}], tương đối với tệp JSON.
+                let shots = match &item.screenshots {
+                    None => None,
+                    Some(list) => {
+                        let mut out = Vec::new();
+                        for s in list {
+                            let file = dir.join(&s.file);
+                            let bytes = std::fs::read(&file).map_err(|e| {
+                                format!("không đọc được ảnh {}: {e}", file.display())
+                            })?;
+                            out.push(feco_server::upcoming::ShotData {
+                                bytes,
+                                alt: s.alt.clone(),
+                            });
+                        }
+                        Some(out)
+                    }
+                };
+                feco_server::upcoming::upsert(&state.db, &state.catalog, item, shots.as_deref())
+                    .await
+                    .map_err(|e| e.to_string())?;
+                let n = shots
+                    .as_ref()
+                    .map_or("giữ ảnh cũ".to_owned(), |s| format!("{} ảnh", s.len()));
+                println!(
+                    "đã lưu phần mềm sắp ra mắt {} ({}, {n})",
+                    item.id, item.name
+                );
+            }
         }
         "release" => {
             let app = arg(&args, 1)?;
@@ -266,7 +307,7 @@ async fn run(args: Vec<String>) -> Result<(), String> {
             .fetch_optional(&state.db)
             .await
             .map_err(e)?
-            // App chưa có trong danh mục hay cổng (ví dụ app mẫu F-SDK): nhận thẳng client ID.
+            // App chưa có trong danh mục hay cổng (ví dụ app mẫu V-SDK): nhận thẳng client ID.
             .or_else(|| app.parse::<uuid::Uuid>().ok().map(|_| app.to_owned()))
             .ok_or("không có app này (nhập mã app hoặc client ID)")?;
             let email = arg(&args, 2)?;
@@ -644,7 +685,7 @@ Bản ghi gợi ý:"
                 c.unbalanced.len()
             );
             if !c.ok() {
-                return Err("sổ cái F-Coin không khớp".into());
+                return Err("sổ cái V-Coin không khớp".into());
             }
             println!("đạt");
         }
@@ -776,7 +817,7 @@ Bản ghi gợi ý:"
             println!("đối soát {day}: {} chênh lệch", m.len());
             for x in m {
                 println!(
-                    "  {} {} F-Eco {} / cổng {}",
+                    "  {} {} V-Eco {} / cổng {}",
                     x.gateway_ref, x.kind, x.local_amount, x.gateway_amount
                 );
             }

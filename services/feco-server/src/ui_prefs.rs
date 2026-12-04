@@ -5,7 +5,7 @@
 //!   lưu lựa chọn trên trình duyệt; giá trị lạ về mặc định, cỡ chữ kẹp trong 90–125%.
 //! - Middleware [`apply`] gắn thuộc tính `data-*` và `--scale` vào thẻ `<html` của mọi trang
 //!   HTML, nên tùy chỉnh có hiệu lực từ lần vẽ đầu mà không cần JavaScript.
-//! - `/ui.css` sinh từ bảng màu chung `feco_core::ui_palette` (cùng dữ liệu với F-Launcher).
+//! - `/ui.css` sinh từ bảng màu chung `feco_core::ui_palette` (cùng dữ liệu với V-Launcher).
 //! - `/preferences` là trang chọn ngôn ngữ, chủ đề, màu nhấn, phong cách, mật độ, cỡ chữ.
 
 use std::fmt::Write as _;
@@ -58,7 +58,7 @@ impl Theme {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiPrefs {
     pub theme: Theme,
-    /// Mã trong `ACCENTS`; `None` là màu F-Eco mặc định.
+    /// Mã trong `ACCENTS`; `None` là màu V-Eco mặc định.
     pub accent: Option<&'static str>,
     pub style: StyleId,
     pub compact: bool,
@@ -221,7 +221,7 @@ fn ok_color(p: &Palette) -> Rgb {
     }
 }
 
-/// Màu F-Eco mặc định (khi chưa chọn màu nhấn) trên nền sáng và tối.
+/// Màu V-Eco mặc định (khi chưa chọn màu nhấn) trên nền sáng và tối.
 const FECO_LIGHT: Rgb = [0x0F, 0x6B, 0x5C];
 const FECO_DARK: Rgb = [0x4F, 0xB3, 0xA1];
 
@@ -290,17 +290,54 @@ pub fn css() -> &'static str {
     })
 }
 
-/// GET /favicon.svg: logo F-Launcher / F-Eco (assets/logos/f-launcher.svg), dùng làm biểu tượng
-/// trang và logo trên thanh trên cùng.
+/// GET /favicon.svg: logo VietSoft (assets/logos/vietsoft.svg), cùng logo trên thanh trên cùng, dùng làm biểu tượng
+/// trang.
 pub async fn favicon() -> Response {
     (
         [
             (header::CONTENT_TYPE, "image/svg+xml"),
             (header::CACHE_CONTROL, "public, max-age=86400"),
         ],
-        include_str!("../../../assets/logos/f-launcher.svg"),
+        include_str!("../../../assets/logos/vietsoft.svg"),
     )
         .into_response()
+}
+
+/// Phông Be Vietnam Pro (OFL-1.1, assets/fonts/be-vietnam-pro) tự phục vụ, không gọi dịch vụ
+/// phông bên ngoài: tên tệp và nội dung cố định lúc dựng.
+macro_rules! fonts {
+    ($($name:literal),* $(,)?) => {
+        &[$(($name, include_bytes!(concat!("../../../assets/fonts/be-vietnam-pro/", $name)) as &[u8])),*]
+    };
+}
+const FONTS: &[(&str, &[u8])] = fonts![
+    "be-vietnam-pro-vietnamese-400-normal.woff2",
+    "be-vietnam-pro-vietnamese-500-normal.woff2",
+    "be-vietnam-pro-vietnamese-700-normal.woff2",
+    "be-vietnam-pro-vietnamese-800-normal.woff2",
+    "be-vietnam-pro-latin-400-normal.woff2",
+    "be-vietnam-pro-latin-500-normal.woff2",
+    "be-vietnam-pro-latin-700-normal.woff2",
+    "be-vietnam-pro-latin-800-normal.woff2",
+    "be-vietnam-pro-latin-ext-400-normal.woff2",
+    "be-vietnam-pro-latin-ext-500-normal.woff2",
+    "be-vietnam-pro-latin-ext-700-normal.woff2",
+    "be-vietnam-pro-latin-ext-800-normal.woff2",
+];
+
+/// GET /fonts/{name}: một trong các tệp phông ở [`FONTS`], cache lâu vì tên tệp cố định.
+pub async fn font(axum::extract::Path(name): axum::extract::Path<String>) -> Response {
+    match FONTS.iter().find(|(n, _)| *n == name) {
+        Some((_, bytes)) => (
+            [
+                (header::CONTENT_TYPE, "font/woff2"),
+                (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            ],
+            *bytes,
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 /// GET /ui.css
@@ -574,6 +611,21 @@ fn urlencode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Phông tự phục vụ: tệp đã khai báo trả về woff2, tên khác (kể cả "../") trả 404.
+    #[tokio::test]
+    async fn serves_only_bundled_fonts() {
+        use axum::extract::Path;
+        let ok = font(Path("be-vietnam-pro-vietnamese-700-normal.woff2".into())).await;
+        assert_eq!(ok.status(), StatusCode::OK);
+        assert_eq!(ok.headers()[header::CONTENT_TYPE], "font/woff2");
+        for bad in ["../Cargo.toml", "nope.woff2", ""] {
+            assert_eq!(font(Path(bad.into())).await.status(), StatusCode::NOT_FOUND);
+        }
+        for (name, bytes) in FONTS {
+            assert!(bytes.starts_with(b"wOF2"), "{name} không phải woff2");
+        }
+    }
 
     /// Scenario "Cookie hỏng".
     #[test]

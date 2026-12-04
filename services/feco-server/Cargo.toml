@@ -1,6 +1,6 @@
 [package]
 name = "feco-server"
-description = "Dịch vụ HTTP của F-Eco"
+description = "Dịch vụ HTTP của V-Eco"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

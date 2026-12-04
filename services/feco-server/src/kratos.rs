@@ -1,6 +1,6 @@
 //! Client mỏng cho Ory Kratos (design D2). feco-server không tự xử lý mật khẩu hay
 //! phiên: nó chỉ chuyển yêu cầu của trình duyệt sang Kratos (kèm cookie) và trả lại
-//! cookie Kratos đặt, để chèn được các bước của F-Eco (làm chậm, chống bot, không lộ
+//! cookie Kratos đặt, để chèn được các bước của V-Eco (làm chậm, chống bot, không lộ
 //! email đã tồn tại) vào giữa.
 
 use axum::http::{header, HeaderValue, StatusCode};
@@ -8,7 +8,7 @@ use reqwest::redirect::Policy;
 use serde_json::Value;
 use url::Url;
 
-/// Các luồng tự phục vụ của Kratos mà F-Eco hiển thị.
+/// Các luồng tự phục vụ của Kratos mà V-Eco hiển thị.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlowKind {
     Login,

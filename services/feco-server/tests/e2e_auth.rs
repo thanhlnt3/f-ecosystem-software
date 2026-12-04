@@ -32,9 +32,9 @@ const UA_LINUX_FIREFOX: &str =
 /// Kratos dev dùng SQLite trong bộ nhớ (`DSN=memory`), vốn báo "database table is locked"
 /// khi nhiều luồng cùng ghi. Các test E2E vì vậy chạy lần lượt qua khóa này.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-/// Client ID của F-Launcher, tạo trong Hydra khi khởi động máy chủ kiểm thử.
+/// Client ID của V-Launcher, tạo trong Hydra khi khởi động máy chủ kiểm thử.
 static LAUNCHER: OnceLock<String> = OnceLock::new();
-/// Client OAuth của F-Launcher di động (thay đổi mobile-launcher).
+/// Client OAuth của V-Launcher di động (thay đổi mobile-launcher).
 static MOBILE: OnceLock<String> = OnceLock::new();
 /// Bản ghi của máy chủ DNS giả mà máy chủ kiểm thử dùng để xác minh tên miền.
 static DNS: OnceLock<feco_server::dns::testing::Records> = OnceLock::new();
@@ -251,7 +251,7 @@ fn e2e_ready() -> bool {
                 // CSDL riêng cho máy chủ kiểm thử, để nhiều nhánh có migration khác nhau không dùng
                 // chung một lược đồ; tạo CSDL nếu chưa có. Không đặt FECO_E2E_DATABASE_URL thì dùng
                 // CSDL `feco_e2e` cạnh CSDL dev: test không bao giờ ghi vào dữ liệu dev (trước
-                // đây ghi vào `feco` và để lại hàng trăm app thử trên F-Store dev).
+                // đây ghi vào `feco` và để lại hàng trăm app thử trên Store dev).
                 let url = std::env::var("FECO_E2E_DATABASE_URL").unwrap_or_else(|_| {
                     let base = std::env::var("FECO_DATABASE_URL").unwrap_or_else(|_| {
                         "postgres://feco:feco-dev-only@127.0.0.1:5432/feco".to_owned()
@@ -631,16 +631,16 @@ async fn english_ui_and_language_switch() {
     let _serial = SERIAL.lock().await;
     let c = browser_with(UA_WINDOWS_CHROME, "en-US,en;q=0.9");
     let page = get(&c, "/registration").await;
-    assert!(page.contains("Create your F-Eco account"), "{page}");
+    assert!(page.contains("Create your V-Eco account"), "{page}");
     assert!(
         page.contains(">Password<") && page.contains(">Sign up<"),
         "{page}"
     );
-    assert!(get(&c, "/").await.contains("Welcome to F-Eco"));
+    assert!(get(&c, "/").await.contains("Welcome to V-Eco"));
 
     get(&c, "/lang/vi").await;
     let page = get(&c, "/registration").await;
-    assert!(page.contains("Đăng ký tài khoản F-Eco"), "{page}");
+    assert!(page.contains("Đăng ký tài khoản V-Eco"), "{page}");
     assert!(page.contains(">Mật khẩu<"), "{page}");
 }
 
@@ -683,7 +683,7 @@ async fn device_list_and_remote_logout() {
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất thiết bị."), "{page}");
     assert!(
-        get(&office, "/").await.contains("Chào mừng tới F-Eco"),
+        get(&office, "/").await.contains("Chào mừng tới V-Eco"),
         "máy văn phòng phải bị đăng xuất"
     );
     assert!(
@@ -698,7 +698,7 @@ async fn device_list_and_remote_logout() {
     let form = parse_form_where(&page, "form[action=\"/sessions/revoke-others\"]");
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất mọi thiết bị khác."), "{page}");
-    assert!(get(&phone, "/").await.contains("Chào mừng tới F-Eco"));
+    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
 
     // Biểu mẫu thiếu token CSRF bị từ chối.
     let page = submit(
@@ -854,7 +854,7 @@ async fn account_deletion_cancel_and_purge() {
     let page = request_deletion(&c).await;
     assert!(page.contains("đang chờ xóa"), "{page}");
     assert!(
-        get(&c, "/").await.contains("Chào mừng tới F-Eco"),
+        get(&c, "/").await.contains("Chào mừng tới V-Eco"),
         "mọi phiên phải bị đăng xuất"
     );
     assert!(deletion_mark(&email).await.is_some());
@@ -924,7 +924,7 @@ async fn password_recovery_signs_out_other_sessions() {
 
     // Thiết bị khác bị đăng xuất; mật khẩu cũ hết hiệu lực, mật khẩu mới dùng được.
     assert!(
-        get(&laptop, "/").await.contains("Chào mừng tới F-Eco"),
+        get(&laptop, "/").await.contains("Chào mừng tới V-Eco"),
         "laptop phải bị đăng xuất"
     );
     assert!(login(&browser(), &email, &password)
@@ -966,10 +966,10 @@ async fn create_app(name: &str, scopes: Value) -> String {
     res["client_id"].as_str().expect("client_id").to_owned()
 }
 
-/// F-Launcher: client công khai bên thứ nhất (không hiện màn hình đồng ý).
+/// V-Launcher: client công khai bên thứ nhất (không hiện màn hình đồng ý).
 async fn create_launcher() -> String {
     let body = serde_json::json!({
-        "client_name": "F-Launcher",
+        "client_name": "V-Launcher",
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "scope": "openid offline_access profile",
@@ -988,11 +988,11 @@ async fn create_launcher() -> String {
     res["client_id"].as_str().expect("client_id").to_owned()
 }
 
-/// F-Launcher di động: client công khai bên thứ nhất, chuyển hướng về scheme của app (và
+/// V-Launcher di động: client công khai bên thứ nhất, chuyển hướng về scheme của app (và
 /// APP_CALLBACK để test nhận code).
 async fn create_mobile() -> String {
     let body = serde_json::json!({
-        "client_name": "F-Launcher di động",
+        "client_name": "V-Launcher di động",
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "scope": "openid offline_access profile",
@@ -1713,8 +1713,8 @@ async fn new_device_alert_and_not_me() {
     let form = parse_form_where(&page, "form[action^=\"/security/not-me/\"]");
     let done = submit(&owner, &form, &[]).await;
     assert!(done.contains("Đã đăng xuất mọi thiết bị"), "{done}");
-    assert!(get(&laptop, "/").await.contains("Chào mừng tới F-Eco"));
-    assert!(get(&phone, "/").await.contains("Chào mừng tới F-Eco"));
+    assert!(get(&laptop, "/").await.contains("Chào mừng tới V-Eco"));
+    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
     // Liên kết chỉ dùng được một lần.
     assert!(get(&owner, &link).await.contains("Liên kết không hợp lệ"));
 }
@@ -1959,7 +1959,7 @@ async fn launcher_login_and_single_use_launch_codes() {
     );
 }
 
-// ---------- Nhóm 7: danh mục F-Store (spec app-catalog) ----------
+// ---------- Nhóm 7: danh mục Store (spec app-catalog) ----------
 
 async fn register_in(user: &reqwest::Client, email: &str, password: &str, name: &str) {
     let form = parse_form(&get(user, "/registration").await);
@@ -2019,7 +2019,7 @@ fn version(v: &str, platform: &str) -> feco_server::catalog::VersionInput {
 }
 
 /// Spec app-catalog: chỉ hiện app đã duyệt, tìm không dấu và lọc, trang chi tiết có scope trước
-/// nút cài, nhãn "Của F-Eco", đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi
+/// nút cài, nhãn "Của V-Eco", đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi
 /// phạm có email kết quả, nhận xét vi phạm bị ẩn, app bị gỡ biến mất trong 5 phút.
 #[tokio::test]
 async fn catalog_search_detail_reviews_reports_and_removal() {
@@ -2083,7 +2083,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     catalog::release_version(&st.db, &st.catalog, &paid, &version("2.0.0", "macos-arm64"))
         .await
         .unwrap();
-    let mut c = catalog_app(&builder, &client_id, &format!("F-Builder {stamp}"));
+    let mut c = catalog_app(&builder, &client_id, &format!("V-Builder {stamp}"));
     c.first_party = true;
     catalog::upsert_app(&st.db, &st.catalog, &c).await.unwrap();
     catalog::release_version(
@@ -2143,7 +2143,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     let scope_at = page
         .find(scope_line)
         .unwrap_or_else(|| panic!("thiếu scope:\n{page}"));
-    assert!(scope_at < page.find("Cài bằng F-Launcher").expect("nút cài"));
+    assert!(scope_at < page.find("Cài bằng V-Launcher").expect("nút cài"));
     assert!(page.contains("Địa chỉ email (không bắt buộc): Gửi bản tin"));
     assert!(page.contains("https://app.example/privacy") && page.contains("MIT"));
     assert!(page.contains("1.2.0") && page.contains("Thay đổi của bản 1.1.0"));
@@ -2158,7 +2158,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     assert_eq!(detail["scopes"][0]["required"], true);
     // "Nhãn app của nền tảng".
     let page = get(&user, &format!("/store/{builder}")).await;
-    assert!(page.contains("Của F-Eco") && page.contains(scope_line));
+    assert!(page.contains("Của V-Eco") && page.contains(scope_line));
     assert!(page.contains("https://app.example/privacy"));
 
     // --- "Chưa cài app": không đánh giá được.
@@ -2798,7 +2798,7 @@ async fn developer_portal_end_to_end() {
     let (_, page) = post(&adm_c, &release_path, &csrf_adm, &full).await;
     assert!(page.contains("Đang phát hành"), "{page}");
 
-    // Bản phát hành lên F-Store với dấu "Đã xác minh" và scope kèm mục đích từ manifest,
+    // Bản phát hành lên Store với dấu "Đã xác minh" và scope kèm mục đích từ manifest,
     // và được ký thành target TUF.
     let store = get(&owner, &format!("/store/{app_id}")).await;
     assert!(store.contains("Đã xác minh"), "{store}");
@@ -2883,7 +2883,7 @@ async fn developer_portal_end_to_end() {
     // Không đổi scope hay quyền: duyệt tự động.
     feco_server::review::process_due(&st).await.unwrap();
     let next_release = format!("/developer/versions/{next_id}/release");
-    // app-update-notices: chủ app cài 1.2.0 qua F-Launcher, theo dõi thông báo cập nhật và
+    // app-update-notices: chủ app cài 1.2.0 qua V-Launcher, theo dõi thông báo cập nhật và
     // "Ứng dụng của tôi" qua các bước phát hành dần, tạm dừng, phát hành cho mọi người.
     let owner_token = launcher_token_for(&owner).await;
     record_install_as(&owner_token, &app_id, "1.2.0").await;
@@ -2954,10 +2954,10 @@ async fn developer_portal_end_to_end() {
         .await
         .unwrap();
     assert_eq!(app_update_notes(owner_subject, &app_id).await, 1);
-    // Scenario "Đã cập nhật trên máy tính": F-Launcher báo 1.3.0 thì hết "Có bản mới".
+    // Scenario "Đã cập nhật trên máy tính": V-Launcher báo 1.3.0 thì hết "Có bản mới".
     record_install_as(&owner_token, &app_id, "1.3.0").await;
     assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
-    // Chủ app gỡ app (F-Launcher báo gỡ): app rời "Ứng dụng của tôi" và không còn được tính trong
+    // Chủ app gỡ app (V-Launcher báo gỡ): app rời "Ứng dụng của tôi" và không còn được tính trong
     // số liệu lượt cài bên dưới.
     let res = reqwest::Client::new()
         .delete(format!("{BASE}/v1/catalog/installs/{app_id}"))
@@ -3110,7 +3110,7 @@ async fn developer_portal_end_to_end() {
         "{page}"
     );
 
-    // Chủ sở hữu xóa app: biến khỏi F-Store, OAuth client bị xóa.
+    // Chủ sở hữu xóa app: biến khỏi Store, OAuth client bị xóa.
     let (_, page) = post(&owner, &delete_path, &csrf, &[]).await;
     assert!(
         !page.contains(&format!("/developer/apps/{app_id}\"")),
@@ -3579,7 +3579,7 @@ async fn app_review_end_to_end() {
     }
 }
 
-// ---------- Nhóm 10: F-SDK (spec app-sdk) ----------
+// ---------- Nhóm 10: V-SDK (spec app-sdk) ----------
 
 /// App con xin cả scope `purchases` (kiểm tra quyền sử dụng).
 async fn create_sdk_app(name: &str) -> String {
@@ -3609,8 +3609,8 @@ async fn create_sdk_app(name: &str) -> String {
     res["client_id"].as_str().expect("client_id").to_owned()
 }
 
-/// "Trình duyệt hệ thống" của người dùng cho F-SDK: mở trang đăng nhập (đã có phiên), đồng ý nếu
-/// được hỏi, rồi theo chuyển hướng về địa chỉ loopback mà F-SDK đang nghe.
+/// "Trình duyệt hệ thống" của người dùng cho V-SDK: mở trang đăng nhập (đã có phiên), đồng ý nếu
+/// được hỏi, rồi theo chuyển hướng về địa chỉ loopback mà V-SDK đang nghe.
 fn open_in(user: reqwest::Client) -> impl FnOnce(&url::Url) -> Result<(), String> {
     move |url| {
         let url = url.clone();
@@ -3631,7 +3631,7 @@ fn repo_root() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// Thư viện C ABI của F-SDK cho binding Python; tự dựng nếu chưa có.
+/// Thư viện C ABI của V-SDK cho binding Python; tự dựng nếu chưa có.
 fn fsdk_c_library() -> std::path::PathBuf {
     let name = if cfg!(windows) {
         "fsdk_c.dll"
@@ -3669,7 +3669,7 @@ struct Example {
     env: Vec<(&'static str, String)>,
 }
 
-/// Chạy app mẫu của một binding như F-Launcher mở app (biến môi trường kèm mã khởi chạy);
+/// Chạy app mẫu của một binding như V-Launcher mở app (biến môi trường kèm mã khởi chạy);
 /// trả JSON app in ra, hoặc `None` nếu máy không có trình chạy (trừ khi FECO_E2E_SDKS=1).
 fn run_example(programs: &[&str], args: &[String], env: &[(&str, String)]) -> Option<Value> {
     let required = std::env::var("FECO_E2E_SDKS").is_ok();
@@ -3711,9 +3711,9 @@ fn run_example(programs: &[&str], args: &[String], env: &[(&str, String)]) -> Op
     None
 }
 
-/// Spec app-sdk: F-SDK Rust đăng nhập qua launcher và qua trình duyệt (PKCE), tự làm mới token,
+/// Spec app-sdk: V-SDK Rust đăng nhập qua launcher và qua trình duyệt (PKCE), tự làm mới token,
 /// `/v1/me` theo scope, `/v1/entitlements` chỉ của chính app, webhook có chữ ký kiểm được bằng
-/// F-SDK, mã lỗi thống nhất; app mẫu Python, TypeScript (và C trong CI) đăng nhập được.
+/// V-SDK, mã lỗi thống nhất; app mẫu Python, TypeScript (và C trong CI) đăng nhập được.
 #[tokio::test]
 async fn sdk_end_to_end() {
     if !e2e_ready() {
@@ -3741,7 +3741,7 @@ async fn sdk_end_to_end() {
             .scopes(scopes)
     };
 
-    // --- Scenario "Chạy ngoài launcher": F-SDK mở trình duyệt, PKCE, người dùng đồng ý một lần.
+    // --- Scenario "Chạy ngoài launcher": V-SDK mở trình duyệt, PKCE, người dùng đồng ý một lần.
     let browser_session = fsdk::login_with(&config(&kho, scopes), open_in(user.clone()))
         .await
         .expect("đăng nhập qua trình duyệt");
@@ -3750,7 +3750,7 @@ async fn sdk_end_to_end() {
     assert!(browser_session.granted_scopes().await.contains("purchases"));
     assert!(browser_session.id_token().await.is_some());
 
-    // --- Scenario "Đăng nhập bằng F-SDK": launcher mở app với mã khởi chạy trong biến môi trường.
+    // --- Scenario "Đăng nhập bằng V-SDK": launcher mở app với mã khởi chạy trong biến môi trường.
     let (status, issued) = issue_launch_code(&launcher_token, &kho).await;
     assert_eq!(status, 200, "{issued}");
     for (k, v) in [
@@ -3787,7 +3787,7 @@ async fn sdk_end_to_end() {
     );
     assert_ne!(me.sub, subject_of(&email).await.to_string(), "sub pairwise");
 
-    // Tự làm mới token: token sắp hết hạn thì F-SDK đổi refresh token lấy token mới.
+    // Tự làm mới token: token sắp hết hạn thì V-SDK đổi refresh token lấy token mới.
     let old_access = session.access_token().await.unwrap();
     let old_refresh = session.refresh_token().await;
     session.expire_now().await;
@@ -3874,7 +3874,7 @@ async fn sdk_end_to_end() {
             env: vec![],
         },
     ];
-    // Demo App (tools/feco-demo-app) dùng F-SDK khi F-Launcher mở nó.
+    // Demo App (tools/feco-demo-app) dùng V-SDK khi V-Launcher mở nó.
     let demo_app = if cfg!(windows) {
         "feco-demo-app.exe"
     } else {
@@ -3995,7 +3995,7 @@ async fn sdk_end_to_end() {
 }
 
 /// tasks.md 10.4 (spec app-sdk, "Chuẩn mở cho xác thực"): app Python dùng thư viện OIDC phổ biến
-/// (Authlib, không dùng F-SDK) khám phá cấu hình, đăng nhập bằng PKCE và kiểm chữ ký ID token qua
+/// (Authlib, không dùng V-SDK) khám phá cấu hình, đăng nhập bằng PKCE và kiểm chữ ký ID token qua
 /// JWKS; ID token bị sửa thì bị từ chối. Cần `pip install authlib requests` (CI đặt
 /// `FECO_E2E_SDKS=1` nên thiếu là lỗi).
 #[tokio::test]
@@ -4266,7 +4266,7 @@ async fn custom_build_order_end_to_end() {
         "không tạo đơn khi tệp quá lớn"
     );
 
-    // Scenario "Gửi yêu cầu": đơn "Đã gửi", email xác nhận kèm mã đơn, đội F-Eco có việc báo giá.
+    // Scenario "Gửi yêu cầu": đơn "Đã gửi", email xác nhận kèm mã đơn, đội V-Eco có việc báo giá.
     let spec = b"%PDF-1.4 spec kho".to_vec();
     let (status, page, url) = send_order_request(
         &user,
@@ -4356,7 +4356,7 @@ async fn custom_build_order_end_to_end() {
     assert_eq!(status, 409, "{page}");
     assert!(page.contains("Báo giá đã hết hạn"), "{page}");
 
-    // Scenario "Thương lượng": đơn vẫn "Đã báo giá", đội F-Eco nhận đề nghị.
+    // Scenario "Thương lượng": đơn vẫn "Đã báo giá", đội V-Eco nhận đề nghị.
     let page = get(&user, &format!("/orders/{id}")).await;
     let (_, page) = post(
         &user,
@@ -4627,7 +4627,7 @@ async fn custom_build_order_end_to_end() {
     let (m3, amount, _) = pending_charge(&db, id).await;
     assert_eq!(amount, 9_000_000);
 
-    // Scenario "Gửi tin nhắn": đội F-Eco hỏi, khách nhận email và trả lời ngay trong đơn (có tệp).
+    // Scenario "Gửi tin nhắn": đội V-Eco hỏi, khách nhận email và trả lời ngay trong đơn (có tệp).
     orders::post_message(
         &state,
         id,
@@ -4747,7 +4747,7 @@ async fn custom_build_order_end_to_end() {
         "Đã bàn giao",
         "Đang tranh chấp",
         "Hoàn tất",
-        "Đội F-Eco (Lan)",
+        "Đội V-Eco (Lan)",
         "Hệ thống",
     ] {
         assert!(page.contains(step), "lịch sử thiếu {step}");
@@ -4903,7 +4903,7 @@ async fn wait_mail_with_files(to: &str, subject: &str) -> (String, Vec<String>) 
     panic!("không thấy email tới {to} với tiêu đề chứa {subject:?}");
 }
 
-/// Khách chọn phương thức trên trang thanh toán; trả mã giao dịch (`app_trans_id`) mà F-Eco tạo
+/// Khách chọn phương thức trên trang thanh toán; trả mã giao dịch (`app_trans_id`) mà V-Eco tạo
 /// trên cổng (trình duyệt được chuyển tới trang của cổng giả).
 async fn start_payment(c: &reqwest::Client, request: uuid::Uuid, method: &str) -> String {
     start_payment_url(c, request, method).await.0
@@ -5133,7 +5133,7 @@ async fn payments_end_to_end() {
     const PAN: &str = "4111111111111111";
     const CVV: &str = "987";
     let mut callback = fake.pay(&card, 36, Some(PAN));
-    // Phòng trường hợp cổng gửi kèm dữ liệu thẻ: F-Eco phải lọc trước khi lưu.
+    // Phòng trường hợp cổng gửi kèm dữ liệu thẻ: V-Eco phải lọc trước khi lưu.
     let mut data: Value = serde_json::from_str(callback["data"].as_str().unwrap()).unwrap();
     data["card_number"] = Value::from(PAN);
     data["cvv"] = Value::from(CVV);
@@ -6585,10 +6585,10 @@ async fn admin_console_end_to_end() {
         customer,
         None,
         Category::Newsletter,
-        &Note::vi("Bản tin F-Eco tháng 11", "Tin mới.", "/store"),
+        &Note::vi("Bản tin V-Eco tháng 11", "Tin mới.", "/store"),
     )
     .await;
-    let mail = wait_mail(&cust_email, "Bản tin F-Eco tháng 11").await;
+    let mail = wait_mail(&cust_email, "Bản tin V-Eco tháng 11").await;
     let link = Regex::new(r"https?://\S+/notifications/unsubscribe/\S+")
         .unwrap()
         .find(&mail)
@@ -6619,8 +6619,8 @@ async fn admin_console_end_to_end() {
 }
 
 /// Bản 1.0, luồng tích hợp app con từ đầu tới cuối: nhà phát triển nộp app bằng `f-dev` → kiểm
-/// duyệt → phát hành (ký target TUF) → F-Launcher thật đồng bộ, cài, chuẩn bị lệnh mở app với mã
-/// khởi chạy → app dùng F-SDK đổi mã lấy phiên, đọc `/v1/me`, quyền sử dụng, báo lỗi khi chạy.
+/// duyệt → phát hành (ký target TUF) → V-Launcher thật đồng bộ, cài, chuẩn bị lệnh mở app với mã
+/// khởi chạy → app dùng V-SDK đổi mã lấy phiên, đọc `/v1/me`, quyền sử dụng, báo lỗi khi chạy.
 #[tokio::test]
 async fn child_app_integration_end_to_end() {
     if !e2e_ready() {
@@ -6728,9 +6728,9 @@ purpose = "Kiểm tra bản quyền"
         .send()
         .await
         .unwrap();
-    assert_eq!(detail.status().as_u16(), 200, "app hiện trong F-Store");
+    assert_eq!(detail.status().as_u16(), 200, "app hiện trong Store");
 
-    // 3. F-Launcher: đồng bộ metadata TUF máy chủ đã ký, cài, kiểm tra tệp.
+    // 3. V-Launcher: đồng bộ metadata TUF máy chủ đã ký, cài, kiểm tra tệp.
     let repo = feco_tuf::Repo::open(TUF_REPO.get().unwrap());
     let paths = feco_launcher::paths::Paths::new(work.path().join("launcher"));
     let tuf = feco_tuf::Client::for_local_repo(&repo, &repo.root_path(1), paths.tuf_datastore())
@@ -6772,7 +6772,7 @@ purpose = "Kiểm tra bản quyền"
         .as_deref()
         .is_some_and(|t| t.parse::<jiff::Timestamp>().is_ok()));
     assert_eq!(entry.platforms, ["windows-x64"]);
-    // Ghi chú phát hành cũng là lịch sử thay đổi trên F-Store.
+    // Ghi chú phát hành cũng là lịch sử thay đổi trên Store.
     let store_page = reqwest::Client::new()
         .get(format!("{BASE}/store/{app_id}"))
         .send()
@@ -6838,7 +6838,7 @@ purpose = "Kiểm tra bản quyền"
     assert!(mine.last_opened.is_some());
     assert_eq!(mine.info.category.as_deref(), Some("Năng suất"));
 
-    // 5. App con (F-SDK) đọc đúng các biến launcher truyền, đổi mã lấy phiên.
+    // 5. App con (V-SDK) đọc đúng các biến launcher truyền, đổi mã lấy phiên.
     let config = fsdk::Config::new(
         &env["FECO_CLIENT_ID"],
         &env["FECO_ISSUER_URL"],
@@ -6859,7 +6859,7 @@ purpose = "Kiểm tra bản quyền"
         matches!(first, Err(fsdk::Error::ConsentRequired)),
         "{first:?}"
     );
-    // F-SDK mở trình duyệt để người dùng đồng ý một lần (màn hình đồng ý theo scope).
+    // V-SDK mở trình duyệt để người dùng đồng ý một lần (màn hình đồng ý theo scope).
     let consenting = user.clone();
     fsdk::login_with(&config, move |url: &url::Url| {
         let url = url.clone();
@@ -6884,7 +6884,7 @@ purpose = "Kiểm tra bản quyền"
         .expect("app nhận phiên từ launcher");
     let me = session.me().await.unwrap();
     assert_eq!(me.name.as_deref(), Some("Anh Hải"));
-    // Scenario "Token của app khác": chỉ F-Launcher được hỏi vai trò.
+    // Scenario "Token của app khác": chỉ V-Launcher được hỏi vai trò.
     let res = reqwest::Client::new()
         .get(format!("{BASE}/v1/account/role"))
         .bearer_auth(session.access_token().await.unwrap())
@@ -6975,7 +6975,7 @@ async fn web_japanese_and_appearance() {
             .select(&Selector::parse(r#"input[name="style"]"#).unwrap())
             .count(),
         10,
-        "đủ 10 phong cách như F-Launcher"
+        "đủ 10 phong cách như V-Launcher"
     );
     let (status, _) = post(
         &c,
@@ -7422,7 +7422,7 @@ async fn balance_of(db: &feco_server::store::Db, subject: uuid::Uuid) -> i64 {
         .balance
 }
 
-/// Nạp F-Coin qua giao dịch "manual" (dev): tạo lệnh nạp rồi ghi nhận đã thu.
+/// Nạp V-Coin qua giao dịch "manual" (dev): tạo lệnh nạp rồi ghi nhận đã thu.
 async fn topup_manual(state: &AppState, subject: uuid::Uuid, email: &str, coins: i64) {
     let t = feco_server::wallet::create_topup(state, subject, email, coins)
         .await
@@ -7432,7 +7432,7 @@ async fn topup_manual(state: &AppState, subject: uuid::Uuid, email: &str, coins:
         .unwrap();
 }
 
-/// Access token của F-Launcher cho người dùng đang đăng nhập trong `user`.
+/// Access token của V-Launcher cho người dùng đang đăng nhập trong `user`.
 async fn launcher_token_for(user: &reqwest::Client) -> String {
     let launcher = LAUNCHER.get().unwrap().clone();
     let a = authorize(user, &launcher, "openid offline_access profile").await;
@@ -7442,7 +7442,7 @@ async fn launcher_token_for(user: &reqwest::Client) -> String {
         .to_owned()
 }
 
-/// F-Launcher báo đã cài (hoặc cập nhật lên) `version` của `app`.
+/// V-Launcher báo đã cài (hoặc cập nhật lên) `version` của `app`.
 async fn record_install_as(token: &str, app: &str, version: &str) {
     let res = reqwest::Client::new()
         .post(format!("{BASE}/v1/catalog/installs"))
@@ -7536,8 +7536,8 @@ async fn buy_api(token: &str, app: &str, price: i64) -> (u16, Value) {
     )
 }
 
-/// Spec fcoin-wallet, admin-console (Ví F-Coin), payments (nạp, hoàn của lệnh rút), app-catalog
-/// (giá F-Coin), launcher (API ví): ví, tỷ giá, nạp, rút, mua app, phí, khóa ví, thống kê.
+/// Spec fcoin-wallet, admin-console (Ví V-Coin), payments (nạp, hoàn của lệnh rút), app-catalog
+/// (giá V-Coin), launcher (API ví): ví, tỷ giá, nạp, rút, mua app, phí, khóa ví, thống kê.
 #[tokio::test]
 async fn fcoin_wallet_end_to_end() {
     if !e2e_ready() {
@@ -7566,14 +7566,14 @@ async fn fcoin_wallet_end_to_end() {
 
     // Scenario "Tỷ giá ban đầu".
     let page = get(&user, "/wallet").await;
-    assert!(page.contains("1 F-Coin = 1.000 ₫"), "{page}");
-    assert_eq!(text_of(&page, "#balance"), "0 F-Coin");
+    assert!(page.contains("1 V-Coin = 1.000 ₫"), "{page}");
+    assert_eq!(text_of(&page, "#balance"), "0 V-Coin");
 
     // Scenario "Ngoài giới hạn".
     let (status, page) = post(&user, "/wallet/topup", &csrf_of(&page), &[("coins", "5")]).await;
     assert_eq!(status, 400);
     assert!(
-        page.contains("Số F-Coin nạp phải từ 10 đến 50.000."),
+        page.contains("Số V-Coin nạp phải từ 10 đến 50.000."),
         "{page}"
     );
 
@@ -7589,7 +7589,7 @@ async fn fcoin_wallet_end_to_end() {
     let pay_page = res.text().await.unwrap();
     assert!(pay_url.path().ends_with("/pay"), "{pay_url}");
     assert!(
-        pay_page.contains("Nạp 50 F-Coin") && pay_page.contains("50.000 ₫"),
+        pay_page.contains("Nạp 50 V-Coin") && pay_page.contains("50.000 ₫"),
         "{pay_page}"
     );
     assert!(pay_page.contains("zalopay:vietqr"), "{pay_page}");
@@ -7610,20 +7610,20 @@ async fn fcoin_wallet_end_to_end() {
         "lệnh nạp thành công: {page}"
     );
     assert!(
-        page.contains("+50 F-Coin"),
+        page.contains("+50 V-Coin"),
         "lịch sử có dòng Nạp +50: {page}"
     );
-    wait_mail(&email, "Đã nạp 50 F-Coin").await;
+    wait_mail(&email, "Đã nạp 50 V-Coin").await;
 
     // Scenario "Trang app có giá" + "Mua app".
     let app = format!("so-tay-pro-{}", &subject.simple().to_string()[..8]);
     priced_app(&state, &app, "So Tay Pro", 49, Some(dev)).await;
     let store = get(&user, &format!("/store/{app}")).await;
     assert!(
-        store.contains("49 F-Coin") && store.contains("≈ 49.000 ₫"),
+        store.contains("49 V-Coin") && store.contains("≈ 49.000 ₫"),
         "{store}"
     );
-    assert!(store.contains("Mua · 49 F-Coin"), "{store}");
+    assert!(store.contains("Mua · 49 V-Coin"), "{store}");
     let (status, page) = post(
         &user,
         &format!("/store/{app}/buy"),
@@ -7657,7 +7657,7 @@ async fn fcoin_wallet_end_to_end() {
     );
     assert_eq!(balance_of(&db, subject).await, 1);
 
-    // Scenario "Không đủ F-Coin" (API launcher).
+    // Scenario "Không đủ V-Coin" (API launcher).
     let other_app = format!("{app}-2");
     priced_app(&state, &other_app, "So Tay Plus", 49, Some(dev)).await;
     let (status, body) = buy_api(&token, &other_app, 49).await;
@@ -7670,7 +7670,7 @@ async fn fcoin_wallet_end_to_end() {
         body["message_vi"]
             .as_str()
             .unwrap()
-            .contains("còn thiếu 48 F-Coin"),
+            .contains("còn thiếu 48 V-Coin"),
         "{body}"
     );
 
@@ -7720,7 +7720,7 @@ async fn fcoin_wallet_end_to_end() {
     )
     .await;
     assert_eq!(status, 402, "{page}");
-    assert!(page.contains("Không đủ F-Coin"), "{page}");
+    assert!(page.contains("Không đủ V-Coin"), "{page}");
     assert_eq!(balance_of(&db, subject).await, 1);
 
     // Nạp thêm 100 qua ZaloPay để rút hoàn về giao dịch nạp.
@@ -7990,7 +7990,7 @@ async fn fcoin_wallet_end_to_end() {
         .await
         .unwrap();
 
-    // Scenario "Lệnh lớn cần hai người duyệt": 12.000 F-Coin = 12.000.000 ₫.
+    // Scenario "Lệnh lớn cần hai người duyệt": 12.000 V-Coin = 12.000.000 ₫.
     topup_manual(&state, subject, &email, 12_000).await;
     let wd = wallet::create_withdrawal(
         &state,
@@ -8045,7 +8045,7 @@ async fn fcoin_wallet_end_to_end() {
         .unwrap();
     fake.reject_refunds(false);
     assert_eq!(wallet::withdrawal(&db, wd).await.unwrap().status, "failed");
-    assert_eq!(balance_of(&db, subject).await, before, "F-Coin về lại ví");
+    assert_eq!(balance_of(&db, subject).await, before, "V-Coin về lại ví");
     let alert: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM admin_alerts WHERE kind = 'withdrawal_failed' AND details->>'withdrawal' = $1)")
         .bind(wd.to_string()).fetch_one(&db).await.unwrap();
     assert!(alert, "quản trị viên nhận cảnh báo");
@@ -8088,8 +8088,8 @@ async fn fcoin_wallet_end_to_end() {
         .await
         .unwrap();
     let stats = get(&c_user, "/wallet/stats").await;
-    assert_eq!(text_of(&stats, "#month-income"), "100 F-Coin", "{stats}");
-    assert_eq!(text_of(&stats, "#month-spend"), "60 F-Coin", "{stats}");
+    assert_eq!(text_of(&stats, "#month-income"), "100 V-Coin", "{stats}");
+    assert_eq!(text_of(&stats, "#month-spend"), "60 V-Coin", "{stats}");
     assert!(stats.contains(r#"data-cat="wallet.cat.apps""#), "{stats}");
 
     // Scenario "Bất biến sổ cái".
@@ -8136,7 +8136,7 @@ async fn developer_sets_app_price() {
     assert!(!catalog_ids("price=free").await.contains(&app_id));
     assert!(catalog_ids("price=paid").await.contains(&app_id));
     let store = get(&app_browser(), &format!("/store/{app_id}")).await;
-    assert!(store.contains("99 F-Coin"), "{store}");
+    assert!(store.contains("99 V-Coin"), "{store}");
 }
 
 /// Spec account-identity (sáu vai trò, xin vai trò) và admin-console (duyệt yêu cầu vai trò).
@@ -8506,7 +8506,7 @@ async fn software_projects_end_to_end() {
     assert_eq!(balance_of(&db, lan_subject).await - lan_before, 650);
     assert_eq!(balance_of(&db, biz_subject).await, 50);
 
-    // Khách hàng cá nhân: scenario "Khách hàng cá nhân lập hợp đồng", "Không đủ F-Coin để ký quỹ",
+    // Khách hàng cá nhân: scenario "Khách hàng cá nhân lập hợp đồng", "Không đủ V-Coin để ký quỹ",
     // "Chia ký quỹ".
     let (i_email, i_password) = unique("ca-nhan");
     let ind = app_browser();
@@ -8580,7 +8580,7 @@ async fn software_projects_end_to_end() {
     )
     .await;
     assert_eq!(status, 402);
-    assert!(page.contains("còn thiếu 550 F-Coin"), "{page}");
+    assert!(page.contains("còn thiếu 550 V-Coin"), "{page}");
     assert_eq!(projects::get(&db, split).await.unwrap().status, "agreed");
     wallet_topup_for(&state, ind_subject, &i_email, 1300).await;
     projects::fund(&state, split, ind_subject).await.unwrap();
@@ -8632,8 +8632,8 @@ async fn wallet_topup_for(state: &AppState, subject: uuid::Uuid, email: &str, co
     topup_manual(state, subject, email, coins).await;
 }
 
-/// Thay đổi launcher-logos-and-updates: logo app trên F-Store, biểu tượng trang, trang "Ứng dụng
-/// của tôi" trên web báo bản mới như Thư viện của F-Launcher.
+/// Thay đổi launcher-logos-and-updates: logo app trên Store, biểu tượng trang, trang "Ứng dụng
+/// của tôi" trên web báo bản mới như Thư viện của V-Launcher.
 #[tokio::test]
 async fn app_logos_and_web_library() {
     if !e2e_ready() {
@@ -8645,7 +8645,7 @@ async fn app_logos_and_web_library() {
     let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
     let png = include_bytes!("../../../assets/logos/kibi-128.png");
 
-    // Scenario "Logo app trên F-Store".
+    // Scenario "Logo app trên Store".
     let app = format!("logo-{tag}");
     let mut a = catalog_app(&app, &format!("client-{app}"), "Logo App");
     a.icon = Some(base64::engine::general_purpose::STANDARD.encode(png));
@@ -8698,11 +8698,15 @@ async fn app_logos_and_web_library() {
             .as_u16(),
         404
     );
-    // Biểu tượng trang là logo F-Launcher.
+    // Biểu tượng trang là logo VietSoft, như logo trên header.
     let fav = reqwest::get(format!("{BASE}/favicon.svg")).await.unwrap();
     assert_eq!(fav.headers()["content-type"], "image/svg+xml");
-    assert!(fav.text().await.unwrap().contains("F-Launcher"));
-    assert!(page.contains(r#"href="/favicon.svg""#));
+    assert!(fav
+        .text()
+        .await
+        .unwrap()
+        .contains("aria-label=\"VietSoft\""));
+    assert!(page.contains(r#"href="/favicon.svg?v="#));
 
     // Scenario "Ứng dụng của tôi trên web": cài 1.0.0 qua launcher, có bản 1.1.0 → báo bản mới.
     let (email, password) = unique("thu-vien-web");
@@ -8736,7 +8740,7 @@ async fn app_logos_and_web_library() {
         "{lib}"
     );
     assert!(
-        lib.contains("updates-banner") && lib.contains("Mở F-Launcher để cập nhật."),
+        lib.contains("updates-banner") && lib.contains("Mở V-Launcher để cập nhật."),
         "{lib}"
     );
     // App đã mua mà chưa cài cũng có trong danh sách.
@@ -9105,7 +9109,7 @@ async fn app_update_notices() {
         "{lib}"
     );
 
-    // Scenario "Gỡ app": F-Launcher báo gỡ; app rời "Ứng dụng của tôi", không nhận thông báo nữa.
+    // Scenario "Gỡ app": V-Launcher báo gỡ; app rời "Ứng dụng của tôi", không nhận thông báo nữa.
     let delete = |token: String, app: String| async move {
         reqwest::Client::new()
             .delete(format!("{BASE}/v1/catalog/installs/{app}"))
@@ -9131,7 +9135,7 @@ async fn app_update_notices() {
         .unwrap();
     assert_eq!(app_update_notes(old_subject, &app).await, 1);
     assert_eq!(app_update_notes(new_subject, &app).await, 1);
-    // Không có token F-Launcher thì không gỡ được.
+    // Không có token V-Launcher thì không gỡ được.
     let res = reqwest::Client::new()
         .delete(format!("{BASE}/v1/catalog/installs/{app}"))
         .send()
@@ -9155,7 +9159,7 @@ async fn app_update_notices() {
     );
 }
 
-// ============ launcher-sidebar-and-web-apps: app web trên F-Store, đăng nhập phía máy chủ ============
+// ============ launcher-sidebar-and-web-apps: app web trên Store, đăng nhập phía máy chủ ============
 
 /// Địa chỉ chuyển hướng của backend ThesisAI trong môi trường dev.
 const WEB_APP_CALLBACK: &str = "http://localhost:8000/api/auth/feco/callback";
@@ -9225,7 +9229,7 @@ async fn exchange_with_secret(
     (res.status().as_u16(), res.json().await.unwrap())
 }
 
-/// Spec app-catalog "App web trên F-Store" và "Đăng nhập bằng F-Eco cho app web".
+/// Spec app-catalog "App web trên Store" và "Đăng nhập bằng V-Eco cho app web".
 #[tokio::test]
 async fn web_apps_and_server_side_login() {
     if !e2e_ready() {
@@ -9321,7 +9325,7 @@ async fn web_apps_and_server_side_login() {
         "{lib}"
     );
 
-    // --- Scenario "ThesisAI đăng nhập bằng F-Eco": client phía máy chủ có secret.
+    // --- Scenario "ThesisAI đăng nhập bằng V-Eco": client phía máy chủ có secret.
     let secret = format!("bi-mat-{}", uuid::Uuid::new_v4().simple());
     let client: Value = reqwest::Client::new()
         .post(format!("{HYDRA_ADMIN}/admin/clients"))
@@ -9666,7 +9670,7 @@ async fn role_chosen_at_registration() {
     assert!(mail.contains("Chưa có hồ sơ năng lực"), "{mail}");
 }
 
-// ============ production-readiness: quản trị viên mặc định, quản trị viên chuyển F-Coin ============
+// ============ production-readiness: quản trị viên mặc định, quản trị viên chuyển V-Coin ============
 
 /// Spec admin-console "Tài khoản quản trị viên mặc định", "Bảo vệ tài khoản quản trị viên mặc định".
 #[tokio::test]
@@ -9780,12 +9784,12 @@ async fn default_admin_is_always_on() {
         .unwrap());
 }
 
-/// Đọc khóa idempotency của biểu mẫu chuyển F-Coin.
+/// Đọc khóa idempotency của biểu mẫu chuyển V-Coin.
 fn transfer_idem(page: &str) -> String {
     Regex::new(r#"name="idem" value="([^"]+)""#)
         .unwrap()
         .captures(page)
-        .unwrap_or_else(|| panic!("trang không có biểu mẫu chuyển F-Coin:\n{page}"))[1]
+        .unwrap_or_else(|| panic!("trang không có biểu mẫu chuyển V-Coin:\n{page}"))[1]
         .to_owned()
 }
 
@@ -9796,7 +9800,7 @@ async fn coins_of(state: &AppState, email: &str) -> i64 {
         .balance
 }
 
-/// Spec admin-console "Quản trị viên chuyển F-Coin", "Ràng buộc khi chuyển F-Coin".
+/// Spec admin-console "Quản trị viên chuyển V-Coin", "Ràng buộc khi chuyển V-Coin".
 #[tokio::test]
 async fn admin_transfers_f_coin() {
     if !e2e_ready() {
@@ -9827,12 +9831,12 @@ async fn admin_transfers_f_coin() {
     ];
     let (status, body) = post(&a, "/admin/wallet/transfer", &csrf_of(&page), &form).await;
     assert_eq!(status, 200, "{body}");
-    assert!(body.contains("Đã chuyển F-Coin"), "{body}");
+    assert!(body.contains("Đã chuyển V-Coin"), "{body}");
     let (status, _) = post(&a, "/admin/wallet/transfer", &csrf_of(&page), &form).await;
     assert_eq!(status, 200);
     assert_eq!(coins_of(&state, &a_email).await, 150);
     assert_eq!(coins_of(&state, &lan_email).await, lan_start + 50);
-    let mail = wait_mail(&lan_email, "Bạn nhận được 50 F-Coin").await;
+    let mail = wait_mail(&lan_email, "Bạn nhận được 50 V-Coin").await;
     assert!(mail.contains("Hoàn tiền hỗ trợ"), "{mail}");
 
     // --- Scenario "Ví của quản trị viên không đủ".
@@ -9851,7 +9855,7 @@ async fn admin_transfers_f_coin() {
     )
     .await;
     assert_eq!(status, 402, "{body}");
-    assert!(body.contains("còn thiếu 40 F-Coin"), "{body}");
+    assert!(body.contains("còn thiếu 40 V-Coin"), "{body}");
     assert_eq!(coins_of(&state, &a_email).await, 150);
 
     // --- Scenario "Chuyển cho chính mình".
@@ -10095,7 +10099,7 @@ async fn kratos_has_fake_oidc() -> bool {
     has
 }
 
-/// Bấm nút đăng nhập bằng `provider` trên trang `/login` (hoặc `/registration`) của F-Eco;
+/// Bấm nút đăng nhập bằng `provider` trên trang `/login` (hoặc `/registration`) của V-Eco;
 /// trả trang cuối cùng sau mọi chuyển hướng.
 async fn sign_in_with(c: &reqwest::Client, page_path: &str, provider: &str) -> String {
     let page = get(c, page_path).await;
@@ -10172,7 +10176,7 @@ async fn external_login_with_fake_oidc_provider() {
     .await
     .unwrap();
     assert_eq!(again, 1, "mỗi phiên chỉ ghi một lần");
-    // `next` lạ không đưa người dùng ra ngoài F-Eco.
+    // `next` lạ không đưa người dùng ra ngoài V-Eco.
     let res = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()
@@ -10196,7 +10200,7 @@ async fn external_login_with_fake_oidc_provider() {
     let c2 = browser();
     let page = sign_in_with(&c2, "/login", "github").await;
     assert!(
-        page.contains(&format!("Email {email} đã có tài khoản F-Eco")),
+        page.contains(&format!("Email {email} đã có tài khoản V-Eco")),
         "{page}"
     );
     assert!(!get(&c2, "/").await.contains(&email), "chưa được đăng nhập");
@@ -10259,7 +10263,7 @@ async fn token_request(endpoint: &str, form: &[(&str, &str)]) -> (u16, Value) {
     )
 }
 
-/// Đăng nhập launcher và đổi mã qua điểm nhận token của F-Eco; trả refresh token.
+/// Đăng nhập launcher và đổi mã qua điểm nhận token của V-Eco; trả refresh token.
 async fn launcher_refresh_token(user: &reqwest::Client, launcher: &str) -> String {
     let a = authorize(user, launcher, "openid offline_access profile").await;
     let cb = a.callback.as_ref().expect("launcher về thẳng callback");
@@ -10303,7 +10307,7 @@ async fn refresh_token_reuse_alert() {
     let hydra = format!("{HYDRA_PUBLIC}/oauth2/token");
     const ALERT: &str = "có dấu hiệu bị sao chép";
 
-    // Tài liệu discovery trỏ token_endpoint về F-Eco.
+    // Tài liệu discovery trỏ token_endpoint về V-Eco.
     let discovery: Value = reqwest::get(format!("{HYDRA_PUBLIC}/.well-known/openid-configuration"))
         .await
         .unwrap()
@@ -10366,7 +10370,7 @@ async fn refresh_token_reuse_alert() {
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert_eq!(mail_count(&email, ALERT).await, 1);
 
-    // Token bị dùng thẳng với Hydra (bỏ qua F-Eco) rồi chủ token gửi lên: vẫn cảnh báo.
+    // Token bị dùng thẳng với Hydra (bỏ qua V-Eco) rồi chủ token gửi lên: vẫn cảnh báo.
     let d = launcher_refresh_token(&user, &launcher).await;
     let (s, t) = refresh_at(&hydra, &launcher, &d).await;
     assert_eq!(s, 200, "{t}");

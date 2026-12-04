@@ -188,7 +188,7 @@ pub struct Charge {
     pub amount_vnd: i64,
     pub status: String,
     pub reason: String,
-    /// Khoản phải thu của một lệnh nạp F-Coin (khi đó `order_id`, `order_code` là của lệnh nạp).
+    /// Khoản phải thu của một lệnh nạp V-Coin (khi đó `order_id`, `order_code` là của lệnh nạp).
     pub topup: bool,
 }
 
@@ -415,7 +415,7 @@ pub struct PayLink {
 
 /// Bắt đầu (hoặc tiếp tục) thanh toán một khoản bằng phương thức khách chọn. Liên kết còn hạn của
 /// cùng phương thức được dùng lại (idempotent); hết hạn hoặc đổi phương thức thì tạo lần thử mới.
-/// Lệnh nạp F-Coin quá 30 phút, hoặc tạo theo tỷ giá khác tỷ giá hiện hành.
+/// Lệnh nạp V-Coin quá 30 phút, hoặc tạo theo tỷ giá khác tỷ giá hiện hành.
 pub fn topup_expired(
     created_at: OffsetDateTime,
     vnd_per_coin: i64,
@@ -468,7 +468,7 @@ pub async fn start(
             ))
         }
     }
-    // Lệnh nạp F-Coin chỉ thanh toán được trong 30 phút và khi tỷ giá chưa đổi (rà soát trước
+    // Lệnh nạp V-Coin chỉ thanh toán được trong 30 phút và khi tỷ giá chưa đổi (rà soát trước
     // production): không giữ lệnh nạp theo tỷ giá cũ để trả sau khi tỷ giá tăng.
     let topup: Option<(Uuid, i64, OffsetDateTime)> = sqlx::query_as(
         "SELECT w.id, w.vnd_per_coin, w.created_at FROM payment_requests r
@@ -542,12 +542,12 @@ pub async fn start(
     .await?;
     db.commit().await?;
     let description = match c.milestone {
-        _ if c.topup => format!("F-Eco - {} - {}", c.order_code, c.reason),
+        _ if c.topup => format!("V-Eco - {} - {}", c.order_code, c.reason),
         Some(p) => format!(
-            "F-Eco - Đơn {} - mốc {p}: {}",
+            "V-Eco - Đơn {} - mốc {p}: {}",
             c.order_code, c.milestone_title
         ),
-        None => format!("F-Eco - Đơn {} - {}", c.order_code, c.reason),
+        None => format!("V-Eco - Đơn {} - {}", c.order_code, c.reason),
     };
     let description: String = description.chars().take(200).collect();
     // Không gửi email hay tên khách cho cổng: chỉ một mã băm cố định theo người dùng.
@@ -655,7 +655,7 @@ pub async fn settle(
         db.commit().await?;
         if current == "succeeded" {
             // Callback lặp lại: nếu lần trước dừng giữa chừng (đã ghi thành công nhưng chưa cộng
-            // F-Coin hay chưa bắt đầu đơn) thì làm nốt. Cả hai bước đều idempotent.
+            // V-Coin hay chưa bắt đầu đơn) thì làm nốt. Cả hai bước đều idempotent.
             repair_settled(state, t.request_id, now).await?;
         }
         return Ok(Settled::Duplicate);
@@ -679,7 +679,7 @@ pub async fn settle(
             .bind(t.request_id)
             .fetch_one(&state.db)
             .await?;
-    // Hóa đơn của lệnh nạp F-Coin chưa có mẫu đúng (QUESTIONS.md 85): không xuất hóa đơn dịch vụ
+    // Hóa đơn của lệnh nạp V-Coin chưa có mẫu đúng (QUESTIONS.md 85): không xuất hóa đơn dịch vụ
     // xây app cho lệnh nạp.
     if !is_topup {
         issue_invoice(state, t.id).await;
@@ -706,7 +706,7 @@ pub async fn settle(
         return Ok(Settled::Refunded(refund));
     }
     if is_topup {
-        // Lệnh nạp F-Coin: cộng F-Coin (đã idempotent), ví tự gửi thông báo.
+        // Lệnh nạp V-Coin: cộng V-Coin (đã idempotent), ví tự gửi thông báo.
         crate::wallet::topup_settled(state, t.request_id, now).await?;
         return Ok(Settled::Recorded);
     }
@@ -720,18 +720,18 @@ pub async fn settle(
         &email,
         (
             &format!("Đã nhận thanh toán đơn {code}"),
-            &format!("F-Eco đã nhận {} cho đơn {code} (mã giao dịch {gateway_ref}). Hóa đơn được gửi trong email riêng.\n", vnd(t.amount_vnd)),
+            &format!("V-Eco đã nhận {} cho đơn {code} (mã giao dịch {gateway_ref}). Hóa đơn được gửi trong email riêng.\n", vnd(t.amount_vnd)),
         ),
         (
             &format!("Payment received for order {code}"),
-            &format!("F-Eco received {} for order {code} (transaction {gateway_ref}). Your invoice is sent in a separate email.\n", vnd(t.amount_vnd)),
+            &format!("V-Eco received {} for order {code} (transaction {gateway_ref}). Your invoice is sent in a separate email.\n", vnd(t.amount_vnd)),
         ),
     )
     .await;
     Ok(Settled::Recorded)
 }
 
-/// Làm nốt việc sau khi giao dịch đã ghi thành công: cộng F-Coin của lệnh nạp, hoặc bắt đầu đơn
+/// Làm nốt việc sau khi giao dịch đã ghi thành công: cộng V-Coin của lệnh nạp, hoặc bắt đầu đơn
 /// khi yêu cầu thanh toán vẫn đang chờ.
 async fn repair_settled(state: &AppState, request: Uuid, now: OffsetDateTime) -> OrderResult<()> {
     let row: Option<(bool, String)> =
@@ -1225,8 +1225,8 @@ pub async fn request_refund(
             "Only a succeeded transaction can be refunded.",
         ));
     }
-    // Giao dịch nạp F-Coin chỉ hoàn qua lệnh rút (giữ và hủy đúng số F-Coin). Hoàn thẳng ở trang
-    // quản trị sẽ để người dùng giữ F-Coin mà tiền đã trả lại (rà soát trước production).
+    // Giao dịch nạp V-Coin chỉ hoàn qua lệnh rút (giữ và hủy đúng số V-Coin). Hoàn thẳng ở trang
+    // quản trị sẽ để người dùng giữ V-Coin mà tiền đã trả lại (rà soát trước production).
     if matches!(by, Requester::Admin(_)) {
         let topup: bool = sqlx::query_scalar(
             "SELECT r.topup_id IS NOT NULL FROM payment_transactions t
@@ -1239,8 +1239,8 @@ pub async fn request_refund(
             return Err(problem(
                 StatusCode::CONFLICT,
                 "topup_refund_via_withdrawal",
-                "Giao dịch nạp F-Coin chỉ hoàn qua lệnh rút F-Coin của người dùng.",
-                "F-Coin top-ups can only be refunded through the user's F-Coin withdrawal.",
+                "Giao dịch nạp V-Coin chỉ hoàn qua lệnh rút V-Coin của người dùng.",
+                "V-Coin top-ups can only be refunded through the user's V-Coin withdrawal.",
             ));
         }
     }
@@ -1406,7 +1406,7 @@ pub(crate) async fn execute_refund(
             .await?;
         return finish_refund(state, id, RefundStatus::Succeeded, now).await;
     }
-    let description: String = format!("F-Eco hoan tien: {}", r.reason)
+    let description: String = format!("V-Eco hoan tien: {}", r.reason)
         .chars()
         .take(100)
         .collect();
@@ -1435,7 +1435,7 @@ pub(crate) async fn execute_refund(
         }
         Err(e) => {
             // Lỗi đường truyền hoặc chữ ký phản hồi sai: cổng có thể đã nhận lệnh. Không coi là thất
-            // bại (trả F-Coin về ví hay cho hoàn lần nữa sẽ thành trả hai lần); giữ "đang xử lý" và
+            // bại (trả V-Coin về ví hay cho hoàn lần nữa sẽ thành trả hai lần); giữ "đang xử lý" và
             // báo quản trị viên đối chiếu trên trang của cổng (rà soát trước production).
             tracing::warn!(error = %e, "không rõ kết quả gửi lệnh hoàn");
             sqlx::query("UPDATE refunds SET failure = $2 WHERE id = $1")
@@ -1560,11 +1560,11 @@ async fn finish_refund(
                 &email,
                 (
                     &format!("Hoàn tiền đơn {code}"),
-                    &format!("F-Eco đã hoàn {} cho đơn {code} về phương thức thanh toán ban đầu. Lý do: {}.\nHóa đơn điều chỉnh được gửi trong email riêng.\n", vnd(r.amount_vnd), r.reason),
+                    &format!("V-Eco đã hoàn {} cho đơn {code} về phương thức thanh toán ban đầu. Lý do: {}.\nHóa đơn điều chỉnh được gửi trong email riêng.\n", vnd(r.amount_vnd), r.reason),
                 ),
                 (
                     &format!("Refund for order {code}"),
-                    &format!("F-Eco refunded {} for order {code} to the original payment method. Reason: {}.\nThe adjustment invoice is sent in a separate email.\n", vnd(r.amount_vnd), r.reason),
+                    &format!("V-Eco refunded {} for order {code} to the original payment method. Reason: {}.\nThe adjustment invoice is sent in a separate email.\n", vnd(r.amount_vnd), r.reason),
                 ),
             )
             .await;
@@ -1647,7 +1647,7 @@ pub async fn process_due(state: &AppState, now: OffsetDateTime) -> OrderResult<D
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Mismatch {
     pub gateway_ref: String,
-    /// missing_webhook: cổng đã thu, F-Eco chưa ghi nhận; local_only: F-Eco ghi thành công, cổng
+    /// missing_webhook: cổng đã thu, V-Eco chưa ghi nhận; local_only: V-Eco ghi thành công, cổng
     /// không có; amount: số tiền khác nhau.
     pub kind: String,
     pub local_amount: i64,
@@ -1736,7 +1736,7 @@ pub async fn reconcile(
             .iter()
             .map(|m| {
                 format!(
-                    "{} {}: F-Eco {} / cổng {}",
+                    "{} {}: V-Eco {} / cổng {}",
                     m.gateway_ref,
                     m.kind,
                     vnd(m.local_amount),
@@ -1924,7 +1924,7 @@ fn render_invoice(d: &InvoiceDoc) -> String {
         "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><title>{number}</title></head><body>\
          <p style=\"color:#b3261e\"><b>BẢN NHÁP</b>: chưa phải hóa đơn điện tử hợp lệ (đang chờ tích hợp nhà cung cấp hóa đơn điện tử).</p>\
          <h1>{title}</h1><p>Số: <b>{number}</b> · Ngày: {date}</p>{adjusts}\
-         <h2>Người bán</h2><p>F-Eco</p>\
+         <h2>Người bán</h2><p>V-Eco</p>\
          <h2>Người mua</h2><table><tr><td>Tên</td><td>{name}</td></tr>{tax}<tr><td>Địa chỉ</td><td>{address}</td></tr><tr><td>Email</td><td>{email}</td></tr></table>\
          <h2>Nội dung</h2><table border=\"1\" cellpadding=\"6\"><tr><th>Diễn giải</th><th>Thành tiền</th></tr><tr><td>{line}</td><td>{amount}</td></tr>\
          <tr><td><b>Tổng cộng (đã gồm thuế)</b></td><td><b>{amount}</b></td></tr></table>\
@@ -2036,7 +2036,7 @@ async fn publish_misa(
         .map_err(misa_err)?;
     let number = format!("{}-{}", published.series, published.number);
     let doc = format!(
-        "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>{n}</title><body><h1>Hóa đơn điện tử {n}</h1><p>Mã tra cứu: <b>{r}</b></p><p>{line}: {amount}</p><p>Bản PDF có chữ ký số tải tại Lịch sử thanh toán của F-Eco.</p></body></html>",
+        "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>{n}</title><body><h1>Hóa đơn điện tử {n}</h1><p>Mã tra cứu: <b>{r}</b></p><p>{line}: {amount}</p><p>Bản PDF có chữ ký số tải tại Lịch sử thanh toán của V-Eco.</p></body></html>",
         n = esc(&number),
         r = esc(&published.transaction_id),
         line = esc(line),

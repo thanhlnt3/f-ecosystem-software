@@ -145,7 +145,7 @@ fn spawn_background_jobs(state: Arc<AppState>) {
         }
     });
     // Lúc khởi động và mỗi 5 phút: ký lại metadata TUF trước khi hết hạn (timestamp chỉ có hạn
-    // 1 giờ), để F-Launcher không gặp metadata hết hạn (thay đổi distribution-upkeep-and-real-email).
+    // 1 giờ), để V-Launcher không gặp metadata hết hạn (thay đổi distribution-upkeep-and-real-email).
     let s = state.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(300));

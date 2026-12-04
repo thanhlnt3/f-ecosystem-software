@@ -2,7 +2,7 @@
 
 ## Purpose
 
-F-Store là danh mục công khai các app con đã được duyệt, giúp người dùng tìm, đánh giá và chọn app để cài qua F-Launcher.
+Store là danh mục công khai các app con đã được duyệt, giúp người dùng tìm, đánh giá và chọn app để cài qua V-Launcher.
 
 ## ADDED Requirements
 
@@ -47,8 +47,40 @@ Mọi người dùng đã đăng nhập SHALL báo cáo được một app hoặ
 - **THEN** báo cáo xuất hiện trong hàng chờ quản trị, và người báo cáo nhận email khi báo cáo được xử lý
 
 ### Requirement: App có sẵn của nền tảng
-Danh mục SHALL đánh dấu các app do chính F-Eco phát triển (gồm F-Builder) bằng nhãn "Của F-Eco". Các app này MUST đi qua cùng quy trình kiểm duyệt và hiện cùng thông tin như app của bên thứ ba.
+Danh mục SHALL đánh dấu các app do chính V-Eco phát triển (gồm V-Builder) bằng nhãn "Của V-Eco". Các app này MUST đi qua cùng quy trình kiểm duyệt và hiện cùng thông tin như app của bên thứ ba.
 
 #### Scenario: Nhãn app của nền tảng
-- **WHEN** người dùng xem trang chi tiết của F-Builder
-- **THEN** trang có nhãn "Của F-Eco" và vẫn hiện đầy đủ scope dữ liệu cùng chính sách quyền riêng tư
+- **WHEN** người dùng xem trang chi tiết của V-Builder
+- **THEN** trang có nhãn "Của V-Eco" và vẫn hiện đầy đủ scope dữ liệu cùng chính sách quyền riêng tư
+
+### Requirement: Phần mềm sắp ra mắt
+Danh mục SHALL lưu được phần mềm chưa phát hành ở trạng thái "sắp ra mắt", gồm tên, câu giới thiệu, thứ tự ưu tiên, màu logo và danh sách tính năng dự kiến. Danh sách tính năng MUST viết trong phần mô tả theo quy ước: dòng `## Tên nhóm` mở một nhóm, dòng `- Tính năng: mô tả` là một tính năng (mô tả có thể bỏ trống); mô tả MUST NOT chứa HTML. Phần mềm sắp ra mắt MUST hiện ở trang chủ (lưới logo và phần ứng dụng nổi bật), ở trang danh sách "Sắp ra mắt" (theo thứ tự ưu tiên, có số tính năng dự kiến), ở trang giới thiệu riêng, và trong danh sách Store trên web sau các app đã phát hành, kèm nhãn "Sắp ra mắt" và dẫn tới trang giới thiệu. Chúng MUST NOT có trang chi tiết Store, MUST NOT mua hay cài được, và MUST NOT có trong danh mục mà launcher đọc (API) cho tới khi được phát hành. Khi lọc Store theo nhóm, hệ điều hành hoặc giá, phần mềm sắp ra mắt không hiện vì chưa có các thông tin đó. Nạp lại dữ liệu MUST NOT ghi đè app đã phát hành. Trang giới thiệu SHALL có khu ảnh chụp màn hình (tối đa 8 ảnh PNG, JPEG hoặc WebP, mỗi ảnh tối đa 2 MB, cạnh dài tối đa 4096 pixel); ảnh MUST được phục vụ từ chính nền tảng, không nhúng từ trang ngoài, và MUST được nhận dạng theo nội dung tệp chứ không theo đuôi tệp. Khi chưa có ảnh, trang MUST hiện chỗ dành sẵn kèm lời báo ảnh sẽ được cập nhật.
+
+#### Scenario: Trang giới thiệu phần mềm sắp ra mắt
+- **GIVEN** VietBrowser ở trạng thái sắp ra mắt, mô tả có nhóm "Riêng tư và bảo mật" với tính năng "Quản lý quyền từng trang: Camera, micro, vị trí"
+- **WHEN** khách mở trang giới thiệu VietBrowser
+- **THEN** trang hiện nhãn "Sắp ra mắt", logo, nhóm "Riêng tư và bảo mật" với tên tính năng và mô tả của nó, cùng liên kết tới các phần mềm sắp ra mắt khác
+
+#### Scenario: Phần mềm sắp ra mắt trong Store có nhãn
+- **GIVEN** VietBrowser ở trạng thái sắp ra mắt
+- **WHEN** khách tìm "quan ly quyen" trong Store trên web
+- **THEN** thẻ VietBrowser hiện sau các app đã phát hành, có nhãn "Sắp ra mắt", không có giá và điểm đánh giá, và dẫn tới trang giới thiệu VietBrowser
+
+#### Scenario: Phần mềm sắp ra mắt không cài được
+- **GIVEN** VietBrowser ở trạng thái sắp ra mắt
+- **WHEN** launcher đọc danh mục, mở trang chi tiết Store của VietBrowser hoặc báo đã cài VietBrowser
+- **THEN** danh mục của launcher không có VietBrowser, trang chi tiết Store trả "không tìm thấy" và lượt cài không được ghi nhận
+
+#### Scenario: Xem ảnh chụp màn hình
+- **GIVEN** VietWord ở trạng thái sắp ra mắt, có 3 ảnh chụp màn hình
+- **WHEN** khách mở trang giới thiệu VietWord và chọn ảnh thứ hai
+- **THEN** ảnh mở phóng to, ghi "2 / 3"; phím mũi tên chuyển ảnh, phím Esc đóng và trả tiêu điểm về ảnh đã chọn
+
+#### Scenario: Ảnh không hợp lệ
+- **WHEN** quản trị viên nạp một tệp SVG hoặc GIF làm ảnh chụp màn hình
+- **THEN** lệnh nạp báo lỗi và ảnh đang có của phần mềm vẫn giữ nguyên
+
+#### Scenario: Nạp lại không ghi đè app đã phát hành
+- **GIVEN** app "vietpdf" đã phát hành trong Store
+- **WHEN** quản trị viên nạp lại danh sách sắp ra mắt có "vietpdf"
+- **THEN** lệnh nạp báo lỗi và app "vietpdf" vẫn ở trạng thái đã phát hành

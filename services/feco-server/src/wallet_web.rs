@@ -1,10 +1,10 @@
-//! Trang ví F-Coin (thay đổi OpenSpec fcoin-wallet-and-marketplace):
+//! Trang ví V-Coin (thay đổi OpenSpec fcoin-wallet-and-marketplace):
 //! - `GET /wallet`: số dư, tỷ giá, nạp, rút, lệnh nạp, lệnh rút, lịch sử giao dịch (lọc, phân trang);
 //! - `POST /wallet/topup`, `POST /wallet/withdraw`, `POST /wallet/withdrawals/{id}/cancel`;
 //! - `GET /wallet/stats`: thống kê chi tiêu và thu nhập;
 //! - `POST /store/{id}/buy`: mua app trên web;
-//! - `GET /v1/wallet`, `POST /v1/wallet/purchases`: API cho F-Launcher;
-//! - `GET/POST /admin/wallet`: trang Ví F-Coin của bảng quản trị.
+//! - `GET /v1/wallet`, `POST /v1/wallet/purchases`: API cho V-Launcher;
+//! - `GET/POST /admin/wallet`: trang Ví V-Coin của bảng quản trị.
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -101,7 +101,7 @@ pub(crate) async fn identity_email(state: &AppState, subject: Uuid) -> String {
 }
 
 fn rate_label(lang: Lang, per_coin: i64) -> String {
-    format!("1 F-Coin = {}", vnd(per_coin)).replace("₫", if lang == Lang::Vi { "₫" } else { "VND" })
+    format!("1 V-Coin = {}", vnd(per_coin)).replace("₫", if lang == Lang::Vi { "₫" } else { "VND" })
 }
 
 // ---------- Trang ví ----------
@@ -604,7 +604,7 @@ pub async fn stats(State(state): State<Arc<AppState>>, lang: Lang, headers: Head
 
 // ---------- Mua app trên web ----------
 
-/// POST /store/{id}/buy: mua bằng F-Coin rồi quay lại trang app kèm kết quả.
+/// POST /store/{id}/buy: mua bằng V-Coin rồi quay lại trang app kèm kết quả.
 pub async fn buy(
     State(state): State<Arc<AppState>>,
     lang: Lang,
@@ -633,7 +633,7 @@ pub async fn buy(
     }
 }
 
-// ---------- API cho F-Launcher ----------
+// ---------- API cho V-Launcher ----------
 
 fn api_problem(e: OrderError) -> Response {
     match e {
@@ -655,7 +655,7 @@ fn api_problem(e: OrderError) -> Response {
     }
 }
 
-/// GET /v1/wallet (chỉ token của F-Launcher).
+/// GET /v1/wallet (chỉ token của V-Launcher).
 pub async fn api_wallet(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
         Ok(s) => s,
@@ -686,7 +686,7 @@ pub struct PurchaseRequest {
     pub expected_price: Option<i64>,
 }
 
-/// POST /v1/wallet/purchases (chỉ token của F-Launcher).
+/// POST /v1/wallet/purchases (chỉ token của V-Launcher).
 pub async fn api_purchase(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -707,7 +707,7 @@ pub async fn api_purchase(
     }
 }
 
-// ---------- Bảng quản trị: Ví F-Coin ----------
+// ---------- Bảng quản trị: Ví V-Coin ----------
 
 pub struct AdminWithdrawalView {
     pub id: String,
@@ -779,7 +779,7 @@ struct AdminWalletPage {
     query: String,
     lines: Vec<AdminLineView>,
     revealed: Option<(String, String)>,
-    /// Khóa idempotency của biểu mẫu chuyển F-Coin (sinh mỗi lần hiện trang).
+    /// Khóa idempotency của biểu mẫu chuyển V-Coin (sinh mỗi lần hiện trang).
     transfer_idem: String,
     grants: Vec<GrantView>,
 }
@@ -835,7 +835,7 @@ async fn render_admin(
         wallet::pending_grants(&state.db)
     );
     let o = o.unwrap_or_default();
-    // Hàng chờ rút và yêu cầu cấp F-Coin: lọc, sắp xếp, tìm kiếm (thay đổi admin-list-tools).
+    // Hàng chờ rút và yêu cầu cấp V-Coin: lọc, sắp xếp, tìm kiếm (thay đổi admin-list-tools).
     let open = open.unwrap_or_default();
     let grants = grants.unwrap_or_default();
     let total = open.len() + grants.len();
@@ -985,7 +985,7 @@ async fn render_admin(
     )
 }
 
-/// GET /admin/wallet; `q` tìm trong sổ cái, hàng chờ rút và yêu cầu cấp F-Coin; lọc, sắp xếp theo
+/// GET /admin/wallet; `q` tìm trong sổ cái, hàng chờ rút và yêu cầu cấp V-Coin; lọc, sắp xếp theo
 /// `listing` (thay đổi admin-list-tools).
 pub async fn admin_page(
     State(state): State<Arc<AppState>>,
@@ -1147,7 +1147,7 @@ async fn admin_do(
     .await
 }
 
-/// Biểu mẫu "Chuyển F-Coin" (production-readiness, design K2): tìm người nhận theo email (phải đã
+/// Biểu mẫu "Chuyển V-Coin" (production-readiness, design K2): tìm người nhận theo email (phải đã
 /// xác minh), rồi chuyển hoặc tạo yêu cầu cấp.
 async fn transfer(
     state: &AppState,
@@ -1188,8 +1188,8 @@ async fn transfer(
         crate::orders::problem(
             StatusCode::BAD_REQUEST,
             "invalid_form",
-            "Hãy chọn nguồn F-Coin.",
-            "Choose where the F-Coin comes from.",
+            "Hãy chọn nguồn V-Coin.",
+            "Choose where the V-Coin comes from.",
         )
     })?;
     wallet::admin_transfer(
@@ -1269,7 +1269,7 @@ mod tests {
 
     #[test]
     fn rate_reads_per_language() {
-        assert_eq!(rate_label(Lang::Vi, 1000), "1 F-Coin = 1.000 ₫");
-        assert_eq!(rate_label(Lang::En, 1200), "1 F-Coin = 1.200 VND");
+        assert_eq!(rate_label(Lang::Vi, 1000), "1 V-Coin = 1.000 ₫");
+        assert_eq!(rate_label(Lang::En, 1200), "1 V-Coin = 1.200 VND");
     }
 }

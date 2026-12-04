@@ -1,4 +1,4 @@
-//! F-Store trên web và API danh mục (spec app-catalog).
+//! Store trên web và API danh mục (spec app-catalog).
 //!
 //! - `GET /store`, `GET /store/{id}`: danh mục, tìm kiếm, bộ lọc, trang chi tiết (scope dữ liệu
 //!   kèm mục đích trước nút cài, license, chính sách quyền riêng tư, lịch sử thay đổi).
@@ -43,7 +43,7 @@ pub struct CatalogQuery {
     pub verified: Option<String>,
     /// Thông báo sau khi gửi biểu mẫu (khóa cố định, không phản chiếu nội dung người dùng).
     pub ok: Option<String>,
-    /// Kết quả mua bằng F-Coin (`ok` hoặc mã lỗi), xem [`crate::wallet_web::buy`].
+    /// Kết quả mua bằng V-Coin (`ok` hoặc mã lỗi), xem [`crate::wallet_web::buy`].
     pub buy: Option<String>,
 }
 
@@ -83,8 +83,16 @@ pub struct Card {
     pub price: String,
     pub rating: String,
     pub platforms: String,
+    /// Tên hệ điều hành (không kèm kiến trúc, không trùng) để hiện thành nhãn trên thẻ.
+    pub platform_tags: Vec<String>,
     /// Địa chỉ app web (rỗng với app desktop).
     pub web_url: String,
+    /// Phần mềm sắp ra mắt: chưa cài, chưa mua được; thẻ dẫn tới trang giới thiệu.
+    pub upcoming: bool,
+    /// Đích của thẻ: `/store/{id}` hoặc `/upcoming/{id}`.
+    pub href: String,
+    /// Logo SVG đã thiết kế (chỉ phần mềm sắp ra mắt); rỗng thì dùng logo PNG hoặc chữ cái đầu.
+    pub logo_svg: String,
 }
 
 pub struct ScopeLine {
@@ -140,7 +148,7 @@ struct AppPage {
     messages: Vec<Msg>,
     signed_in: bool,
     is_owner: bool,
-    /// Giá F-Coin, số tiền quy đổi, đã mua chưa (thay đổi fcoin-wallet-and-marketplace).
+    /// Giá V-Coin, số tiền quy đổi, đã mua chưa (thay đổi fcoin-wallet-and-marketplace).
     price_coin: u64,
     price_note: String,
     owned: bool,
@@ -212,6 +220,66 @@ fn price_label(lang: Lang, price_coin: u64) -> String {
     }
 }
 
+/// Số app nổi bật hiện ở trang chủ.
+const FEATURED: usize = 8;
+
+/// App nổi bật cho trang chủ: những app đầu danh mục (cùng thứ tự với `/store`), rồi tới các
+/// phần mềm sắp ra mắt (có nhãn "Sắp ra mắt"). Danh mục lỗi thì trang chủ vẫn hiện, chỉ không có
+/// phần này.
+pub async fn featured(state: &AppState, lang: Lang) -> Vec<Card> {
+    let mut cards: Vec<Card> =
+        match catalog::search_cached(&state.db, &state.catalog, &Filters::default()).await {
+            Ok(apps) => apps.iter().take(FEATURED).map(|a| card(lang, a)).collect(),
+            Err(e) => {
+                tracing::error!(error = %e, "không đọc được danh mục cho trang chủ");
+                Vec::new()
+            }
+        };
+    cards.extend(
+        crate::upcoming::list_or_empty(&state.db)
+            .await
+            .iter()
+            .map(|p| upcoming_card(lang, p)),
+    );
+    cards
+}
+
+/// Màu nền logo quá sáng (VietSlide nền trắng) làm ảnh bìa và số thứ tự trên thẻ chìm vào nền:
+/// dùng màu xám trung tính thay thế.
+fn card_tint(hex: &str) -> String {
+    let c =
+        |i: usize| u8::from_str_radix(hex.get(i..i + 2).unwrap_or("00"), 16).unwrap_or(0) as f32;
+    let luma = 0.2126 * c(1) + 0.7152 * c(3) + 0.0722 * c(5);
+    if luma > 220.0 {
+        "#64748B".into()
+    } else {
+        hex.to_owned()
+    }
+}
+
+/// Thẻ của một phần mềm sắp ra mắt: không giá, không nền tảng, không điểm đánh giá.
+pub fn upcoming_card(lang: Lang, p: &crate::upcoming::Product) -> Card {
+    Card {
+        id: p.slug.clone(),
+        has_icon: false,
+        monogram: String::new(),
+        tint: card_tint(&p.tint),
+        name: p.name.clone(),
+        developer: p.developer.clone(),
+        verified: false,
+        first_party: false,
+        summary: p.tagline.clone(),
+        price: lang.t("upcoming.badge").to_owned(),
+        rating: String::new(),
+        platforms: String::new(),
+        platform_tags: Vec::new(),
+        web_url: String::new(),
+        upcoming: true,
+        href: format!("/upcoming/{}", p.slug),
+        logo_svg: p.logo(),
+    }
+}
+
 fn card(lang: Lang, l: &Listing) -> Card {
     Card {
         has_icon: l.has_icon,
@@ -245,7 +313,17 @@ fn card(lang: Lang, l: &Listing) -> Card {
             .map(|p| platform_label(p))
             .collect::<Vec<_>>()
             .join(", "),
+        platform_tags: l.platforms.iter().fold(Vec::new(), |mut tags, p| {
+            let os = platform_label(p.split('-').next().unwrap_or(p));
+            if !tags.contains(&os) {
+                tags.push(os);
+            }
+            tags
+        }),
         web_url: l.web_url.clone().unwrap_or_default(),
+        upcoming: false,
+        href: format!("/store/{}", l.id),
+        logo_svg: String::new(),
     }
 }
 
@@ -314,10 +392,16 @@ pub async fn list(
         Ok(r) => r,
         Err(e) => return unavailable(lang, e),
     };
+    // Phần mềm sắp ra mắt đứng sau app đã phát hành, cùng bộ lọc (spec app-catalog).
+    let soon = crate::upcoming::matching(crate::upcoming::list_or_empty(&state.db).await, &filters);
     html(
         ListPage {
             i18n: lang,
-            cards: apps.iter().map(|a| card(lang, a)).collect(),
+            cards: apps
+                .iter()
+                .map(|a| card(lang, a))
+                .chain(soon.iter().map(|p| upcoming_card(lang, p)))
+                .collect(),
             q: q.q.clone().unwrap_or_default(),
             category: q.category.clone().unwrap_or_default(),
             categories,
@@ -481,7 +565,7 @@ fn display_name(identity: &Value) -> String {
                 .and_then(|e| e.split('@').next())
                 .map(str::to_owned)
         })
-        .unwrap_or_else(|| "F-Eco".into())
+        .unwrap_or_else(|| "V-Eco".into())
 }
 
 /// POST /store/{id}/reviews
@@ -503,7 +587,7 @@ pub async fn submit_review(
     };
     let name = match state.kratos.get_identity(&subject.to_string()).await {
         Ok(Some(identity)) => display_name(&identity),
-        Ok(None) => "F-Eco".into(),
+        Ok(None) => "V-Eco".into(),
         Err(e) => return unavailable(lang, e),
     };
     let rating = field(&f, "rating")
@@ -671,7 +755,7 @@ struct LibraryPage {
     updates: usize,
 }
 
-/// GET /library: "Ứng dụng của tôi" trên web, cùng nội dung với Thư viện của F-Launcher (app đã
+/// GET /library: "Ứng dụng của tôi" trên web, cùng nội dung với Thư viện của V-Launcher (app đã
 /// cài, app đã mua, bản mới).
 pub async fn library(
     State(state): State<Arc<AppState>>,
@@ -721,7 +805,7 @@ pub async fn library(
     )
 }
 
-/// GET /v1/library: "Ứng dụng của tôi" dạng JSON cho F-Launcher desktop và di động (thay đổi
+/// GET /v1/library: "Ứng dụng của tôi" dạng JSON cho V-Launcher desktop và di động (thay đổi
 /// mobile-launcher).
 pub async fn api_library(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
@@ -820,7 +904,7 @@ pub struct InstallRequest {
     pub version: Option<String>,
 }
 
-/// GET /v1/catalog/private (access token của F-Launcher): app riêng tư của người dùng, ví dụ
+/// GET /v1/catalog/private (access token của V-Launcher): app riêng tư của người dùng, ví dụ
 /// bản build bàn giao của đơn xây app (spec custom-build-orders, "Bàn giao mốc và nghiệm thu").
 pub async fn api_private(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
@@ -833,7 +917,7 @@ pub async fn api_private(State(state): State<Arc<AppState>>, headers: HeaderMap)
     }
 }
 
-/// POST /v1/catalog/installs (chỉ token của F-Launcher): đã cài, cập nhật hay quay lại một bản.
+/// POST /v1/catalog/installs (chỉ token của V-Launcher): đã cài, cập nhật hay quay lại một bản.
 pub async fn api_install(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -855,7 +939,7 @@ pub async fn api_install(
     }
 }
 
-/// DELETE /v1/catalog/installs/{app} (chỉ token của F-Launcher): người dùng đã gỡ app (thay đổi
+/// DELETE /v1/catalog/installs/{app} (chỉ token của V-Launcher): người dùng đã gỡ app (thay đổi
 /// app-update-notices design U3). Không có bản ghi nào cũng trả 204.
 pub async fn api_uninstall(
     State(state): State<Arc<AppState>>,
@@ -876,6 +960,49 @@ pub async fn api_uninstall(
 mod tests {
     use super::*;
 
+    /// Spec app-catalog: phần mềm sắp ra mắt hiện trong Store với nhãn "Sắp ra mắt", dẫn tới trang
+    /// giới thiệu, không có giá, nền tảng hay điểm đánh giá.
+    #[test]
+    fn upcoming_apps_show_in_the_store_with_a_tag() {
+        let p = crate::upcoming::Product {
+            slug: "vietpdf".into(),
+            name: "VietPDF".into(),
+            developer: "VietSoft".into(),
+            tint: "#E63450".into(),
+            tagline: "Đọc, ký và chỉnh PDF".into(),
+            intro: Vec::new(),
+            groups: Vec::new(),
+            shots: Vec::new(),
+        };
+        let page = ListPage {
+            i18n: Lang::Vi,
+            cards: vec![upcoming_card(Lang::Vi, &p)],
+            q: String::new(),
+            category: String::new(),
+            categories: Vec::new(),
+            os: String::new(),
+            price: String::new(),
+            verified: false,
+        };
+        let html = page.render().unwrap();
+        assert!(
+            html.contains(r#"class="acard acard--soon" href="/upcoming/vietpdf""#),
+            "{html}"
+        );
+        assert!(html.contains(r#"<li class="tag tag--soon">Sắp ra mắt</li>"#));
+        assert!(html.contains("Xem chi tiết"));
+        assert!(!html.contains("/store/vietpdf"));
+        assert!(!html.contains(r#"class="acard__rating""#));
+        assert!(html.contains("<svg"), "dùng logo đã thiết kế");
+    }
+
+    #[test]
+    fn very_light_tints_fall_back_to_grey_on_cards() {
+        assert_eq!(card_tint("#FFFFFF"), "#64748B");
+        assert_eq!(card_tint("#64E5BE"), "#64E5BE");
+        assert_eq!(card_tint("#2865F6"), "#2865F6");
+    }
+
     #[test]
     fn filters_from_query() {
         let q = CatalogQuery {
@@ -895,7 +1022,7 @@ mod tests {
         assert_eq!(platform_label("windows-x64"), "Windows (x64)");
         assert_eq!(platform_label("macos-arm64"), "macOS (arm64)");
         assert_eq!(price_label(Lang::Vi, 0), "Miễn phí");
-        assert_eq!(price_label(Lang::Vi, 49), "49 F-Coin");
+        assert_eq!(price_label(Lang::Vi, 49), "49 V-Coin");
         assert!(catalog::newer("1.10.0", "1.9.2"));
         assert!(catalog::newer("0.3.3", "0.3.2"));
         assert!(catalog::newer("1.0.0", "1.0.0-beta.1"));

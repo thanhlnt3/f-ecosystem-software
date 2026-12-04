@@ -1,7 +1,7 @@
 //! Mã khởi chạy dùng một lần cho app con (spec launcher, "Mở app con và truyền phiên đăng
 //! nhập"; design D4).
 //!
-//! 1. `POST /v1/launch-codes` (chỉ token của F-Launcher): `{"client_id": "<app>"}` → mã sống
+//! 1. `POST /v1/launch-codes` (chỉ token của V-Launcher): `{"client_id": "<app>"}` → mã sống
 //!    60 giây, gắn với người dùng và đúng app đó. Máy chủ chỉ lưu mã băm.
 //! 2. Launcher chạy app với biến môi trường `FECO_LAUNCH_CODE`.
 //! 3. `POST /v1/launch-codes/exchange` (app gọi): `{"code", "client_id", "redirect_uri",
@@ -86,7 +86,7 @@ fn invalid_grant() -> Response {
     )
 }
 
-/// GET /v1/account/role: vai trò nền tảng của người dùng, chỉ cho access token của F-Launcher
+/// GET /v1/account/role: vai trò nền tảng của người dùng, chỉ cho access token của V-Launcher
 /// (thay đổi platform-roles, scenario "Lập trình viên mở launcher", "Token của app khác").
 pub async fn account_role(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let invalid = || {
@@ -101,8 +101,8 @@ pub async fn account_role(State(state): State<Arc<AppState>>, headers: HeaderMap
         return api_error(
             StatusCode::NOT_FOUND,
             "not_enabled",
-            "F-Launcher is not enabled on this server.",
-            "Máy chủ chưa bật F-Launcher.",
+            "V-Launcher is not enabled on this server.",
+            "Máy chủ chưa bật V-Launcher.",
         );
     }
     let Some(token) = bearer(&headers) else {
@@ -124,8 +124,8 @@ pub async fn account_role(State(state): State<Arc<AppState>>, headers: HeaderMap
         return api_error(
             StatusCode::FORBIDDEN,
             "launcher_only",
-            "Only F-Launcher can read the account role.",
-            "Chỉ F-Launcher được hỏi vai trò tài khoản.",
+            "Only V-Launcher can read the account role.",
+            "Chỉ V-Launcher được hỏi vai trò tài khoản.",
         );
     }
     let role = match crate::roles::role_of(&state.db, subject).await {
@@ -138,7 +138,7 @@ pub async fn account_role(State(state): State<Arc<AppState>>, headers: HeaderMap
     let admin_roles = crate::roles::admin_roles(&state.db, subject)
         .await
         .unwrap_or_default();
-    // Các mục quản trị được vào: F-Launcher và app di động mở thẳng từng mục (thay đổi
+    // Các mục quản trị được vào: V-Launcher và app di động mở thẳng từng mục (thay đổi
     // admin-list-tools, design L4).
     let roles: Vec<crate::admin::Role> = admin_roles
         .iter()
@@ -219,8 +219,8 @@ pub async fn issue(
         return api_error(
             StatusCode::FORBIDDEN,
             "launcher_only",
-            "Only F-Launcher can request launch codes.",
-            "Chỉ F-Launcher được xin mã khởi chạy.",
+            "Only V-Launcher can request launch codes.",
+            "Chỉ V-Launcher được xin mã khởi chạy.",
         );
     }
     if let Err(wait) = state.ratelimit.check(
@@ -271,8 +271,8 @@ pub async fn issue(
             return api_error(
                 StatusCode::FORBIDDEN,
                 "not_entitled",
-                "You don't have access to this app. Buy it in F-Store first.",
-                "Bạn chưa có quyền dùng app này. Hãy mua app trong F-Store trước.",
+                "You don't have access to this app. Buy it in Store first.",
+                "Bạn chưa có quyền dùng app này. Hãy mua app trong Store trước.",
             );
         }
         Err(e) => {
@@ -545,7 +545,7 @@ async fn authorize_headless(
         .ok_or_else(|| Headless::Upstream(format!("thiếu code: {callback}")))
 }
 
-/// Danh tính người dùng từ access token của F-Launcher (desktop hoặc di động); token của client
+/// Danh tính người dùng từ access token của V-Launcher (desktop hoặc di động); token của client
 /// khác bị từ chối
 /// (`launcher_only`). Dùng cho các API chỉ launcher được gọi.
 pub async fn launcher_subject(
@@ -564,8 +564,8 @@ pub async fn launcher_subject(
         return Err(Box::new(api_error(
             StatusCode::NOT_FOUND,
             "not_enabled",
-            "F-Launcher is not configured on this server.",
-            "Máy chủ chưa cấu hình F-Launcher.",
+            "V-Launcher is not configured on this server.",
+            "Máy chủ chưa cấu hình V-Launcher.",
         )));
     }
     let token = bearer(headers).ok_or_else(invalid)?;
@@ -581,7 +581,7 @@ pub async fn launcher_subject(
         .as_str()
         .and_then(|s| s.parse::<Uuid>().ok())
         .ok_or_else(invalid)?;
-    // F-Launcher desktop hoặc di động (mobile-launcher).
+    // V-Launcher desktop hoặc di động (mobile-launcher).
     if !info["client_id"]
         .as_str()
         .is_some_and(|c| state.is_launcher_client(c))
@@ -589,8 +589,8 @@ pub async fn launcher_subject(
         return Err(Box::new(api_error(
             StatusCode::FORBIDDEN,
             "launcher_only",
-            "Only F-Launcher can call this API.",
-            "Chỉ F-Launcher được gọi API này.",
+            "Only V-Launcher can call this API.",
+            "Chỉ V-Launcher được gọi API này.",
         )));
     }
     Ok(subject)

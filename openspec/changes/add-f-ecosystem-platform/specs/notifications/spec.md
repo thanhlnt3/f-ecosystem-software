@@ -7,10 +7,10 @@ Gửi cho người dùng và nhà phát triển những thông báo cần thiế
 ## ADDED Requirements
 
 ### Requirement: Kênh thông báo
-Nền tảng SHALL gửi thông báo qua email và qua trung tâm thông báo trong F-Launcher và cổng web. Mỗi thông báo MUST có tiêu đề, nội dung theo ngôn ngữ người dùng chọn, và liên kết tới đúng màn hình liên quan.
+Nền tảng SHALL gửi thông báo qua email và qua trung tâm thông báo trong V-Launcher và cổng web. Mỗi thông báo MUST có tiêu đề, nội dung theo ngôn ngữ người dùng chọn, và liên kết tới đúng màn hình liên quan.
 
 #### Scenario: Báo giá mới
-- **WHEN** đội F-Eco gửi báo giá cho một đơn
+- **WHEN** đội V-Eco gửi báo giá cho một đơn
 - **THEN** khách hàng nhận email và thông báo trong launcher, bấm vào thì mở đúng trang báo giá
 
 ### Requirement: Thông báo bắt buộc và tùy chọn
@@ -28,5 +28,5 @@ Thông báo bảo mật, thanh toán, hóa đơn, thay đổi trạng thái đơ
 Thông báo SHALL không chứa mật khẩu, mã xác thực đầy đủ, số thẻ, hay nội dung trao đổi trong đơn hàng. Email MUST gửi từ tên miền có SPF, DKIM và DMARC.
 
 #### Scenario: Tin nhắn mới trong đơn
-- **WHEN** đội F-Eco gửi tin nhắn trong đơn hàng
+- **WHEN** đội V-Eco gửi tin nhắn trong đơn hàng
 - **THEN** email chỉ báo "Bạn có tin nhắn mới trong đơn #1024" kèm liên kết, không chép nội dung tin nhắn
