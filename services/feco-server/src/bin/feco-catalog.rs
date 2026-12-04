@@ -119,7 +119,9 @@ fn flags(args: &[String]) -> Result<HashMap<String, String>, String> {
         let name = a
             .strip_prefix("--")
             .ok_or_else(|| format!("tham số không hợp lệ: {a}\n\n{USAGE}"))?;
-        let value = iter.next().ok_or_else(|| format!("--{name} cần một giá trị"))?;
+        let value = iter
+            .next()
+            .ok_or_else(|| format!("--{name} cần một giá trị"))?;
         out.insert(name.to_owned(), value.clone());
     }
     Ok(out)
@@ -204,7 +206,11 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
         status => Err(format!(
             "yêu cầu {id} vẫn {status} sau {wait} giây (đã thử {} lần{}); xem /admin/tuf-jobs",
             job.attempts,
-            if error.is_empty() { String::new() } else { format!(", lỗi gần nhất: {error}") }
+            if error.is_empty() {
+                String::new()
+            } else {
+                format!(", lỗi gần nhất: {error}")
+            }
         )),
     }
 }

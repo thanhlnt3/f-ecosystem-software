@@ -4,6 +4,7 @@ members = [
     "crates/feco-core",
     "crates/feco-config",
     "crates/feco-tuf",
+    "crates/feco-storage",
     "crates/feco-manifest",
     "crates/feco-codescan",
     "clients/feco-launcher",

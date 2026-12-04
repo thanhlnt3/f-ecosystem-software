@@ -195,7 +195,10 @@ async fn run(state: &AppState) -> Result<Round, sqlx::Error> {
         .await?
         .rows_affected();
     if reset > 0 {
-        tracing::warn!(jobs = reset, "chạy lại yêu cầu ký của lượt trước bị dừng giữa chừng");
+        tracing::warn!(
+            jobs = reset,
+            "chạy lại yêu cầu ký của lượt trước bị dừng giữa chừng"
+        );
     }
     let rows: Vec<(i64, String, sqlx::types::Json<Payload>)> = sqlx::query_as(
         "UPDATE tuf_jobs SET status = 'running'
@@ -321,7 +324,11 @@ async fn retry_later(state: &AppState, jobs: &[&Job], error: &str) -> Result<(),
         .await?;
     }
     let alert = {
-        let mut h = state.tuf_queue.health.lock().expect("khóa trạng thái hàng đợi");
+        let mut h = state
+            .tuf_queue
+            .health
+            .lock()
+            .expect("khóa trạng thái hàng đợi");
         h.failures += 1;
         let alert = h.failures >= 3 && !h.alerted;
         h.alerted |= alert;
@@ -340,7 +347,11 @@ async fn retry_later(state: &AppState, jobs: &[&Job], error: &str) -> Result<(),
 }
 
 fn recovered(state: &AppState) {
-    let mut h = state.tuf_queue.health.lock().expect("khóa trạng thái hàng đợi");
+    let mut h = state
+        .tuf_queue
+        .health
+        .lock()
+        .expect("khóa trạng thái hàng đợi");
     if h.alerted {
         tracing::info!("hàng đợi ký kho phân phối đã chạy lại");
     }
@@ -463,7 +474,12 @@ pub async fn cancel(
     let Some(payload) = payload else {
         return Ok(false);
     };
-    back_to_approved(&mut tx, &payload.0, "Yêu cầu phát hành đã bị quản trị viên hủy").await?;
+    back_to_approved(
+        &mut tx,
+        &payload.0,
+        "Yêu cầu phát hành đã bị quản trị viên hủy",
+    )
+    .await?;
     tx.commit().await?;
     crate::audit::record(
         &state.db,

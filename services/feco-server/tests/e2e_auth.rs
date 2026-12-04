@@ -2811,7 +2811,10 @@ async fn developer_portal_end_to_end() {
     // phát hành" tới khi hàng đợi ký xong, rồi "Đã phát hành".
     let (_, page) = post(&adm_c, &release_path, &csrf_adm, &full).await;
     assert!(page.contains("Đang phát hành"), "{page}");
-    assert!(page.contains(r#"http-equiv="refresh""#), "trang tự tải lại khi đang phát hành");
+    assert!(
+        page.contains(r#"http-equiv="refresh""#),
+        "trang tự tải lại khi đang phát hành"
+    );
     sign_queue(&st).await;
     let page = get(&adm_c, &format!("/developer/apps/{app_id}")).await;
     assert!(page.contains("Đã phát hành"), "{page}");
@@ -2839,7 +2842,11 @@ async fn developer_portal_end_to_end() {
     // hết hạn (máy chủ tắt 3 ngày) thì việc định kỳ ký lại và launcher đồng bộ được.
     feco_server::developer::maintain_tuf(&st).await.unwrap();
     let round = feco_server::tuf_queue::process(&st).await.unwrap();
-    assert_eq!((round.done, round.signed), (1, false), "metadata còn hạn: không ký lại");
+    assert_eq!(
+        (round.done, round.signed),
+        (1, false),
+        "metadata còn hạn: không ký lại"
+    );
     let keys: Vec<_> = st
         .tuf
         .as_ref()
@@ -2865,7 +2872,11 @@ async fn developer_portal_end_to_end() {
     assert!(format!("{:?}", stale.sync().await.unwrap_err()).contains("ExpiredMetadata"));
     feco_server::developer::maintain_tuf(&st).await.unwrap();
     let round = feco_server::tuf_queue::process(&st).await.unwrap();
-    assert_eq!((round.done, round.signed), (1, true), "metadata hết hạn: ký lại");
+    assert_eq!(
+        (round.done, round.signed),
+        (1, true),
+        "metadata hết hạn: ký lại"
+    );
     stale.sync().await.expect("đồng bộ được sau khi ký lại");
     let meta = target.meta.as_ref().expect("metadata của target");
     assert_eq!(meta.entry.as_deref(), Some("SoundLab.exe"));
@@ -10445,7 +10456,10 @@ async fn admin_cancels_signing_request() {
     .unwrap();
 
     let home = get(&finance, "/admin").await;
-    assert!(!home.contains("/admin/tuf-jobs"), "Tài chính không thấy hàng đợi ký");
+    assert!(
+        !home.contains("/admin/tuf-jobs"),
+        "Tài chính không thấy hàng đợi ký"
+    );
     let status = finance
         .get(format!("{BASE}/admin/tuf-jobs"))
         .send()

@@ -66,14 +66,28 @@ impl Fixture {
         let dir = tmp.path().to_path_buf();
         let mut paths = Vec::new();
         let mut public = Vec::new();
-        for name in ["root-1", "root-2", "root-3", "targets", "snapshot", "timestamp"] {
+        for name in [
+            "root-1",
+            "root-2",
+            "root-3",
+            "targets",
+            "snapshot",
+            "timestamp",
+        ] {
             let path = dir.join("keys").join(format!("{name}.pk8"));
             keys::generate(&path).await.unwrap();
-            public.push(keys::public_key(keys::source(&path).as_ref()).await.unwrap());
+            public.push(
+                keys::public_key(keys::source(&path).as_ref())
+                    .await
+                    .unwrap(),
+            );
             paths.push(path);
         }
         let repo = Repo::open(dir.join("tuf"));
-        let signers: Vec<_> = [0, 1, 3, 4, 5].iter().map(|i| keys::source(&paths[*i])).collect();
+        let signers: Vec<_> = [0, 1, 3, 4, 5]
+            .iter()
+            .map(|i| keys::source(&paths[*i]))
+            .collect();
         repo.init(
             &InitKeys {
                 root: public[..3].to_vec(),
@@ -100,7 +114,10 @@ impl Fixture {
             ("FECO_DATABASE_URL", url),
             ("FECO_TUF_REPO", repo.dir().to_string_lossy().into_owned()),
             ("FECO_TUF_SIGN_KEYS", sign_keys),
-            ("FECO_PACKAGE_DIR", dir.join("packages").to_string_lossy().into_owned()),
+            (
+                "FECO_PACKAGE_DIR",
+                dir.join("packages").to_string_lossy().into_owned(),
+            ),
         ]
         .into_iter()
         .map(|(k, v)| (k.to_owned(), v))
@@ -108,7 +125,10 @@ impl Fixture {
         let state = AppState::from_config(&Config::from_vars(&vars).unwrap()).unwrap();
         store::MIGRATOR.run(&state.db).await.expect("migration");
         // Mỗi test bắt đầu với hàng đợi và cảnh báo trống.
-        sqlx::query("DELETE FROM tuf_jobs").execute(&state.db).await.unwrap();
+        sqlx::query("DELETE FROM tuf_jobs")
+            .execute(&state.db)
+            .await
+            .unwrap();
         sqlx::query("DELETE FROM admin_alerts WHERE kind = 'tuf_queue_failing'")
             .execute(&state.db)
             .await
@@ -129,23 +149,36 @@ impl Fixture {
 
     async fn package(&self, name: &str, content: &[u8]) -> PathBuf {
         let path = self.dir.join("packages").join(name);
-        tokio::fs::create_dir_all(path.parent().unwrap()).await.unwrap();
+        tokio::fs::create_dir_all(path.parent().unwrap())
+            .await
+            .unwrap();
         tokio::fs::write(&path, content).await.unwrap();
         path
     }
 
     async fn client(&self, name: &str) -> Client {
-        Client::for_local_repo(&self.repo, &self.repo.root_path(1), self.dir.join("clients").join(name))
-            .await
-            .unwrap()
+        Client::for_local_repo(
+            &self.repo,
+            &self.repo.root_path(1),
+            self.dir.join("clients").join(name),
+        )
+        .await
+        .unwrap()
     }
 
     async fn targets_version(&self) -> u64 {
-        self.client(&format!("c-{}", uuid::Uuid::new_v4())).await.sync().await.unwrap().targets_version
+        self.client(&format!("c-{}", uuid::Uuid::new_v4()))
+            .await
+            .sync()
+            .await
+            .unwrap()
+            .targets_version
     }
 
     async fn enqueue(&self, kind: &str, payload: &Payload) -> i64 {
-        tuf_queue::enqueue(&self.state.db, kind, payload, "test").await.unwrap()
+        tuf_queue::enqueue(&self.state.db, kind, payload, "test")
+            .await
+            .unwrap()
     }
 
     async fn status(&self, id: i64) -> (String, i32, Option<String>) {
@@ -207,9 +240,13 @@ async fn concurrent_requests_are_signed_once() {
     // Yêu cầu maintain thứ hai không được thêm khi đã có một yêu cầu đang chờ.
     tuf_queue::enqueue_maintain(&f.state).await.unwrap();
     let file = f.package("soundlab.zip", b"SoundLab 1.2.0").await;
-    let a = f.enqueue(tuf_queue::PUBLISH, &publish(&file, "soundlab", "1.2.0")).await;
+    let a = f
+        .enqueue(tuf_queue::PUBLISH, &publish(&file, "soundlab", "1.2.0"))
+        .await;
     let other = f.package("notes.zip", b"Notes 1.0.0").await;
-    let b = f.enqueue(tuf_queue::PUBLISH, &publish(&other, "notes", "1.0.0")).await;
+    let b = f
+        .enqueue(tuf_queue::PUBLISH, &publish(&other, "notes", "1.0.0"))
+        .await;
     let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM tuf_jobs")
         .fetch_one(&f.state.db)
         .await
@@ -228,13 +265,18 @@ async fn concurrent_requests_are_signed_once() {
     let state = client.sync().await.expect("kho xác minh được");
     assert_eq!(state.targets_version, before + 1, "cả lô ký một lần");
     assert_eq!(
-        client.download("soundlab-1.2.0-windows-x64.zip").await.unwrap(),
+        client
+            .download("soundlab-1.2.0-windows-x64.zip")
+            .await
+            .unwrap(),
         b"SoundLab 1.2.0"
     );
 
     // Khóa tư vấn đang bị giữ (bộ xử lý khác, hay `tuf-offline`): lượt này bỏ qua, yêu cầu chờ.
     use sqlx::Connection;
-    let mut holder = sqlx::PgConnection::connect(&f.vars["FECO_DATABASE_URL"]).await.unwrap();
+    let mut holder = sqlx::PgConnection::connect(&f.vars["FECO_DATABASE_URL"])
+        .await
+        .unwrap();
     sqlx::query("SELECT pg_advisory_lock($1)")
         .bind(tuf_queue::LOCK_KEY)
         .execute(&mut holder)
@@ -247,7 +289,10 @@ async fn concurrent_requests_are_signed_once() {
     holder.close().await.unwrap();
     let round = tuf_queue::process(&f.state).await.unwrap();
     assert_eq!(round.done, 1);
-    assert!(!round.signed, "metadata còn hạn: ký lại định kỳ không làm gì");
+    assert!(
+        !round.signed,
+        "metadata còn hạn: ký lại định kỳ không làm gì"
+    );
 }
 
 /// Yêu cầu không hợp lệ (target đã có với nội dung khác) thành `failed` ngay, không thử lại, và
@@ -260,14 +305,20 @@ async fn invalid_request_does_not_block_the_batch() {
     let _serial = SERIAL.lock().await;
     let f = Fixture::new().await;
     let first = f.package("v1.zip", b"Paint 2.0.0").await;
-    let a = f.enqueue(tuf_queue::PUBLISH, &publish(&first, "paint", "2.0.0")).await;
+    let a = f
+        .enqueue(tuf_queue::PUBLISH, &publish(&first, "paint", "2.0.0"))
+        .await;
     tuf_queue::process(&f.state).await.unwrap();
     assert_eq!(f.status(a).await.0, "done");
 
     let changed = f.package("v1-changed.zip", b"Paint khac").await;
-    let bad = f.enqueue(tuf_queue::PUBLISH, &publish(&changed, "paint", "2.0.0")).await;
+    let bad = f
+        .enqueue(tuf_queue::PUBLISH, &publish(&changed, "paint", "2.0.0"))
+        .await;
     let ok_file = f.package("notes.zip", b"Notes").await;
-    let good = f.enqueue(tuf_queue::PUBLISH, &publish(&ok_file, "notes", "1.0.0")).await;
+    let good = f
+        .enqueue(tuf_queue::PUBLISH, &publish(&ok_file, "notes", "1.0.0"))
+        .await;
     let round = tuf_queue::process(&f.state).await.unwrap();
     assert_eq!((round.done, round.failed), (1, 1), "{round:?}");
     let (status, attempts, error) = f.status(bad).await;
@@ -355,9 +406,22 @@ async fn crash_after_signing_is_harmless() {
         .execute(db)
         .await
         .unwrap();
-    let keys: Vec<_> = f.state.tuf.as_ref().unwrap().sign_keys.iter().map(keys::source).collect();
+    let keys: Vec<_> = f
+        .state
+        .tuf
+        .as_ref()
+        .unwrap()
+        .sign_keys
+        .iter()
+        .map(keys::source)
+        .collect();
     f.repo
-        .apply(&[payload.changes.clone()], &keys, Expiry::default(), jiff::Timestamp::now())
+        .apply(
+            &[payload.changes.clone()],
+            &keys,
+            Expiry::default(),
+            jiff::Timestamp::now(),
+        )
         .await
         .unwrap();
     let signed_version = f.targets_version().await;
@@ -371,7 +435,11 @@ async fn crash_after_signing_is_harmless() {
         }
     );
     assert_eq!(f.status(id).await.0, "done");
-    assert_eq!(f.targets_version().await, signed_version, "không ký phiên bản mới");
+    assert_eq!(
+        f.targets_version().await,
+        signed_version,
+        "không ký phiên bản mới"
+    );
     let (status, percent): (String, i32) =
         sqlx::query_as("SELECT status, rollout_percent FROM app_versions WHERE id = $1")
             .bind(version_id)
@@ -387,7 +455,10 @@ async fn crash_after_signing_is_harmless() {
     .await
     .unwrap();
     assert_eq!(listed, ("released".into(), "stable".into(), 100));
-    assert_eq!(percent, 0, "phần trăm của app_versions do cổng đặt khi bấm Phát hành");
+    assert_eq!(
+        percent, 0,
+        "phần trăm của app_versions do cổng đặt khi bấm Phát hành"
+    );
 }
 
 /// Scenario "Không kết nối được Blob": lỗi ở lớp ghi thì yêu cầu ở lại hàng đợi, được thử lại có
@@ -402,7 +473,9 @@ async fn transient_errors_are_retried_and_alerted_once() {
     let f = Fixture::new().await;
     let before = f.targets_version().await;
     let file = f.package("retry.zip", b"Retry 1.0.0").await;
-    let id = f.enqueue(tuf_queue::PUBLISH, &publish(&file, "retry", "1.0.0")).await;
+    let id = f
+        .enqueue(tuf_queue::PUBLISH, &publish(&file, "retry", "1.0.0"))
+        .await;
     f.state.tuf_queue.fail_next_rounds(4);
     for attempt in 1..=4 {
         let round = tuf_queue::process(&f.state).await.unwrap();
@@ -411,7 +484,10 @@ async fn transient_errors_are_retried_and_alerted_once() {
         assert_eq!((status.as_str(), attempts), ("queued", attempt));
         assert!(error.unwrap().contains("không kết nối được"));
         // Chưa tới hạn thử lại thì lượt kế tiếp không lấy yêu cầu.
-        assert_eq!(tuf_queue::process(&f.state).await.unwrap(), Round::default());
+        assert_eq!(
+            tuf_queue::process(&f.state).await.unwrap(),
+            Round::default()
+        );
         f.due_now().await;
         assert_eq!(f.alerts().await, i64::from(attempt >= 3), "lượt {attempt}");
     }
@@ -430,12 +506,25 @@ async fn transient_errors_are_retried_and_alerted_once() {
 
     // Hủy: chỉ yêu cầu đang chờ; yêu cầu đã hủy không chạy.
     let other = f.package("cancel.zip", b"Cancel").await;
-    let c = f.enqueue(tuf_queue::PUBLISH, &publish(&other, "cancel", "1.0.0")).await;
-    assert!(tuf_queue::cancel(&f.state, c, feco_server::audit::Actor::Admin("qa@f-eco.test".into()))
-        .await
-        .unwrap());
-    assert!(!tuf_queue::cancel(&f.state, c, feco_server::audit::Actor::System).await.unwrap());
-    assert_eq!(tuf_queue::process(&f.state).await.unwrap(), Round::default());
+    let c = f
+        .enqueue(tuf_queue::PUBLISH, &publish(&other, "cancel", "1.0.0"))
+        .await;
+    assert!(tuf_queue::cancel(
+        &f.state,
+        c,
+        feco_server::audit::Actor::Admin("qa@f-eco.test".into())
+    )
+    .await
+    .unwrap());
+    assert!(
+        !tuf_queue::cancel(&f.state, c, feco_server::audit::Actor::System)
+            .await
+            .unwrap()
+    );
+    assert_eq!(
+        tuf_queue::process(&f.state).await.unwrap(),
+        Round::default()
+    );
     assert_eq!(f.status(c).await.0, "cancelled");
     assert_eq!(f.targets_version().await, before + 1);
 }
@@ -459,8 +548,15 @@ async fn enqueue_command_waits_for_the_result() {
     let poll = std::time::Duration::from_millis(50);
     let wait = std::time::Duration::from_secs(20);
 
-    let file = f.package("f-launcher-1.23.0-windows-x64.zip", b"F-Launcher 1.23.0").await;
-    let id = f.enqueue(tuf_queue::PUBLISH, &publish(&file, "feco-launcher", "1.23.0")).await;
+    let file = f
+        .package("f-launcher-1.23.0-windows-x64.zip", b"F-Launcher 1.23.0")
+        .await;
+    let id = f
+        .enqueue(
+            tuf_queue::PUBLISH,
+            &publish(&file, "feco-launcher", "1.23.0"),
+        )
+        .await;
     let (job, round) = tokio::join!(
         tuf_queue::wait_finished(&f.state, id, wait, poll),
         round_later(&f.state)
@@ -478,7 +574,12 @@ async fn enqueue_command_waits_for_the_result() {
     );
 
     // Chạy lại script với cùng gói: yêu cầu đã có trong kho, xong mà không ký gì.
-    let again = f.enqueue(tuf_queue::PUBLISH, &publish(&file, "feco-launcher", "1.23.0")).await;
+    let again = f
+        .enqueue(
+            tuf_queue::PUBLISH,
+            &publish(&file, "feco-launcher", "1.23.0"),
+        )
+        .await;
     let (job, round) = tokio::join!(
         tuf_queue::wait_finished(&f.state, again, wait, poll),
         round_later(&f.state)
@@ -488,7 +589,12 @@ async fn enqueue_command_waits_for_the_result() {
 
     // Cùng tên, khác nội dung: lỗi của yêu cầu được trả về cho script.
     let other = f.package("other.zip", b"not the same").await;
-    let bad = f.enqueue(tuf_queue::PUBLISH, &publish(&other, "feco-launcher", "1.23.0")).await;
+    let bad = f
+        .enqueue(
+            tuf_queue::PUBLISH,
+            &publish(&other, "feco-launcher", "1.23.0"),
+        )
+        .await;
     let (job, _) = tokio::join!(
         tuf_queue::wait_finished(&f.state, bad, wait, poll),
         round_later(&f.state)
@@ -518,7 +624,9 @@ async fn offline_command_waits_for_the_signing_round() {
     use sqlx::Connection;
     use std::sync::atomic::{AtomicBool, Ordering};
     // Bộ xử lý đang ký: giữ khóa tư vấn.
-    let mut signing = sqlx::PgConnection::connect(&f.vars["FECO_DATABASE_URL"]).await.unwrap();
+    let mut signing = sqlx::PgConnection::connect(&f.vars["FECO_DATABASE_URL"])
+        .await
+        .unwrap();
     sqlx::query("SELECT pg_advisory_lock($1)")
         .bind(tuf_queue::LOCK_KEY)
         .execute(&mut signing)
@@ -534,7 +642,10 @@ async fn offline_command_waits_for_the_signing_round() {
     });
     let checks = async {
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-        assert!(!ran.load(Ordering::SeqCst), "lệnh ngoại tuyến phải chờ lượt ký xong");
+        assert!(
+            !ran.load(Ordering::SeqCst),
+            "lệnh ngoại tuyến phải chờ lượt ký xong"
+        );
         signing.close().await.unwrap();
         started_rx.await.unwrap();
         // Lệnh đang chạy: bộ xử lý bỏ lượt.

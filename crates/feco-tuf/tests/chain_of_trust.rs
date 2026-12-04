@@ -1079,7 +1079,12 @@ async fn batch_signs_once_and_rerun_is_harmless() {
     ];
     let outcomes = fixture
         .repo
-        .apply(&groups, &fixture.release_keys(), Expiry::default(), Timestamp::now())
+        .apply(
+            &groups,
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
         .await
         .unwrap();
     assert_eq!(outcomes[0], Outcome::Applied);
@@ -1088,7 +1093,10 @@ async fn batch_signs_once_and_rerun_is_harmless() {
         "{:?}",
         outcomes[1]
     );
-    assert_eq!(outcomes[2..], [Outcome::Applied, Outcome::Applied, Outcome::Applied]);
+    assert_eq!(
+        outcomes[2..],
+        [Outcome::Applied, Outcome::Applied, Outcome::Applied]
+    );
 
     let state = client.sync().await.unwrap();
     assert_eq!(state.targets_version, before + 1, "cả lô chỉ ký một lần");
@@ -1107,10 +1115,18 @@ async fn batch_signs_once_and_rerun_is_harmless() {
     }]);
     let outcomes = fixture
         .repo
-        .apply(&rerun, &fixture.release_keys(), Expiry::default(), Timestamp::now())
+        .apply(
+            &rerun,
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
         .await
         .unwrap();
-    assert!(outcomes.iter().all(|o| *o == Outcome::AlreadyDone), "{outcomes:?}");
+    assert!(
+        outcomes.iter().all(|o| *o == Outcome::AlreadyDone),
+        "{outcomes:?}"
+    );
     assert_eq!(client.sync().await.unwrap().targets_version, before + 1);
 
     // Thu hồi rồi phát hành lại cùng tên: không hợp lệ, kho không đổi.
@@ -1131,7 +1147,9 @@ async fn batch_signs_once_and_rerun_is_harmless() {
     let outcomes = fixture
         .repo
         .apply(
-            &[vec![Change::RemoveApp { app: "paint".into() }]],
+            &[vec![Change::RemoveApp {
+                app: "paint".into(),
+            }]],
             &fixture.release_keys(),
             Expiry::default(),
             Timestamp::now(),

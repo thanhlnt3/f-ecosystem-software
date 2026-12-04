@@ -282,6 +282,8 @@ pub enum TargetStatus {
 /// Một thay đổi kho trong [`Repo::apply`]. Lưu được dạng JSON (payload của hàng đợi ký).
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "op", rename_all = "snake_case")]
+// `Publish` mang cả metadata của target; một lô chỉ có vài thay đổi nên không cần đóng hộp.
+#[allow(clippy::large_enum_variant)]
 pub enum Change {
     /// Ký `file` thành target `name`. Đã có target cùng tên, cùng nội dung và cùng app, phiên
     /// bản, nền tảng thì coi là đã xong; khác nội dung, hay đã bị thu hồi, thì không hợp lệ.
@@ -331,8 +333,7 @@ impl BatchState {
             targets
                 .iter()
                 .filter(|(name, t)| {
-                    name.raw() != REVOCATIONS_TARGET
-                        && target_meta(t).is_some_and(|m| m.app == app)
+                    name.raw() != REVOCATIONS_TARGET && target_meta(t).is_some_and(|m| m.app == app)
                 })
                 .map(|(name, _)| name.clone())
                 .collect()
@@ -351,7 +352,9 @@ impl BatchState {
                 let staged = staged.ok_or_else(|| format!("thiếu gói của target {name}"))?;
                 if let Some(existing) = self.targets.get(&target_name) {
                     let same_release = target_meta(existing).is_some_and(|m| {
-                        m.app == meta.app && m.version == meta.version && m.platform == meta.platform
+                        m.app == meta.app
+                            && m.version == meta.version
+                            && m.platform == meta.platform
                     });
                     if same_release
                         && existing.hashes.sha256 == staged.hashes.sha256
@@ -809,9 +812,9 @@ impl Repo {
                             staged.insert((g, c), target);
                         }
                         Err(e) => {
-                            unreadable
-                                .entry(g)
-                                .or_insert_with(|| format!("không đọc được {}: {e}", file.display()));
+                            unreadable.entry(g).or_insert_with(|| {
+                                format!("không đọc được {}: {e}", file.display())
+                            });
                         }
                     }
                 }

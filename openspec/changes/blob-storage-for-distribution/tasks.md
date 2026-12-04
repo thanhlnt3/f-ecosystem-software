@@ -25,9 +25,12 @@
 
 ## 3. Lớp lưu trữ (`feco-storage`)
 
-- [ ] 3.1 Crate `feco-storage`: trait `Store`, `FsStore`, kiểm đường dẫn an toàn; bộ test hợp đồng chạy với `FsStore`; xác minh bằng test
-- [ ] 3.2 `BlobStore`: get/stream, `put_new` (khối + `If-None-Match`), `put_replace` (`If-Match`), `copy_from`, list, metadata `sha256`, `Cache-Control`; bộ test hợp đồng trên Azurite; xác minh bằng test scenario "Tải lên bị ngắt" (blob không hiện khi chưa ghi danh sách khối)
-- [ ] 3.3 `FaultyStore` cho test (lỗi sau N lần ghi, hoặc N lần đầu)
+- [x] 3.1 Crate `feco-storage`: trait `Store`, `FsStore`, kiểm đường dẫn an toàn; bộ test hợp đồng chạy với `FsStore`; xác minh bằng test
+  - Đã xác minh: `cargo test -p feco-storage` (WSL): unit test `paths` (từ chối `..`, đường dẫn tuyệt đối, phần rỗng, tệp ẩn, ký tự lạ, quá 1024 ký tự) và `fs_store_contract` (put_new một lần, SHA-256 sai không ghi, put_replace theo ETag, tệp 9 MiB đọc theo luồng, ghi từ tệp, chép, liệt kê theo tiền tố, xóa, đường dẫn lạ bị từ chối ở mọi thao tác, tệp tạm không bị liệt kê). `FsStore::put_new` dùng liên kết cứng nên không bao giờ ghi đè.
+- [x] 3.2 `BlobStore`: get/stream, `put_new` (khối + `If-None-Match`), `put_replace` (`If-Match`), `copy_from`, list, metadata `sha256`, `Cache-Control`; bộ test hợp đồng trên Azurite; xác minh bằng test scenario "Tải lên bị ngắt" (blob không hiện khi chưa ghi danh sách khối)
+  - Đã xác minh: `blob_store_contract_on_azurite` (Azurite 3.38.0, SAS từ `blob-sas-refresh.sh` qua `scripts/azurite.sh up`) chạy cùng bộ hợp đồng; scenario "Tải lên bị ngắt": luồng lỗi sau 5 MiB (đã ghi khối) thì blob không hiện, ghi lại được; metadata `sha256` và `Cache-Control` đọc lại đúng; Copy Blob `downloads` → `tuf` kèm `Cache-Control` immutable và SHA-256, chép lần hai bị từ chối, SHA-256 khác bị từ chối; xóa trong `downloads`/`tuf` trả 403 (không phải lỗi tạm thời); SAS đọc lại khi tệp đổi (SAS hết hạn → lỗi rõ ràng, trả lại → dùng tiếp); lỗi không chứa `sig=`. Phụ thuộc mới (`azure_*`, `typespec*`, `async-stream`, `compression-*`) đều MIT hoặc MIT/Apache-2.0; clippy sạch.
+- [x] 3.3 `FaultyStore` cho test (lỗi sau N lần ghi, hoặc N lần đầu)
+  - Đã xác minh: `FaultyStore` (`Fault::AfterWrites`, `Fault::FirstWrites`, lỗi 503 tạm thời, đọc không lỗi, đếm số lần làm lỗi) được kiểm trong cả hai test hợp đồng.
 
 ## 4. Kho TUF trên Blob (giai đoạn 1)
 

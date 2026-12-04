@@ -48,8 +48,19 @@ struct TufJobsPage {
     jobs: Vec<JobRow>,
 }
 
-async fn gate(state: &AppState, lang: Lang, headers: &HeaderMap) -> Result<admin::Admin, Box<Response>> {
-    let a = admin::gate(state, lang, headers, "/admin/tuf-jobs", Some(Role::Sysadmin)).await?;
+async fn gate(
+    state: &AppState,
+    lang: Lang,
+    headers: &HeaderMap,
+) -> Result<admin::Admin, Box<Response>> {
+    let a = admin::gate(
+        state,
+        lang,
+        headers,
+        "/admin/tuf-jobs",
+        Some(Role::Sysadmin),
+    )
+    .await?;
     Ok(a)
 }
 
@@ -141,7 +152,10 @@ pub async fn cancel(
             Ok(false) => (Msg::error(lang.t("tuf.not_queued")), StatusCode::CONFLICT),
             Err(e) => {
                 tracing::error!(error = %e, job = id, "không hủy được yêu cầu ký");
-                (Msg::error(lang.t("error.render")), StatusCode::INTERNAL_SERVER_ERROR)
+                (
+                    Msg::error(lang.t("error.render")),
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                )
             }
         };
     render_page(&state, lang, &headers, &a, vec![message], status).await

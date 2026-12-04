@@ -901,15 +901,25 @@ mod tests {
     #[test]
     fn kratos_redirects_are_followed_for_refresh_and_location_change() {
         let to = "https://id.example/.ory/kratos/self-service/login/browser?refresh=true";
-        let refresh = json!({"error": {"id": "session_refresh_required"}, "redirect_browser_to": to});
+        let refresh =
+            json!({"error": {"id": "session_refresh_required"}, "redirect_browser_to": to});
         assert_eq!(follow_kratos_redirect(403, &refresh), Some(to));
-        assert_eq!(follow_kratos_redirect(422, &json!({"redirect_browser_to": to})), Some(to));
+        assert_eq!(
+            follow_kratos_redirect(422, &json!({"redirect_browser_to": to})),
+            Some(to)
+        );
         assert_eq!(
             follow_kratos_redirect(403, &json!({"error": {"id": "security_csrf_violation"}})),
             None
         );
-        assert_eq!(follow_kratos_redirect(500, &json!({"redirect_browser_to": to})), None);
-        assert_eq!(follow_kratos_redirect(400, &json!({"redirect_browser_to": to})), None);
+        assert_eq!(
+            follow_kratos_redirect(500, &json!({"redirect_browser_to": to})),
+            None
+        );
+        assert_eq!(
+            follow_kratos_redirect(400, &json!({"redirect_browser_to": to})),
+            None
+        );
     }
 
     #[test]
