@@ -1,4 +1,4 @@
-//! `f-dev`: công cụ dòng lệnh cho nhà phát triển F-Eco (spec developer-portal, "Nộp gói phiên
+//! `f-dev`: công cụ dòng lệnh cho nhà phát triển V-Eco (spec developer-portal, "Nộp gói phiên
 //! bản").
 //!
 //! ```text
@@ -34,7 +34,7 @@ use serde_json::Value;
 use sha2::Digest;
 
 const USAGE: &str = "\
-f-dev: công cụ cho nhà phát triển F-Eco
+f-dev: công cụ cho nhà phát triển V-Eco
 
   f-dev validate --manifest f-app.toml
   f-dev pack     --manifest f-app.toml --package build/ [--out dist/]
@@ -145,7 +145,7 @@ pub fn warnings(m: &Manifest) -> Vec<String> {
     // môi trường nên app không nhận được mã khởi chạy của launcher.
     if m.terminal && !m.scopes.is_empty() && m.platforms.iter().any(|p| p.os == "macos") {
         out.push(
-            "app terminal trên macOS không nhận được mã khởi chạy từ launcher: app phải tự đăng nhập bằng trình duyệt (F-SDK `session`)"
+            "app terminal trên macOS không nhận được mã khởi chạy từ launcher: app phải tự đăng nhập bằng trình duyệt (V-SDK `session`)"
                 .to_owned(),
         );
     }

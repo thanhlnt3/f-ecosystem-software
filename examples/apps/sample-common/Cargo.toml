@@ -1,6 +1,6 @@
 [package]
 name = "feco-sample-common"
-description = "Phần dùng chung của các app mẫu F-Eco: phông chữ, thư mục dữ liệu, đăng nhập qua F-SDK"
+description = "Phần dùng chung của các app mẫu V-Eco: phông chữ, thư mục dữ liệu, đăng nhập qua V-SDK"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

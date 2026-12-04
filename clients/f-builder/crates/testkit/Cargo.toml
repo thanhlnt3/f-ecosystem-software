@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-testkit"
-description = "Test helpers and synthetic sample builders for F-Builder"
+description = "Test helpers and synthetic sample builders for V-Builder"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,6 +1,6 @@
 //! API keys: the OS keychain (Windows Credential Manager, macOS Keychain), then the usual
 //! environment variables. Keys are never logged, never written to project or settings files, and
-//! never sent to F-Eco (tasks.md 11.5, spec app-builder "Dùng khóa API riêng"). When the keychain
+//! never sent to V-Eco (tasks.md 11.5, spec app-builder "Dùng khóa API riêng"). When the keychain
 //! can't save a key, it isn't saved anywhere else: the person is told. Only test and demo stores
 //! ([`KeyStore::file_only`]) keep keys in a file.
 
@@ -19,7 +19,7 @@ pub const NO_KEYCHAIN_ENV: &str = "F_BUILDER_NO_KEYCHAIN";
 /// The keychain can block (a locked desktop keyring); never wait longer than this.
 const KEYCHAIN_TIMEOUT: Duration = Duration::from_secs(3);
 
-const FILE_HEADER: &str = "# F-Builder AI keys: FALLBACK STORE.\n# These keys are here because no OS keychain was available when they were saved.\n# This file is readable only by you (0600). Delete a line to forget a key.\n";
+const FILE_HEADER: &str = "# V-Builder AI keys: FALLBACK STORE.\n# These keys are here because no OS keychain was available when they were saved.\n# This file is readable only by you (0600). Delete a line to forget a key.\n";
 
 /// Where the fal.ai key for generated game assets is stored.
 pub const FAL_KEY: &str = "assets:fal";
@@ -393,7 +393,7 @@ mod tests {
         assert_eq!(s.set("Claude", "sk-test").unwrap(), "file");
         assert_eq!(s.get("Claude").as_deref(), Some("sk-test"));
         let text = std::fs::read_to_string(dir.path().join("ai-keys.toml")).unwrap();
-        assert!(text.starts_with("# F-Builder AI keys: FALLBACK STORE."));
+        assert!(text.starts_with("# V-Builder AI keys: FALLBACK STORE."));
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;

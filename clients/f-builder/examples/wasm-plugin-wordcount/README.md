@@ -1,6 +1,6 @@
 # Example WASM plugin: word count
 
-A F-Builder plugin with one tool, `count_words`, written in Rust. It implements
+A V-Builder plugin with one tool, `count_words`, written in Rust. It implements
 `f-builder:plugin/tools` from [`crates/engines/wit/plugin.wit`](../../crates/engines/wit/plugin.wit)
 and imports nothing, so it runs sandboxed: no files, network or environment.
 
@@ -18,7 +18,7 @@ what it exports.
 
 ## Use
 
-F-Builder built with `--features wasm-plugins`, and in `config.toml`:
+V-Builder built with `--features wasm-plugins`, and in `config.toml`:
 
 ```toml
 [[plugins.wasm]]

@@ -1,4 +1,4 @@
-# Hạ tầng phát triển của F-Eco (tasks.md 1.4). CHỈ dùng cho máy phát triển và CI:
+# Hạ tầng phát triển của V-Eco (tasks.md 1.4). CHỈ dùng cho máy phát triển và CI:
 # mọi mật khẩu và bí mật dưới đây là giá trị giả cho dev, không dùng ở staging/production.
 #
 #   docker compose -f infra/docker-compose.yml up -d --wait

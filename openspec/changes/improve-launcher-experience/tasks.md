@@ -49,27 +49,27 @@
 
 ## 3. App mới và hướng dẫn
 
-- [x] 3.1 App mẫu dùng F-SDK `examples/apps/f-notes` (Ghi chú) và `examples/apps/f-timer` (Bấm giờ); xác minh bằng unit test và mở từ launcher
+- [x] 3.1 App mẫu dùng V-SDK `examples/apps/f-notes` (Ghi chú) và `examples/apps/f-timer` (Bấm giờ); xác minh bằng unit test và mở từ launcher
   - Đã xác minh:
     - unit test của `f-notes` (thêm, sửa, tìm, xóa, lưu, file hỏng), `f-timer` (bấm giờ, vòng, hẹn giờ chuyển pha, định dạng, thống kê) và `feco-sample-common`;
     - Ghi chú cài từ launcher; chạy ở chế độ khách thì tạo và tự lưu ghi chú.
-  - Đăng nhập qua mã khởi chạy dùng `fsdk::session`, cùng đường F-SDK mà E2E `child_app_integration_end_to_end` đã kiểm. Lần đầu chưa đồng ý quyền thì F-SDK mở trình duyệt.
+  - Đăng nhập qua mã khởi chạy dùng `fsdk::session`, cùng đường V-SDK mà E2E `child_app_integration_end_to_end` đã kiểm. Lần đầu chưa đồng ý quyền thì V-SDK mở trình duyệt.
 - [x] 3.2 `scripts/dev-apps.sh`: đưa app mẫu và app từ GitHub (tải đúng tag/commit, dựng, đóng gói kèm giấy phép gốc, ký TUF, ghi danh mục) vào môi trường dev; xác minh bằng chạy với kibi, bottom, eframe template
   - Đã xác minh: `scripts/dev-apps.sh all` ký và ghi danh mục cho f-notes, f-timer, kibi 0.3.3, bottom 0.15.0, eframe template (commit `f108546`). Chạy lại thì bỏ qua phiên bản đã có.
-  - Mã nguồn dựng ngoài repo (`~/.feco-dev-ext`): dựng trong repo thì Cargo coi là thành viên workspace, và `git describe` của kibi đọc nhầm tag F-Eco.
+  - Mã nguồn dựng ngoài repo (`~/.feco-dev-ext`): dựng trong repo thì Cargo coi là thành viên workspace, và `git describe` của kibi đọc nhầm tag V-Eco.
 - [x] 3.3 `docs/github-apps.md` và mục mới trong `docs/integration-guide.md`; README cập nhật
   - Đã xác minh:
     - `docs/github-apps.md` có 11 mục, theo đúng các bước đã làm với ba app;
-    - `integration-guide.md` có thêm `source`, `terminal`, `f-dev pack`, mục 13 "App hiển thị thế nào trong F-Launcher";
+    - `integration-guide.md` có thêm `source`, `terminal`, `f-dev pack`, mục 13 "App hiển thị thế nào trong V-Launcher";
     - README bước 6 có thêm mục 9 và 10; CHANGELOG có mục "Chưa phát hành".
 
 ## 4. Trang chi tiết app (`launcher`, `developer-portal`)
 
-- [x] 4.1 `TargetMeta` và manifest thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`; máy chủ ký các trường này và ghi `release_notes` vào lịch sử thay đổi F-Store; xác minh bằng unit test manifest và E2E phát hành
+- [x] 4.1 `TargetMeta` và manifest thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`; máy chủ ký các trường này và ghi `release_notes` vào lịch sử thay đổi Store; xác minh bằng unit test manifest và E2E phát hành
   - Đã xác minh:
     - unit test `website_features_release_notes`: 13 dòng `features` bị từ chối đúng thông báo của spec; `website` không phải https bị từ chối; dòng rỗng, quá 120 ký tự, sai kiểu đều báo lỗi;
     - unit test `display_fields_are_optional` của `feco-tuf`;
-    - E2E `child_app_integration_end_to_end`: target đã ký có `website`, hai `features`, `release_notes`, `license`, `released_at` và danh sách nền tảng; trang F-Store của app hiện "Bản đầu tiên" trong lịch sử thay đổi.
+    - E2E `child_app_integration_end_to_end`: target đã ký có `website`, hai `features`, `release_notes`, `license`, `released_at` và danh sách nền tảng; trang Store của app hiện "Bản đầu tiên" trong lịch sử thay đổi.
 - [x] 4.2 `library::neighbors`, `platform_label`, danh sách nền tảng của cùng phiên bản; xác minh bằng unit test
   - Đã xác minh: unit test `previous_and_next_follow_the_shown_order` (scenario "Duyệt lần lượt": app đầu không có "Trước", app cuối không có "Sau") và `platform_labels_and_dates`. Danh sách nền tảng được kiểm trong E2E 4.1.
 - [x] 4.3 Trang chi tiết trong launcher: bấm vào ô hoặc hàng để mở; phần đầu, giới thiệu, tính năng, có gì mới, bảng thông tin; nút hành động theo trạng thái; nút và phím chuyển app trước, sau; Esc quay lại; xác minh bằng chạy thử trên Windows

@@ -1,4 +1,4 @@
-//! Công cụ dòng lệnh quản lý kho TUF của F-Eco. Xem `docs/security/tuf-keys.md`.
+//! Công cụ dòng lệnh quản lý kho TUF của V-Eco. Xem `docs/security/tuf-keys.md`.
 
 use feco_tuf::{
     keys, Client, Expiry, InitKeys, Key, Repo, RoleType, RootChange, SyncState, TargetMeta,
@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use tough::key_source::KeySource;
 
 const USAGE: &str = "\
-feco-tuf: quản lý kho TUF của F-Eco
+feco-tuf: quản lý kho TUF của V-Eco
 
   feco-tuf keygen <file>                     tạo khóa Ed25519 mới (không ghi đè)
   feco-tuf keyid <file>                      in key ID của một khóa

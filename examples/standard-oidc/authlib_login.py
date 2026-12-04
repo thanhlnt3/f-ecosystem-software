@@ -1,4 +1,4 @@
-"""App mẫu tích hợp F-Eco bằng thư viện OIDC chuẩn (Authlib), không dùng F-SDK.
+"""App mẫu tích hợp V-Eco bằng thư viện OIDC chuẩn (Authlib), không dùng V-SDK.
 
 Khám phá cấu hình tại /.well-known/openid-configuration, đăng nhập bằng authorization code + PKCE,
 rồi kiểm chữ ký ID token qua JWKS.

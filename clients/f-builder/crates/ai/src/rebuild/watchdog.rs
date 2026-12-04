@@ -1,6 +1,6 @@
 //! The no-progress watchdog (tasks.md 11.3, spec app-builder "Không bị treo im lặng"): when a step
 //! has made no progress for [`STALL_AFTER`] — nothing said in the run's log, no file changed in the
-//! project, and no CPU used by the programs F-Builder started — the person is told and offered
+//! project, and no CPU used by the programs V-Builder started — the person is told and offered
 //! Keep waiting, Rerun step or Stop. A step that is busy in any of those ways is never reported.
 
 use std::path::Path;

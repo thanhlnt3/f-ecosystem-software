@@ -1,6 +1,6 @@
 [package]
 name = "f-dev"
-description = "CLI cho nhà phát triển F-Eco: kiểm tra f-app.toml và nộp phiên bản (f-dev publish)"
+description = "CLI cho nhà phát triển V-Eco: kiểm tra f-app.toml và nộp phiên bản (f-dev publish)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

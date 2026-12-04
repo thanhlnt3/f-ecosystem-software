@@ -2,7 +2,7 @@
 
 ## Why
 
-Sau khi chạy vài ngày, F-Launcher 1.15 hiện hai thông báo:
+Sau khi chạy vài ngày, V-Launcher 1.15 hiện hai thông báo:
 
 - "Đang ngoại tuyến. Danh mục sẽ cập nhật khi có mạng; các app đã cài vẫn mở được."
 - "Metadata phân phối không hợp lệ, đã từ chối (Tuf(ExpiredMetadata { role: Timestamp …"
@@ -11,9 +11,9 @@ Cả hai có chung một nguyên nhân (22/11/2026):
 
 1. **Metadata `timestamp` của kho phân phối TUF chỉ có hạn 1 giờ** (`Expiry::default`), `snapshot` 7 ngày, `targets` 90 ngày. Thời hạn ngắn là có chủ đích: client từ chối metadata quá hạn để chống tấn công "đóng băng" (giữ client ở bản cũ có lỗ hổng).
 2. **Không có gì ký lại metadata định kỳ.** `Repo::refresh` có ghi chú "máy chủ chạy việc này định kỳ", nhưng feco-server chưa có việc đó. Metadata chỉ được ký lại khi phát hành một phiên bản, hoặc khi chạy tay `feco-tuf refresh`. Trên máy dev, `timestamp.json` hết hạn từ 19/11/2026 11:24 UTC. Máy chủ dev cũng chưa được cấp `FECO_TUF_REPO` và `FECO_TUF_SIGN_KEYS`.
-3. **F-Launcher coi mọi lần đồng bộ lỗi là "ngoại tuyến".** `Launcher::sync` đặt `online = false` cả khi mạng tốt nhưng metadata bị từ chối. Vì vậy người dùng thấy cùng lúc "Đang ngoại tuyến" và một chuỗi lỗi kỹ thuật (`Tuf(ExpiredMetadata …)`).
+3. **V-Launcher coi mọi lần đồng bộ lỗi là "ngoại tuyến".** `Launcher::sync` đặt `online = false` cả khi mạng tốt nhưng metadata bị từ chối. Vì vậy người dùng thấy cùng lúc "Đang ngoại tuyến" và một chuỗi lỗi kỹ thuật (`Tuf(ExpiredMetadata …)`).
 
-Web không đọc kho TUF nên không bị ảnh hưởng. App di động không dùng TUF, nhưng gặp lỗi cùng loại: mọi lỗi khi tải dữ liệu đều hiện "Không kết nối được máy chủ F-Eco", kể cả khi máy chủ có trả lời (lỗi 5xx). App cũng không tự thử lại khi người dùng quay lại app.
+Web không đọc kho TUF nên không bị ảnh hưởng. App di động không dùng TUF, nhưng gặp lỗi cùng loại: mọi lỗi khi tải dữ liệu đều hiện "Không kết nối được máy chủ V-Eco", kể cả khi máy chủ có trả lời (lỗi 5xx). App cũng không tự thử lại khi người dùng quay lại app.
 
 Ngoài ra, email xác minh khi đăng ký luôn vào Mailpit, hòm thư giả của máy dev. Lý do là `scripts/dev-local.sh kratos` gán cứng `COURIER_SMTP_CONNECTION_URI` về `127.0.0.1:1025`. feco-server dùng được SMTP thật (`FECO_SMTP_URL`), nhưng chỉ nhận mật khẩu SMTP qua biến môi trường, không qua tệp bí mật.
 
@@ -24,9 +24,9 @@ Ngoài ra, email xác minh khi đăng ký luôn vào Mailpit, hòm thư giả c�
   - `snapshot` hoặc `timestamp` còn dưới một nửa thời hạn: `refresh`;
   - còn lại: không làm gì.
 - **feco-server**: khi có `FECO_TUF_REPO`, chạy `maintain` lúc khởi động và mỗi 5 phút, dùng chung khóa `tuf_lock` với phát hành. Lỗi được ghi log, không làm dừng máy chủ.
-- **F-Launcher máy tính**:
+- **V-Launcher máy tính**:
   - metadata hết hạn hoặc không hợp lệ không còn bị coi là ngoại tuyến;
-  - thay chuỗi lỗi kỹ thuật bằng lời dễ hiểu: dữ liệu phân phối của máy chủ đã hết hạn, các app đã cài vẫn mở được, F-Launcher sẽ tự thử lại, và nếu giờ của máy tính sai thì cần chỉnh lại;
+  - thay chuỗi lỗi kỹ thuật bằng lời dễ hiểu: dữ liệu phân phối của máy chủ đã hết hạn, các app đã cài vẫn mở được, V-Launcher sẽ tự thử lại, và nếu giờ của máy tính sai thì cần chỉnh lại;
   - chi tiết kỹ thuật chỉ ghi vào nhật ký;
   - lần đồng bộ thành công sau đó xóa thông báo.
 - **App di động**:

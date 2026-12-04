@@ -1,10 +1,10 @@
-//! A finished project goes to F-Eco (tasks.md 11.6, spec app-builder "Chạy thử và nộp app" and
+//! A finished project goes to V-Eco (tasks.md 11.6, spec app-builder "Chạy thử và nộp app" and
 //! "Chuyển thành đơn xây app theo yêu cầu"):
 //!
 //! - [`project_store_submit`]: a draft `app/f-app.toml` for the person to review, then the version
 //!   submitted through the developer portal's API (the same calls as `f-dev publish`), where it
 //!   goes through review ("Chờ duyệt"). A project that read its reference deeply is never submitted.
-//! - [`project_order_draft`]: "Nhờ F-Eco xây hộ", a draft custom-build order in the project with its
+//! - [`project_order_draft`]: "Nhờ V-Eco xây hộ", a draft custom-build order in the project with its
 //!   spec (and, when the person allows, its source) attached, waiting for them to send it.
 
 use std::io::{Read, Write};
@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 
 /// The manifest's file in app/.
 pub const MANIFEST_FILE: &str = "f-app.toml";
-/// The first line of a manifest F-Builder drafted: it's submitted only once the person has read it
+/// The first line of a manifest V-Builder drafted: it's submitted only once the person has read it
 /// and taken this line out.
 pub const DRAFT_MARK: &str = "# F-BUILDER-DRAFT";
 /// The developer token's name in the keychain.
@@ -27,13 +27,13 @@ pub const TOKEN_KEY: &str = "feco:developer";
 /// The order's file in its folder.
 pub const ORDER_FILE: &str = "order.json";
 pub const ORDER_VERSION: u32 = 1;
-/// The portal's address when none is given and the build has none (a developer's own F-Eco while
+/// The portal's address when none is given and the build has none (a developer's own V-Eco while
 /// it's being built).
 const LOCAL_SERVER: &str = "http://127.0.0.1:8080/";
 
-/// The portal's address when neither the tool's `server` nor `FDEV_SERVER` gives one: the F-Eco
+/// The portal's address when neither the tool's `server` nor `FDEV_SERVER` gives one: the V-Eco
 /// server built into this release (`F_BUILDER_FECO_SERVER` when it was compiled, set by the
-/// release pipeline), else [`LOCAL_SERVER`]. Without it, a downloaded F-Builder submitted to
+/// release pipeline), else [`LOCAL_SERVER`]. Without it, a downloaded V-Builder submitted to
 /// localhost and failed unless the person set `FDEV_SERVER` first.
 fn default_server() -> &'static str {
     built_in_server(option_env!("F_BUILDER_FECO_SERVER"))
@@ -48,9 +48,9 @@ pub fn specs() -> Vec<ToolSpec> {
     vec![
         ToolSpec {
             id: "project_store_submit",
-            title: "Submit to F-Store",
-            summary: "Submit a Ready project to F-Store through the F-Eco developer portal. The first call writes a draft app/f-app.toml (name, version, licence, privacy policy, platform, data it uses) for the person to review; once they've removed its first line (# F-BUILDER-DRAFT), the next call checks it, packs the built program and submits the version, which then waits for review. Needs a developer token (the token parameter saves it in the system keychain, or FDEV_TOKEN). A project that used Deep mode is never submitted: what it learned from the original is for private use.",
-            beginner: "Sends a finished app to F-Store for review.",
+            title: "Submit to Store",
+            summary: "Submit a Ready project to Store through the V-Eco developer portal. The first call writes a draft app/f-app.toml (name, version, licence, privacy policy, platform, data it uses) for the person to review; once they've removed its first line (# F-BUILDER-DRAFT), the next call checks it, packs the built program and submits the version, which then waits for review. Needs a developer token (the token parameter saves it in the system keychain, or FDEV_TOKEN). A project that used Deep mode is never submitted: what it learned from the original is for private use.",
+            beginner: "Sends a finished app to Store for review.",
             toolset: Toolset::Projects,
             effects: Effects::ACCESSES_NETWORK.union(Effects::WRITES_FILESYSTEM),
             requires: Requires::Nothing,
@@ -59,9 +59,9 @@ pub fn specs() -> Vec<ToolSpec> {
         },
         ToolSpec {
             id: "project_order_draft",
-            title: "Ask F-Eco to build it",
-            summary: "Make a draft custom-build order from a project (\"Nhờ F-Eco xây hộ\"): its request, its OpenSpec (if it has one) and, when include_source is set, its app's source, in orders/draft-<time>/ in the project. The draft waits for the person to send it.",
-            beginner: "Gets an order ready for F-Eco to build the app for you.",
+            title: "Ask V-Eco to build it",
+            summary: "Make a draft custom-build order from a project (\"Nhờ V-Eco xây hộ\"): its request, its OpenSpec (if it has one) and, when include_source is set, its app's source, in orders/draft-<time>/ in the project. The draft waits for the person to send it.",
+            beginner: "Gets an order ready for V-Eco to build the app for you.",
             toolset: Toolset::Projects,
             effects: Effects::WRITES_FILESYSTEM,
             requires: Requires::Nothing,
@@ -76,7 +76,7 @@ pub fn specs() -> Vec<ToolSpec> {
 pub struct SubmitParams {
     /// The project's folder.
     pub project: PathBuf,
-    /// The F-Eco server (default FDEV_SERVER, else the one built into this release, else a local
+    /// The V-Eco server (default FDEV_SERVER, else the one built into this release, else a local
     /// one at http://127.0.0.1:8080/).
     #[serde(default)]
     pub server: Option<String>,
@@ -113,8 +113,8 @@ fn project_store_submit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
             ErrorCode::ConsentRequired,
             say(
                 vi,
-                "Dự án này đã chạy ở chế độ đọc sâu, nên không nộp được lên F-Store: kết quả từ chế độ đọc sâu chỉ để dùng riêng.",
-                "This project ran in Deep mode, so it can't be submitted to F-Store: what Deep mode makes is for private use.",
+                "Dự án này đã chạy ở chế độ đọc sâu, nên không nộp được lên Store: kết quả từ chế độ đọc sâu chỉ để dùng riêng.",
+                "This project ran in Deep mode, so it can't be submitted to Store: what Deep mode makes is for private use.",
             ),
         )
         .with_remediation(say(
@@ -127,7 +127,7 @@ fn project_store_submit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
         return Err(ToolError::invalid(say(vi, "Chỉ nộp được dự án đã Sẵn sàng.", "Only a Ready project can be submitted.")));
     }
     let manifest_path = ws.app_dir().join(MANIFEST_FILE);
-    let platform = platform_here().ok_or_else(|| ToolError::unsupported("F-Store takes apps for Windows and macOS."))?;
+    let platform = platform_here().ok_or_else(|| ToolError::unsupported("Store takes apps for Windows and macOS."))?;
     let program = f_builder_engine::outputs::built_program(&ws.app_dir()).or_else(|| f_builder_engine::outputs::packaged_program(&ws.app_dir()));
     if !manifest_path.is_file() {
         let entry = program.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -180,7 +180,7 @@ fn project_store_submit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
     })))
 }
 
-/// This computer's platform as F-Store names it.
+/// This computer's platform as Store names it.
 fn platform_here() -> Option<feco_manifest::Platform> {
     let os = if cfg!(windows) {
         "windows"
@@ -219,12 +219,12 @@ fn toml_str(s: &str) -> String {
     toml::Value::String(s.to_string()).to_string()
 }
 
-/// The draft manifest for `ws`, with what F-Builder knows filled in and the rest marked to check.
+/// The draft manifest for `ws`, with what V-Builder knows filled in and the rest marked to check.
 pub fn draft_manifest(ws: &Workspace, platform: &feco_manifest::Platform, entry: &str) -> String {
     let m = &ws.manifest;
     let summary: String = m.request.lines().next().unwrap_or_default().chars().take(120).collect();
     format!(
-        "{DRAFT_MARK}: F-Builder drafted this file. Check every value, then remove this line and submit again.\n\
+        "{DRAFT_MARK}: V-Builder drafted this file. Check every value, then remove this line and submit again.\n\
          id = {id}\n\
          name = {name}\n\
          version = \"0.1.0\"\n\
@@ -237,7 +237,7 @@ pub fn draft_manifest(ws: &Workspace, platform: &feco_manifest::Platform, entry:
          os = \"{os}\"\n\
          arch = \"{arch}\"\n\
          entry = {entry}\n\n\
-         # What the app reads from the person's F-Eco account, and why.\n\
+         # What the app reads from the person's V-Eco account, and why.\n\
          [scopes.profile]\n\
          required = true\n\
          purpose = \"Hiển thị tên của bạn trong app\"\n\
@@ -273,7 +273,7 @@ fn token(given: &Option<String>) -> Result<String, ToolError> {
     }
     store.get(TOKEN_KEY).or_else(|| std::env::var("FDEV_TOKEN").ok().filter(|t| !t.trim().is_empty())).ok_or_else(|| {
         ToolError::new(ErrorCode::BadSettings, "No developer token.")
-            .with_remediation("Create one in the F-Eco developer portal and pass it as token (it's saved in the system keychain), or set FDEV_TOKEN.")
+            .with_remediation("Create one in the V-Eco developer portal and pass it as token (it's saved in the system keychain), or set FDEV_TOKEN.")
     })
 }
 
@@ -283,13 +283,13 @@ fn server(given: Option<&str>) -> Result<String, ToolError> {
     if s.starts_with("https://") || s.starts_with("http://127.0.0.1") || s.starts_with("http://localhost") {
         Ok(s)
     } else {
-        Err(ToolError::invalid(format!("The F-Eco server must use HTTPS: {s}")))
+        Err(ToolError::invalid(format!("The V-Eco server must use HTTPS: {s}")))
     }
 }
 
 /// The portal's answer, or its error in the person's words.
 fn answer(r: Result<ureq::http::Response<ureq::Body>, ureq::Error>, what: &str) -> Result<Value, ToolError> {
-    let mut res = r.map_err(|e| ToolError::new(ErrorCode::ProgramFailed, format!("Couldn't reach F-Eco ({what}): {e}")))?;
+    let mut res = r.map_err(|e| ToolError::new(ErrorCode::ProgramFailed, format!("Couldn't reach V-Eco ({what}): {e}")))?;
     let status = res.status();
     let text = res.body_mut().read_to_string().unwrap_or_default();
     let body: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
@@ -297,7 +297,7 @@ fn answer(r: Result<ureq::http::Response<ureq::Body>, ureq::Error>, what: &str) 
         return Ok(body);
     }
     let message = body["message_vi"].as_str().or_else(|| body["message"].as_str()).unwrap_or(text.trim()).to_string();
-    Err(ToolError::new(ErrorCode::ProgramFailed, format!("F-Eco refused the {what} ({status}): {message}")))
+    Err(ToolError::new(ErrorCode::ProgramFailed, format!("V-Eco refused the {what} ({status}): {message}")))
 }
 
 /// Submit a version through the developer portal: the manifest, one package per platform, then
@@ -309,7 +309,7 @@ pub fn submit(server: &str, token: &str, app: &str, toml: &str, packages: &[(Str
         agent.post(format!("{server}v1/dev/apps/{app}/versions")).header("authorization", &auth).header("content-type", "text/plain; charset=utf-8").send(toml),
         "manifest",
     )?;
-    let id = version["id"].as_str().ok_or_else(|| ToolError::new(ErrorCode::ProgramFailed, "F-Eco didn't return the version's id."))?.to_string();
+    let id = version["id"].as_str().ok_or_else(|| ToolError::new(ErrorCode::ProgramFailed, "V-Eco didn't return the version's id."))?.to_string();
     for (platform, path) in packages {
         let mut bytes = Vec::new();
         std::fs::File::open(path).and_then(|mut f| f.read_to_end(&mut bytes)).map_err(|e| ToolError::io(path.display(), e))?;
@@ -369,7 +369,7 @@ fn project_order_draft(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, T
         "draft": path.display().to_string(),
         "spec": spec,
         "source": source,
-        "note": say(vi, "Đã tạo đơn nháp \"Nhờ F-Eco xây hộ\" kèm spec. Đơn chờ bạn gửi.", "A draft \"Ask F-Eco to build it\" order was made with the spec attached. It waits for you to send it."),
+        "note": say(vi, "Đã tạo đơn nháp \"Nhờ V-Eco xây hộ\" kèm spec. Đơn chờ bạn gửi.", "A draft \"Ask V-Eco to build it\" order was made with the spec attached. It waits for you to send it."),
     })))
 }
 

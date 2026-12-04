@@ -7,7 +7,7 @@ Bổ sung cho capability `platform-support`: tiếng Nhật và tùy chỉnh gia
 ## ADDED Requirements
 
 ### Requirement: Tiếng Nhật trên web
-Trang web của F-Eco SHALL có giao diện tiếng Nhật bên cạnh tiếng Việt và tiếng Anh, chọn được ở thanh trên cùng và ở trang Giao diện. Trình duyệt ưu tiên tiếng Nhật SHALL được tự nhận. Mọi chuỗi giao diện web MUST có bản tiếng Nhật. Nội dung do hệ thống tạo mà chưa có bản tiếng Nhật SHALL hiện bằng tiếng Anh.
+Trang web của V-Eco SHALL có giao diện tiếng Nhật bên cạnh tiếng Việt và tiếng Anh, chọn được ở thanh trên cùng và ở trang Giao diện. Trình duyệt ưu tiên tiếng Nhật SHALL được tự nhận. Mọi chuỗi giao diện web MUST có bản tiếng Nhật. Nội dung do hệ thống tạo mà chưa có bản tiếng Nhật SHALL hiện bằng tiếng Anh.
 
 #### Scenario: Chọn tiếng Nhật
 - **WHEN** người dùng chọn 日本語
@@ -27,7 +27,7 @@ Trang Giao diện (`/preferences`) SHALL cho người dùng chọn:
 - ngôn ngữ;
 - chủ đề: theo hệ thống, sáng hoặc tối;
 - màu nhấn;
-- phong cách: 10 phong cách giống F-Launcher;
+- phong cách: 10 phong cách giống V-Launcher;
 - mật độ: thường hoặc gọn;
 - cỡ chữ: 90–125%.
 
@@ -43,7 +43,7 @@ Tùy chỉnh MUST lưu trên trình duyệt (cookie) và áp ngay từ lần v�
 - **THEN** trang dùng phong cách Chân phương và cỡ chữ 125%
 
 ### Requirement: Bảng màu chung và đọc được
-F-Launcher và trang web SHALL dùng chung một bảng màu cho 10 phong cách. Mọi phong cách MUST đạt độ tương phản WCAG 2.1:
+V-Launcher và trang web SHALL dùng chung một bảng màu cho 10 phong cách. Mọi phong cách MUST đạt độ tương phản WCAG 2.1:
 - chữ trên nền: ít nhất 4,5:1;
 - chữ mờ: ít nhất 3:1;
 - chữ trên nút nhấn: ít nhất 4,5:1.

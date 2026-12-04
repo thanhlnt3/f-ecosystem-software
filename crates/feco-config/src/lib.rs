@@ -1,4 +1,4 @@
-//! Cấu hình dịch vụ F-Eco, đọc từ biến môi trường và kiểm tra lúc khởi động.
+//! Cấu hình dịch vụ V-Eco, đọc từ biến môi trường và kiểm tra lúc khởi động.
 //!
 //! Spec `payments`, "Môi trường thanh toán thử": môi trường dev và staging chỉ được
 //! dùng sandbox của cổng thanh toán; khóa thật chỉ có ở production. Vì mã merchant
@@ -86,7 +86,7 @@ pub struct ZalopayConfig {
 pub struct MisaConfig {
     pub client_id: String,
     pub client_secret: Secret,
-    /// Mã số thuế của F-Eco (người bán).
+    /// Mã số thuế của V-Eco (người bán).
     pub tax_code: String,
     pub username: String,
     pub password: Secret,
@@ -106,7 +106,7 @@ pub struct PaymentsConfig {
     /// `FECO_PUBLIC_URL`). Dùng khi máy chủ chạy sau tunnel hoặc proxy khác địa chỉ đăng nhập.
     pub callback_base: Option<Url>,
     pub misa: Option<MisaConfig>,
-    /// `FECO_WALLET_WITHDRAWALS=false`: tắt việc tạo lệnh rút F-Coin mới (thay đổi
+    /// `FECO_WALLET_WITHDRAWALS=false`: tắt việc tạo lệnh rút V-Coin mới (thay đổi
     /// fcoin-wallet-and-marketplace, design R5). Mặc định bật.
     pub withdrawals_disabled: bool,
 }
@@ -142,10 +142,10 @@ pub struct AuthConfig {
     pub hydra_admin_url: Url,
     /// Khóa tạo định danh người dùng riêng cho từng app (spec user-data-consent).
     pub pairwise_secret: Secret,
-    /// Client ID của F-Launcher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
+    /// Client ID của V-Launcher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
     /// client này được xin mã khởi chạy app con. Không đặt thì tắt tính năng mã khởi chạy.
     pub launcher_client_id: Option<String>,
-    /// Client ID của F-Launcher di động (Android, iOS; thay đổi mobile-launcher): client công
+    /// Client ID của V-Launcher di động (Android, iOS; thay đổi mobile-launcher): client công
     /// khai, bên thứ nhất, gọi được API dành cho launcher nhưng không xin mã khởi chạy.
     pub mobile_client_id: Option<String>,
 }
@@ -186,7 +186,7 @@ pub struct DeveloperConfig {
     /// Thư mục lưu gói nhà phát triển tải lên.
     pub package_dir: PathBuf,
     pub tuf: Option<TufConfig>,
-    /// ClamAV (`clamd`), engine quét thứ hai cạnh engine chữ ký của F-Eco. Bắt buộc ở production.
+    /// ClamAV (`clamd`), engine quét thứ hai cạnh engine chữ ký của V-Eco. Bắt buộc ở production.
     pub clamd: Option<SocketAddr>,
     /// Địa chỉ nhận cảnh báo kiểm duyệt (mã độc, phát hiện muộn).
     pub admin_emails: Vec<String>,
@@ -601,7 +601,7 @@ fn auth_config<'a>(
             .filter(|v| !v.is_empty())
             .map(str::to_owned),
         email_from: get("FECO_EMAIL_FROM")
-            .unwrap_or("F-Eco <no-reply@f-eco.example>")
+            .unwrap_or("V-Eco <no-reply@f-eco.example>")
             .to_owned(),
         challenge,
     })

@@ -1,6 +1,6 @@
 # Khóa và vận hành kho TUF
 
-Gói cài đặt của F-Eco được phân phối theo mô hình The Update Framework (TUF), design D3. Mã nằm ở
+Gói cài đặt của V-Eco được phân phối theo mô hình The Update Framework (TUF), design D3. Mã nằm ở
 `crates/feco-tuf` (thư viện và công cụ `feco-tuf`); mọi bước ký và xác minh dùng crate `tough`.
 
 ## Vai trò và nơi giữ khóa

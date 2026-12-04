@@ -1,5 +1,5 @@
-//! Ghi chú: app mẫu của F-Eco. Mở từ F-Launcher thì tự đăng nhập bằng tài khoản F-Eco (mã khởi
-//! chạy, F-SDK) và chào người dùng; ghi chú lưu trong thư mục dữ liệu launcher cấp cho app.
+//! Ghi chú: app mẫu của V-Eco. Mở từ V-Launcher thì tự đăng nhập bằng tài khoản V-Eco (mã khởi
+//! chạy, V-SDK) và chào người dùng; ghi chú lưu trong thư mục dữ liệu launcher cấp cho app.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 

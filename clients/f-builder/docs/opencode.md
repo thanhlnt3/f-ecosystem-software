@@ -1,15 +1,15 @@
 # OpenCode as an AI backend
 
-F-Builder can run OpenCode V2 locally or on an SSH host. OpenCode owns its provider
+V-Builder can run OpenCode V2 locally or on an SSH host. OpenCode owns its provider
 connections and sign-in. Set these up in OpenCode on the computer where it will run.
 
 Model and thinking choices can be discovered, validated and saved. A run with an explicit
 selection goes through the native adapter (`opencode run --standalone`), which hands the run
-the F-Builder MCP server in a config file named by `OPENCODE_CONFIG`; the person's own
+the V-Builder MCP server in a config file named by `OPENCODE_CONFIG`; the person's own
 settings stay unchanged. Over SSH one `ssh` run checks that `f-builder-cli` is on the
 remote PATH and writes the file on the host itself (`~/.cache/f-builder/`, named by its
 content, kept private), so the remote run gets the same tools. The host needs
-`f-builder-cli` on its PATH — install F-Builder there (the app keeps the helper
+`f-builder-cli` on its PATH — install V-Builder there (the app keeps the helper
 next to it). If the check fails, the turn stops before any work with the fix.
 
 **Which OpenCode.** Runs need OpenCode 2.x, whose `run` has `--standalone`. OpenCode's install
@@ -124,7 +124,7 @@ So a local turn that doesn't finish (stopped, failed or timed out) deletes its s
 `opencode session delete --standalone <id>`, which removes it without resuming it (over SSH, on
 the host). A turn that finishes keeps its session. While a turn runs, its session is recorded in
 `logs/unfinished-sessions/` in the config folder, under a lock the system drops when Craft
-Anything ends; if F-Builder is killed mid-turn, the next agent turn, or
+Anything ends; if V-Builder is killed mid-turn, the next agent turn, or
 `f-builder-cli uninstall`, deletes the session of any record nobody holds. A delete that
 keeps failing is given up after three tries, with the command to run by hand.
 

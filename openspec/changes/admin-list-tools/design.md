@@ -40,7 +40,7 @@ Không cần JavaScript.
 | `/admin/members` | yêu cầu vai trò, người có quyền | lúc gửi yêu cầu (người có quyền: không có) | email | vai trò nền tảng |
 | `/admin/projects` | dự án | cập nhật lần cuối | email khách hàng | trạng thái dự án (không ẩn, như trước) |
 | `/admin/chat-reports` | báo cáo | lúc báo cáo | tên người báo cáo | `open`, `handled` |
-| `/admin/wallet` | hàng chờ rút, yêu cầu cấp F-Coin | lúc tạo | email ví | trạng thái lệnh rút |
+| `/admin/wallet` | hàng chờ rút, yêu cầu cấp V-Coin | lúc tạo | email ví | trạng thái lệnh rút |
 
 Ghi chú:
 
@@ -71,7 +71,7 @@ Ghi chú:
 
 Mỗi mục chỉ có khi tài khoản có vai trò tương ứng. API trả `admin_sections: [{"key", "url"}]`, trong đó `url` là địa chỉ đầy đủ theo `public_url`.
 
-## L5. F-Launcher
+## L5. V-Launcher
 
 - `AccountRole.admin_sections: Vec<(String, String)>`: chỉ nhận URL `https` hoặc `localhost`, như `admin_console`.
 - Nút "Bảng quản trị" thành menu:

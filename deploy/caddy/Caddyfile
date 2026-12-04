@@ -40,7 +40,7 @@
 		reverse_proxy hydra:4444
 	}
 
-	# Kho TUF cho F-Launcher: FECO_LAUNCHER_TUF=https://FECO_DOMAIN/tuf
+	# Kho TUF cho V-Launcher: FECO_LAUNCHER_TUF=https://FECO_DOMAIN/tuf
 	handle_path /tuf/* {
 		root * /srv/tuf
 		file_server

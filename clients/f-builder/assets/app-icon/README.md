@@ -1,7 +1,7 @@
-# F-Builder app icon
+# V-Builder app icon
 
-A white **F** with a small yellow spark on a rounded tile in F-Eco's teal (`#14957f` to
-`#0b5247`). The interface uses the same accent (`theme::BRAND`, `#0f6b5c`), as do the F-Eco web
+A white **F** with a small yellow spark on a rounded tile in V-Eco's teal (`#14957f` to
+`#0b5247`). The interface uses the same accent (`theme::BRAND`, `#0f6b5c`), as do the V-Eco web
 pages.
 
 ## Geometry

@@ -1,9 +1,9 @@
-//! Phần dùng chung của các app mẫu F-Eco (`f-notes`, `f-timer`).
+//! Phần dùng chung của các app mẫu V-Eco (`f-notes`, `f-timer`).
 //!
 //! - [`install_fonts`]: phông chữ hệ thống có dấu tiếng Việt (không đóng gói phông chữ).
-//! - [`data_dir`]: thư mục dữ liệu mà F-Launcher cấp cho app (`FECO_APP_DATA_DIR`).
-//! - [`Account`]: đăng nhập bằng F-SDK chạy nền. Mở từ F-Launcher thì dùng mã khởi chạy, không
-//!   cần trình duyệt (lần đầu, nếu người dùng chưa đồng ý quyền, F-SDK mở trình duyệt để hỏi);
+//! - [`data_dir`]: thư mục dữ liệu mà V-Launcher cấp cho app (`FECO_APP_DATA_DIR`).
+//! - [`Account`]: đăng nhập bằng V-SDK chạy nền. Mở từ V-Launcher thì dùng mã khởi chạy, không
+//!   cần trình duyệt (lần đầu, nếu người dùng chưa đồng ý quyền, V-SDK mở trình duyệt để hỏi);
 //!   mở trực tiếp thì app chạy ở chế độ khách.
 
 use eframe::egui;
@@ -39,7 +39,7 @@ pub fn install_fonts(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
-/// Thư mục dữ liệu của app: `FECO_APP_DATA_DIR` khi được F-Launcher mở, không thì
+/// Thư mục dữ liệu của app: `FECO_APP_DATA_DIR` khi được V-Launcher mở, không thì
 /// `./<app>-data` (chạy thử khi phát triển).
 pub fn data_dir(app: &str) -> PathBuf {
     std::env::var_os("FECO_APP_DATA_DIR")
@@ -51,7 +51,7 @@ pub fn data_dir(app: &str) -> PathBuf {
 /// Trạng thái đăng nhập hiển thị trên giao diện.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AccountState {
-    /// Không được F-Launcher mở: dùng app không cần tài khoản.
+    /// Không được V-Launcher mở: dùng app không cần tài khoản.
     Guest,
     SigningIn,
     SignedIn {
@@ -63,22 +63,22 @@ pub enum AccountState {
 impl AccountState {
     pub fn describe(&self) -> String {
         match self {
-            AccountState::Guest => "Chế độ khách (mở từ F-Launcher để dùng tài khoản F-Eco)".into(),
-            AccountState::SigningIn => "Đang đăng nhập bằng F-Eco...".into(),
+            AccountState::Guest => "Chế độ khách (mở từ V-Launcher để dùng tài khoản V-Eco)".into(),
+            AccountState::SigningIn => "Đang đăng nhập bằng V-Eco...".into(),
             AccountState::SignedIn { name } => format!("Xin chào {name}"),
             AccountState::Failed(e) => format!("Không đăng nhập được: {e}"),
         }
     }
 }
 
-/// Đăng nhập bằng F-SDK trên một luồng nền; giao diện đọc [`Account::state`] mỗi khung hình.
+/// Đăng nhập bằng V-SDK trên một luồng nền; giao diện đọc [`Account::state`] mỗi khung hình.
 #[derive(Clone)]
 pub struct Account {
     state: Arc<Mutex<AccountState>>,
 }
 
 impl Account {
-    /// Bắt đầu đăng nhập nếu app được F-Launcher mở (có `FECO_LAUNCH_CODE`).
+    /// Bắt đầu đăng nhập nếu app được V-Launcher mở (có `FECO_LAUNCH_CODE`).
     pub fn start(ctx: &egui::Context) -> Self {
         let launched = fsdk::Launch::from_env().is_some();
         let account = Self {
@@ -99,7 +99,7 @@ impl Account {
                     .and_then(|rt| {
                         rt.block_on(async {
                             // Mã khởi chạy của launcher; lần đầu người dùng chưa đồng ý quyền
-                            // thì F-SDK mở trình duyệt để hỏi (fsdk::session).
+                            // thì V-SDK mở trình duyệt để hỏi (fsdk::session).
                             let config = fsdk::Config::from_env().map_err(|e| e.to_string())?;
                             let session =
                                 fsdk::session(&config).await.map_err(|e| e.to_string())?;

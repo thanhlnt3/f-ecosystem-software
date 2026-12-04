@@ -1,14 +1,14 @@
 # Using Claude Code as the builder
 
-F-Builder can build with the person's own local Claude Code. This page records what the
+V-Builder can build with the person's own local Claude Code. This page records what the
 integration does, why it is shaped this way, and what remains to confirm.
 
 ## How it works
 
-- F-Builder finds the `claude` program on the computer (PATH or `~/.local/bin`) and runs it
+- V-Builder finds the `claude` program on the computer (PATH or `~/.local/bin`) and runs it
   as a child process in headless mode, as documented by Anthropic: `claude -p <task>
   --output-format stream-json --verbose`, with `--resume <session>` to continue a project.
-- The working folder is the project folder. F-Builder's own tools are offered through
+- The working folder is the project folder. V-Builder's own tools are offered through
   `--mcp-config` (our MCP server, `f-builder-cli mcp --project … --inbox …`) with
   `--strict-mcp-config`. A build checks that `f-builder-cli` starts before doing anything
   else, and says so plainly if not. Without the server Claude Code stops at its first approval
@@ -71,7 +71,7 @@ folder (`~/.var/app/io.github.thanhlnt3.f-builder/data/`), which is writable. Tw
 - Claude Code there is signed in separately from the one on the host. The sign-in message gives the
   command that does it through the sandbox:
   `flatpak run --command=sh io.github.thanhlnt3.f-builder -c 'CLAUDE_CONFIG_DIR="$XDG_DATA_HOME/f-builder/claude" "$HOME/.local/bin/claude" auth login'`
-  (F-Builder never reads Claude Code's credentials, so they aren't copied over.)
+  (V-Builder never reads Claude Code's credentials, so they aren't copied over.)
 - Setting `CLAUDE_CONFIG_DIR` yourself, for example with `flatpak override --user --env=…`, wins.
   Builds on another computer over SSH are not changed.
 
@@ -89,7 +89,7 @@ From Claude Code's *Legal and compliance* page:
 - Products that run Claude Code must not modify the binary or disable its authentication
   methods, and may not pay for, resell or intermediate Claude usage.
 
-F-Builder:
+V-Builder:
 
 - runs the unmodified `claude` binary that the person installed;
 - never reads, stores or forwards credentials or tokens, and offers no Claude login of its own
@@ -102,7 +102,7 @@ F-Builder:
 
 ## Whose account and terms
 
-F-Builder is open source and runs on the person's own computer. Whoever runs it runs their
+V-Builder is open source and runs on the person's own computer. Whoever runs it runs their
 own Claude Code, signed in to their own account, so their use falls under their agreement with
 Anthropic, as with any other script that calls `claude -p`. The free release ships on that basis.
 The questions below matter for a paid offering, where we would be the party.
@@ -111,7 +111,7 @@ The questions below matter for a paid offering, where we would be the party.
 
 1. The Agent SDK overview says third-party developers may not "offer claude.ai login or rate
    limits for their products, including agents built on the Claude Agent SDK" without approval.
-   F-Builder doesn't offer a login, but it does let a person's subscription do work that
+   V-Builder doesn't offer a login, but it does let a person's subscription do work that
    our app orchestrates. The legal page explicitly allows end users to use their own
    subscription with the unmodified binary, which is what we do. Still, **confirm with Anthropic
    (sales/partnerships) that orchestrating the user's own CLI this way is acceptable at scale**,

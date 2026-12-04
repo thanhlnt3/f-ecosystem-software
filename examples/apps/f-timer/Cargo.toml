@@ -1,6 +1,6 @@
 [package]
 name = "f-timer"
-description = "Bấm giờ: app mẫu của F-Eco dùng F-SDK (đồng hồ bấm giờ và hẹn giờ tập trung)"
+description = "Bấm giờ: app mẫu của V-Eco dùng V-SDK (đồng hồ bấm giờ và hẹn giờ tập trung)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

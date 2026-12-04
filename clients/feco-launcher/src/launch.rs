@@ -3,7 +3,7 @@
 //! App nhận qua biến môi trường:
 //! - `FECO_LAUNCH_CODE`: mã dùng một lần, sống 60 giây, đổi lấy token tại
 //!   `POST {FECO_SERVER_URL}v1/launch-codes/exchange`.
-//! - `FECO_CLIENT_ID`, `FECO_SERVER_URL`, `FECO_ISSUER_URL`, `FECO_APP_DATA_DIR` (F-SDK đọc các
+//! - `FECO_CLIENT_ID`, `FECO_SERVER_URL`, `FECO_ISSUER_URL`, `FECO_APP_DATA_DIR` (V-SDK đọc các
 //!   biến này).
 //! - `FECO_LAUNCHER_URL`, `FECO_LAUNCHER_SECRET`: API cục bộ để xin mã mới (xem [`crate::broker`]).
 //!

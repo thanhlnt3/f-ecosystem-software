@@ -85,7 +85,7 @@ HYDRA_DB_PASSWORD=$(hex 24)
 KRATOS_SMTP_URI='$kratos_smtp'
 FECO_SMTP_URL='$feco_smtp'
 EMAIL_FROM_ADDRESS=no-reply@$domain
-FECO_EMAIL_FROM='F-Eco <no-reply@$domain>'
+FECO_EMAIL_FROM='V-Eco <no-reply@$domain>'
 
 KRATOS_SECRET_COOKIE=$(hex 32)
 KRATOS_SECRET_CIPHER=$(hex 16)

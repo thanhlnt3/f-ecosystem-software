@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Quét mã nguồn để tìm bí mật lộ, thư viện có lỗ hổng, mã đáng ngờ và giấy phép không khớp, trước khi duyệt app và trước khi tích hợp app bên ngoài vào F-Eco.
+Quét mã nguồn để tìm bí mật lộ, thư viện có lỗ hổng, mã đáng ngờ và giấy phép không khớp, trước khi duyệt app và trước khi tích hợp app bên ngoài vào V-Eco.
 
 ## ADDED Requirements
 
@@ -58,7 +58,7 @@ Nhà phát triển SHALL kèm được mã nguồn khi nộp phiên bản: tải
 - **THEN** báo cáo kiểm tra ghi "Không có mã nguồn", và cách duyệt không đổi
 
 ### Requirement: Quét trước khi tích hợp app bên ngoài
-Trước khi viết bản vá hay dựng app bên ngoài (ví dụ ThesisAI, Mentor), F-Eco SHALL quét repo tại đúng commit sẽ dùng, bằng `scripts/scan-integration.sh`. Phát hiện đã xem xét SHALL ghi trong `integrations/<app>/scan-allow.toml` kèm lý do. CI SHALL quét lại mọi app đã tích hợp và MUST thất bại khi có phát hiện `critical` chưa được cho phép. Script dựng Mentor MUST dừng khi quét thất bại.
+Trước khi viết bản vá hay dựng app bên ngoài (ví dụ ThesisAI, Mentor), V-Eco SHALL quét repo tại đúng commit sẽ dùng, bằng `scripts/scan-integration.sh`. Phát hiện đã xem xét SHALL ghi trong `integrations/<app>/scan-allow.toml` kèm lý do. CI SHALL quét lại mọi app đã tích hợp và MUST thất bại khi có phát hiện `critical` chưa được cho phép. Script dựng Mentor MUST dừng khi quét thất bại.
 
 #### Scenario: Commit mới có bí mật
 - **GIVEN** `MENTOR_COMMIT` được đổi sang commit có khóa riêng

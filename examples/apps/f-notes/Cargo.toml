@@ -1,6 +1,6 @@
 [package]
 name = "f-notes"
-description = "Ghi chú: app mẫu của F-Eco dùng F-SDK (đăng nhập một lần qua F-Launcher)"
+description = "Ghi chú: app mẫu của V-Eco dùng V-SDK (đăng nhập một lần qua V-Launcher)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

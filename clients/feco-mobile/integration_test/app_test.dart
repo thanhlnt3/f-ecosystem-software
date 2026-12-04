@@ -58,7 +58,7 @@ void main() {
     await tapKey(tester, 'open-thesisai');
     expect(opened.last.host, 'thesisai.example');
 
-    // Đăng nhập (dữ liệu mẫu), mua khi thiếu F-Coin.
+    // Đăng nhập (dữ liệu mẫu), mua khi thiếu V-Coin.
     await tapKey(tester, 'tab-wallet');
     await tapKey(tester, 'sign-in');
     expect(find.byKey(const Key('wallet-balance')), findsOneWidget);

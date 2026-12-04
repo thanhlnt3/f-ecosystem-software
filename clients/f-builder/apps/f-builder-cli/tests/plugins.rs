@@ -1,4 +1,4 @@
-//! Plugins end to end: F-Builder's own MCP server (`f-builder-cli mcp`) configured as a
+//! Plugins end to end: V-Builder's own MCP server (`f-builder-cli mcp`) configured as a
 //! plugin, refreshed, listed and called through the CLI. Everything stays in temp folders.
 
 use f_builder_platform::process::{Output, Process};

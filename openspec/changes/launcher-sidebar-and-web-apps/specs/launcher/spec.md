@@ -25,7 +25,7 @@ Thanh bên của launcher SHALL có hai chế độ: đầy đủ (icon và ch�
 - **THEN** thanh bên đầy đủ và các cài đặt khác giữ nguyên
 
 ### Requirement: Icon ở thanh bên thu gọn
-Ở chế độ thu gọn, mỗi icon SHALL có tooltip ghi tên mục. Số thông báo chưa đọc và số bản cập nhật SHALL hiện thành huy hiệu ở góc icon (trên 9 thì ghi "9+"). Mọi chức năng của chế độ đầy đủ MUST vẫn dùng được: Thư viện, Cửa hàng, Thông báo, Cài đặt, đồng bộ, F-Eco trên web, bảng quản trị, cổng nhà phát triển, ví F-Coin, đăng nhập, đăng xuất.
+Ở chế độ thu gọn, mỗi icon SHALL có tooltip ghi tên mục. Số thông báo chưa đọc và số bản cập nhật SHALL hiện thành huy hiệu ở góc icon (trên 9 thì ghi "9+"). Mọi chức năng của chế độ đầy đủ MUST vẫn dùng được: Thư viện, Cửa hàng, Thông báo, Cài đặt, đồng bộ, V-Eco trên web, bảng quản trị, cổng nhà phát triển, ví V-Coin, đăng nhập, đăng xuất.
 
 #### Scenario: Huy hiệu thông báo
 - **GIVEN** thanh bên thu gọn và có 12 thông báo chưa đọc

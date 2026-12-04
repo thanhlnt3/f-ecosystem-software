@@ -1,9 +1,9 @@
-# cargo-deny cho F-Builder theo chính sách license của F-Eco (spec dependency-licensing).
+# cargo-deny cho V-Builder theo chính sách license của V-Eco (spec dependency-licensing).
 # Chạy: `cargo deny check` trong clients/f-builder (CI: job f-builder).
 
 [graph]
 all-features = true
-# F-Eco phát hành F-Builder cho Windows và macOS (giống deny.toml ở gốc repo).
+# V-Eco phát hành V-Builder cho Windows và macOS (giống deny.toml ở gốc repo).
 targets = [
     "x86_64-pc-windows-msvc",
     "aarch64-pc-windows-msvc",
@@ -14,7 +14,7 @@ targets = [
 [advisories]
 yanked = "deny"
 ignore = [
-    # rsa "Marvin attack": rò khóa riêng qua thời gian khi giải mã hay ký bằng khóa riêng. F-Builder
+    # rsa "Marvin attack": rò khóa riêng qua thời gian khi giải mã hay ký bằng khóa riêng. V-Builder
     # chỉ kiểm chữ ký bằng khóa công khai (crates/formats/src/verify.rs); khóa riêng chỉ có trong
     # test (testkit). Chưa có bản sửa; xem lại khi có rsa 0.10.
     # Người duyệt: chủ dự án (thanhlnt3), 2026-11-11.
@@ -22,7 +22,7 @@ ignore = [
 ]
 
 [licenses]
-# Danh sách cho phép của F-Eco.
+# Danh sách cho phép của V-Eco.
 allow = [
     "MIT",
     "BSD-2-Clause",

@@ -7,7 +7,7 @@ Bổ sung cho capability `account-identity`: vai trò nền tảng của tài kh
 ## ADDED Requirements
 
 ### Requirement: Vai trò nền tảng
-Mỗi tài khoản F-Eco SHALL có đúng một vai trò nền tảng:
+Mỗi tài khoản V-Eco SHALL có đúng một vai trò nền tảng:
 - **Người sử dụng ứng dụng** (mặc định): đăng nhập, cài và dùng app, đặt đơn xây app;
 - **Lập trình viên**: có thêm quyền vào Cổng nhà phát triển, tạo app, nộp và phát hành phiên bản, dùng `f-dev`;
 - **Quản trị viên**: có thêm quyền vào bảng quản trị theo vai trò con, và mọi quyền của Lập trình viên.

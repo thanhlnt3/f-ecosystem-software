@@ -1,7 +1,7 @@
-//! Chuỗi tin cậy cho gói cài đặt F-Eco theo mô hình The Update Framework (TUF).
+//! Chuỗi tin cậy cho gói cài đặt V-Eco theo mô hình The Update Framework (TUF).
 //!
 //! Toàn bộ phần ký và xác minh dùng crate `tough`; crate này chỉ ghép các bước lại theo quy trình
-//! của F-Eco (design D3):
+//! của V-Eco (design D3):
 //!
 //! - Bốn vai trò `root`, `targets`, `snapshot`, `timestamp`. Khóa `root` để ngoại tuyến, ngưỡng
 //!   2/3. Khóa `targets` nằm trong KMS (bản dev dùng file); khóa `snapshot` và `timestamp` là khóa

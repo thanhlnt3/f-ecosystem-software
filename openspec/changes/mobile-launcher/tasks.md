@@ -18,8 +18,8 @@
     - unit test `scenario_token_het_han`: làm mới bằng refresh token đã lưu, lưu refresh token xoay vòng, làm mới thất bại thì về chưa đăng nhập và xóa token;
     - `api_retries_once_after_401`: gặp 401 thì làm mới một lần rồi gọi lại;
     - đăng nhập qua trình duyệt thật chưa kiểm tay trên điện thoại, vì máy dev không có emulator (chủ dự án chưa cho tải). Phía máy chủ đã kiểm luồng PKCE của client di động bằng E2E.
-- [x] 2.3 Năm tab: Ứng dụng của tôi, Cửa hàng, Ví (mua app), Thông báo, Tài khoản; bốn thứ tiếng; xác minh bằng widget test scenario "Chưa đăng nhập", "Mở app web", "App desktop", "Không đủ F-Coin", "Thêm app web", "Đổi ngôn ngữ"
-  - Xác minh: widget test `scenario_chua_dang_nhap`, `scenario_mo_app_web_va_app_desktop`, `scenario_khong_du_f_coin` ("Còn thiếu 39 F-Coin", nút Nạp mở `/wallet`; đủ F-Coin thì mua, số dư còn 51), `scenario_them_app_web`, `scenario_doi_ngon_ngu`; unit test `every_key_has_four_languages`, `web_urls_are_https_or_dev_hosts`, `json_from_the_server`, `purchase_errors_are_reported`.
+- [x] 2.3 Năm tab: Ứng dụng của tôi, Cửa hàng, Ví (mua app), Thông báo, Tài khoản; bốn thứ tiếng; xác minh bằng widget test scenario "Chưa đăng nhập", "Mở app web", "App desktop", "Không đủ V-Coin", "Thêm app web", "Đổi ngôn ngữ"
+  - Xác minh: widget test `scenario_chua_dang_nhap`, `scenario_mo_app_web_va_app_desktop`, `scenario_khong_du_f_coin` ("Còn thiếu 39 V-Coin", nút Nạp mở `/wallet`; đủ V-Coin thì mua, số dư còn 51), `scenario_them_app_web`, `scenario_doi_ngon_ngu`; unit test `every_key_has_four_languages`, `web_urls_are_https_or_dev_hosts`, `json_from_the_server`, `purchase_errors_are_reported`.
 
 ## 3. CI và phát hành
 

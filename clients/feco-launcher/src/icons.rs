@@ -31,9 +31,9 @@ pub enum Icon {
     Trash,
     Undo,
     ArrowUp,
-    /// Ví F-Coin.
+    /// Ví V-Coin.
     Wallet,
-    /// Đồng F-Coin (nút Mua).
+    /// Đồng V-Coin (nút Mua).
     Coin,
     /// Ba gạch: mở rộng thanh bên.
     Menu,

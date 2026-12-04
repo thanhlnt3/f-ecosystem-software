@@ -74,9 +74,9 @@ pub fn doctor(host: &Host, req: &DoctorRequest) -> DoctorReport {
     let cli = req.cli_path.clone().or_else(f_builder_platform::self_cli_path);
     match &cli {
         Some(p) if p.is_file() => checks.push(Check::new("binary", CheckStatus::Ok, format!("f-builder-cli is at {}", p.display()))),
-        Some(p) => checks.push(Check::new("binary", CheckStatus::Fail, format!("{} does not exist.", p.display())).fix("Reinstall F-Builder.")),
+        Some(p) => checks.push(Check::new("binary", CheckStatus::Fail, format!("{} does not exist.", p.display())).fix("Reinstall V-Builder.")),
         None => checks
-            .push(Check::new("binary", CheckStatus::Fail, "f-builder-cli was not found.").fix("Install F-Builder; the CLI ships next to the desktop app.")),
+            .push(Check::new("binary", CheckStatus::Fail, "f-builder-cli was not found.").fix("Install V-Builder; the CLI ships next to the desktop app.")),
     }
     let on_path = f_builder_platform::which_all("f-builder-cli");
     if on_path.len() > 1 {
@@ -134,9 +134,9 @@ pub fn doctor(host: &Host, req: &DoctorRequest) -> DoctorReport {
                     if path.components().count() == 1 { f_builder_platform::which(&p).is_some() } else { path.is_file() }
                 });
                 if config::is_disabled(c, &text) {
-                    Check::new(name, CheckStatus::Warn, format!("{} lists F-Builder as disabled.", c.display)).fix(setup_cmd)
+                    Check::new(name, CheckStatus::Warn, format!("{} lists V-Builder as disabled.", c.display)).fix(setup_cmd)
                 } else if config::entry_turned_off(c, &text) {
-                    Check::new(name, CheckStatus::Warn, format!("{} has F-Builder turned off (enabled = false).", c.display))
+                    Check::new(name, CheckStatus::Warn, format!("{} has V-Builder turned off (enabled = false).", c.display))
                         .fix(format!("Set enabled = true (or remove it) under [mcp_servers.f-builder] in {}.", c.config.display()))
                 } else if !program_ok {
                     Check::new(name, CheckStatus::Fail, format!("{} points to a f-builder-cli that no longer exists.", c.display)).fix(setup_cmd)
@@ -154,9 +154,9 @@ pub fn doctor(host: &Host, req: &DoctorRequest) -> DoctorReport {
     for d in &skill_dirs {
         let name = format!("skill:{}", d.display());
         checks.push(match skill::inspect(d) {
-            SkillState::Current => Check::new(name, CheckStatus::Ok, "The F-Builder skill is installed and current."),
-            SkillState::Outdated => Check::new(name, CheckStatus::Warn, "The F-Builder skill is out of date.").fix("f-builder-cli setup --yes"),
-            SkillState::Missing => Check::new(name, CheckStatus::Info, "The F-Builder skill isn't installed here.").fix("f-builder-cli setup --yes"),
+            SkillState::Current => Check::new(name, CheckStatus::Ok, "The V-Builder skill is installed and current."),
+            SkillState::Outdated => Check::new(name, CheckStatus::Warn, "The V-Builder skill is out of date.").fix("f-builder-cli setup --yes"),
+            SkillState::Missing => Check::new(name, CheckStatus::Info, "The V-Builder skill isn't installed here.").fix("f-builder-cli setup --yes"),
             SkillState::Foreign => Check::new(name, CheckStatus::Warn, "Another skill uses the f-builder folder name."),
         });
     }

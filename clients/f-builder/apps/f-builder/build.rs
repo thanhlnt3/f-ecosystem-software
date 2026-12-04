@@ -13,9 +13,9 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../../assets/app-icon/f-builder.ico")
-        .set("ProductName", "F-Builder")
-        .set("FileDescription", "F-Builder: find out how any software works")
-        .set("LegalCopyright", "Copyright (c) 2026 F-Eco contributors. Based on F-Builder by the ArtCraft team. MIT OR Apache-2.0.")
+        .set("ProductName", "V-Builder")
+        .set("FileDescription", "V-Builder: find out how any software works")
+        .set("LegalCopyright", "Copyright (c) 2026 V-Eco contributors. Based on V-Builder by the ArtCraft team. MIT OR Apache-2.0.")
         .set("OriginalFilename", "f-builder.exe")
         .set("InternalName", "f-builder");
     if let Err(e) = res.compile() {

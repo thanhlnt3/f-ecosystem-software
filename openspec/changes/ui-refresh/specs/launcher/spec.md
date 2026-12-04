@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Phong cách giao diện
-F-Launcher SHALL cho người dùng chọn phong cách giao diện trong Cài đặt, mỗi phong cách có ô xem trước. Danh sách gồm:
+V-Launcher SHALL cho người dùng chọn phong cách giao diện trong Cài đặt, mỗi phong cách có ô xem trước. Danh sách gồm:
 - **Chân phương**: góc gần vuông, phẳng;
 - **Trang nhã** (mặc định từ 1.20.0): nút và thẻ bo tròn;
 - các phong cách có bảng màu riêng: Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ, Phố cổ, Sơn mài. Tên phổ thông theo thay đổi `platform-roles`; bản 1.2 dùng tên họa sĩ.

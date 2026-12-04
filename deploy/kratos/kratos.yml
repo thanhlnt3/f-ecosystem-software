@@ -16,7 +16,7 @@ selfservice:
     totp:
       enabled: true
       config:
-        issuer: F-Eco
+        issuer: V-Eco
     lookup_secret:
       enabled: true
     link:
@@ -37,7 +37,7 @@ selfservice:
       config:
         passwordless: false
         rp:
-          display_name: F-Eco
+          display_name: V-Eco
   flows:
     settings:
       privileged_session_max_age: 15m
@@ -114,4 +114,4 @@ courier:
             html: file:///etc/config/kratos/templates/recovery_code/invalid/email.body.gotmpl
             plaintext: file:///etc/config/kratos/templates/recovery_code/invalid/email.body.plaintext.gotmpl
   smtp:
-    from_name: F-Eco
+    from_name: V-Eco

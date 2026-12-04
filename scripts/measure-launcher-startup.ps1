@@ -1,4 +1,4 @@
-﻿# Đo thời gian khởi động của F-Launcher (tasks.md 15.2: dưới 3 giây).
+﻿# Đo thời gian khởi động của V-Launcher (tasks.md 15.2: dưới 3 giây).
 #
 # Chạy launcher nhiều lần với FECO_LAUNCHER_STARTUP_PROBE: launcher ghi số mili giây từ lúc tiến
 # trình bắt đầu tới khung hình đầu tiên rồi tự thoát. Script in từng lần, trung vị và lần lâu nhất.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dựng VPdf (Windows x64) từ mã nguồn tại tag và commit trong README.md, rồi sắp gói vào THƯ-MỤC-GÓI
 # (thay đổi vpdf-integration). Gói gồm vpdf-app.exe, pdfium.dll, các DLL của qpdf và mọi tệp giấy
-# phép; F-Eco ký thư mục này thành gói TUF bằng scripts/dev-apps.sh vpdf.
+# phép; V-Eco ký thư mục này thành gói TUF bằng scripts/dev-apps.sh vpdf.
 #
 #   integrations/vpdf/build.sh THƯ-MỤC-GÓI
 #

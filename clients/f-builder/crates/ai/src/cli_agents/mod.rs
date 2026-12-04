@@ -249,13 +249,13 @@ impl McpCommand {
 /// build ends the check, as `ErrorCode::Cancelled`.
 pub fn cli_can_start(cli: Option<&Path>, stop: &CancelToken) -> Result<(), ToolError> {
     const REINSTALL: &str =
-        "Install the latest F-Builder again: it keeps this helper next to the app. If you built the app yourself, run `cargo build -p f-builder-cli` too.";
+        "Install the latest V-Builder again: it keeps this helper next to the app. If you built the app yourself, run `cargo build -p f-builder-cli` too.";
     let Some(cli) = cli else {
-        return Err(ToolError::new(ErrorCode::EngineMissing, "F-Builder's helper program (f-builder-cli) is missing, so the builder can't start.")
+        return Err(ToolError::new(ErrorCode::EngineMissing, "V-Builder's helper program (f-builder-cli) is missing, so the builder can't start.")
             .with_remediation(REINSTALL));
     };
     let failed = |why: String| {
-        ToolError::new(ErrorCode::EngineMissing, format!("F-Builder's helper program at {} wouldn't start: {why}", cli.display())).with_remediation(REINSTALL)
+        ToolError::new(ErrorCode::EngineMissing, format!("V-Builder's helper program at {} wouldn't start: {why}", cli.display())).with_remediation(REINSTALL)
     };
     let stop = stop.clone();
     match Process::new(cli.as_os_str()).arg("--version").timeout(Duration::from_secs(30)).stdout_cap(64 * 1024).cancel_when(move || stop.is_cancelled()).run() {
@@ -429,7 +429,7 @@ pub(crate) fn claude_code_failure_in(why: &str, folder: Option<&Path>) -> (Strin
     (format!("Claude Code stopped: {why}"), sign_in_hint_in(why, adapters::in_flatpak(), folder))
 }
 
-/// Variables a Claude Code session sets for its own child processes. When F-Builder itself
+/// Variables a Claude Code session sets for its own child processes. When V-Builder itself
 /// runs inside such a session, they'd make the person's `claude` act as part of that session
 /// instead of as their own install, so they're removed. The person's own settings (provider
 /// choice `CLAUDE_CODE_USE_*`, `CLAUDE_CONFIG_DIR`, `ANTHROPIC_*`) are kept.
@@ -984,7 +984,7 @@ fn run_cli(spec: &CliSpec, text: &str, retry: bool, tx: &Sender<AgentEvent>, sto
     };
     let _ =
         tx.send(AgentEvent::Status { text: format!("Asking {}{}…", display_for(&agent), remote.as_ref().map(|h| format!(" on {h}")).unwrap_or_default()) });
-    // Sessions earlier turns left behind when F-Builder was killed mid-turn (#1115). Off this
+    // Sessions earlier turns left behind when V-Builder was killed mid-turn (#1115). Off this
     // thread: a delete over SSH may wait on a host that's away.
     let records = spec.logs.as_deref().map(unfinished::dir_in);
     if let Some(dir) = records.clone() {
@@ -1091,7 +1091,7 @@ fn run_cli(spec: &CliSpec, text: &str, retry: bool, tx: &Sender<AgentEvent>, sto
         _ if handed_off => {
             let _ = tx.send(AgentEvent::Status {
                 text: format!(
-                    "{} handed over its result but was still running {} s later, so F-Builder stopped it and ended the turn.",
+                    "{} handed over its result but was still running {} s later, so V-Builder stopped it and ended the turn.",
                     display_for(&agent),
                     AFTER_RESULT_GRACE.as_secs()
                 ),
@@ -1104,7 +1104,7 @@ fn run_cli(spec: &CliSpec, text: &str, retry: bool, tx: &Sender<AgentEvent>, sto
                 Ok(out) => (Some(out), None),
                 Err(e) => (None, Some(e.message.as_str())),
             };
-            if let Some(path) = shown.save_with(&agent, out, Some("F-Builder's tools did not start."), error).0 {
+            if let Some(path) = shown.save_with(&agent, out, Some("V-Builder's tools did not start."), error).0 {
                 let _ = tx.send(AgentEvent::Status { text: format!("The details are in {}", path.display()) });
             }
         }
@@ -2243,7 +2243,7 @@ mod tests {
         let all = adapters::claude_handoff(&saved, 10_000).unwrap();
         assert_eq!(
             all,
-            "F-Builder asked you: Make a notes app.\n\nYou answered: Built a notes app with a sidebar.\n\nF-Builder asked you: The person asks: \"make it blue\"\n\nYou answered: Made it blue."
+            "V-Builder asked you: Make a notes app.\n\nYou answered: Built a notes app with a sidebar.\n\nV-Builder asked you: The person asks: \"make it blue\"\n\nYou answered: Made it blue."
         );
         // Short of room, the newest is kept.
         let short = adapters::claude_handoff(&saved, 80).unwrap();

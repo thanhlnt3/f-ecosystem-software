@@ -36,7 +36,7 @@ Cách đo:
 
 Kết luận: **đạt** (yêu cầu p95 dưới 300 ms, lỗi dưới 0,1%).
 
-## 2. Thời gian khởi động F-Launcher
+## 2. Thời gian khởi động V-Launcher
 
 Lệnh chạy:
 

@@ -1,6 +1,6 @@
 # Cấu hình cổng thanh toán, hóa đơn điện tử và email
 
-Tài liệu cho người vận hành F-Eco. Nội dung gồm:
+Tài liệu cho người vận hành V-Eco. Nội dung gồm:
 - đăng ký tài khoản thử (sandbox) của ZaloPay, VNPAY, MoMo, MISA meInvoice;
 - đặt biến môi trường cho `feco-server`;
 - kiểm cấu hình bằng `feco-catalog payments-check`;
@@ -45,7 +45,7 @@ Lệnh trả mã thoát khác 0 nếu có dòng `LỖI`, nên dùng được tro
   | `FECO_ZALOPAY_KEY2` | kiểm chữ ký callback |
   | `FECO_ZALOPAY_ENDPOINT` | sandbox: `https://sb-openapi.zalopay.vn/` |
 
-- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. F-Eco gửi địa chỉ này cùng từng đơn, không phải khai trước.
+- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. V-Eco gửi địa chỉ này cùng từng đơn, không phải khai trước.
 - **Thử thật**:
   ```bash
   FECO_ZALOPAY_SANDBOX_APP_ID=… FECO_ZALOPAY_SANDBOX_KEY1=… FECO_ZALOPAY_SANDBOX_KEY2=… \
@@ -83,7 +83,7 @@ Lệnh trả mã thoát khác 0 nếu có dòng `LỖI`, nên dùng được tro
   | `FECO_MOMO_SECRET_KEY` | khóa ký HMAC-SHA256 |
   | `FECO_MOMO_ENDPOINT` | sandbox: `https://test-payment.momo.vn/v2/gateway/api/create` |
 
-- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; F-Eco trả 204). F-Eco gửi địa chỉ này cùng từng đơn.
+- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; V-Eco trả 204). V-Eco gửi địa chỉ này cùng từng đơn.
 - **Kiểm**: `payments-check` truy vấn một đơn không tồn tại.
   - `resultCode` 42 (đơn không tồn tại): đạt.
   - 11 (sai chữ ký hoặc truy cập bị từ chối): lỗi.
@@ -98,25 +98,25 @@ Lệnh trả mã thoát khác 0 nếu có dòng `LỖI`, nên dùng được tro
 
 - **Đăng ký**: tài khoản meInvoice của doanh nghiệp, cùng ứng dụng ở `developer.misa.vn` để lấy `ClientID` và `ClientSecret`. Cần thêm:
   - ký hiệu hóa đơn đã đăng ký với cơ quan thuế;
-  - chứng thư ký số HSM (F-Eco phát hành với `SignType` 2).
+  - chứng thư ký số HSM (V-Eco phát hành với `SignType` 2).
 - **Biến môi trường**:
 
   | Biến | Giá trị |
   |---|---|
   | `FECO_MISA_CLIENT_ID`, `FECO_MISA_CLIENT_SECRET` | ứng dụng ở MISA Developer |
-  | `FECO_MISA_TAX_CODE` | mã số thuế của F-Eco |
+  | `FECO_MISA_TAX_CODE` | mã số thuế của V-Eco |
   | `FECO_MISA_USERNAME`, `FECO_MISA_PASSWORD` | tài khoản meInvoice |
   | `FECO_MISA_INV_SERIES` | ký hiệu hóa đơn, ví dụ `1C26TFE` |
   | `FECO_MISA_VAT_RATE` | thuế suất, kế toán xác nhận (QUESTIONS.md 62) |
   | `FECO_MISA_ENDPOINT` | địa chỉ API meInvoice của tài khoản |
 
-  Thiếu các biến này thì F-Eco vẫn lập **hóa đơn nháp** (HTML) gửi kèm email.
+  Thiếu các biến này thì V-Eco vẫn lập **hóa đơn nháp** (HTML) gửi kèm email.
 - **Kiểm**: `payments-check` lấy token mới. Không phát hành hóa đơn nào.
 - **Cần thử thật** (QUESTIONS.md 67): hóa đơn điều chỉnh giảm, định dạng `OrgInvDate`.
 
 ## 6. Thử callback thật qua tunnel
 
-Cổng cần gọi được về máy chủ F-Eco, nên ở máy phát triển phải mở một tunnel tạm:
+Cổng cần gọi được về máy chủ V-Eco, nên ở máy phát triển phải mở một tunnel tạm:
 
 ```bash
 ~/.local/feco-devtools/cloudflared tunnel --url http://127.0.0.1:8080

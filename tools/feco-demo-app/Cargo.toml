@@ -1,6 +1,6 @@
 [package]
 name = "feco-demo-app"
-description = "App con mẫu: đăng nhập một lần bằng tài khoản F-Eco (OAuth 2.0 + PKCE) rồi gọi /v1/me"
+description = "App con mẫu: đăng nhập một lần bằng tài khoản V-Eco (OAuth 2.0 + PKCE) rồi gọi /v1/me"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
