@@ -12,7 +12,7 @@
 #   /.ory/kratos/*                         -> Kratos public (liên kết xác minh email, callback OIDC)
 #   /oauth2/*, /userinfo, /.well-known/... -> Hydra public (issuer = https://FECO_DOMAIN/)
 #   /oauth2/token                          -> vietsoft-server (phát hiện refresh token dùng lại, design T1)
-#   /tuf/*                                 -> kho TUF (tệp tĩnh)
+#   /tuf/*                                 -> vietsoft-server (kho TUF, từ thư mục hay Blob)
 #   còn lại                                -> vietsoft-server
 # Cùng một host nên cookie của Kratos không cần đặt Domain và không lọt sang môi trường khác.
 name: vietsoft
@@ -263,7 +263,6 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-      - tuf:/srv/tuf:ro
     depends_on: [vietsoft-server]
     networks:
       vietsoft:

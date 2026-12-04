@@ -30,8 +30,12 @@ feco-tuf: quản lý kho TUF của V-Eco
   feco-tuf rotate --repo DIR --role root|targets|snapshot|timestamp --keys K,... [--threshold N]
                   --sign <khóa root đủ ngưỡng cũ và mới>,T,S,TS
   feco-tuf status --repo DIR [--trusted-root FILE] [--datastore DIR]
+  feco-tuf status --repo https://<tài khoản>.blob.core.windows.net/tuf --sas-file TỆP
+                  [--trusted-root FILE] [--datastore DIR]
 
 --sign: danh sách file khóa dùng để ký, ngăn bởi dấu phẩy. Khóa root chỉ dùng trên máy ngoại tuyến.
+--repo: thư mục của kho (mọi lệnh), hoặc địa chỉ container Blob (chỉ status; tệp --sas-file chứa
+        SAS chỉ đọc, tạo bằng deploy/blob-sas.sh). Kho trên Blob được ghi qua hàng đợi ký của máy chủ.
 ";
 
 #[tokio::main]
@@ -91,13 +95,62 @@ impl Args {
             .collect())
     }
 
+    /// Kho để ghi: chỉ thư mục. Kho trên Blob chỉ được ghi qua hàng đợi ký (design B3.2).
     fn repo(&self) -> Result<Repo, String> {
-        Ok(Repo::open(self.get("repo")?))
+        let spec = self.get("repo")?;
+        if !is_remote(spec) {
+            return Ok(Repo::open(spec));
+        }
+        // `feco-catalog tuf-offline` đặt FECO_TUF_OFFLINE khi đang giữ khóa của hàng đợi ký: chỉ
+        // init và xoay khóa (cần khóa root ngoại tuyến) được ghi kho trên Blob theo đường này.
+        let offline = matches!(self.command.as_str(), "init" | "rotate")
+            && std::env::var("FECO_TUF_OFFLINE").as_deref() == Ok("1");
+        if !offline {
+            return Err(format!("{spec}: {READ_ONLY}"));
+        }
+        self.read_repo()
+    }
+
+    /// Kho để đọc: thư mục, hoặc container Blob với `--sas-file`.
+    fn read_repo(&self) -> Result<Repo, String> {
+        let spec = self.get("repo")?;
+        if !is_remote(spec) {
+            return Ok(Repo::open(spec));
+        }
+        let sas = self.flags.get("sas-file").ok_or_else(|| {
+            format!(
+                "kho trên Blob cần --sas-file <tệp chứa SAS chỉ đọc> (tạo bằng deploy/blob-sas.sh)\n\n{USAGE}"
+            )
+        })?;
+        remote_repo(spec, Path::new(sas))
     }
 
     fn signers(&self) -> Result<Vec<Box<dyn KeySource>>, String> {
         Ok(self.list("sign")?.into_iter().map(keys::source).collect())
     }
+}
+
+/// Hướng dẫn khi lệnh ghi được gọi với kho trên Blob.
+const READ_ONLY: &str = "kho trên Blob chỉ đọc được bằng feco-tuf (lệnh status). Ghi kho qua hàng \
+đợi ký của máy chủ, trong container vietsoft-server: `feco-catalog tuf-enqueue publish|revoke|remove|\
+set-icon|maintain`; thao tác cần khóa root (init, xoay khóa) dùng `feco-catalog tuf-offline`";
+
+fn is_remote(spec: &str) -> bool {
+    spec.starts_with("https://") || spec.starts_with("http://")
+}
+
+#[cfg(feature = "blob")]
+fn remote_repo(spec: &str, sas_file: &Path) -> Result<Repo, String> {
+    use feco_tuf::feco_storage::{BlobStore, Sas};
+    let (account, container) = BlobStore::split_container_url(spec).map_err(|e| e.to_string())?;
+    let store = BlobStore::new(account, container, Sas::File(sas_file.to_path_buf()))
+        .map_err(|e| e.to_string())?;
+    Ok(Repo::on_store(std::sync::Arc::new(store)))
+}
+
+#[cfg(not(feature = "blob"))]
+fn remote_repo(_spec: &str, _sas_file: &Path) -> Result<Repo, String> {
+    Err("bản feco-tuf này được dựng không có tính năng blob".into())
 }
 
 async fn public_keys(paths: &[PathBuf]) -> Result<Vec<Key>, String> {
@@ -127,6 +180,14 @@ async fn run(raw: &[String]) -> Result<(), String> {
     let expiry = Expiry::default();
     let now = Timestamp::now();
     let e = |e: feco_tuf::Error| e.to_string();
+    // Lệnh ghi với kho trên Blob: từ chối trước khi đọc khóa hay tệp nào.
+    if !matches!(
+        args.command.as_str(),
+        "status" | "keygen" | "keyid" | "help" | "--help" | "-h"
+    ) && args.flags.contains_key("repo")
+    {
+        args.repo()?;
+    }
     match args.command.as_str() {
         "keygen" | "keyid" => {
             let path = args
@@ -152,7 +213,7 @@ async fn run(raw: &[String]) -> Result<(), String> {
             repo.init(&init, &args.signers()?, expiry, now)
                 .await
                 .map_err(e)?;
-            println!("đã dựng kho tại {}", repo.dir().display());
+            println!("đã dựng kho tại {}", repo.store().describe());
         }
         "publish" => {
             let meta = TargetMeta::from_flags(&args.flags, now)?;
@@ -255,10 +316,18 @@ async fn run(raw: &[String]) -> Result<(), String> {
             );
         }
         "status" => {
-            let repo = args.repo()?;
+            let repo = args.read_repo()?;
+            // Không có --trusted-root: tin 1.root.json của chính kho (kiểm tính nhất quán, như
+            // một launcher mới cài).
             let trusted_root = match args.flags.get("trusted-root") {
-                Some(p) => PathBuf::from(p),
-                None => repo.root_path(1),
+                Some(p) => std::fs::read(p).map_err(|err| format!("{p}: {err}"))?,
+                None => repo
+                    .store()
+                    .get(&Repo::root_key(1))
+                    .await
+                    .map_err(|err| err.to_string())?
+                    .ok_or_else(|| format!("{} chưa có 1.root.json", repo.store().describe()))?
+                    .to_vec(),
             };
             // Không có --datastore: kiểm như một launcher mới cài, rồi xóa thư mục tạm.
             let (datastore, temporary) = match args.flags.get("datastore") {
@@ -272,9 +341,7 @@ async fn run(raw: &[String]) -> Result<(), String> {
                     true,
                 ),
             };
-            let client = Client::for_local_repo(&repo, &trusted_root, &datastore)
-                .await
-                .map_err(e)?;
+            let client = Client::for_repo(&repo, trusted_root, &datastore);
             let state = client.sync().await;
             if temporary {
                 let _ = std::fs::remove_dir_all(&datastore);

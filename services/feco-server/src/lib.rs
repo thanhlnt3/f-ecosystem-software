@@ -50,6 +50,7 @@ pub mod projects;
 pub mod projects_web;
 pub mod ratelimit;
 pub mod status;
+pub mod storage;
 pub mod ui_prefs;
 pub mod upcoming;
 
@@ -62,6 +63,7 @@ pub mod store;
 pub mod store_web;
 pub mod throttle;
 pub mod token_proxy;
+pub mod tuf_files;
 pub mod tuf_queue;
 pub mod tuf_web;
 pub mod views;
@@ -129,6 +131,8 @@ pub struct AppState {
     pub tuf: Option<feco_config::TufConfig>,
     /// Hàng đợi ký kho phân phối (thay đổi blob-storage-for-distribution, design B3).
     pub tuf_queue: tuf_queue::Queue,
+    /// Container Blob khi `FECO_STORAGE=blob` (design B7); `None` thì dùng thư mục trên đĩa.
+    pub blob: Option<storage::BlobStores>,
     /// ClamAV, engine quét thứ hai của khâu kiểm duyệt.
     pub clamd: Option<std::net::SocketAddr>,
     /// Địa chỉ nhận cảnh báo kiểm duyệt.
@@ -184,6 +188,8 @@ pub enum StartError {
     Database(#[from] sqlx::Error),
     #[error("khóa mã hóa dữ liệu không hợp lệ: {0}")]
     DataKey(#[from] crypto::CryptoError),
+    #[error("Blob Storage: {0}")]
+    Storage(#[from] feco_storage::Error),
 }
 
 impl AppState {
@@ -242,6 +248,7 @@ impl AppState {
             package_dir: config.developer.package_dir.clone(),
             tuf: config.developer.tuf.clone(),
             tuf_queue: tuf_queue::Queue::default(),
+            blob: storage::BlobStores::from_config(&config.developer.storage)?,
             clamd: config.developer.clamd,
             admin_emails: config.developer.admin_emails.clone(),
             osv_url: config.developer.osv_url.clone(),
@@ -452,6 +459,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/store/{id}/icon.png", get(store_web::icon))
         .route("/library", get(store_web::library))
         .route("/favicon.svg", get(ui_prefs::favicon))
+        // Kho TUF cho V-Launcher (blob-storage-for-distribution, design B4); `get` nhận cả HEAD.
+        .route("/tuf/{*path}", get(tuf_files::serve))
         .route("/admin/tuf-jobs", get(tuf_web::page))
         .route("/admin/tuf-jobs/{id}/cancel", post(tuf_web::cancel))
         .route("/fonts/{name}", get(ui_prefs::font))
@@ -599,6 +608,7 @@ mod tests {
             package_dir: std::env::temp_dir(),
             tuf: None,
             tuf_queue: tuf_queue::Queue::default(),
+            blob: None,
             clamd: None,
             admin_emails: Vec::new(),
             osv_url: None,

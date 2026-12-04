@@ -86,7 +86,8 @@ for platform in "${platforms[@]}"; do
   python3 -c 'import sys, zipfile; sys.exit(0 if sys.argv[2] in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' \
     "$work/$name" "$entry" || { echo "$name không chứa $entry: dừng" >&2; exit 1; }
 
-  cmd=(feco-catalog tuf-enqueue publish --file "$in_container/$name" --name "$name"
+  sha="$(grep "  $name\$" "$work/SHA256SUMS.txt" | cut -d' ' -f1)"
+  cmd=(feco-catalog tuf-enqueue publish --file "$in_container/$name" --name "$name" --sha256 "$sha"
        --app feco-launcher --version "$version" --platform "$platform"
        --title F-Launcher --entry "$entry")
   if [ "${DRY_RUN:-0}" = 1 ]; then

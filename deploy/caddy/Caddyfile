@@ -40,12 +40,8 @@
 		reverse_proxy hydra:4444
 	}
 
-	# Kho TUF cho V-Launcher: FECO_LAUNCHER_TUF=https://FECO_DOMAIN/tuf
-	handle_path /tuf/* {
-		root * /srv/tuf
-		file_server
-	}
-
+	# Còn lại, kể cả kho TUF cho V-Launcher (FECO_LAUNCHER_TUF=https://FECO_DOMAIN/tuf):
+	# vietsoft-server phục vụ /tuf/* từ nơi lưu của nó (thư mục hay Blob).
 	handle {
 		reverse_proxy vietsoft-server:8080
 	}

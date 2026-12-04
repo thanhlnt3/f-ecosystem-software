@@ -1368,8 +1368,8 @@ pub async fn release(
         },
     )
     .await?;
-    let packages: Vec<(String, i64, String)> = sqlx::query_as(
-        "SELECT platform, size_bytes, storage_path FROM app_packages WHERE version_id = $1",
+    let packages: Vec<(String, i64, String, String)> = sqlx::query_as(
+        "SELECT platform, size_bytes, storage_path, sha256 FROM app_packages WHERE version_id = $1",
     )
     .bind(version_id)
     .fetch_all(&state.db)
@@ -1379,7 +1379,7 @@ pub async fn release(
     // Phiên bản đã phát hành (hoặc đang tạm dừng): target đã có trong kho, chỉ đổi kênh và phần
     // trăm trong CSDL, không ghi kho nên không qua hàng đợi (design B3.1).
     if info.status != "approved" {
-        for (platform, size, _) in &packages {
+        for (platform, size, _, _) in &packages {
             catalog::release_version(
                 &state.db,
                 &state.catalog,
@@ -1425,12 +1425,15 @@ pub async fn release(
     // với yêu cầu; bộ xử lý chuyển nó sang `released` khi ký xong.
     let mut changes = Vec::new();
     let mut released = Vec::new();
-    for (platform, size, path) in &packages {
+    for (platform, size, path, sha256) in &packages {
         let target = target_name(&info.app_id, &info.version, platform);
+        // Độ dài và SHA-256 đã tính khi nhận gói: bộ xử lý không băm lại (design B2).
         changes.push(feco_tuf::Change::Publish {
             file: std::path::PathBuf::from(path),
             name: target.clone(),
             meta: target_meta(state, &manifest, &dev_app, platform).await?,
+            length: Some((*size).max(0) as u64),
+            sha256: Some(sha256.clone()),
         });
         released.push(crate::tuf_queue::ReleasedPackage {
             platform: platform.clone(),

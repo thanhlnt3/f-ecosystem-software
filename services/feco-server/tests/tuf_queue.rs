@@ -220,6 +220,8 @@ fn publish(file: &Path, app: &str, version: &str) -> Payload {
             file: file.to_path_buf(),
             name: format!("{app}-{version}-windows-x64.zip"),
             meta: meta(app, version),
+            length: None,
+            sha256: None,
         }],
         release: None,
     }
@@ -663,4 +665,256 @@ async fn offline_command_waits_for_the_signing_round() {
     let round = tuf_queue::process(&f.state).await.unwrap();
     assert_eq!(round.done, 1);
     assert_eq!(f.status(id).await.0, "done");
+}
+
+/// Azurite đã chạy (`scripts/azurite.sh up`): địa chỉ tài khoản và thư mục SAS của test.
+fn azurite() -> Option<(String, PathBuf)> {
+    if std::env::var("FECO_TEST_AZURITE").ok().as_deref() != Some("1") {
+        eprintln!("bỏ qua: đặt FECO_TEST_AZURITE=1 (xem scripts/azurite.sh) để chạy với Blob");
+        return None;
+    }
+    Some((
+        std::env::var("FECO_TEST_BLOB_BASE_URL").expect("FECO_TEST_BLOB_BASE_URL"),
+        PathBuf::from(std::env::var("FECO_TEST_BLOB_SAS_DIR").expect("FECO_TEST_BLOB_SAS_DIR")),
+    ))
+}
+
+/// Scenario "Production thiếu thông tin kết nối", phần SAS: thư mục SAS chưa có tệp (container
+/// `blob-sas` chưa chạy) hay SAS đã hết hạn thì máy chủ không khởi động; thông báo nêu tệp, không
+/// chứa SAS.
+#[tokio::test]
+async fn startup_needs_a_valid_sas() {
+    let tmp = tempfile::tempdir().unwrap();
+    let vars: HashMap<String, String> = [
+        ("FECO_ENV", "dev"),
+        ("FECO_STORAGE", "blob"),
+        (
+            "FECO_DOWNLOADS_BASE_URL",
+            "https://acct.blob.core.windows.net/downloads",
+        ),
+        ("FECO_BLOB_SAS_DIR", tmp.path().to_str().unwrap()),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_owned(), v.to_owned()))
+    .collect();
+    let config = Config::from_vars(&vars).unwrap();
+    let blob = feco_server::storage::BlobStores::from_config(&config.developer.storage)
+        .unwrap()
+        .expect("Blob");
+    let wait = std::time::Duration::ZERO;
+    let err = feco_server::storage::wait_for_sas(&blob, wait)
+        .await
+        .unwrap_err();
+    assert!(err.contains("tuf.sas"), "{err}");
+
+    for c in ["downloads", "tuf", "files"] {
+        std::fs::write(
+            tmp.path().join(format!("{c}.sas")),
+            "sv=2022-11-02&se=2020-01-01T00%3A00Z&sp=r&sig=bimat",
+        )
+        .unwrap();
+    }
+    let err = feco_server::storage::wait_for_sas(&blob, wait)
+        .await
+        .unwrap_err();
+    assert!(err.contains("hết hạn"), "{err}");
+    assert!(!err.contains("bimat"), "{err}");
+}
+
+/// Scenario "SAS không được làm mới": SAS còn dưới 1 giờ thì quản trị viên nhận đúng một cảnh
+/// báo cho mỗi container; SAS hết hạn thì yêu cầu ký nằm lại hàng đợi (lỗi không lộ SAS) và chạy
+/// tiếp khi có SAS mới. Kho TUF ở gốc container `files` của Azurite (container xóa được, nên test
+/// dọn được trước và sau).
+#[tokio::test]
+async fn expired_sas_keeps_jobs_queued_until_renewed() {
+    use feco_server::storage::{self, SAS_ALERT};
+    use feco_tuf::feco_storage::Store;
+    use std::sync::Arc;
+
+    if !ready() {
+        return;
+    }
+    let Some((base, sas_src)) = azurite() else {
+        return;
+    };
+    let _serial = SERIAL.lock().await;
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().to_path_buf();
+    // Bản sao SAS riêng để test làm hỏng được mà không ảnh hưởng test khác.
+    let sas_dir = dir.join("sas");
+    std::fs::create_dir_all(&sas_dir).unwrap();
+    for c in ["downloads", "tuf", "files"] {
+        std::fs::copy(
+            sas_src.join(format!("{c}.sas")),
+            sas_dir.join(format!("{c}.sas")),
+        )
+        .unwrap();
+    }
+    let mut paths = Vec::new();
+    let mut public = Vec::new();
+    for name in ["root-1", "targets", "snapshot", "timestamp"] {
+        let path = dir.join("keys").join(format!("{name}.pk8"));
+        keys::generate(&path).await.unwrap();
+        public.push(
+            keys::public_key(keys::source(&path).as_ref())
+                .await
+                .unwrap(),
+        );
+        paths.push(path);
+    }
+    let url = database_url();
+    ensure_database(&url).await;
+    let sign_keys = paths[1..]
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join(",");
+    let vars: HashMap<String, String> = [
+        ("FECO_ENV", "dev".to_owned()),
+        ("FECO_DATABASE_URL", url),
+        ("FECO_STORAGE", "blob".to_owned()),
+        ("FECO_DOWNLOADS_BASE_URL", format!("{base}/downloads")),
+        // Kho ở container `files` (xóa được); vai trò `files` dùng container `tuf`.
+        ("FECO_BLOB_TUF_CONTAINER", "files".to_owned()),
+        ("FECO_BLOB_FILES_CONTAINER", "tuf".to_owned()),
+        ("FECO_BLOB_SAS_DIR", sas_dir.to_string_lossy().into_owned()),
+        ("FECO_TUF_SIGN_KEYS", sign_keys),
+        (
+            "FECO_PACKAGE_DIR",
+            dir.join("packages").to_string_lossy().into_owned(),
+        ),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_owned(), v))
+    .collect();
+    let state = AppState::from_config(&Config::from_vars(&vars).unwrap()).unwrap();
+    store::MIGRATOR.run(&state.db).await.expect("migration");
+    for q in [
+        "DELETE FROM tuf_jobs",
+        "DELETE FROM admin_alerts WHERE kind = 'blob_sas_expiring'",
+    ] {
+        sqlx::query(q).execute(&state.db).await.unwrap();
+    }
+    let blob = state.blob.as_ref().expect("Blob");
+    let store: Arc<dyn Store> = blob.tuf.clone();
+    let clean = || async {
+        for prefix in ["metadata/", "targets/"] {
+            for path in store.list(prefix).await.unwrap() {
+                store.delete(&path).await.unwrap();
+            }
+        }
+    };
+    clean().await;
+    let repo = Repo::on_store(store.clone());
+    let signers: Vec<_> = paths.iter().map(keys::source).collect();
+    repo.init(
+        &InitKeys {
+            root: vec![public[0].clone()],
+            root_threshold: 1,
+            targets: vec![public[1].clone()],
+            snapshot: vec![public[2].clone()],
+            timestamp: vec![public[3].clone()],
+        },
+        &signers,
+        Expiry::default(),
+        jiff::Timestamp::now(),
+    )
+    .await
+    .unwrap();
+    let alerts = || async {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM admin_alerts WHERE kind = $1")
+            .bind(SAS_ALERT)
+            .fetch_one(&state.db)
+            .await
+            .unwrap()
+    };
+
+    // Bộ làm mới dừng: đồng hồ tiến tới lúc SAS còn dưới 1 giờ.
+    let expires = blob.tuf.sas_expires_at().unwrap().expect("SAS có se=");
+    let fresh = expires - jiff::SignedDuration::from_hours(2);
+    let stale = expires - jiff::SignedDuration::from_mins(30);
+    assert_eq!(storage::check_sas(&state, fresh).await, 0);
+    assert_eq!(
+        storage::check_sas(&state, stale).await,
+        3,
+        "mỗi container một cảnh báo"
+    );
+    assert_eq!(
+        storage::check_sas(&state, stale).await,
+        0,
+        "không cảnh báo lặp"
+    );
+    assert_eq!(alerts().await, 3);
+    // SAS mới (đủ hạn) kết thúc đợt; lần sắp hết hạn sau lại được cảnh báo.
+    assert_eq!(storage::check_sas(&state, fresh).await, 0);
+    assert_eq!(storage::check_sas(&state, stale).await, 3);
+    assert_eq!(storage::check_sas(&state, fresh).await, 0);
+
+    // SAS của kho đã hết hạn: yêu cầu phát hành nằm lại hàng đợi.
+    let tuf_sas = sas_dir.join("files.sas");
+    let good = std::fs::read_to_string(&tuf_sas).unwrap();
+    let sig = good
+        .trim()
+        .split('&')
+        .find_map(|p| p.strip_prefix("sig="))
+        .expect("sig=")
+        .to_owned();
+    let expired = good
+        .trim()
+        .split('&')
+        .map(|p| {
+            if p.starts_with("se=") {
+                "se=2020-01-01T00%3A00Z"
+            } else {
+                p
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("&");
+    std::fs::write(&tuf_sas, expired).unwrap();
+    let file = dir.join("packages").join("sas.zip");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(&file, b"SAS 1.0.0").unwrap();
+    let id = tuf_queue::enqueue(
+        &state.db,
+        tuf_queue::PUBLISH,
+        &publish(&file, "sas", "1.0.0"),
+        "test",
+    )
+    .await
+    .unwrap();
+    let round = tuf_queue::process(&state).await.unwrap();
+    assert_eq!(round.retried, 1);
+    let (status, error): (String, Option<String>) =
+        sqlx::query_as("SELECT status, last_error FROM tuf_jobs WHERE id = $1")
+            .bind(id)
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
+    let error = error.unwrap();
+    assert_eq!(status, "queued");
+    assert!(error.contains("hết hạn"), "{error}");
+    assert!(!error.contains(&sig), "lỗi không chứa SAS: {error}");
+    assert_eq!(
+        storage::check_sas(&state, jiff::Timestamp::now()).await,
+        1,
+        "SAS hết hạn của kho cũng được báo"
+    );
+
+    // Bộ làm mới chạy lại: lượt kế tiếp ký xong, client thấy bản phát hành.
+    std::fs::write(&tuf_sas, &good).unwrap();
+    sqlx::query("UPDATE tuf_jobs SET next_attempt_at = now() WHERE status = 'queued'")
+        .execute(&state.db)
+        .await
+        .unwrap();
+    let round = tuf_queue::process(&state).await.unwrap();
+    assert_eq!((round.done, round.signed), (1, true));
+    let root = store.get("metadata/1.root.json").await.unwrap().unwrap();
+    let client = Client::for_repo(&repo, root.to_vec(), dir.join("client"));
+    let synced = client.sync().await.unwrap();
+    assert!(
+        synced.targets.contains_key("sas-1.0.0-windows-x64.zip"),
+        "client thấy gói vừa phát hành"
+    );
+    clean().await;
 }

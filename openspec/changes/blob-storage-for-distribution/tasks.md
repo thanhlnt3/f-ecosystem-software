@@ -34,11 +34,16 @@
 
 ## 4. Kho TUF trên Blob (giai đoạn 1)
 
-- [ ] 4.1 `StoreTransport` cho `tough`; `Repo` mở trên một `Store`; mọi test hiện có của `feco-tuf` chạy trên `FsStore` và Azurite; xác minh bằng test
-- [ ] 4.2 Ghi theo thứ tự (thư mục tạm → target → `N.*.json` → `timestamp.json` với `If-Match`) cho mọi thao tác ghi; xác minh bằng test scenario "Phát hành bị ngắt giữa chừng" (`FaultyStore`, client launcher vẫn đồng bộ bộ cũ)
-- [ ] 4.3 `publish` nhận độ dài và SHA-256 có sẵn (không đọc tệp); xác minh bằng test
-- [ ] 4.4 `feco-tuf` dòng lệnh: `status` trên `--repo https://…/tuf`, lệnh ghi bị từ chối kèm hướng dẫn; xác minh bằng test trên Azurite và scenario "Khóa ký không rời máy chủ" (liệt kê blob sau khi phát hành và ký lại)
-- [ ] 4.5 Cấu hình theo design B7 trong `feco-config`: `FECO_STORAGE`, `FECO_BLOB_SAS_DIR`, tài khoản và container gói suy từ `DOWNLOADS_BASE_URL` (cả Azurite kiểu đường dẫn); `BlobStore` đọc SAS từ tệp, đọc lại khi đổi, cảnh báo khi còn dưới 1 giờ, không ghi `sig=` vào nhật ký; bộ xử lý hàng đợi dùng `BlobStore` cho kho TUF; xác minh bằng test scenario "Máy dev không cấu hình Blob", "Production thiếu thông tin kết nối" (thông báo không lộ SAS), "SAS không được làm mới"
+- [x] 4.1 `StoreTransport` cho `tough`; `Repo` mở trên một `Store`; mọi test hiện có của `feco-tuf` chạy trên `FsStore` và Azurite; xác minh bằng test
+  - Đã xác minh: `tests/chain_of_trust.rs` chạy mỗi test trên `FsStore` và Azurite 3.38.0 (macro `on_both_stores!`, kho trong thư mục con riêng qua `PrefixedStore`): 41 test qua; `StoreTransport` trả `FileNotFound` cho tệp thiếu; launcher build không kéo crate `azure_*` (`feco-tuf` với `default-features = false`).
+- [x] 4.2 Ghi theo thứ tự (thư mục tạm → target → `N.*.json` → `timestamp.json` với `If-Match`) cho mọi thao tác ghi; xác minh bằng test scenario "Phát hành bị ngắt giữa chừng" (`FaultyStore`, client launcher vẫn đồng bộ bộ cũ)
+  - Đã xác minh: `interrupted_release_keeps_the_old_metadata` (FS và Azurite) dừng sau target, sau `N.targets.json`, sau `N.snapshot.json`: client đồng bộ vẫn thấy bộ cũ, chạy lại thì xong; `interrupted_root_rotation_can_be_resumed`; `writers_without_lock_fail_instead_of_overwriting` (Azurite, `If-Match`).
+- [x] 4.3 `publish` nhận độ dài và SHA-256 có sẵn (không đọc tệp); xác minh bằng test
+  - Đã xác minh: `publish_with_known_digest` (độ dài/SHA-256 sai bị từ chối, chỉ một trong hai bị từ chối); `feco-catalog tuf-enqueue publish --sha256`, gói của nhà phát triển truyền SHA-256 đã lưu, `publish-launcher.sh` truyền SHA-256 từ `SHA256SUMS.txt`.
+- [x] 4.4 `feco-tuf` dòng lệnh: `status` trên `--repo https://…/tuf`, lệnh ghi bị từ chối kèm hướng dẫn; xác minh bằng test trên Azurite và scenario "Khóa ký không rời máy chủ" (liệt kê blob sau khi phát hành và ký lại)
+  - Đã xác minh: `tests/cli.rs` (lệnh ghi trên `https://…` bị từ chối kèm hướng dẫn `tuf-enqueue`/`tuf-offline`; `status --repo … --sas-file` đọc kho trên Azurite; SAS sai báo lỗi không lộ `sig`); `signing_keys_never_reach_the_store` (FS và Azurite: không blob nào chứa khóa DER, seed, hex hay base64 sau phát hành và ký lại).
+- [x] 4.5 Cấu hình theo design B7 trong `feco-config`: `FECO_STORAGE`, `FECO_BLOB_SAS_DIR`, tài khoản và container gói suy từ `DOWNLOADS_BASE_URL` (cả Azurite kiểu đường dẫn); `BlobStore` đọc SAS từ tệp, đọc lại khi đổi, cảnh báo khi còn dưới 1 giờ, không ghi `sig=` vào nhật ký; bộ xử lý hàng đợi dùng `BlobStore` cho kho TUF; xác minh bằng test scenario "Máy dev không cấu hình Blob", "Production thiếu thông tin kết nối" (thông báo không lộ SAS), "SAS không được làm mới"
+  - Đã xác minh: `feco-config` `storage_settings` (dev mặc định `fs`; Azurite kiểu đường dẫn; thiếu biến nêu tên; URL kèm SAS bị từ chối không chép SAS; production cấm http); `tuf_queue.rs` `startup_needs_a_valid_sas` (thiếu tệp hay SAS hết hạn: không khởi động, thông báo không chứa SAS) và `expired_sas_keeps_jobs_queued_until_renewed` (Azurite + PostgreSQL: một cảnh báo `blob_sas_expiring` mỗi container mỗi đợt; SAS hết hạn thì yêu cầu nằm `queued`, lỗi không chứa `sig`; có SAS mới thì ký xong và client thấy gói).
 - [ ] 4.6 Route `GET`/`HEAD /tuf/*` trong `vietsoft-server` (truyền luồng từ `Store`, 404, 304, 503, không giới hạn thời gian nhưng có giới hạn tần suất); bỏ khối `/tuf/*` và volume `tuf` khỏi Caddy; xác minh bằng test với `FsStore` và Azurite, rồi trên máy ảo dev bằng scenario "Launcher đồng bộ qua máy chủ" và "Đọc ẩn danh trực tiếp bị từ chối"
 - [ ] 4.7 `feco-catalog storage-migrate` phần TUF; xác minh bằng test (chạy hai lần) và cắt chuyển trên dev theo design B8, scenario "Chuyển kho đang dùng", "Chạy lại lệnh chuyển"
 
@@ -48,9 +53,8 @@
 - [ ] 5.2 Kiểm tra tự động và kiểm tra lại 7 ngày đọc từ `Store`; xác minh bằng test scenario "Kiểm tra tự động đọc từ Blob" (EICAR)
 - [ ] 5.3 Yêu cầu `publish` của hàng đợi dùng `copy_from` sang `tuf/targets/`; xác minh bằng test scenario "Phát hành không tải gói qua máy chủ"
 - [ ] 5.4 Mã nguồn, tệp đơn, đính kèm chat vào container `files`; xác minh bằng test scenario "Tệp riêng tư không nằm cạnh bản tải về"
-- [ ] 5.5 Cấm app id `f-launcher`, `f-devkit` ở cổng nhà phát triển; xác minh bằng test scenario "App id trùng thư mục của nền tảng"
-- [ ] 5.6 `storage-migrate` phần gói và tệp riêng; cắt chuyển trên dev; xác minh như 4.7
-- [ ] 5.7 Gỡ `deploy/sync-store-downloads.sh` và cron trên máy ảo dev
+- [ ] 5.5 `storage-migrate` phần gói và tệp riêng; cắt chuyển trên dev; xác minh như 4.7
+- [ ] 5.6 Gỡ `deploy/sync-store-downloads.sh` và cron trên máy ảo dev
 
 ## 6. Triển khai và tài liệu
 

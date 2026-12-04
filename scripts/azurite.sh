@@ -62,6 +62,9 @@ case "${1:-}" in
     if ! docker inspect "$name" >/dev/null 2>&1; then
       docker run -d --name "$name" --network "$net" -p "127.0.0.1:$port:10000" "$AZURITE_IMAGE" \
         azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck >/dev/null
+    elif [ "$(docker inspect -f '{{.State.Running}}' "$name")" != true ]; then
+      # Đã có nhưng đang dừng (ví dụ WSL vừa khởi động lại).
+      docker start "$name" >/dev/null
     fi
     for _ in $(seq 1 30); do
       curl -s -o /dev/null "http://127.0.0.1:$port/" && break

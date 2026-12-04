@@ -68,7 +68,7 @@ Email:
                                                   kiểm tra SPF, DKIM, DMARC và gợi ý bản ghi
 
 Kho phân phối (TUF; mọi lần ghi đi qua hàng đợi ký, xem /admin/tuf-jobs):
-  feco-catalog tuf-enqueue publish --file F --name N --app A --version V --platform P [cờ như feco-tuf publish]
+  feco-catalog tuf-enqueue publish --file F --name N --app A --version V --platform P [--sha256 HEX] [cờ như feco-tuf publish]
   feco-catalog tuf-enqueue revoke --name N --reason TEXT
   feco-catalog tuf-enqueue remove --app A
   feco-catalog tuf-enqueue set-icon --app A --icon LOGO.png
@@ -77,6 +77,12 @@ Kho phân phối (TUF; mọi lần ghi đi qua hàng đợi ký, xem /admin/tuf-
                                                   --wait SỐ-GIÂY) và in done hoặc lỗi
   feco-catalog tuf-offline init|rotate <cờ của feco-tuf>   chạy feco-tuf khi giữ khóa của hàng đợi
                                                   (chờ lượt ký đang chạy xong; bộ xử lý bỏ lượt)
+
+Chuyển dữ liệu lên Blob Storage (đặt FECO_STORAGE=blob; máy chủ đã dừng):
+  feco-catalog storage-migrate tuf                chép kho TUF từ FECO_TUF_REPO lên container tuf
+                                                  (targets, metadata, timestamp.json sau cùng), bỏ
+                                                  qua tệp đã có đúng SHA-256, rồi xác minh; chạy
+                                                  lại an toàn
 
 Bảng quản trị:
   feco-catalog admin-set <email> <vai trò,...|none>   vai trò: reviewer, support, project_manager,
@@ -143,12 +149,25 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
                 return Err(format!("không có tệp {}", file.display()));
             }
             let meta = feco_tuf::TargetMeta::from_flags(&f, jiff::Timestamp::now())?;
+            // `--sha256` có sẵn (SHA256SUMS.txt của bản dựng) thì bộ xử lý không băm lại tệp; nội
+            // dung tải lên kho vẫn được kiểm khớp.
+            let sha256 = f.get("sha256").cloned();
+            let length = match &sha256 {
+                Some(_) => Some(
+                    std::fs::metadata(&file)
+                        .map_err(|e| format!("{}: {e}", file.display()))?
+                        .len(),
+                ),
+                None => None,
+            };
             (
                 tuf_queue::PUBLISH,
                 vec![feco_tuf::Change::Publish {
                     file,
                     name: need("name")?,
                     meta,
+                    length,
+                    sha256,
                 }],
             )
         }
@@ -1033,6 +1052,37 @@ Bản ghi gợi ý:"
             println!("đã tự nghiệm thu {n} mốc");
         }
         "tuf-enqueue" => tuf_enqueue(&state, &args[1..], &reviewer).await?,
+        "storage-migrate" => {
+            if arg(&args, 1)? != "tuf" {
+                return Err(format!(
+                    "storage-migrate: phần cần chuyển là `tuf`\n\n{USAGE}"
+                ));
+            }
+            let Some(blob) = &state.blob else {
+                return Err("storage-migrate cần FECO_STORAGE=blob (và FECO_DOWNLOADS_BASE_URL, FECO_BLOB_SAS_DIR)".into());
+            };
+            let Some(tuf) = state
+                .tuf
+                .as_ref()
+                .filter(|t| !t.repo.as_os_str().is_empty())
+            else {
+                return Err("storage-migrate tuf cần FECO_TUF_REPO (kho trên đĩa cần chép)".into());
+            };
+            let src: std::sync::Arc<dyn feco_storage::Store> =
+                std::sync::Arc::new(feco_storage::FsStore::new(&tuf.repo));
+            let dst: std::sync::Arc<dyn feco_storage::Store> = blob.tuf.clone();
+            eprintln!("chép {} → {}", src.describe(), dst.describe());
+            // Giữ khóa của hàng đợi ký: bộ xử lý (nếu máy chủ còn chạy) không ký trong lúc chép.
+            let report = tuf_queue::with_offline_lock(&state, async {
+                feco_server::storage::migrate_tuf(src, dst, |p| eprintln!("  đã chép {p}")).await
+            })
+            .await
+            .map_err(e)??;
+            println!(
+                "xong: chép {} tệp, bỏ qua {} tệp đã có; kho trên Blob xác minh OK với {} target",
+                report.copied, report.skipped, report.targets
+            );
+        }
         "tuf-offline" => {
             let sub = arg(&args, 1)?;
             if !matches!(sub, "init" | "rotate") {
@@ -1040,10 +1090,28 @@ Bản ghi gợi ý:"
                     "tuf-offline chỉ dùng cho init và rotate; lệnh ghi khác dùng tuf-enqueue\n\n{USAGE}"
                 ));
             }
+            let mut tuf_args = args[1..].to_vec();
+            // Kho trên Blob: chỉ ra container và tệp SAS của máy chủ nếu người gọi không chỉ.
+            if let Some(blob) = &state.blob {
+                if !tuf_args.iter().any(|a| a == "--repo") {
+                    tuf_args.extend([
+                        "--repo".to_owned(),
+                        blob.tuf_url(),
+                        "--sas-file".to_owned(),
+                        blob.config
+                            .sas_file(&blob.config.tuf_container)
+                            .to_string_lossy()
+                            .into_owned(),
+                    ]);
+                }
+            }
             eprintln!("chờ khóa của hàng đợi ký...");
             let status = tuf_queue::with_offline_lock(&state, async {
+                // FECO_TUF_OFFLINE: feco-tuf chỉ cho init và rotate ghi kho trên Blob khi được
+                // gọi từ đây, lúc đang giữ khóa của hàng đợi ký (design B3.2).
                 tokio::process::Command::new(feco_tuf_bin())
-                    .args(&args[1..])
+                    .args(&tuf_args)
+                    .env("FECO_TUF_OFFLINE", "1")
                     .status()
                     .await
             })

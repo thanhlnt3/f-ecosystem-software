@@ -271,7 +271,7 @@ async fn sign(state: &AppState, writes: &[Job], maintain: bool) -> Result<Signed
         });
     };
     let signers: Vec<_> = tuf.sign_keys.iter().map(feco_tuf::keys::source).collect();
-    let repo = feco_tuf::Repo::open(&tuf.repo);
+    let repo = crate::storage::tuf_repo(state, tuf);
     let groups: Vec<Vec<feco_tuf::Change>> =
         writes.iter().map(|j| j.payload.changes.clone()).collect();
     let outcomes = if groups.is_empty() {

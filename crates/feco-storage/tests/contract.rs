@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use feco_storage::{
-    sha256_hex, BlobStore, Error, Fault, FaultyStore, FsStore, PutOptions, Sas, Source, Store,
-    CACHE_IMMUTABLE, CACHE_NO_CACHE,
+    sha256_hex, BlobStore, Error, Fault, FaultyStore, FsStore, PrefixedStore, PutOptions, Sas,
+    Source, Store, CACHE_IMMUTABLE, CACHE_NO_CACHE,
 };
 use futures::TryStreamExt;
 
@@ -341,6 +341,39 @@ async fn fs_store_contract() {
         other.get("copied.zip").await.unwrap().unwrap(),
         &b"from file"[..]
     );
+}
+
+/// Một vùng con (`PrefixedStore`) giữ đúng hợp đồng và không thấy tệp ngoài vùng.
+#[tokio::test]
+async fn prefixed_store_contract() {
+    let dir = tempfile::tempdir().unwrap();
+    let base: Arc<dyn Store> = Arc::new(FsStore::new(dir.path().join("base")));
+    let store = PrefixedStore::new(base.clone(), "zone-1").unwrap();
+    let p = run_prefix();
+    contract(&store, &p).await;
+    deletes(&store, &p).await;
+    faults(Arc::new(store.clone()), &p).await;
+
+    base.put_new("outside.txt", Source::from(&b"x"[..]), &opts())
+        .await
+        .unwrap();
+    assert!(base
+        .exists(&format!("zone-1/{p}/targets/file.zip"))
+        .await
+        .unwrap());
+    assert!(store
+        .list("")
+        .await
+        .unwrap()
+        .iter()
+        .all(|n| n.starts_with(&p)));
+    assert!(matches!(
+        store
+            .put_new(&format!("{p}/targets/file.zip"), Source::from(&b"y"[..]), &opts())
+            .await,
+        Err(Error::AlreadyExists(path)) if path == format!("{p}/targets/file.zip")
+    ));
+    assert!(PrefixedStore::new(base, "../x").is_err());
 }
 
 /// Biến của Azurite; `None` thì bỏ qua test Blob.

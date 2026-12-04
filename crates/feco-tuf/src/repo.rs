@@ -1,13 +1,18 @@
 //! Phía máy chủ phân phối: dựng kho, ký target sau kiểm duyệt, thu hồi, ký lại định kỳ, xoay khóa.
 
 use crate::error::{io_err, Error, Result};
+use crate::transport::{store_url, StoreTransport};
 use aws_lc_rs::rand::SystemRandom;
+use bytes::Bytes;
+use feco_storage::{FsStore, PutOptions, Source, Store, CACHE_IMMUTABLE, CACHE_NO_CACHE};
 use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::num::NonZeroU64;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tempfile::TempDir;
 use tough::editor::signed::SignedRole;
 use tough::editor::RepositoryEditor;
 use tough::key_source::KeySource;
@@ -15,10 +20,11 @@ use tough::schema::key::Key;
 use tough::schema::{
     Hashes, KeyHolder, Metafile, RoleKeys, RoleType, Root, Signature, Signed, Target,
 };
-use tough::{
-    ExpirationEnforcement, FilesystemTransport, IntoVec, Repository, RepositoryLoader, TargetName,
-};
+use tough::{ExpirationEnforcement, IntoVec, Repository, RepositoryLoader, TargetName};
 use url::Url;
+
+/// `timestamp.json` trong store của kho.
+const TIMESTAMP: &str = "metadata/timestamp.json";
 
 /// Target chứa danh sách phiên bản đã bị thu hồi kèm lý do. Nó là một target bình thường nên
 /// được bảo vệ bằng cùng chuỗi chữ ký với các gói cài đặt.
@@ -287,10 +293,17 @@ pub enum TargetStatus {
 pub enum Change {
     /// Ký `file` thành target `name`. Đã có target cùng tên, cùng nội dung và cùng app, phiên
     /// bản, nền tảng thì coi là đã xong; khác nội dung, hay đã bị thu hồi, thì không hợp lệ.
+    ///
+    /// `length` và `sha256` (hex) có sẵn (máy chủ đã tính khi nhận gói) thì không băm lại tệp; nội
+    /// dung tải lên kho vẫn được kiểm khớp SHA-256 (thay đổi blob-storage-for-distribution, B2).
     Publish {
         file: PathBuf,
         name: String,
         meta: TargetMeta,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        length: Option<u64>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sha256: Option<String>,
     },
     /// Thu hồi target `name` (xem [`Repo::revoke`]). Đã thu hồi thì coi là đã xong. Với
     /// `only_app`, target đang thuộc app khác (tên trùng) được bỏ qua.
@@ -490,61 +503,151 @@ impl RootDraft {
     }
 }
 
-/// Kho TUF trên đĩa của máy chủ phân phối.
+/// Số phiên bản lớn nhất của từng loại tệp metadata đang có trong store, kể cả tệp mồ côi của
+/// một lần ghi bị ngắt (chưa `timestamp.json` nào trỏ tới).
+#[derive(Clone, Copy, Debug, Default)]
+struct StoredVersions {
+    root: u64,
+    targets: u64,
+    snapshot: u64,
+}
+
+/// Một lần ký đang chuẩn bị: editor, thư mục tạm (root để dựng editor, metadata đã ký trước khi
+/// tải lên), và ETag của `timestamp.json` lúc đọc kho (`None` khi dựng kho mới).
+struct Edit {
+    editor: RepositoryEditor,
+    staging: TempDir,
+    etag: Option<String>,
+}
+
+/// Kho TUF của máy chủ phân phối, trên một [`Store`]: thư mục cục bộ (dev, test, CLI) hay
+/// container Blob (máy chủ, thay đổi blob-storage-for-distribution).
+///
+/// Bố cục: `metadata/N.root.json`, `metadata/N.targets.json`, `metadata/N.snapshot.json`,
+/// `metadata/timestamp.json`, `targets/<sha256>.<tên>`. Mọi lần ghi ký xong trong bộ nhớ và thư
+/// mục tạm rồi mới tải lên theo thứ tự (design B2): target, root mới (khi xoay khóa),
+/// `N.targets.json`, `N.snapshot.json` (chỉ tạo mới, không bao giờ ghi đè), rồi `timestamp.json`
+/// sau cùng, chỉ thay khi ETag còn như lúc đọc kho. Dừng giữa chừng thì client vẫn thấy bộ metadata
+/// cũ; lần ký sau dùng số phiên bản lớn hơn mọi tệp đang có nên không đụng tệp mồ côi.
 #[derive(Clone, Debug)]
 pub struct Repo {
-    dir: PathBuf,
+    store: Arc<dyn Store>,
+    /// Thư mục của kho mở bằng [`Repo::open`]: các lần ghi giữ khóa tệp trong thư mục này.
+    dir: Option<PathBuf>,
 }
 
 impl Repo {
+    /// Kho trong một thư mục cục bộ. Các lần ghi (kể cả từ tiến trình khác) giữ khóa độc quyền
+    /// trên `.feco-tuf.lock`.
     pub fn open(dir: impl Into<PathBuf>) -> Self {
-        Self { dir: dir.into() }
+        let dir = dir.into();
+        Self {
+            store: Arc::new(FsStore::new(&dir)),
+            dir: Some(dir),
+        }
     }
 
+    /// Kho trên một [`Store`] bất kỳ (Blob). Không có khóa: trên máy chủ chỉ bộ xử lý hàng đợi ký
+    /// ghi kho (design B3); `If-Match` của `timestamp.json` làm bên ghi đến sau thất bại.
+    pub fn on_store(store: Arc<dyn Store>) -> Self {
+        Self { store, dir: None }
+    }
+
+    pub fn store(&self) -> &Arc<dyn Store> {
+        &self.store
+    }
+
+    /// Thư mục của kho mở bằng [`Repo::open`].
+    pub fn local_dir(&self) -> Option<&Path> {
+        self.dir.as_deref()
+    }
+
+    /// Thư mục của kho. Chỉ dùng với kho mở bằng [`Repo::open`] (panic với kho trên store khác).
     pub fn dir(&self) -> &Path {
-        &self.dir
+        self.dir
+            .as_deref()
+            .expect("Repo::dir chỉ dùng cho kho mở bằng Repo::open")
     }
 
+    /// Như [`Repo::dir`].
     pub fn metadata_dir(&self) -> PathBuf {
-        self.dir.join("metadata")
+        self.dir().join("metadata")
     }
 
+    /// Như [`Repo::dir`].
     pub fn targets_dir(&self) -> PathBuf {
-        self.dir.join("targets")
+        self.dir().join("targets")
     }
 
+    /// Như [`Repo::dir`].
     pub fn root_path(&self, version: u64) -> PathBuf {
         self.metadata_dir().join(format!("{version}.root.json"))
     }
 
-    pub fn metadata_url(&self) -> Result<Url> {
-        dir_url(&self.metadata_dir())
+    /// Đường dẫn trong store của `N.root.json`.
+    pub fn root_key(version: u64) -> String {
+        format!("metadata/{version}.root.json")
     }
 
-    pub fn targets_url(&self) -> Result<Url> {
-        dir_url(&self.targets_dir())
+    /// Đường dẫn trong store của một target đã phát hành.
+    pub fn target_key(name: &str, sha256_hex: &str) -> String {
+        format!("targets/{sha256_hex}.{name}")
+    }
+
+    pub(crate) fn metadata_url(&self) -> Url {
+        store_url("metadata")
+    }
+
+    pub(crate) fn targets_url(&self) -> Url {
+        store_url("targets")
+    }
+
+    pub(crate) fn transport(&self) -> StoreTransport {
+        StoreTransport::new(self.store.clone())
+    }
+
+    async fn stored_versions(&self) -> Result<StoredVersions> {
+        let mut out = StoredVersions::default();
+        for path in self.store.list("metadata/").await? {
+            let Some(name) = path.strip_prefix("metadata/") else {
+                continue;
+            };
+            let Some((version, kind)) = name.split_once('.') else {
+                continue;
+            };
+            let Ok(version) = version.parse::<u64>() else {
+                continue;
+            };
+            let slot = match kind {
+                "root.json" => &mut out.root,
+                "targets.json" => &mut out.targets,
+                "snapshot.json" => &mut out.snapshot,
+                _ => continue,
+            };
+            *slot = (*slot).max(version);
+        }
+        Ok(out)
     }
 
     /// Phiên bản root mới nhất có trong kho.
     pub async fn latest_root_version(&self) -> Result<u64> {
-        let dir = self.metadata_dir();
-        let mut entries = tokio::fs::read_dir(&dir).await.map_err(io_err(&dir))?;
-        let mut latest = 0;
-        while let Some(entry) = entries.next_entry().await.map_err(io_err(&dir))? {
-            let version = entry
-                .file_name()
-                .to_str()
-                .and_then(|n| n.strip_suffix(".root.json"))
-                .and_then(|n| n.parse::<u64>().ok());
-            latest = latest.max(version.unwrap_or(0));
-        }
-        if latest == 0 {
-            return Err(Error::Invalid(format!(
+        match self.stored_versions().await?.root {
+            0 => Err(Error::Invalid(format!(
                 "{} chưa có root.json, hãy chạy init",
-                dir.display()
-            )));
+                self.store.describe()
+            ))),
+            latest => Ok(latest),
         }
-        Ok(latest)
+    }
+
+    async fn read_root(&self, version: u64) -> Result<Bytes> {
+        let key = Self::root_key(version);
+        self.store.get(&key).await?.ok_or_else(|| {
+            Error::Invalid(format!(
+                "{} chưa có {key}, hãy chạy init",
+                self.store.describe()
+            ))
+        })
     }
 
     /// Dựng kho mới: root phiên bản 1 (ký bởi ít nhất `root_threshold` khóa root), cùng targets,
@@ -557,14 +660,10 @@ impl Repo {
         now: Timestamp,
     ) -> Result<()> {
         let _lock = self.lock().await?;
-        let first = self.root_path(1);
-        if tokio::fs::try_exists(&first)
-            .await
-            .map_err(io_err(&first))?
-        {
+        if self.store.exists(&Self::root_key(1)).await? {
             return Err(Error::Invalid(format!(
                 "{} đã có root.json",
-                self.dir.display()
+                self.store.describe()
             )));
         }
         let mut root = Root {
@@ -583,34 +682,71 @@ impl Repo {
         let signed = sign_root(&root, &[&root], signers).await?;
         root.verify_role(&signed)
             .map_err(|e| Error::Invalid(format!("root.json chưa đủ chữ ký: {e}")))?;
-        write_root(&first, &signed).await?;
+        let root_bytes = root_json(&signed)?;
 
-        let result = async {
-            let mut editor = RepositoryEditor::new(&first).await?;
-            let (name, target) = self.stage_revocations(&[]).await?;
-            editor.add_target(name, target)?;
-            set_versions(&mut editor, [1, 1, 1], expiry, now)?;
-            self.finish(editor, signers).await
-        }
-        .await;
-        if result.is_err() {
-            let _ = tokio::fs::remove_file(&first).await;
-        }
-        result
+        // Ký hết trước khi tải lên: lỗi ký (thiếu khóa) không để lại tệp nào trong kho.
+        let staging = staging_dir()?;
+        let root_path = write_staged_root(&staging, &root_bytes).await?;
+        let mut editor = RepositoryEditor::new(&root_path).await?;
+        let (name, target, list) = revocations_target(&[])?;
+        editor.add_target(name.clone(), target.clone())?;
+        set_versions(&mut editor, [1, 1, 1], expiry, now)?;
+        let signed = self
+            .sign(
+                Edit {
+                    editor,
+                    staging,
+                    etag: None,
+                },
+                signers,
+            )
+            .await?;
+        self.put_target(name.raw(), Source::Bytes(list), &target)
+            .await?;
+        self.upload(signed, Some((1, root_bytes))).await
     }
 
     /// Đọc kho hiện tại và xác minh toàn bộ chữ ký (bắt đầu từ root phiên bản 1). Không kiểm hạn,
     /// vì máy chủ phải ký lại được cả khi metadata đã hết hạn.
     pub async fn load(&self) -> Result<Repository> {
-        let first = self.root_path(1);
-        let root = tokio::fs::read(&first).await.map_err(io_err(&first))?;
+        self.load_up_to(None).await
+    }
+
+    /// Như [`Repo::load`], bỏ qua các root có phiên bản lớn hơn `max_root`.
+    async fn load_up_to(&self, max_root: Option<u64>) -> Result<Repository> {
+        let root = self.read_root(1).await?;
+        let transport = match max_root {
+            Some(max) => self.transport().up_to_root(max),
+            None => self.transport(),
+        };
         Ok(
-            RepositoryLoader::new(&root, self.metadata_url()?, self.targets_url()?)
-                .transport(FilesystemTransport)
+            RepositoryLoader::new(&root, self.metadata_url(), self.targets_url())
+                .transport(transport)
                 .expiration_enforcement(ExpirationEnforcement::Unsafe)
                 .load()
                 .await?,
         )
+    }
+
+    /// Đọc ETag của `timestamp.json` (trước), rồi đọc kho. Lần ghi sau đó chỉ thay
+    /// `timestamp.json` khi ETag còn khớp.
+    async fn load_for_write(&self) -> Result<(Repository, String)> {
+        self.load_for_write_up_to(None).await
+    }
+
+    async fn load_for_write_up_to(&self, max_root: Option<u64>) -> Result<(Repository, String)> {
+        let etag = self
+            .store
+            .head(TIMESTAMP)
+            .await?
+            .ok_or_else(|| {
+                Error::Invalid(format!(
+                    "{} chưa có timestamp.json, hãy chạy init",
+                    self.store.describe()
+                ))
+            })?
+            .etag;
+        Ok((self.load_up_to(max_root).await?, etag))
     }
 
     /// Ký một phiên bản app đã qua kiểm duyệt thành target mới. Tên target là duy nhất và không
@@ -626,7 +762,7 @@ impl Repo {
     ) -> Result<()> {
         check_web(meta)?;
         let _lock = self.lock().await?;
-        let repo = self.load().await?;
+        let (repo, etag) = self.load_for_write().await?;
         let target_name = TargetName::new(name)?;
         let revoked = read_revocations(&repo).await?;
         if name == REVOCATIONS_TARGET
@@ -639,9 +775,9 @@ impl Repo {
         }
         let custom = serde_json::from_value(serde_json::to_value(meta)?)?;
         let (target_name, target) = self.stage_target(name, file, custom).await?;
-        let mut editor = self.editor_from(repo, None, expiry, now).await?;
-        editor.add_target(target_name, target)?;
-        self.finish(editor, signers).await
+        let mut edit = self.editor_from(repo, etag, None, expiry, now).await?;
+        edit.editor.add_target(target_name, target)?;
+        self.finish(edit, signers).await
     }
 
     /// Thu hồi một target: phát hành metadata mới không còn target đó, và ghi lý do vào
@@ -663,7 +799,7 @@ impl Repo {
             return Err(Error::Invalid(format!("không thu hồi được {name}")));
         }
         let _lock = self.lock().await?;
-        let repo = self.load().await?;
+        let (repo, etag) = self.load_for_write().await?;
         let target_name = TargetName::new(name)?;
         let mut list = read_revocations(&repo).await?;
         if list.iter().any(|r| r.target == name) {
@@ -680,12 +816,12 @@ impl Repo {
         };
         list.push(revocation.clone());
         let (list_name, list_target) = self.stage_revocations(&list).await?;
-        let mut editor = self.editor_from(repo, None, expiry, now).await?;
+        let mut edit = self.editor_from(repo, etag, None, expiry, now).await?;
         if listed.is_some() {
-            editor.remove_target(&target_name)?;
+            edit.editor.remove_target(&target_name)?;
         }
-        editor.add_target(list_name, list_target)?;
-        self.finish(editor, signers).await?;
+        edit.editor.add_target(list_name, list_target)?;
+        self.finish(edit, signers).await?;
         Ok(revocation)
     }
 
@@ -716,7 +852,7 @@ impl Repo {
         now: Timestamp,
     ) -> Result<Vec<String>> {
         let _lock = self.lock().await?;
-        let repo = self.load().await?;
+        let (repo, etag) = self.load_for_write().await?;
         let names: Vec<TargetName> = repo
             .targets()
             .signed
@@ -730,11 +866,11 @@ impl Repo {
         if names.is_empty() {
             return Err(Error::Invalid(format!("không có target nào của app {app}")));
         }
-        let mut editor = self.editor_from(repo, None, expiry, now).await?;
+        let mut edit = self.editor_from(repo, etag, None, expiry, now).await?;
         for name in &names {
-            editor.remove_target(name)?;
+            edit.editor.remove_target(name)?;
         }
-        self.finish(editor, signers).await?;
+        self.finish(edit, signers).await?;
         Ok(names.iter().map(|n| n.raw().to_owned()).collect())
     }
 
@@ -748,7 +884,7 @@ impl Repo {
         now: Timestamp,
     ) -> Result<usize> {
         let _lock = self.lock().await?;
-        let repo = self.load().await?;
+        let (repo, etag) = self.load_for_write().await?;
         let items: Vec<(TargetName, Target)> = repo
             .targets()
             .signed
@@ -762,15 +898,15 @@ impl Repo {
         if items.is_empty() {
             return Err(Error::Invalid(format!("không có target nào của app {app}")));
         }
-        let mut editor = self.editor_from(repo, None, expiry, now).await?;
+        let mut edit = self.editor_from(repo, etag, None, expiry, now).await?;
         for (name, mut target) in items.iter().cloned() {
             target
                 .custom
                 .insert("icon".to_owned(), Value::String(icon.to_owned()));
-            editor.remove_target(&name)?;
-            editor.add_target(name, target)?;
+            edit.editor.remove_target(&name)?;
+            edit.editor.add_target(name, target)?;
         }
-        self.finish(editor, signers).await?;
+        self.finish(edit, signers).await?;
         Ok(items.len())
     }
 
@@ -793,28 +929,33 @@ impl Repo {
         now: Timestamp,
     ) -> Result<Vec<Outcome>> {
         let _lock = self.lock().await?;
-        let repo = self.load().await?;
+        let (repo, etag) = self.load_for_write().await?;
         let initial = BatchState {
             targets: repo.targets().signed.targets.clone(),
             revocations: read_revocations(&repo).await?,
         };
 
-        // Hash của gói chỉ tính một lần cho mỗi thay đổi Publish; tệp không đọc được làm nhóm đó
-        // không hợp lệ.
+        // Target của mỗi thay đổi Publish: từ độ dài và SHA-256 có sẵn, hoặc băm tệp một lần. Tệp
+        // không đọc được hay không khớp độ dài làm nhóm đó không hợp lệ.
         let mut staged: HashMap<(usize, usize), Target> = HashMap::new();
         let mut unreadable: HashMap<usize, String> = HashMap::new();
         for (g, changes) in groups.iter().enumerate() {
             for (c, change) in changes.iter().enumerate() {
-                if let Change::Publish { file, meta, .. } = change {
-                    match Target::from_path(file).await {
+                if let Change::Publish {
+                    file,
+                    meta,
+                    length,
+                    sha256,
+                    ..
+                } = change
+                {
+                    match publish_target(file, *length, sha256.as_deref()).await {
                         Ok(mut target) => {
                             target.custom = serde_json::from_value(serde_json::to_value(meta)?)?;
                             staged.insert((g, c), target);
                         }
-                        Err(e) => {
-                            unreadable.entry(g).or_insert_with(|| {
-                                format!("không đọc được {}: {e}", file.display())
-                            });
+                        Err(msg) => {
+                            unreadable.entry(g).or_insert(msg);
                         }
                     }
                 }
@@ -880,7 +1021,8 @@ impl Repo {
         }
 
         // Ghi: target mới trước (B2), rồi metadata.
-        let mut editor = self.editor_from(repo, None, expiry, now).await?;
+        let mut edit = self.editor_from(repo, etag, None, expiry, now).await?;
+        let editor = &mut edit.editor;
         for name in initial.targets.keys() {
             if !state.targets.contains_key(name) {
                 editor.remove_target(name)?;
@@ -914,7 +1056,7 @@ impl Repo {
             }
             editor.add_target(list_name, list_target)?;
         }
-        self.finish(editor, signers).await?;
+        self.finish(edit, signers).await?;
         Ok(outcomes)
     }
 
@@ -927,12 +1069,13 @@ impl Repo {
         now: Timestamp,
     ) -> Result<()> {
         let _lock = self.lock().await?;
-        let repo = self.load().await?;
+        let (repo, etag) = self.load_for_write().await?;
+        let stored = self.stored_versions().await?;
         let holder = KeyHolder::Root(repo.root().signed.clone());
         let rng = SystemRandom::new();
 
         let mut snapshot = repo.snapshot().signed.clone();
-        snapshot.version = next_version(snapshot.version)?;
+        snapshot.version = non_zero(snapshot.version.get().max(stored.snapshot) + 1)?;
         snapshot.expires = after(now, expiry.snapshot)?;
         let snapshot = SignedRole::new(snapshot, &holder, signers, &rng).await?;
 
@@ -953,10 +1096,11 @@ impl Repo {
         );
         let timestamp = SignedRole::new(timestamp, &holder, signers, &rng).await?;
 
-        let dir = self.metadata_dir();
-        snapshot.write(&dir, true).await?;
-        timestamp.write(&dir, true).await?;
-        Ok(())
+        let snapshot_name = format!("{}.snapshot.json", snapshot.signed().signed.version);
+        self.put_numbered(&snapshot_name, snapshot.buffer().clone())
+            .await?;
+        self.put_timestamp(timestamp.buffer().clone(), Some(&etag))
+            .await
     }
 
     /// Ký lại trước khi metadata hết hạn (thay đổi distribution-upkeep-and-real-email, design D1).
@@ -996,9 +1140,9 @@ impl Repo {
         now: Timestamp,
     ) -> Result<()> {
         let _lock = self.lock().await?;
-        let repo = self.load().await?;
-        let editor = self.editor_from(repo, None, expiry, now).await?;
-        self.finish(editor, signers).await
+        let (repo, etag) = self.load_for_write().await?;
+        let edit = self.editor_from(repo, etag, None, expiry, now).await?;
+        self.finish(edit, signers).await
     }
 
     /// Chuẩn bị root mới (phiên bản kế tiếp) với các thay đổi khóa đã cho.
@@ -1009,8 +1153,7 @@ impl Repo {
         now: Timestamp,
     ) -> Result<RootDraft> {
         let version = self.latest_root_version().await?;
-        let path = self.root_path(version);
-        let bytes = tokio::fs::read(&path).await.map_err(io_err(&path))?;
+        let bytes = self.read_root(version).await?;
         let previous = serde_json::from_slice::<Signed<Root>>(&bytes)?.signed;
         let mut next = previous.clone();
         next.version = next_version(previous.version)?;
@@ -1029,6 +1172,10 @@ impl Repo {
 
     /// Phát hành root mới đã ký đủ ngưỡng, rồi ký lại targets, snapshot và timestamp theo root
     /// mới (`signers` phải có khóa targets, snapshot, timestamp đang hiệu lực theo root mới).
+    ///
+    /// Mọi thứ được ký trước khi tải lên, nên thiếu khóa không để lại root mới trong kho. Lần tải
+    /// lên bị ngắt sau khi đã có `N.root.json` thì chạy lại với cùng root đã ký là hoàn tất; trong
+    /// lúc chờ, client và các lần ghi khác có thể lỗi (metadata cũ không hợp lệ theo root mới).
     pub async fn rotate(
         &self,
         draft: &RootDraft,
@@ -1040,29 +1187,31 @@ impl Repo {
         draft.check(signed_root)?;
         let _lock = self.lock().await?;
         let version = draft.next.version.get();
-        if version != self.latest_root_version().await? + 1 {
+        let root_bytes = root_json(signed_root)?;
+        let latest = self.latest_root_version().await?;
+        let resumed = version == latest && self.read_root(version).await? == root_bytes;
+        if version != latest + 1 && !resumed {
             return Err(Error::Invalid(
                 "bản nháp root đã cũ: kho đã có root mới hơn".into(),
             ));
         }
-        let repo = self.load().await?;
-        let path = self.root_path(version);
-        write_root(&path, signed_root).await?;
-        let result = async {
-            let editor = self.editor_from(repo, Some(version), expiry, now).await?;
-            self.finish(editor, signers).await
-        }
-        .await;
-        if result.is_err() {
-            let _ = tokio::fs::remove_file(&path).await;
-        }
-        result
+        // Đọc kho như trước lần xoay khóa: lần chạy trước có thể đã tải root mới lên, và metadata
+        // cũ không hợp lệ theo root mới.
+        let (repo, etag) = self.load_for_write_up_to(Some(version - 1)).await?;
+        let edit = self
+            .editor_from(repo, etag, Some(&root_bytes), expiry, now)
+            .await?;
+        let signed = self.sign(edit, signers).await?;
+        self.upload(signed, Some((version, root_bytes))).await
     }
 
-    /// Giữ khóa độc quyền của hệ điều hành trên tệp khóa trong thư mục kho, suốt chu trình đọc →
-    /// ký → ghi, để máy chủ, CLI và việc ký lại định kỳ (tiến trình khác) không ghi đè lẫn nhau.
-    async fn lock(&self) -> Result<RepoLock> {
-        let dir = self.dir.clone();
+    /// Kho trong thư mục cục bộ: giữ khóa độc quyền của hệ điều hành trên tệp khóa suốt chu
+    /// trình đọc → ký → ghi, để máy chủ, CLI và việc ký lại định kỳ (tiến trình khác) không ghi
+    /// đè lẫn nhau. Kho trên store khác không có khóa (design B1).
+    async fn lock(&self) -> Result<Option<RepoLock>> {
+        let Some(dir) = self.dir.clone() else {
+            return Ok(None);
+        };
         tokio::task::spawn_blocking(move || {
             std::fs::create_dir_all(&dir).map_err(io_err(&dir))?;
             let path = dir.join(LOCK_FILE);
@@ -1073,45 +1222,153 @@ impl Repo {
                 .open(&path)
                 .map_err(io_err(&path))?;
             file.lock().map_err(io_err(&path))?;
-            Ok(RepoLock { _file: file })
+            Ok(Some(RepoLock { _file: file }))
         })
         .await
         .map_err(|e| Error::Invalid(format!("không khóa được kho: {e}")))?
     }
 
+    /// Editor cho lần ký kế tiếp. `root` là root mới khi xoay khóa; mặc định là root mới nhất
+    /// trong kho. Số phiên bản targets và snapshot lớn hơn mọi tệp đang có trong store, kể cả tệp
+    /// mồ côi của một lần ghi bị ngắt.
     async fn editor_from(
         &self,
         repo: Repository,
-        root_version: Option<u64>,
+        etag: String,
+        root: Option<&[u8]>,
         expiry: Expiry,
         now: Timestamp,
-    ) -> Result<RepositoryEditor> {
-        let root_version = match root_version {
-            Some(v) => v,
-            None => self.latest_root_version().await?,
+    ) -> Result<Edit> {
+        let root = match root {
+            Some(bytes) => Bytes::copy_from_slice(bytes),
+            None => self.read_root(self.latest_root_version().await?).await?,
         };
+        let stored = self.stored_versions().await?;
         let versions = [
-            repo.targets().signed.version.get() + 1,
-            repo.snapshot().signed.version.get() + 1,
+            repo.targets().signed.version.get().max(stored.targets) + 1,
+            repo.snapshot().signed.version.get().max(stored.snapshot) + 1,
             repo.timestamp().signed.version.get() + 1,
         ];
-        let mut editor = RepositoryEditor::from_repo(self.root_path(root_version), repo).await?;
+        let staging = staging_dir()?;
+        let root_path = write_staged_root(&staging, &root).await?;
+        let mut editor = RepositoryEditor::from_repo(&root_path, repo).await?;
         set_versions(&mut editor, versions, expiry, now)?;
-        Ok(editor)
+        Ok(Edit {
+            editor,
+            staging,
+            etag: Some(etag),
+        })
     }
 
-    async fn finish(&self, editor: RepositoryEditor, signers: &[Box<dyn KeySource>]) -> Result<()> {
-        let signed = editor.sign(signers).await.map_err(|e| match e {
+    /// Ký rồi tải lên (không có root mới).
+    async fn finish(&self, edit: Edit, signers: &[Box<dyn KeySource>]) -> Result<()> {
+        let signed = self.sign(edit, signers).await?;
+        self.upload(signed, None).await
+    }
+
+    /// Ký và ghi metadata vào thư mục tạm; chưa tải gì lên kho.
+    async fn sign(&self, edit: Edit, signers: &[Box<dyn KeySource>]) -> Result<SignedFiles> {
+        let signed = edit.editor.sign(signers).await.map_err(|e| match e {
             tough::error::Error::SigningKeysNotFound { .. } => Error::Invalid(format!(
                 "thiếu khóa targets, snapshot hoặc timestamp hợp lệ theo root hiện tại ({e})"
             )),
             other => other.into(),
         })?;
-        signed.write(self.metadata_dir()).await?;
+        let out = edit.staging.path().join("signed");
+        signed.write(&out).await?;
+        let mut targets = None;
+        let mut snapshot = None;
+        let mut timestamp = None;
+        let mut entries = tokio::fs::read_dir(&out).await.map_err(io_err(&out))?;
+        while let Some(entry) = entries.next_entry().await.map_err(io_err(&out))? {
+            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            let read = || async {
+                let path = entry.path();
+                tokio::fs::read(&path).await.map_err(io_err(&path))
+            };
+            if name == "timestamp.json" {
+                timestamp = Some(read().await?);
+            } else if name.ends_with(".targets.json") {
+                targets = Some((name, read().await?));
+            } else if name.ends_with(".snapshot.json") {
+                snapshot = Some((name, read().await?));
+            }
+        }
+        match (targets, snapshot, timestamp) {
+            (Some(targets), Some(snapshot), Some(timestamp)) => Ok(SignedFiles {
+                targets,
+                snapshot,
+                timestamp,
+                etag: edit.etag,
+                _staging: edit.staging,
+            }),
+            _ => Err(Error::Invalid(
+                "tough không ghi đủ targets, snapshot và timestamp".into(),
+            )),
+        }
+    }
+
+    /// Tải metadata đã ký lên theo thứ tự (design B2), dừng ở lỗi đầu tiên: root mới (nếu có),
+    /// `N.targets.json`, `N.snapshot.json`, rồi `timestamp.json` sau cùng.
+    async fn upload(&self, signed: SignedFiles, new_root: Option<(u64, Bytes)>) -> Result<()> {
+        if let Some((version, bytes)) = new_root {
+            let key = Self::root_key(version);
+            match self
+                .store
+                .put_new(&key, Source::Bytes(bytes.clone()), &immutable(None))
+                .await
+            {
+                Ok(_) => {}
+                // Chạy lại sau khi đã tải root lên: cùng nội dung thì tiếp tục.
+                Err(feco_storage::Error::AlreadyExists(_))
+                    if self.store.get(&key).await?.as_ref() == Some(&bytes) => {}
+                Err(e) => return Err(e.into()),
+            }
+        }
+        self.put_numbered(&signed.targets.0, signed.targets.1)
+            .await?;
+        self.put_numbered(&signed.snapshot.0, signed.snapshot.1)
+            .await?;
+        self.put_timestamp(signed.timestamp, signed.etag.as_deref())
+            .await
+    }
+
+    /// Ghi `metadata/<name>` có số phiên bản: chỉ tạo mới, không bao giờ ghi đè.
+    async fn put_numbered(&self, name: &str, bytes: Vec<u8>) -> Result<()> {
+        self.store
+            .put_new(
+                &format!("metadata/{name}"),
+                Source::from(bytes),
+                &immutable(None),
+            )
+            .await?;
         Ok(())
     }
 
-    /// Chép file vào `targets/<sha256>.<tên>` và tạo target tương ứng.
+    /// Thay `timestamp.json` khi ETag còn là `etag` (tạo mới khi dựng kho).
+    async fn put_timestamp(&self, bytes: Vec<u8>, etag: Option<&str>) -> Result<()> {
+        let opts = PutOptions {
+            cache_control: Some(CACHE_NO_CACHE.to_owned()),
+            sha256: None,
+        };
+        match etag {
+            Some(etag) => {
+                self.store
+                    .put_replace(TIMESTAMP, Bytes::from(bytes), etag, &opts)
+                    .await?
+            }
+            None => {
+                self.store
+                    .put_new(TIMESTAMP, Source::from(bytes), &opts)
+                    .await?
+            }
+        };
+        Ok(())
+    }
+
+    /// Tính hash của `source` rồi tải nó lên `targets/<sha256>.<tên>`.
     async fn stage_target(
         &self,
         name: &str,
@@ -1125,39 +1382,135 @@ impl Repo {
         Ok((TargetName::new(name)?, target))
     }
 
-    /// Chép `source` (hash đã tính trong `target`) vào `targets/<sha256>.<tên>` nếu chưa có.
+    /// Tải `source` (hash đã tính trong `target`) lên `targets/<sha256>.<tên>` nếu chưa có.
     async fn copy_target(&self, name: &str, source: &Path, target: &Target) -> Result<()> {
-        let dir = self.targets_dir();
-        tokio::fs::create_dir_all(&dir)
+        self.put_target(name, Source::File(source.to_path_buf()), target)
             .await
-            .map_err(io_err(&dir))?;
-        let dest = dir.join(format!("{}.{name}", hex::encode(&target.hashes.sha256)));
-        if !tokio::fs::try_exists(&dest).await.map_err(io_err(&dest))? {
-            let tmp = dest.with_extension("partial");
-            tokio::fs::copy(source, &tmp)
-                .await
-                .map_err(io_err(source))?;
-            tokio::fs::rename(&tmp, &dest)
-                .await
-                .map_err(io_err(&dest))?;
+    }
+
+    /// Tải nội dung của `target` lên `targets/<sha256>.<tên>` nếu chưa có. Đường dẫn chứa SHA-256
+    /// nên tệp đã có là cùng nội dung; nội dung khác hash bị store từ chối.
+    async fn put_target(&self, name: &str, source: Source, target: &Target) -> Result<()> {
+        let sha = hex::encode(&target.hashes.sha256);
+        let key = Self::target_key(name, &sha);
+        if self.store.exists(&key).await? {
+            return Ok(());
         }
-        Ok(())
+        match self
+            .store
+            .put_new(&key, source, &immutable(Some(sha)))
+            .await
+        {
+            Ok(_) | Err(feco_storage::Error::AlreadyExists(_)) => Ok(()),
+            Err(e) => Err(e.into()),
+        }
     }
 
     async fn stage_revocations(&self, list: &[Revocation]) -> Result<(TargetName, Target)> {
-        let mut bytes = serde_json::to_vec_pretty(list)?;
-        bytes.push(b'\n');
-        tokio::fs::create_dir_all(&self.dir)
-            .await
-            .map_err(io_err(&self.dir))?;
-        let tmp = self.dir.join(format!(".staging.{REVOCATIONS_TARGET}"));
-        tokio::fs::write(&tmp, &bytes).await.map_err(io_err(&tmp))?;
-        let staged = self
-            .stage_target(REVOCATIONS_TARGET, &tmp, HashMap::new())
-            .await;
-        let _ = tokio::fs::remove_file(&tmp).await;
-        staged
+        let (name, target, bytes) = revocations_target(list)?;
+        self.put_target(name.raw(), Source::Bytes(bytes), &target)
+            .await?;
+        Ok((name, target))
     }
+}
+
+/// Metadata đã ký, chờ tải lên.
+struct SignedFiles {
+    /// (`N.targets.json`, nội dung)
+    targets: (String, Vec<u8>),
+    /// (`N.snapshot.json`, nội dung)
+    snapshot: (String, Vec<u8>),
+    timestamp: Vec<u8>,
+    etag: Option<String>,
+    /// Giữ thư mục tạm tới khi tải xong.
+    _staging: TempDir,
+}
+
+fn immutable(sha256: Option<String>) -> PutOptions {
+    PutOptions {
+        cache_control: Some(CACHE_IMMUTABLE.to_owned()),
+        sha256,
+    }
+}
+
+fn staging_dir() -> Result<TempDir> {
+    tempfile::Builder::new()
+        .prefix("feco-tuf-")
+        .tempdir()
+        .map_err(io_err(&std::env::temp_dir()))
+}
+
+/// Ghi root vào thư mục tạm: `RepositoryEditor` chỉ đọc root từ một tệp.
+async fn write_staged_root(staging: &TempDir, root: &[u8]) -> Result<PathBuf> {
+    let path = staging.path().join("trusted-root.json");
+    tokio::fs::write(&path, root).await.map_err(io_err(&path))?;
+    Ok(path)
+}
+
+/// Nội dung `N.root.json` như kho lưu.
+fn root_json(signed: &Signed<Root>) -> Result<Bytes> {
+    let mut bytes = serde_json::to_vec_pretty(signed)?;
+    bytes.push(b'\n');
+    Ok(Bytes::from(bytes))
+}
+
+/// Target dựng từ độ dài và SHA-256 đã biết (không đọc tệp).
+pub fn target_from_digest(length: u64, sha256: &[u8], custom: HashMap<String, Value>) -> Target {
+    Target {
+        length,
+        hashes: Hashes {
+            sha256: sha256.to_vec().into(),
+            _extra: HashMap::new(),
+        },
+        custom,
+        _extra: HashMap::new(),
+    }
+}
+
+/// Target (chưa có `custom`) của một thay đổi [`Change::Publish`]. Có sẵn độ dài và SHA-256 thì
+/// chỉ kiểm độ dài của tệp (không đọc nội dung); không có thì băm tệp. Lỗi là thông báo cho
+/// [`Outcome::Invalid`].
+async fn publish_target(
+    file: &Path,
+    length: Option<u64>,
+    sha256: Option<&str>,
+) -> std::result::Result<Target, String> {
+    match (length, sha256) {
+        (Some(length), Some(sha256)) => {
+            let digest = hex::decode(sha256)
+                .ok()
+                .filter(|d| d.len() == 32)
+                .ok_or_else(|| format!("SHA-256 không hợp lệ: {sha256:?}"))?;
+            let actual = tokio::fs::metadata(file)
+                .await
+                .map_err(|e| format!("không đọc được {}: {e}", file.display()))?
+                .len();
+            if actual != length {
+                return Err(format!(
+                    "{} dài {actual} byte, khác độ dài đã ghi nhận {length} byte",
+                    file.display()
+                ));
+            }
+            Ok(target_from_digest(length, &digest, HashMap::new()))
+        }
+        (None, None) => Target::from_path(file)
+            .await
+            .map_err(|e| format!("không đọc được {}: {e}", file.display())),
+        _ => Err("cần cả độ dài và SHA-256 của gói, hoặc không có cả hai".into()),
+    }
+}
+
+/// Target [`REVOCATIONS_TARGET`] cho danh sách thu hồi `list`, kèm nội dung.
+fn revocations_target(list: &[Revocation]) -> Result<(TargetName, Target, Bytes)> {
+    let mut bytes = serde_json::to_vec_pretty(list)?;
+    bytes.push(b'\n');
+    let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &bytes);
+    let target = target_from_digest(bytes.len() as u64, digest.as_ref(), HashMap::new());
+    Ok((
+        TargetName::new(REVOCATIONS_TARGET)?,
+        target,
+        Bytes::from(bytes),
+    ))
 }
 
 /// Đọc danh sách thu hồi đã được xác minh từ kho.
@@ -1242,25 +1595,6 @@ async fn sign_root(
     })
 }
 
-async fn write_root(path: &Path, signed: &Signed<Root>) -> Result<()> {
-    if tokio::fs::try_exists(path).await.map_err(io_err(path))? {
-        return Err(Error::Invalid(format!(
-            "{} đã tồn tại; root đã phát hành không được ghi đè",
-            path.display()
-        )));
-    }
-    if let Some(parent) = path.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(io_err(parent))?;
-    }
-    let mut bytes = serde_json::to_vec_pretty(signed)?;
-    bytes.push(b'\n');
-    let tmp = path.with_extension("partial");
-    tokio::fs::write(&tmp, &bytes).await.map_err(io_err(&tmp))?;
-    tokio::fs::rename(&tmp, path).await.map_err(io_err(path))
-}
-
 fn set_versions(
     editor: &mut RepositoryEditor,
     [targets, snapshot, timestamp]: [u64; 3],
@@ -1290,12 +1624,6 @@ fn next_version(v: NonZeroU64) -> Result<NonZeroU64> {
 fn after(now: Timestamp, duration: SignedDuration) -> Result<Timestamp> {
     now.checked_add(duration)
         .map_err(|e| Error::Invalid(format!("thời điểm hết hạn không hợp lệ: {e}")))
-}
-
-fn dir_url(path: &Path) -> Result<Url> {
-    let absolute = std::path::absolute(path).map_err(io_err(path))?;
-    Url::from_directory_path(&absolute)
-        .map_err(|()| Error::Invalid(format!("không đổi được {} thành URL", absolute.display())))
 }
 
 #[cfg(test)]

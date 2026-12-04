@@ -26,11 +26,15 @@ use bytes::Bytes;
 use futures::{Stream, StreamExt, TryStreamExt};
 use sha2::{Digest, Sha256};
 
+#[cfg(feature = "blob")]
 mod blob;
 mod fs;
+mod prefixed;
 
+#[cfg(feature = "blob")]
 pub use blob::{BlobStore, Sas};
 pub use fs::FsStore;
+pub use prefixed::PrefixedStore;
 
 /// Luồng nội dung một tệp.
 pub type ByteStream = Pin<Box<dyn Stream<Item = io::Result<Bytes>> + Send>>;
@@ -456,6 +460,7 @@ impl Store for FaultyStore {
 }
 
 /// Gom một luồng thành các khúc đúng `size` byte (khúc cuối có thể ngắn hơn).
+#[cfg_attr(not(feature = "blob"), allow(dead_code))]
 pub(crate) fn rechunk(stream: ByteStream, size: usize) -> ByteStream {
     let state = (stream, bytes::BytesMut::new(), false);
     Box::pin(futures::stream::try_unfold(

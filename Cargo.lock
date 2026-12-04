@@ -1798,6 +1798,7 @@ dependencies = [
  "feco-core",
  "feco-launcher",
  "feco-manifest",
+ "feco-storage",
  "feco-tuf",
  "form_urlencoded",
  "fsdk",
@@ -1843,7 +1844,6 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
- "tracing",
  "url",
 ]
 
@@ -1851,8 +1851,11 @@ dependencies = [
 name = "feco-tuf"
 version = "1.22.0"
 dependencies = [
+ "async-trait",
  "aws-lc-rs",
  "base64 0.23.1",
+ "bytes",
+ "feco-storage",
  "futures",
  "hex",
  "jiff",
