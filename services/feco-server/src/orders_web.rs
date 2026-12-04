@@ -229,7 +229,7 @@ struct Incoming {
 
 impl Incoming {
     async fn create(state: &AppState) -> std::io::Result<Self> {
-        let dir = state.package_dir.join("orders").join(".incoming");
+        let dir = crate::storage::temp_dir(state);
         tokio::fs::create_dir_all(&dir).await?;
         let path = dir.join(Uuid::new_v4().to_string());
         let file = tokio::fs::File::create(&path).await?;

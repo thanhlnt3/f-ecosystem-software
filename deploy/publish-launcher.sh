@@ -14,9 +14,10 @@
 #
 # Cấu hình (deploy/.env): DOWNLOADS_BASE_URL (ví dụ
 # https://vietsoftstoragedev.blob.core.windows.net/downloads), khóa tài khoản lưu trữ (blob-sas.sh:
-# sinh SAS chỉ đọc, hết hạn sau 30 phút, cho lần chạy này), FECO_TUF_REPO, FECO_TUF_SIGN_KEYS (để
-# biết TUF đã bật; khóa do máy chủ dùng). Chạy lại với cùng gói thì yêu cầu xong mà không ký gì;
-# gói khác nội dung cho bản đã phát hành thì yêu cầu thất bại (TUF không cho thay nội dung).
+# sinh SAS chỉ đọc, hết hạn sau 30 phút, cho lần chạy này), FECO_TUF_SIGN_KEYS (để biết TUF đã
+# bật; khóa do máy chủ dùng), FECO_BLOB_TUF_CONTAINER (tùy chọn, mặc định tuf). Chạy lại với
+# cùng gói thì yêu cầu xong mà không ký gì; gói khác nội dung cho bản đã phát hành thì yêu cầu
+# thất bại (TUF không cho thay nội dung).
 # DRY_RUN=1: tải và kiểm gói, in lệnh thêm yêu cầu nhưng không chạy.
 set -euo pipefail
 
@@ -40,10 +41,13 @@ env_value() {
 }
 . "$here/blob-sas.sh"
 base_url="$(env_value DOWNLOADS_BASE_URL)"
-repo="$(env_value FECO_TUF_REPO)"
 keys="$(env_value FECO_TUF_SIGN_KEYS)"
 [ -n "$base_url" ] || { echo "thiếu DOWNLOADS_BASE_URL trong deploy/.env" >&2; exit 1; }
-[ -n "$repo" ] && [ -n "$keys" ] || { echo "TUF chưa bật: thiếu FECO_TUF_REPO hoặc FECO_TUF_SIGN_KEYS trong deploy/.env" >&2; exit 1; }
+[ -n "$keys" ] || { echo "TUF chưa bật: thiếu FECO_TUF_SIGN_KEYS trong deploy/.env" >&2; exit 1; }
+# Kho TUF trên Blob: container tuf cùng tài khoản với downloads (máy chủ đọc bằng SAS của nó).
+tuf_container="$(env_value FECO_BLOB_TUF_CONTAINER)"
+repo="${base_url%/}"
+repo="${repo%/*}/${tuf_container:-tuf}"
 case "$version" in */*|*..*|"") echo "phiên bản không hợp lệ: $version" >&2; exit 1 ;; esac
 # Chỉ bản phát hành từ tag vX.Y.Z: thư mục, tên tệp và phiên bản trong chương trình cùng một số.
 # Bản dev (1.22.0-dev.<build>) mang chương trình 1.22.0, nên phát hành nó sẽ tạo một 1.22.0 giả.
@@ -107,4 +111,4 @@ for platform in "${platforms[@]}"; do
 done
 
 echo "Xong: $published gói đã phát hành."
-[ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server feco-tuf status --repo "$repo"
+[ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server feco-tuf status --repo "$repo" --sas-file /run/blob-sas/tuf.sas

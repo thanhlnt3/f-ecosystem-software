@@ -378,7 +378,7 @@ tệp đơn, bàn giao    ->  files/orders/<mã đơn>/...
 đính kèm chat        ->  files/chat/<hội thoại>/...
 ```
 
-- Gói được kiểm trên tệp tạm (`.incoming/` trong volume `packages`) rồi tải lên và xóa tệp tạm. Kiểm
+- Gói được kiểm trên tệp tạm (volume `incoming`) rồi tải lên và xóa tệp tạm. Kiểm
   tra tự động đọc gói từ Blob; phát hành chép gói từ `downloads` sang `tuf` bằng Copy Blob phía máy
   chủ.
 - `downloads` phải **riêng tư**: có cả gói chưa duyệt. Tệp riêng tư nằm trong `files`, không bao giờ

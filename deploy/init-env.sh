@@ -11,8 +11,8 @@
 # KHÓA=GIÁ_TRỊ: đặt hoặc ghi đè bất kỳ biến nào trong .env, ví dụ
 #   FECO_TURNSTILE_SITE_KEY=0x4AAA... FECO_IMAGE=myacr.azurecr.io/vietsoft-server:1.22.0
 #   FECO_DB_PASSWORD=<giá trị cũ từ Key Vault>   (khôi phục máy ảo, giữ dữ liệu cũ)
-#   FECO_STORAGE=blob DOWNLOADS_BASE_URL=https://<tài khoản>.blob.core.windows.net/downloads \
-#     AZURE_STORAGE_CONNECTION_STRING='<chuỗi kết nối>'   (kho TUF trên Blob, xem .env.example)
+#   DOWNLOADS_BASE_URL=https://<tài khoản>.blob.core.windows.net/downloads \
+#     AZURE_STORAGE_CONNECTION_STRING='<chuỗi kết nối>'   (bắt buộc: máy chủ lưu trên Blob)
 # Biến chưa có trong mẫu được thêm vào cuối tệp.
 #
 # --force: ghi lại .env đã có (bản cũ chép sang .env.bak-<thời điểm>). Bí mật ngẫu nhiên và các

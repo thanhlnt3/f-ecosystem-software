@@ -321,7 +321,7 @@ pub async fn scan_submission(
                     "Repo mã nguồn không hợp lệ: {repository}"
                 )));
             };
-            let dir = state.package_dir.join(".incoming");
+            let dir = crate::storage::temp_dir(state);
             tokio::fs::create_dir_all(&dir)
                 .await
                 .map_err(|e| e.to_string())?;

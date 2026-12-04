@@ -1018,7 +1018,7 @@ impl Incoming {
     }
 
     async fn create(state: &AppState) -> DevResult<Self> {
-        let dir = state.package_dir.join(".incoming");
+        let dir = crate::storage::temp_dir(state);
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(|e| DevError::Upstream(e.to_string()))?;

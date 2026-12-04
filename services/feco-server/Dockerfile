@@ -34,7 +34,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home-dir /var/lib/vietsoft --shell /usr/sbin/nologin vietsoft \
-    && mkdir -p /var/lib/vietsoft/packages /var/lib/vietsoft/tuf \
+    && mkdir -p /var/lib/vietsoft/packages/.incoming /var/lib/vietsoft/tuf \
     && chown -R vietsoft:vietsoft /var/lib/vietsoft
 COPY --from=build /out/ /usr/local/bin/
 USER vietsoft

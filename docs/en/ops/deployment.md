@@ -384,7 +384,7 @@ order files, handover  ->  files/orders/<order id>/...
 chat attachments       ->  files/chat/<conversation>/...
 ```
 
-- A package is checked as a temp file (`.incoming/` in the `packages` volume), then uploaded, and
+- A package is checked as a temp file (the `incoming` volume), then uploaded, and
   the temp file is deleted. Automatic review reads packages from Blob; release copies the package
   from `downloads` to `tuf` with a server-side Copy Blob.
 - `downloads` must be **private**: it also holds packages not reviewed yet. Private files live in

@@ -159,8 +159,7 @@ services:
 
   # SAS ngắn hạn cho các container Blob (thay đổi blob-storage-for-distribution, design B6): az tạo
   # SAS 3 giờ cho tuf, downloads, files mỗi 30 phút vào volume blob-sas; vietsoft-server chỉ đọc
-  # SAS, không có khóa tài khoản. Chỉ container này nhận chuỗi kết nối (Docker secret). Khi
-  # FECO_STORAGE khác blob, container chỉ chờ (healthcheck vẫn đạt).
+  # SAS, không có khóa tài khoản. Chỉ container này nhận chuỗi kết nối (Docker secret).
   blob-sas:
     image: mcr.microsoft.com/azure-cli:2.94.0
     restart: unless-stopped
@@ -168,8 +167,8 @@ services:
     entrypoint: ["bash", "/opt/blob-sas/blob-sas-refresh.sh"]
     environment:
       HOME: /tmp
-      FECO_STORAGE: ${FECO_STORAGE:-fs}
-      DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:-}
+      FECO_STORAGE: blob
+      DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:?đặt trong deploy/.env}
       FECO_BLOB_TUF_CONTAINER: ${FECO_BLOB_TUF_CONTAINER:-}
       FECO_BLOB_FILES_CONTAINER: ${FECO_BLOB_FILES_CONTAINER:-}
       AZURE_STORAGE_CONNECTION_STRING_FILE: /run/secrets/azure_storage_connection_string
@@ -237,10 +236,11 @@ services:
       FECO_SOURCE_FETCH_URL: ${FECO_SOURCE_FETCH_URL:-}
       FECO_TUF_REPO: ${FECO_TUF_REPO:-}
       FECO_TUF_SIGN_KEYS: ${FECO_TUF_SIGN_KEYS:-}
-      # Nơi lưu (design B7): fs (thư mục, mặc định) hoặc blob. Với blob, kho TUF nằm trong container
-      # tuf của tài khoản trong DOWNLOADS_BASE_URL, SAS đọc từ volume blob-sas.
-      FECO_STORAGE: ${FECO_STORAGE:-fs}
-      FECO_DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:-}
+      # Nơi lưu (design B7): máy chủ triển khai luôn dùng Blob (fs chỉ cho máy dev và test). Kho TUF,
+      # gói và tệp riêng nằm trong các container tuf, downloads, files của tài khoản trong
+      # DOWNLOADS_BASE_URL; SAS đọc từ volume blob-sas. Trên đĩa chỉ còn tệp tạm (volume incoming).
+      FECO_STORAGE: blob
+      FECO_DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:?đặt trong deploy/.env}
       FECO_BLOB_SAS_DIR: /run/blob-sas
       FECO_BLOB_TUF_CONTAINER: ${FECO_BLOB_TUF_CONTAINER:-}
       FECO_BLOB_FILES_CONTAINER: ${FECO_BLOB_FILES_CONTAINER:-}
@@ -273,8 +273,9 @@ services:
       - admin_password
       - smtp_url
     volumes:
-      - packages:/var/lib/vietsoft/packages
-      - tuf:/var/lib/vietsoft/tuf
+      # Tệp tạm: tệp đang tải lên và bản sao để kiểm tra (FECO_PACKAGE_DIR/.incoming); nằm trên đĩa,
+      # không trong RAM, vì gói có thể lớn. Không có gì cần giữ lâu.
+      - incoming:/var/lib/vietsoft/packages/.incoming
       # Khóa ký TUF (targets, snapshot, timestamp) nếu đặt FECO_TUF_REPO trong .env.
       - ./secrets/tuf:/run/secrets/tuf:ro
       - blob-sas:/run/blob-sas:ro
@@ -335,8 +336,7 @@ secrets:
 volumes:
   pgdata:
   clamav-db:
-  packages:
-  tuf:
+  incoming:
   blob-sas:
   caddy-data:
   caddy-config:
