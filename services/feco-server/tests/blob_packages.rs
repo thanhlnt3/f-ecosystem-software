@@ -646,7 +646,7 @@ async fn scenarios(env: Env) {
         None,
         vec![(
             "spec.pdf".into(),
-            tmp_file.clone(),
+            storage::TempFile::new(tmp_file.clone()),
             sha256_hex(&spec),
             spec.len() as u64,
         )],

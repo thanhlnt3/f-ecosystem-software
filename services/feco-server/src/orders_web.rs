@@ -9,7 +9,7 @@
 //! Đội V-Eco báo giá, bàn giao, trả lời và giải quyết tranh chấp qua `feco-catalog order-*` cho
 //! tới khi có bảng quản trị (nhóm 14).
 
-use std::{path::PathBuf, sync::Arc};
+use std::sync::Arc;
 
 use askama::Template;
 use axum::{
@@ -24,6 +24,7 @@ use time::OffsetDateTime;
 use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
+use crate::storage::TempFile;
 use crate::{
     connected::current_subject,
     csrf,
@@ -220,9 +221,10 @@ pub async fn list(State(state): State<Arc<AppState>>, lang: Lang, headers: Heade
 }
 
 /// Tệp đang nhận: ghi dần ra đĩa, băm SHA-256, chặn khi tổng vượt `limit`.
+/// Tệp tạm bị xóa khi bỏ giá trị (lỗi, yêu cầu bị hủy); `file` đứng trước để được đóng trước.
 struct Incoming {
-    path: PathBuf,
     file: tokio::fs::File,
+    path: TempFile,
     hasher: sha2::Sha256,
     size: u64,
 }
@@ -231,11 +233,11 @@ impl Incoming {
     async fn create(state: &AppState) -> std::io::Result<Self> {
         let dir = crate::storage::temp_dir(state);
         tokio::fs::create_dir_all(&dir).await?;
-        let path = dir.join(Uuid::new_v4().to_string());
-        let file = tokio::fs::File::create(&path).await?;
+        let path = TempFile::new(dir.join(Uuid::new_v4().to_string()));
+        let file = tokio::fs::File::create(path.path()).await?;
         Ok(Incoming {
-            path,
             file,
+            path,
             hasher: sha2::Sha256::new(),
             size: 0,
         })
@@ -247,7 +249,7 @@ impl Incoming {
         self.file.write_all(chunk).await
     }
 
-    async fn finish(mut self) -> std::io::Result<(PathBuf, String, u64)> {
+    async fn finish(mut self) -> std::io::Result<(TempFile, String, u64)> {
         self.file.flush().await?;
         let sha = self
             .hasher
@@ -259,8 +261,8 @@ impl Incoming {
     }
 }
 
-/// Một tệp đã nhận: tên gốc, đường dẫn tạm, SHA-256, kích thước.
-type Received = (String, PathBuf, String, u64);
+/// Một tệp đã nhận: tên gốc, tệp tạm (xóa khi bỏ giá trị), SHA-256, kích thước.
+type Received = (String, TempFile, String, u64);
 
 /// Đọc các trường của biểu mẫu multipart. Tệp được ghi ra thư mục tạm; tổng vượt `limit` thì dừng
 /// và xóa mọi tệp đã nhận (spec "Tệp quá lớn").
@@ -351,10 +353,7 @@ async fn read_multipart(
                         }
                     }
                     if over || failed.is_some() {
-                        // Đóng tệp trước khi xóa (Windows không xóa được tệp đang mở).
-                        let path = incoming.path.clone();
                         drop(incoming);
-                        let _ = tokio::fs::remove_file(&path).await;
                         match failed {
                             Some(e) => return Err(e),
                             None => continue,
@@ -362,7 +361,6 @@ async fn read_multipart(
                     }
                     let (path, sha, size) = incoming.finish().await.map_err(io)?;
                     if size == 0 {
-                        let _ = tokio::fs::remove_file(&path).await;
                         continue;
                     }
                     files.push((file_name, path, sha, size));
@@ -384,12 +382,7 @@ async fn read_multipart(
         Ok(())
     }
     .await;
-    if let Err(e) = result {
-        for (_, path, _, _) in &files {
-            let _ = tokio::fs::remove_file(path).await;
-        }
-        return Err(e);
-    }
+    result?;
     Ok((fields, files))
 }
 
@@ -464,9 +457,6 @@ pub async fn create(
         };
         let accept = field(&fields, "accept_tos") == "on";
         if !accept {
-            for (_, path, _, _) in &files {
-                let _ = tokio::fs::remove_file(path).await;
-            }
             return Err(orders::problem(
                 StatusCode::BAD_REQUEST,
                 "tos_required",
@@ -484,9 +474,6 @@ pub async fn create(
         let order = match orders::create_draft(&state, subject, &email, &new).await {
             Ok(o) => o,
             Err(e) => {
-                for (_, path, _, _) in &files {
-                    let _ = tokio::fs::remove_file(path).await;
-                }
                 return Err(e);
             }
         };
@@ -1038,9 +1025,6 @@ pub async fn post_message(
         let message = match orders::post_message(&state, id, None, field(&fields, "body")).await {
             Ok(m) => m,
             Err(e) => {
-                for (_, path, _, _) in &files {
-                    let _ = tokio::fs::remove_file(path).await;
-                }
                 return Err(e);
             }
         };

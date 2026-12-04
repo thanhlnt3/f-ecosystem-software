@@ -215,12 +215,18 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             n += 1;
         }
     });
-    // Mỗi giờ: xóa tài khoản đã chờ đủ 30 ngày, nhật ký truy cập quá 90 ngày, file xuất
-    // dữ liệu đã hết hạn.
+    // Mỗi giờ (và ngay khi khởi động): xóa tài khoản đã chờ đủ 30 ngày, nhật ký truy cập quá 90
+    // ngày, file xuất dữ liệu đã hết hạn, tệp tạm còn sót quá một ngày.
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));
         loop {
             tick.tick().await;
+            let max_age = feco_server::storage::TEMP_MAX_AGE;
+            match feco_server::storage::sweep_temp(&state, max_age).await {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(deleted = n, "đã xóa tệp tạm còn sót"),
+                Err(e) => tracing::error!(error = %e, "không dọn được thư mục tệp tạm"),
+            }
             match account::purge_due(&state, std::time::SystemTime::now()).await {
                 Ok(0) => {}
                 Ok(n) => tracing::info!(deleted = n, "đã xóa tài khoản hết hạn chờ"),

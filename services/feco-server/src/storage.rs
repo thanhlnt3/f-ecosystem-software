@@ -116,6 +116,77 @@ pub fn temp_dir(state: &AppState) -> PathBuf {
     state.package_dir.join(".incoming")
 }
 
+/// Tệp tạm trong [`temp_dir`]: bị xóa khi bỏ giá trị này, kể cả khi yêu cầu trả lỗi sớm hay bị
+/// hủy giữa chừng (máy khách ngắt kết nối), để tệp tạm không chiếm đĩa.
+pub struct TempFile(PathBuf);
+
+impl TempFile {
+    pub fn new(path: PathBuf) -> Self {
+        Self(path)
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl std::ops::Deref for TempFile {
+    type Target = Path;
+
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl AsRef<Path> for TempFile {
+    fn as_ref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for TempFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Tuổi để [`sweep_temp`] xóa một tệp tạm: không yêu cầu hay lần quét nào chạy lâu như vậy.
+pub const TEMP_MAX_AGE: Duration = Duration::from_secs(24 * 3600);
+
+/// Xóa tệp trong [`temp_dir`] cũ hơn `max_age`: tệp còn sót khi tiến trình dừng đột ngột (tắt
+/// container, hết bộ nhớ) nên không kịp dọn. Trả số tệp đã xóa.
+pub async fn sweep_temp(state: &AppState, max_age: Duration) -> std::io::Result<usize> {
+    sweep_dir(&temp_dir(state), max_age, std::time::SystemTime::now()).await
+}
+
+/// Xóa tệp (không xóa thư mục con) trong `dir` có lần sửa cuối cách `now` từ `max_age` trở lên.
+pub async fn sweep_dir(
+    dir: &Path,
+    max_age: Duration,
+    now: std::time::SystemTime,
+) -> std::io::Result<usize> {
+    let mut entries = match tokio::fs::read_dir(dir).await {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(e) => return Err(e),
+    };
+    let mut removed = 0;
+    while let Some(entry) = entries.next_entry().await? {
+        let Ok(meta) = entry.metadata().await else {
+            continue;
+        };
+        let old = meta
+            .modified()
+            .ok()
+            .and_then(|m| now.duration_since(m).ok())
+            .is_some_and(|age| age >= max_age);
+        if meta.is_file() && old && tokio::fs::remove_file(entry.path()).await.is_ok() {
+            removed += 1;
+        }
+    }
+    Ok(removed)
+}
+
 /// Khóa của gói trong nơi lưu gói: `<app>/<v>/<app>-<v>-<nền tảng>.zip`, cùng thư mục phiên bản và
 /// cách đặt tên với bản dựng của pipeline desktop trong `downloads`.
 pub fn package_key(app_id: &str, version: &str, platform: &str) -> String {
@@ -777,4 +848,41 @@ pub async fn migrate_files(
         ));
     }
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn temp_file_is_removed_on_drop() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("upload");
+        std::fs::write(&path, b"x").unwrap();
+        let temp = TempFile::new(path.clone());
+        assert_eq!(temp.path(), path);
+        drop(temp);
+        assert!(!path.exists());
+        // Tệp đã được chuyển đi hay xóa trước: bỏ qua.
+        drop(TempFile::new(path));
+    }
+
+    #[tokio::test]
+    async fn sweep_removes_only_old_files() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("old"), b"x").unwrap();
+        std::fs::create_dir(dir.path().join("sub")).unwrap();
+        let now = std::time::SystemTime::now();
+        // Mọi tệp vừa tạo: chưa đủ tuổi.
+        assert_eq!(sweep_dir(dir.path(), TEMP_MAX_AGE, now).await.unwrap(), 0);
+        assert!(dir.path().join("old").exists());
+        // 25 giờ sau: tệp bị xóa, thư mục con giữ nguyên.
+        let later = now + Duration::from_secs(25 * 3600);
+        assert_eq!(sweep_dir(dir.path(), TEMP_MAX_AGE, later).await.unwrap(), 1);
+        assert!(!dir.path().join("old").exists());
+        assert!(dir.path().join("sub").is_dir());
+        // Thư mục chưa có: không lỗi.
+        let missing = dir.path().join("missing");
+        assert_eq!(sweep_dir(&missing, TEMP_MAX_AGE, later).await.unwrap(), 0);
+    }
 }

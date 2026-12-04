@@ -1961,44 +1961,36 @@ pub async fn handover_ready(db: &Db, order: &Order) -> OrderResult<bool> {
 }
 
 /// Lưu các tệp đã nhận vào nơi lưu tệp riêng tư (container `files` khi dùng Blob, design B5),
-/// xóa tệp tạm, và ghi vào cơ sở dữ liệu. Mỗi tệp: (tên, tệp tạm, SHA-256, kích thước).
+/// xóa tệp tạm, và ghi vào cơ sở dữ liệu. Mỗi tệp: (tên, tệp tạm, SHA-256, kích thước); tệp
+/// tạm chưa lưu bị xóa khi hàm trả về.
 pub async fn keep_files(
     state: &AppState,
     order: Uuid,
     message: Option<i64>,
-    files: Vec<(String, std::path::PathBuf, String, u64)>,
+    files: Vec<(String, crate::storage::TempFile, String, u64)>,
 ) -> OrderResult<()> {
     let store = crate::storage::files_store(state);
-    let mut rest = files.into_iter();
-    let result: OrderResult<()> = async {
-        for (name, tmp, sha, size) in rest.by_ref() {
-            let key = file_key(order, Uuid::new_v4());
-            let stored = match crate::storage::save_upload(&store, &key, &tmp, &sha).await {
-                Ok(stored) => stored,
-                Err(e) => {
-                    tracing::error!(error = %e, %order, "không lưu được tệp của đơn");
-                    return Err(problem(
-                        StatusCode::SERVICE_UNAVAILABLE,
-                        "unavailable",
-                        "Không lưu được tệp, hãy thử lại sau.",
-                        "Couldn't store the file, please try again later.",
-                    ));
-                }
-            };
-            if let Err(e) =
-                add_file(&state.db, order, message, &name, &stored.raw(), size, &sha).await
-            {
-                let _ = stored.delete().await;
-                return Err(e);
+    for (name, tmp, sha, size) in files {
+        let key = file_key(order, Uuid::new_v4());
+        let stored = match crate::storage::save_upload(&store, &key, &tmp, &sha).await {
+            Ok(stored) => stored,
+            Err(e) => {
+                tracing::error!(error = %e, %order, "không lưu được tệp của đơn");
+                return Err(problem(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "unavailable",
+                    "Không lưu được tệp, hãy thử lại sau.",
+                    "Couldn't store the file, please try again later.",
+                ));
             }
+        };
+        if let Err(e) = add_file(&state.db, order, message, &name, &stored.raw(), size, &sha).await
+        {
+            let _ = stored.delete().await;
+            return Err(e);
         }
-        Ok(())
     }
-    .await;
-    for (_, tmp, _, _) in rest {
-        let _ = tokio::fs::remove_file(&tmp).await;
-    }
-    result
+    Ok(())
 }
 
 /// Khóa của tệp đơn `file` trong nơi lưu tệp riêng tư ([`crate::storage::files_store`]).

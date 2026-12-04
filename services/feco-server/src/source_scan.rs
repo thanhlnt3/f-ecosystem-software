@@ -12,7 +12,7 @@
 //! hàng lại. Báo cáo đầy đủ ở `source_submissions.report` (bí mật đã che), tóm tắt ở
 //! `app_versions.checks.source`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use axum::http::StatusCode;
 use feco_codescan::{FetchError, OsvClient, Report, ScanOptions, Severity};
@@ -311,7 +311,8 @@ pub async fn scan_submission(
     };
     // Mã nguồn git được tải vào file tạm, xóa sau khi quét. Mã nguồn tải lên đọc từ nơi lưu tệp
     // riêng tư (tệp tạm khi ở Blob, xóa khi bỏ `local`).
-    let mut fetched: Option<PathBuf> = None;
+    // Mã nguồn tải từ GitHub: tệp tạm, xóa khi bỏ giá trị (kể cả khi trả lỗi sớm).
+    let mut fetched: Option<crate::storage::TempFile> = None;
     let mut local = None;
     let zip = match origin.as_str() {
         "git" => {
@@ -326,6 +327,7 @@ pub async fn scan_submission(
                 .await
                 .map_err(|e| e.to_string())?;
             let dest = dir.join(format!("source-{}.zip", Uuid::new_v4()));
+            let guard = crate::storage::TempFile::new(dest.clone());
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(600))
                 .build()
@@ -344,29 +346,25 @@ pub async fn scan_submission(
             {
                 Ok(_) => {}
                 Err(FetchError::Network(e)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Ok(Scanned::Retry(format!(
                         "không tải được mã nguồn {repository}@{commit}: {e}"
                     )));
                 }
                 Err(FetchError::Status(code)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Ok(Scanned::Failed(format!(
                         "Không tải được mã nguồn từ {repository} tại commit {commit} (HTTP {code}): repo phải công khai trên GitHub và commit phải tồn tại."
                     )));
                 }
                 Err(FetchError::TooLarge(_)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Ok(Scanned::Failed(format!(
                         "Mã nguồn {repository}@{commit} lớn hơn 200 MB."
                     )));
                 }
                 Err(FetchError::Io(e)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Err(e);
                 }
             }
-            fetched = Some(dest.clone());
+            fetched = Some(guard);
             dest
         }
         _ => {
@@ -386,9 +384,7 @@ pub async fn scan_submission(
         ..ScanOptions::default()
     };
     let scanned = feco_codescan::scan(Path::new(&zip), &opts).await;
-    if let Some(f) = fetched {
-        let _ = tokio::fs::remove_file(f).await;
-    }
+    drop(fetched);
     drop(local);
     Ok(match scanned {
         Ok(report) => Scanned::Done { origin, report },

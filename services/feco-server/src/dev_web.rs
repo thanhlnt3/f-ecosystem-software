@@ -11,7 +11,7 @@
 //! API cho launcher và app: `GET /v1/catalog/{id}/update` (phát hành dần),
 //! `POST /v1/apps/crashes` (app báo lỗi khi chạy, bằng access token của app).
 
-use std::{path::PathBuf, sync::Arc};
+use std::sync::Arc;
 
 use askama::Template;
 use axum::{
@@ -1000,9 +1000,10 @@ pub async fn version_action(
 }
 
 /// Ghi gói đang tải lên vào file tạm, vừa ghi vừa tính SHA-256 và chặn ở 2 GB.
+/// Tệp tạm bị xóa khi bỏ giá trị (lỗi, yêu cầu bị hủy); `file` đứng trước để được đóng trước.
 struct Incoming {
-    path: PathBuf,
     file: tokio::fs::File,
+    path: crate::storage::TempFile,
     hasher: sha2::Sha256,
     size: u64,
     /// Mã nguồn (giới hạn 200 MB) thay vì gói (2 GB).
@@ -1022,13 +1023,13 @@ impl Incoming {
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(|e| DevError::Upstream(e.to_string()))?;
-        let path = dir.join(format!("{}.zip", Uuid::new_v4()));
-        let file = tokio::fs::File::create(&path)
+        let path = crate::storage::TempFile::new(dir.join(format!("{}.zip", Uuid::new_v4())));
+        let file = tokio::fs::File::create(path.path())
             .await
             .map_err(|e| DevError::Upstream(e.to_string()))?;
         Ok(Self {
-            path,
             file,
+            path,
             hasher: sha2::Sha256::new(),
             size: 0,
             source: false,
@@ -1060,7 +1061,7 @@ impl Incoming {
             .map_err(|e| DevError::Upstream(e.to_string()))
     }
 
-    async fn finish(mut self) -> DevResult<(PathBuf, String, u64)> {
+    async fn finish(mut self) -> DevResult<(crate::storage::TempFile, String, u64)> {
         self.file
             .flush()
             .await
@@ -1110,10 +1111,7 @@ pub async fn upload_package(
                     }
                     let mut incoming = Incoming::create(&state).await?;
                     while let Some(chunk) = field.chunk().await.map_err(bad)? {
-                        if let Err(e) = incoming.push(&chunk).await {
-                            let _ = tokio::fs::remove_file(&incoming.path).await;
-                            return Err(e);
-                        }
+                        incoming.push(&chunk).await?;
                     }
                     stored = Some(incoming.finish().await?);
                 }
@@ -1141,9 +1139,6 @@ pub async fn upload_package(
             },
         )
         .await;
-        if result.is_err() {
-            let _ = tokio::fs::remove_file(&path).await;
-        }
         result
     }
     .await;
@@ -1190,10 +1185,7 @@ pub async fn upload_source(
                     }
                     let mut incoming = Incoming::create_source(&state).await?;
                     while let Some(chunk) = field.chunk().await.map_err(bad)? {
-                        if let Err(e) = incoming.push(&chunk).await {
-                            let _ = tokio::fs::remove_file(&incoming.path).await;
-                            return Err(e);
-                        }
+                        incoming.push(&chunk).await?;
                     }
                     stored = Some(incoming.finish().await?);
                 }
@@ -1220,9 +1212,6 @@ pub async fn upload_source(
             },
         )
         .await;
-        if result.is_err() {
-            let _ = tokio::fs::remove_file(&path).await;
-        }
         result
     }
     .await;
@@ -1369,10 +1358,7 @@ pub async fn api_package(
                 Ok(c) => incoming.push(&c).await,
                 Err(e) => Err(DevError::Upstream(e.to_string())),
             };
-            if let Err(e) = pushed {
-                let _ = tokio::fs::remove_file(&incoming.path).await;
-                return Err(e);
-            }
+            pushed?;
         }
         let (path, sha, size) = incoming.finish().await?;
         let result = dev::store_package(
@@ -1388,9 +1374,6 @@ pub async fn api_package(
             },
         )
         .await;
-        if result.is_err() {
-            let _ = tokio::fs::remove_file(&path).await;
-        }
         result
     }
     .await;
@@ -1425,10 +1408,7 @@ pub async fn api_source(
                 Ok(c) => incoming.push(&c).await,
                 Err(e) => Err(DevError::Upstream(e.to_string())),
             };
-            if let Err(e) = pushed {
-                let _ = tokio::fs::remove_file(&incoming.path).await;
-                return Err(e);
-            }
+            pushed?;
         }
         let (path, sha, size) = incoming.finish().await?;
         let result = crate::source_scan::store_upload(
@@ -1443,9 +1423,6 @@ pub async fn api_source(
             },
         )
         .await;
-        if result.is_err() {
-            let _ = tokio::fs::remove_file(&path).await;
-        }
         result
     }
     .await;
