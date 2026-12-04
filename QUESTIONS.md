@@ -640,8 +640,8 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 
 146. **Ai tạo container `tuf` và `files` trên tài khoản lưu trữ thật (task 4.7, 6.1, design B6, B8)?**
      Design và tasks chỉ tạo ba container cho Azurite (`scripts/azurite.sh`); SAS từ `blob-sas`
-     chỉ có quyền trong container nên máy chủ không tự tạo được. Trên tài khoản dev, `tuf` đã có
-     (riêng tư) khi chạy `storage-migrate tuf` ngày 04/12/2026; `files` chưa có. Đề xuất: thêm vào
+     chỉ có quyền trong container nên máy chủ không tự tạo được. Trên tài khoản dev, chủ dự án đã
+     tạo `tuf` (riêng tư) bằng tay ngày 04/12/2026; `files` chưa có. Đề xuất: thêm vào
      sổ tay cắt chuyển (task 6.2) bước `az storage container create -n <tên> --public-access off`
      cho `tuf` và `files` trước lệnh chuyển, chạy bằng chuỗi kết nối như `blob-sas`, hoặc để
      `blob-sas-refresh.sh` tạo container còn thiếu khi khởi động. Cần chủ dự án chọn.
