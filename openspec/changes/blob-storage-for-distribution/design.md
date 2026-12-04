@@ -109,16 +109,35 @@ qua một `Notify`):
 1. Giữ khóa tư vấn PostgreSQL `pg_try_advisory_lock(<hằng số của kho TUF>)` trên một kết nối riêng.
    Không lấy được (bộ xử lý khác, hay lệnh xoay khóa đang chạy) thì bỏ lượt này. Nhờ vậy vẫn đúng
    khi chạy nhiều bản máy chủ.
-2. Lấy mọi yêu cầu `queued` đã tới `next_attempt_at`, theo `id`.
-3. **Gộp**: các yêu cầu liền nhau loại `publish`, `revoke`, `remove_app`, `set_icon` được áp vào
+2. **Khôi phục sau sự cố**: đặt mọi yêu cầu còn `running` về `queued` (giữ `attempts`). Chỉ người giữ
+   khóa tư vấn mới chạy yêu cầu, nên dòng `running` lúc này chắc chắn là của một lượt trước đã chết
+   (máy chủ tắt, tiến trình bị kill) giữa chừng.
+3. Lấy mọi yêu cầu `queued` đã tới `next_attempt_at`, theo `id`, và đặt chúng `running`.
+4. **Gộp**: các yêu cầu liền nhau loại `publish`, `revoke`, `remove_app`, `set_icon` được áp vào
    cùng một `RepositoryEditor` và ký **một lần** (một `N.targets.json`). Yêu cầu `maintain` đứng sau
    một lần ký như vậy thì đánh dấu xong luôn (lần ký đã làm mới snapshot và timestamp).
-4. Ghi theo B2. Thành công: mọi yêu cầu trong nhóm `done`, cập nhật trạng thái phiên bản
-   (`releasing` → `released`, B3.1), ghi nhật ký kiểm toán. Lỗi: xem "Thử lại".
-5. Nhả khóa tư vấn.
+5. Ghi theo B2. Thành công: mọi yêu cầu trong nhóm `done`, cập nhật trạng thái phiên bản
+   (`releasing` → `released`, B3.1), ghi nhật ký kiểm toán, trong cùng một giao dịch CSDL. Lỗi: xem
+   "Thử lại".
+6. Nhả khóa tư vấn.
 
 Một yêu cầu không hợp lệ (ví dụ target đã tồn tại với nội dung khác) không được kéo cả nhóm lỗi theo:
 nhóm được ký lại không có yêu cầu đó, yêu cầu đó thành `failed` ngay (không thử lại) kèm lỗi.
+
+**Chạy lại không gây hại**: máy chủ có thể chết sau khi đã ghi `timestamp.json` nhưng trước khi đánh
+dấu `done`; bước 2 sẽ chạy lại các yêu cầu đó. Vì vậy áp mỗi loại yêu cầu phải cho cùng kết quả khi
+kho đã có thay đổi đó:
+
+- `publish`: target cùng tên và cùng SHA-256, độ dài, metadata đã có trong `targets.json` đã ký thì
+  coi là xong, không ký lại vì nó. Chỉ khác nội dung mới là yêu cầu không hợp lệ.
+- `revoke`, `remove_app`: target hay app đã không còn thì coi là xong.
+- `set_icon`: logo hiện tại đã đúng SHA-256 thì coi là xong.
+- `maintain`: `Repo::maintain` vốn không làm gì khi metadata còn đủ hạn.
+- Nếu mọi yêu cầu trong nhóm đều đã xong theo các quy tắc trên thì không ký phiên bản metadata mới.
+
+**Thêm yêu cầu** cùng giao dịch với thay đổi trạng thái đi kèm (ví dụ đặt `releasing`), để không có
+phiên bản `releasing` mà thiếu yêu cầu, hay yêu cầu mà phiên bản không đổi trạng thái. Sau khi giao
+dịch xong mới gọi `Notify`.
 
 **Thử lại**: lỗi tạm thời (Blob, mạng, CSDL) thì `attempts += 1`, `next_attempt_at` lùi dần 10 giây,
 30 giây, 1 phút, 5 phút, rồi mỗi 5 phút; không bao giờ bỏ. Lần lỗi thứ 3 liên tiếp gửi

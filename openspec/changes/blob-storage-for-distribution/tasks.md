@@ -7,7 +7,7 @@
 
 ## 2. Hàng đợi ký (kho vẫn trên đĩa)
 
-- [ ] 2.1 Migration `tuf_jobs` và trạng thái phiên bản `releasing`; module `tuf_queue` (thêm yêu cầu, bộ xử lý với khóa tư vấn PostgreSQL, gộp nhóm, tách yêu cầu không hợp lệ); xác minh bằng test scenario "Nhiều yêu cầu ký cùng lúc" (gồm hai bộ xử lý chạy cùng lúc)
+- [ ] 2.1 Migration `tuf_jobs` và trạng thái phiên bản `releasing`; module `tuf_queue` (thêm yêu cầu, bộ xử lý với khóa tư vấn PostgreSQL, gộp nhóm, tách yêu cầu không hợp lệ, đặt lại dòng `running` khi giữ khóa, áp yêu cầu đã có trong kho thành xong; thêm yêu cầu cùng giao dịch với trạng thái phiên bản); xác minh bằng test scenario "Nhiều yêu cầu ký cùng lúc" (gồm hai bộ xử lý chạy cùng lúc), test chết giữa chừng (dừng sau khi ghi `timestamp.json`, trước khi đánh dấu `done`: lượt sau đặt lại, không ký phiên bản metadata mới, phiên bản thành `released`), và test chạy lại từng loại yêu cầu
 - [ ] 2.2 Phát hành, thu hồi, gỡ app, đặt logo đi qua hàng đợi; chặn trong CSDL khi thu hồi vẫn có hiệu lực ngay; vòng 5 phút chỉ thêm yêu cầu `maintain`; bỏ `state.tuf_lock`; xác minh bằng test hiện có của phát hành, thu hồi, gỡ app, và test scenario "Phát hành chờ ký"
 - [ ] 2.3 Thử lại có lùi dần, cảnh báo quản trị ở lần lỗi thứ 3 liên tiếp (một lần cho mỗi đợt lỗi), hủy yêu cầu ở bảng quản trị (Quản trị hệ thống, nhật ký kiểm toán); xác minh bằng test scenario "Không kết nối được Blob" (lỗi giả ở lớp ghi, thử lại, cảnh báo đúng một lần, xong mà không bấm lại)
 - [ ] 2.4 Cổng nhà phát triển hiện "Đang phát hành" (kèm "đang thử lại") và lỗi khi yêu cầu bị hủy hay thất bại; chuỗi giao diện đủ các ngôn ngữ đang có; xác minh bằng test trang
