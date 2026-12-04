@@ -175,6 +175,21 @@ impl Store for FsStore {
         Ok(meta)
     }
 
+    async fn put(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta> {
+        let file = self.file_path(path)?;
+        let (temp, sha, _) = self.write_temp(path, &file, source, opts).await?;
+        if let Err(e) = tokio::fs::rename(&temp, &file).await {
+            let _ = tokio::fs::remove_file(&temp).await;
+            return Err(Error::io(path, e));
+        }
+        let mut meta = self
+            .meta_of(path, &file)
+            .await?
+            .ok_or_else(|| Error::NotFound(path.to_owned()))?;
+        meta.sha256 = Some(sha);
+        Ok(meta)
+    }
+
     async fn put_replace(
         &self,
         path: &str,

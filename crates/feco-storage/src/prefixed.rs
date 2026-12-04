@@ -73,6 +73,14 @@ impl Store for PrefixedStore {
             .map_err(|e| self.local_err(e))
     }
 
+    async fn put(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta> {
+        let full = self.full(path)?;
+        self.inner
+            .put(&full, source, opts)
+            .await
+            .map_err(|e| self.local_err(e))
+    }
+
     async fn put_replace(
         &self,
         path: &str,

@@ -6,13 +6,16 @@
 //! ([`check_sas`]) và khi khởi động ở production ([`wait_for_sas`]).
 
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use feco_config::{BlobConfig, StorageConfig};
-use feco_storage::{BlobStore, Sas};
+use feco_storage::{BlobStore, ByteStream, FsStore, PutOptions, Sas, Source, Store};
+use futures_util::TryStreamExt;
 use jiff::{SignedDuration, Timestamp};
 use serde_json::json;
+use tokio::io::AsyncWriteExt;
 
 use crate::AppState;
 
@@ -68,12 +71,14 @@ impl BlobStores {
     }
 }
 
-/// Kho TUF của máy chủ: container `tuf` khi dùng Blob, thư mục `FECO_TUF_REPO` khi không.
+/// Kho TUF của máy chủ: container `tuf` khi dùng Blob, thư mục `FECO_TUF_REPO` khi không. Gói
+/// phát hành được chép từ [`packages_store`].
 pub fn tuf_repo(state: &AppState, tuf: &feco_config::TufConfig) -> feco_tuf::Repo {
-    match &state.blob {
+    let repo = match &state.blob {
         Some(blob) => feco_tuf::Repo::on_store(blob.tuf.clone()),
         None => feco_tuf::Repo::open(&tuf.repo),
-    }
+    };
+    repo.with_packages(packages_store(state))
 }
 
 /// Nơi đọc kho TUF cho `/tuf/*`: container `tuf` khi dùng Blob (kể cả máy chỉ phục vụ, không có
@@ -84,6 +89,189 @@ pub fn tuf_store(state: &AppState) -> Option<Arc<dyn feco_storage::Store>> {
     }
     let tuf = state.tuf.as_ref()?;
     Some(Arc::new(feco_storage::FsStore::new(&tuf.repo)))
+}
+
+/// Nơi lưu gói F-Store (design B5): container `downloads` khi dùng Blob, thư mục
+/// `FECO_DEVELOPER_PACKAGE_DIR` khi không. Khóa: [`package_key`].
+pub fn packages_store(state: &AppState) -> Arc<dyn Store> {
+    match &state.blob {
+        Some(blob) => blob.downloads.clone(),
+        None => Arc::new(FsStore::new(&state.package_dir)),
+    }
+}
+
+/// Nơi lưu tệp riêng tư (mã nguồn nộp kèm, tệp đơn xây app, đính kèm chat; design B5): container
+/// `files` khi dùng Blob, thư mục `files/` trong `FECO_DEVELOPER_PACKAGE_DIR` khi không. Không bao
+/// giờ là nơi lưu gói, để tệp riêng không nằm cạnh bản tải về.
+pub fn files_store(state: &AppState) -> Arc<dyn Store> {
+    match &state.blob {
+        Some(blob) => blob.files.clone(),
+        None => Arc::new(FsStore::new(state.package_dir.join("files"))),
+    }
+}
+
+/// Thư mục tệp tạm của máy chủ (tệp đang nhận, bản sao để kiểm tra): `.incoming/` trong
+/// `FECO_DEVELOPER_PACKAGE_DIR`.
+pub fn temp_dir(state: &AppState) -> PathBuf {
+    state.package_dir.join(".incoming")
+}
+
+/// Khóa của gói trong nơi lưu gói: `<app>/<v>/<app>-<v>-<nền tảng>.zip`, cùng thư mục phiên bản và
+/// cách đặt tên với bản dựng của pipeline desktop trong `downloads`.
+pub fn package_key(app_id: &str, version: &str, platform: &str) -> String {
+    format!(
+        "{app_id}/{version}/{}",
+        crate::developer::target_name(app_id, version, platform)
+    )
+}
+
+/// Một tệp đã lưu, theo giá trị cột `storage_path`/`path` trong CSDL: khóa trong một [`Store`]
+/// (mọi tệp ghi từ thay đổi blob-storage-for-distribution), hay đường dẫn tuyệt đối trên đĩa (tệp
+/// ghi trước đó, cho tới khi `storage-migrate` chuyển chúng).
+#[derive(Clone)]
+pub enum Stored {
+    Disk(PathBuf),
+    Key(Arc<dyn Store>, String),
+}
+
+impl Stored {
+    /// `raw` tuyệt đối là tệp trên đĩa, không thì là khóa trong `store`.
+    pub fn new(store: Arc<dyn Store>, raw: &str) -> Self {
+        if Path::new(raw).is_absolute() {
+            Self::Disk(PathBuf::from(raw))
+        } else {
+            Self::Key(store, raw.to_owned())
+        }
+    }
+
+    /// Giá trị lưu vào CSDL.
+    pub fn raw(&self) -> String {
+        match self {
+            Self::Disk(path) => path.to_string_lossy().into_owned(),
+            Self::Key(_, key) => key.clone(),
+        }
+    }
+
+    /// Nội dung dạng luồng; `None` khi không có tệp.
+    pub async fn stream(&self) -> std::io::Result<Option<ByteStream>> {
+        match self {
+            Self::Disk(path) => match tokio::fs::File::open(path).await {
+                Ok(f) => Ok(Some(Box::pin(feco_storage::file_stream(f)))),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+                Err(e) => Err(e),
+            },
+            Self::Key(store, key) => store.get_stream(key).await.map_err(std::io::Error::other),
+        }
+    }
+
+    /// Toàn bộ nội dung (tệp nhỏ: đính kèm chat); `None` khi không có tệp.
+    pub async fn read(&self) -> std::io::Result<Option<Vec<u8>>> {
+        let Some(mut stream) = self.stream().await? else {
+            return Ok(None);
+        };
+        let mut out = Vec::new();
+        while let Some(chunk) = stream.try_next().await? {
+            out.extend_from_slice(&chunk);
+        }
+        Ok(Some(out))
+    }
+
+    /// Một tệp trên đĩa có nội dung này, cho việc cần đọc ngẫu nhiên (zip: kiểm tra tự động, kiểm
+    /// chữ ký mã). Tệp trên đĩa và khóa của [`FsStore`] dùng tại chỗ; khóa của Blob được tải theo
+    /// luồng vào một tệp tạm trong `temp_dir`, xóa khi bỏ [`LocalCopy`].
+    pub async fn local(&self, temp_dir: &Path) -> std::io::Result<LocalCopy> {
+        let (store, key) = match self {
+            Self::Disk(path) => return Ok(LocalCopy::borrowed(path.clone())),
+            Self::Key(store, key) => (store, key),
+        };
+        if let Some(fs) = store.as_any().downcast_ref::<FsStore>() {
+            return Ok(LocalCopy::borrowed(
+                fs.file_path(key).map_err(std::io::Error::other)?,
+            ));
+        }
+        let mut stream = store
+            .get_stream(key)
+            .await
+            .map_err(std::io::Error::other)?
+            .ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("không có {}/{key}", store.describe()),
+                )
+            })?;
+        tokio::fs::create_dir_all(temp_dir).await?;
+        let copy = LocalCopy {
+            path: temp_dir.join(format!("{}.tmp", uuid::Uuid::new_v4())),
+            temp: true,
+        };
+        let mut file = tokio::fs::File::create(&copy.path).await?;
+        while let Some(chunk) = stream.try_next().await? {
+            file.write_all(&chunk).await?;
+        }
+        file.flush().await?;
+        Ok(copy)
+    }
+
+    /// Xóa tệp (bỏ qua khi không có).
+    pub async fn delete(&self) -> std::io::Result<()> {
+        match self {
+            Self::Disk(path) => match tokio::fs::remove_file(path).await {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+                _ => Ok(()),
+            },
+            Self::Key(store, key) => store
+                .delete(key)
+                .await
+                .map(|_| ())
+                .map_err(std::io::Error::other),
+        }
+    }
+}
+
+/// Tệp trên đĩa từ [`Stored::local`]; tệp tạm bị xóa khi bỏ giá trị này.
+pub struct LocalCopy {
+    path: PathBuf,
+    temp: bool,
+}
+
+impl LocalCopy {
+    fn borrowed(path: PathBuf) -> Self {
+        Self { path, temp: false }
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for LocalCopy {
+    fn drop(&mut self) {
+        if self.temp {
+            let _ = std::fs::remove_file(&self.path);
+        }
+    }
+}
+
+/// Lưu tệp tạm `temp` (đã nhận và kiểm) thành `key` trong `store`, thay tệp cũ cùng khóa, rồi xóa
+/// tệp tạm. `sha256` là giá trị đã tính khi nhận: store kiểm lại khi ghi.
+pub async fn save_upload(
+    store: &Arc<dyn Store>,
+    key: &str,
+    temp: &Path,
+    sha256: &str,
+) -> Result<Stored, feco_storage::Error> {
+    let result = store
+        .put(
+            key,
+            Source::File(temp.to_path_buf()),
+            &PutOptions {
+                sha256: Some(sha256.to_owned()),
+                ..Default::default()
+            },
+        )
+        .await;
+    let _ = tokio::fs::remove_file(temp).await;
+    result.map(|_| Stored::Key(store.clone(), key.to_owned()))
 }
 
 /// Tình trạng SAS của một container lúc `now`: `Ok(còn lại)` hay lỗi (thiếu, hỏng, hết hạn).
@@ -352,5 +540,241 @@ pub async fn migrate_tuf(
     .await;
     let _ = std::fs::remove_dir_all(&scratch);
     report.targets = result?;
+    Ok(report)
+}
+
+/// Kết quả của [`migrate_files`].
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct FilesReport {
+    /// Tệp đã chép.
+    pub copied: usize,
+    /// Tệp đích đã có và cùng nội dung: không chép lại.
+    pub skipped: usize,
+    /// Tệp trong CSDL mà không còn trên đĩa (giữ nguyên dòng CSDL; đọc tệp đó vẫn báo lỗi).
+    pub missing: Vec<String>,
+}
+
+/// Cách đổi dòng CSDL sang khóa mới sau khi chép.
+enum Row {
+    Package {
+        version: uuid::Uuid,
+        platform: String,
+    },
+    Source(uuid::Uuid),
+    OrderFile(uuid::Uuid),
+    Attachment(uuid::Uuid),
+    /// Bàn giao cuối: không có dòng CSDL.
+    None,
+}
+
+/// Một tệp cần chuyển: đường dẫn trên đĩa, nơi lưu và khóa đích, SHA-256 đã ghi nhận (nếu có).
+struct Move {
+    from: PathBuf,
+    to: Arc<dyn Store>,
+    key: String,
+    sha256: Option<String>,
+    row: Row,
+}
+
+/// Chép một tệp lên nơi lưu nếu chưa có. Đích đã có thì so SHA-256 (metadata, hoặc băm luồng với
+/// blob do script cron cũ chép): cùng nội dung thì bỏ qua, khác thì lỗi (không ghi đè). `false`
+/// khi tệp không còn trên đĩa.
+async fn move_one(m: &Move, report: &mut FilesReport) -> Result<bool, String> {
+    if !tokio::fs::try_exists(&m.from).await.unwrap_or(false) {
+        report.missing.push(m.from.display().to_string());
+        return Ok(false);
+    }
+    let expected = match &m.sha256 {
+        Some(sha) => sha.to_ascii_lowercase(),
+        None => {
+            // Băm theo luồng (bàn giao cuối có thể lớn).
+            let dir = FsStore::new(m.from.parent().unwrap_or(Path::new("/")));
+            let name = m.from.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            stream_sha256(&dir, name).await?
+        }
+    };
+    let at = format!("{}/{}", m.to.describe(), m.key);
+    match m.to.head(&m.key).await.map_err(|e| e.to_string())? {
+        Some(meta) => {
+            let actual = match meta.sha256 {
+                Some(sha) => sha.to_ascii_lowercase(),
+                None => stream_sha256(m.to.as_ref(), &m.key).await?,
+            };
+            if actual != expected {
+                return Err(format!(
+                    "{at} đã có với nội dung khác {} (SHA-256 {actual}, cần {expected}); không ghi đè",
+                    m.from.display()
+                ));
+            }
+            report.skipped += 1;
+        }
+        None => {
+            m.to.put_new(
+                &m.key,
+                Source::File(m.from.clone()),
+                &PutOptions {
+                    sha256: Some(expected),
+                    ..Default::default()
+                },
+            )
+            .await
+            .map_err(|e| format!("chép {} → {at}: {e}", m.from.display()))?;
+            report.copied += 1;
+        }
+    }
+    Ok(true)
+}
+
+/// Đổi dòng CSDL của `m` từ đường dẫn cũ sang khóa (chỉ khi dòng còn trỏ đường dẫn cũ).
+async fn update_row(db: &crate::store::Db, m: &Move) -> sqlx::Result<()> {
+    let old = m.from.to_string_lossy().into_owned();
+    let q = match &m.row {
+        Row::Package { version, platform } => sqlx::query(
+            "UPDATE app_packages SET storage_path = $1
+             WHERE storage_path = $2 AND version_id = $3 AND platform = $4",
+        )
+        .bind(&m.key)
+        .bind(old)
+        .bind(version)
+        .bind(platform),
+        Row::Source(version) => sqlx::query(
+            "UPDATE source_submissions SET storage_path = $1
+             WHERE storage_path = $2 AND version_id = $3",
+        )
+        .bind(&m.key)
+        .bind(old)
+        .bind(version),
+        Row::OrderFile(id) => {
+            sqlx::query("UPDATE order_files SET path = $1 WHERE path = $2 AND id = $3")
+                .bind(&m.key)
+                .bind(old)
+                .bind(id)
+        }
+        Row::Attachment(id) => {
+            sqlx::query("UPDATE chat_attachments SET path = $1 WHERE path = $2 AND id = $3")
+                .bind(&m.key)
+                .bind(old)
+                .bind(id)
+        }
+        Row::None => return Ok(()),
+    };
+    q.execute(db).await.map(|_| ())
+}
+
+/// Chuyển gói và tệp riêng tư còn nằm trên đĩa (dòng CSDL có đường dẫn tuyệt đối, ghi trước thay
+/// đổi blob-storage-for-distribution) lên nơi lưu của máy chủ, rồi đổi dòng CSDL sang khóa (design
+/// B8): gói → [`packages_store`] (`<app>/<v>/<app>-<v>-<nền tảng>.zip`); mã nguồn, tệp đơn, bàn
+/// giao cuối, đính kèm chat → [`files_store`]. Tệp trên đĩa được giữ (xóa volume sau khi chạy
+/// ổn). Chạy lại an toàn: dòng đã là khóa không bị đụng, tệp đích đã có cùng nội dung được bỏ qua.
+pub async fn migrate_files(
+    state: &AppState,
+    mut progress: impl FnMut(&str),
+) -> Result<FilesReport, String> {
+    let db = &state.db;
+    let db_err = |e: sqlx::Error| e.to_string();
+    let packages = packages_store(state);
+    let files = files_store(state);
+    let mut moves = Vec::new();
+
+    let rows: Vec<(uuid::Uuid, String, String, String, String, String)> = sqlx::query_as(
+        "SELECT p.version_id, p.platform, p.storage_path, p.sha256, v.app_id, v.version
+         FROM app_packages p JOIN app_versions v ON v.id = p.version_id
+         WHERE p.storage_path LIKE '/%' ORDER BY v.app_id, v.version, p.platform",
+    )
+    .fetch_all(db)
+    .await
+    .map_err(db_err)?;
+    for (version, platform, path, sha, app, v) in rows {
+        moves.push(Move {
+            from: PathBuf::from(path),
+            to: packages.clone(),
+            key: package_key(&app, &v, &platform),
+            sha256: Some(sha),
+            row: Row::Package { version, platform },
+        });
+    }
+    let rows: Vec<(uuid::Uuid, String, Option<String>, String, String)> = sqlx::query_as(
+        "SELECT s.version_id, s.storage_path, s.sha256, v.app_id, v.version
+         FROM source_submissions s JOIN app_versions v ON v.id = s.version_id
+         WHERE s.storage_path LIKE '/%'",
+    )
+    .fetch_all(db)
+    .await
+    .map_err(db_err)?;
+    for (version, path, sha, app, v) in rows {
+        moves.push(Move {
+            from: PathBuf::from(path),
+            to: files.clone(),
+            key: crate::source_scan::source_key(&app, &v),
+            sha256: sha,
+            row: Row::Source(version),
+        });
+    }
+    let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String)> =
+        sqlx::query_as("SELECT id, order_id, path, sha256 FROM order_files WHERE path LIKE '/%'")
+            .fetch_all(db)
+            .await
+            .map_err(db_err)?;
+    for (id, order, path, sha) in rows {
+        moves.push(Move {
+            from: PathBuf::from(path),
+            to: files.clone(),
+            key: crate::orders::file_key(order, id),
+            sha256: Some(sha),
+            row: Row::OrderFile(id),
+        });
+    }
+    let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String)> = sqlx::query_as(
+        "SELECT a.id, m.conversation_id, a.path, a.sha256
+         FROM chat_attachments a JOIN chat_messages m ON m.id = a.message_id
+         WHERE a.path LIKE '/%'",
+    )
+    .fetch_all(db)
+    .await
+    .map_err(db_err)?;
+    for (id, conversation, path, sha) in rows {
+        moves.push(Move {
+            from: PathBuf::from(path),
+            to: files.clone(),
+            key: crate::chat::attachment_key(conversation, id),
+            sha256: Some(sha),
+            row: Row::Attachment(id),
+        });
+    }
+    // Bàn giao cuối không có dòng CSDL: tìm ở chỗ cũ trên đĩa.
+    let orders: Vec<uuid::Uuid> = sqlx::query_scalar("SELECT id FROM orders")
+        .fetch_all(db)
+        .await
+        .map_err(db_err)?;
+    for id in orders {
+        let from = state
+            .package_dir
+            .join("orders")
+            .join(id.to_string())
+            .join("handover.zip");
+        if tokio::fs::try_exists(&from).await.unwrap_or(false) {
+            moves.push(Move {
+                from,
+                to: files.clone(),
+                key: format!("orders/{id}/handover.zip"),
+                sha256: None,
+                row: Row::None,
+            });
+        }
+    }
+
+    let mut report = FilesReport::default();
+    for m in &moves {
+        if !move_one(m, &mut report).await? {
+            continue;
+        }
+        update_row(db, m).await.map_err(db_err)?;
+        progress(&format!(
+            "{} → {}/{}",
+            m.from.display(),
+            m.to.describe(),
+            m.key
+        ));
+    }
     Ok(report)
 }

@@ -695,7 +695,10 @@ pub async fn download(
         chat::for_participant(&state.db, id, subject).await?;
         let a = chat::attachment(&state.db, id, att).await?;
         chat::downloadable(&a)?;
-        let bytes = tokio::fs::read(&a.path).await?;
+        let bytes = crate::storage::Stored::new(crate::storage::files_store(&state), &a.path)
+            .read()
+            .await?
+            .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::NotFound))?;
         Ok::<_, ChatError>((a, bytes))
     }
     .await;

@@ -377,27 +377,38 @@ async fn load(db: &Db, version_id: Uuid) -> Result<Loaded, String> {
 
 async fn scan_all(state: &AppState, v: &Loaded, full: bool) -> Result<Vec<scan::Report>, String> {
     let engines = engines(state).await.map_err(|e| e.to_string())?;
+    let packages = crate::storage::packages_store(state);
     let mut reports = Vec::new();
     for (platform, path) in &v.packages {
         let declared = v.manifest.platforms.iter().find(|p| p.key() == *platform);
         let (entry, arch) = declared
             .map(|p| (p.entry.as_str(), p.arch.as_str()))
             .unwrap_or_default();
-        let mut report = scan::check_package(
-            std::path::Path::new(path),
-            platform,
-            entry,
-            arch,
-            &engines,
-            full,
-        )
-        .await;
+        // Gói đọc từ nơi lưu gói (design B5). Zip cần đọc ngẫu nhiên nên gói trên Blob được tải
+        // theo luồng vào một tệp tạm, xóa sau khi kiểm xong.
+        let local = match crate::storage::Stored::new(packages.clone(), path)
+            .local(&crate::storage::temp_dir(state))
+            .await
+        {
+            Ok(local) => local,
+            Err(e) => {
+                tracing::error!(error = %e, platform, "không đọc được gói để kiểm tra");
+                reports.push(scan::Report {
+                    platform: platform.clone(),
+                    problems: vec![format!("Không đọc được gói {platform}: {e}")],
+                    ..Default::default()
+                });
+                continue;
+            }
+        };
+        let mut report =
+            scan::check_package(local.path(), platform, entry, arch, &engines, full).await;
         if full && report.malware.is_none() {
             // Chữ ký mã: kiểm lại ở khâu duyệt (cùng quy tắc với lúc nộp).
             if let Some(p) = declared {
-                let (path, os, entry) = (path.clone(), p.os.clone(), p.entry.clone());
+                let (path, os, entry) = (local.path().to_path_buf(), p.os.clone(), p.entry.clone());
                 let signed = tokio::task::spawn_blocking(move || {
-                    developer::inspect_package(std::path::Path::new(&path), &os, &entry)
+                    developer::inspect_package(&path, &os, &entry)
                 })
                 .await
                 .map_err(|e| e.to_string())?;

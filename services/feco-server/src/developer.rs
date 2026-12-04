@@ -635,6 +635,10 @@ fn hydra(e: crate::hydra::HydraError) -> DevError {
     DevError::Upstream(e.to_string())
 }
 
+/// Mã app trùng thư mục của bản dựng pipeline desktop trong container `downloads` (design B5):
+/// gói của nhà phát triển nằm ở `downloads/<mã app>/…` nên không được lẫn vào đó.
+pub const RESERVED_APP_IDS: &[&str] = &["f-launcher", "f-devkit"];
+
 /// Tạo app và OAuth client của nó (spec "Thông tin đăng nhập cho app").
 pub async fn create_app(
     state: &AppState,
@@ -651,6 +655,12 @@ pub async fn create_app(
         return Err(invalid(
             "Mã app chỉ dùng chữ thường, số, '.', '-', '_' (tối đa 63 ký tự).",
             "The app ID may only use lowercase letters, digits, '.', '-', '_' (63 characters at most).",
+        ));
+    }
+    if RESERVED_APP_IDS.contains(&app_id) {
+        return Err(invalid(
+            "Mã app này dành cho bản dựng của nền tảng V-Eco.",
+            "This app ID is reserved for builds of the V-Eco platform.",
         ));
     }
     if name.trim().is_empty() {
@@ -1071,15 +1081,6 @@ pub async fn save_manifest(
     Ok(version(db, m, id).await?.0)
 }
 
-/// Nơi lưu gói của một phiên bản cho một nền tảng.
-pub fn package_path(state: &AppState, app_id: &str, version: &str, platform: &str) -> PathBuf {
-    state
-        .package_dir
-        .join(app_id)
-        .join(version)
-        .join(format!("{platform}.zip"))
-}
-
 /// Tên target TUF và tên gói trong danh mục.
 pub fn target_name(app_id: &str, version: &str, platform: &str) -> String {
     format!("{app_id}-{version}-{platform}.zip")
@@ -1169,7 +1170,7 @@ pub struct Upload<'a> {
 }
 
 /// Ghi nhận gói đã tải lên đĩa (`uploaded` là file tạm): kiểm tra SHA-256, tệp chạy và chữ ký
-/// mã, rồi chuyển vào kho gói.
+/// mã, rồi lưu vào nơi lưu gói ([`crate::storage::packages_store`]) và xóa tệp tạm.
 pub async fn store_package(
     state: &AppState,
     m: &Membership,
@@ -1218,13 +1219,11 @@ pub async fn store_package(
     tokio::task::spawn_blocking(move || inspect_package(&path, &os, &entry))
         .await
         .map_err(|e| DevError::Upstream(e.to_string()))??;
-    let dest = package_path(state, &info.app_id, &info.version, platform);
-    if let Some(parent) = dest.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| DevError::Upstream(e.to_string()))?;
-    }
-    tokio::fs::rename(uploaded, &dest)
+    // Qua kiểm tra: lưu vào nơi lưu gói (`downloads` khi dùng Blob) rồi xóa tệp tạm (design B5).
+    // Phiên bản nháp nộp lại gói thì gói mới thay gói cũ cùng khóa.
+    let packages = crate::storage::packages_store(state);
+    let key = crate::storage::package_key(&info.app_id, &info.version, platform);
+    let stored = crate::storage::save_upload(&packages, &key, uploaded, actual_sha256)
         .await
         .map_err(|e| DevError::Upstream(e.to_string()))?;
     sqlx::query(
@@ -1237,7 +1236,7 @@ pub async fn store_package(
     .bind(platform)
     .bind(actual_sha256)
     .bind(size as i64)
-    .bind(dest.to_string_lossy().into_owned())
+    .bind(stored.raw())
     .execute(&state.db)
     .await?;
     Ok(())
@@ -1423,17 +1422,24 @@ pub async fn release(
 
     // Lần phát hành đầu: ký qua hàng đợi (design B3). Phiên bản thành `releasing` cùng giao dịch
     // với yêu cầu; bộ xử lý chuyển nó sang `released` khi ký xong.
+    let packages_store = crate::storage::packages_store(state);
     let mut changes = Vec::new();
     let mut released = Vec::new();
     for (platform, size, path, sha256) in &packages {
         let target = target_name(&info.app_id, &info.version, platform);
-        // Độ dài và SHA-256 đã tính khi nhận gói: bộ xử lý không băm lại (design B2).
+        // Độ dài và SHA-256 đã tính khi nhận gói: bộ xử lý không băm lại (design B2). Gói trong
+        // nơi lưu gói được chép thẳng sang kho (Copy Blob, design B5); gói cũ trên đĩa thì đọc tệp.
+        let (file, source) = match crate::storage::Stored::new(packages_store.clone(), path) {
+            crate::storage::Stored::Disk(file) => (file, None),
+            crate::storage::Stored::Key(_, key) => (PathBuf::new(), Some(key)),
+        };
         changes.push(feco_tuf::Change::Publish {
-            file: std::path::PathBuf::from(path),
+            file,
             name: target.clone(),
             meta: target_meta(state, &manifest, &dev_app, platform).await?,
             length: Some((*size).max(0) as u64),
             sha256: Some(sha256.clone()),
+            source,
         });
         released.push(crate::tuf_queue::ReleasedPackage {
             platform: platform.clone(),

@@ -166,7 +166,8 @@ impl Source {
     }
 }
 
-fn file_stream(file: tokio::fs::File) -> impl Stream<Item = io::Result<Bytes>> + Send {
+/// Đọc tệp thành luồng các khối 256 KB.
+pub fn file_stream(file: tokio::fs::File) -> impl Stream<Item = io::Result<Bytes>> + Send {
     use tokio::io::AsyncReadExt;
     futures::stream::try_unfold(file, |mut file| async move {
         let mut buf = vec![0u8; 256 * 1024];
@@ -205,6 +206,11 @@ pub trait Store: Send + Sync + fmt::Debug {
 
     /// Ghi tệp mới; [`Error::AlreadyExists`] nếu đường dẫn đã có. Tệp chỉ hiện ra khi đã ghi đủ.
     async fn put_new(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta>;
+
+    /// Ghi tệp, thay tệp đang có (nếu có) không điều kiện. Như [`Store::put_new`], tệp mới chỉ
+    /// hiện ra khi đã ghi đủ và đúng SHA-256 mong đợi; ghi lỗi thì tệp cũ còn nguyên. Dùng cho tệp
+    /// chưa phát hành được nộp lại (gói của phiên bản nháp), không dùng cho kho TUF.
+    async fn put(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta>;
 
     /// Thay tệp đang có ETag `etag`; [`Error::Changed`] nếu tệp đã đổi, [`Error::NotFound`] nếu
     /// không có.
@@ -417,6 +423,11 @@ impl Store for FaultyStore {
     async fn put_new(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta> {
         self.check_write(path)?;
         self.inner.put_new(path, source, opts).await
+    }
+
+    async fn put(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta> {
+        self.check_write(path)?;
+        self.inner.put(path, source, opts).await
     }
 
     async fn put_replace(

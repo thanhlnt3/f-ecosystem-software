@@ -4758,9 +4758,15 @@ async fn custom_build_order_end_to_end() {
     .await;
     assert!(page.contains(r#"data-status="completed""#), "{page}");
     assert!(page.contains(r#"id="handover""#), "{page}");
-    let zip = orders::handover_path(&state, &orders::get(&db, id).await.unwrap());
-    std::fs::create_dir_all(zip.parent().unwrap()).unwrap();
-    std::fs::write(&zip, b"PK\x05\x06 ban giao").unwrap();
+    let key = orders::handover_key(&orders::get(&db, id).await.unwrap());
+    feco_server::storage::files_store(&state)
+        .put(
+            &key,
+            feco_storage::Source::from(b"PK\x05\x06 ban giao".to_vec()),
+            &feco_storage::PutOptions::default(),
+        )
+        .await
+        .unwrap();
     let res = user
         .get(format!("{BASE}/orders/{id}/handover"))
         .send()

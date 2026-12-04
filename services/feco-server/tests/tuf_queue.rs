@@ -222,6 +222,7 @@ fn publish(file: &Path, app: &str, version: &str) -> Payload {
             meta: meta(app, version),
             length: None,
             sha256: None,
+            source: None,
         }],
         release: None,
     }

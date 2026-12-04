@@ -299,6 +299,63 @@ impl BlobStore {
             _ => self.remote(path, e),
         }
     }
+
+    /// Ghi theo khối rồi ghi danh sách khối; `only_new` thì chỉ ghi khi blob chưa có.
+    async fn upload(
+        &self,
+        path: &str,
+        source: Source,
+        opts: &PutOptions,
+        only_new: bool,
+    ) -> Result<Meta> {
+        let blob = self.blob(path)?;
+        let block_client = blob.block_blob_client();
+        let stream = source.into_stream().await.map_err(|e| Error::io(path, e))?;
+        let mut blocks = rechunk(stream, BLOCK_SIZE);
+        let mut hasher = Hasher::default();
+        let mut ids = Vec::new();
+        // Mã khối dùng chung độ dài; khối chưa ghi danh sách thì Azure tự xóa sau 7 ngày.
+        let run = format!("{:016x}", rand_id());
+        while let Some(chunk) = blocks.next().await {
+            let chunk = chunk.map_err(|e| Error::io(path, e))?;
+            hasher.update(&chunk);
+            let id = format!("{run}-{:08}", ids.len()).into_bytes();
+            block_client
+                .stage_block(
+                    &id,
+                    chunk.len() as u64,
+                    RequestContent::from(chunk.to_vec()),
+                    None,
+                )
+                .await
+                .map_err(|e| self.remote(path, e))?;
+            ids.push(id);
+        }
+        // Nội dung sai thì không ghi danh sách khối: blob không bao giờ hiện ra.
+        let (sha, _) = hasher.finish(path, opts.sha256.as_deref())?;
+        let lookup = BlockLookupList {
+            latest: Some(ids),
+            ..Default::default()
+        };
+        block_client
+            .commit_block_list(
+                RequestContent::try_from(lookup).map_err(|e| self.remote(path, e))?,
+                Some(BlockBlobClientCommitBlockListOptions {
+                    if_none_match: only_new.then(|| "*".to_string().into()),
+                    blob_cache_control: opts.cache_control.clone(),
+                    metadata: Some(HashMap::from([("sha256".to_owned(), sha.clone())])),
+                    ..Default::default()
+                }),
+            )
+            .await
+            .map_err(|e| self.write_error(path, e))?;
+        let mut meta = self
+            .head(path)
+            .await?
+            .ok_or_else(|| Error::NotFound(format!("{}/{path}", self.container)))?;
+        meta.sha256 = Some(sha);
+        Ok(meta)
+    }
 }
 
 /// Hạn `se=` của SAS: `2026-12-04T10:00Z` (Azure CLI) hoặc có giây.
@@ -342,53 +399,11 @@ impl Store for BlobStore {
     }
 
     async fn put_new(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta> {
-        let blob = self.blob(path)?;
-        let block_client = blob.block_blob_client();
-        let stream = source.into_stream().await.map_err(|e| Error::io(path, e))?;
-        let mut blocks = rechunk(stream, BLOCK_SIZE);
-        let mut hasher = Hasher::default();
-        let mut ids = Vec::new();
-        // Mã khối dùng chung độ dài; khối chưa ghi danh sách thì Azure tự xóa sau 7 ngày.
-        let run = format!("{:016x}", rand_id());
-        while let Some(chunk) = blocks.next().await {
-            let chunk = chunk.map_err(|e| Error::io(path, e))?;
-            hasher.update(&chunk);
-            let id = format!("{run}-{:08}", ids.len()).into_bytes();
-            block_client
-                .stage_block(
-                    &id,
-                    chunk.len() as u64,
-                    RequestContent::from(chunk.to_vec()),
-                    None,
-                )
-                .await
-                .map_err(|e| self.remote(path, e))?;
-            ids.push(id);
-        }
-        // Nội dung sai thì không ghi danh sách khối: blob không bao giờ hiện ra.
-        let (sha, _) = hasher.finish(path, opts.sha256.as_deref())?;
-        let lookup = BlockLookupList {
-            latest: Some(ids),
-            ..Default::default()
-        };
-        block_client
-            .commit_block_list(
-                RequestContent::try_from(lookup).map_err(|e| self.remote(path, e))?,
-                Some(BlockBlobClientCommitBlockListOptions {
-                    if_none_match: Some("*".to_string().into()),
-                    blob_cache_control: opts.cache_control.clone(),
-                    metadata: Some(HashMap::from([("sha256".to_owned(), sha.clone())])),
-                    ..Default::default()
-                }),
-            )
-            .await
-            .map_err(|e| self.write_error(path, e))?;
-        let mut meta = self
-            .head(path)
-            .await?
-            .ok_or_else(|| Error::NotFound(format!("{}/{path}", self.container)))?;
-        meta.sha256 = Some(sha);
-        Ok(meta)
+        self.upload(path, source, opts, true).await
+    }
+
+    async fn put(&self, path: &str, source: Source, opts: &PutOptions) -> Result<Meta> {
+        self.upload(path, source, opts, false).await
     }
 
     async fn put_replace(

@@ -311,6 +311,7 @@ on_both_stores!(
     interrupted_release_keeps_the_old_metadata,
     interrupted_root_rotation_can_be_resumed,
     publish_with_known_digest,
+    publish_from_package_store,
     signing_keys_never_reach_the_store,
 );
 
@@ -1210,6 +1211,7 @@ async fn batch_signs_once_and_rerun_is_harmless(backend: Backend) {
         meta: meta(app, version),
         length: None,
         sha256: None,
+        source: None,
     };
     let png = include_bytes!("../../../assets/logos/kibi-128.png");
     let icon = feco_tuf::repo::icon_from_png(png).unwrap();
@@ -1538,6 +1540,7 @@ async fn publish_with_known_digest(backend: Backend) {
         meta: meta("paint", "2.0.0"),
         length: Some(length),
         sha256: Some(sha256.into()),
+        source: None,
     };
     let fx = &fixture;
     let apply = move |groups: Vec<Vec<Change>>| async move {
@@ -1585,6 +1588,96 @@ async fn publish_with_known_digest(backend: Backend) {
     assert_eq!(state.targets[name].sha256, sha);
     assert_eq!(state.targets[name].length, content.len() as u64);
     assert_eq!(client.download(name).await.unwrap(), content);
+}
+
+/// `publish` với `source` (B5): gói nằm trong nơi lưu gói (`downloads`), được chép thẳng sang
+/// `targets/` mà không đọc `file`; thiếu gói, sai độ dài hay kho không có nơi lưu gói thì không hợp
+/// lệ; SHA-256 khác nội dung thì không ký gì.
+async fn publish_from_package_store(backend: Backend) {
+    use feco_tuf::{Change, Outcome};
+    let fixture = Fixture::new(backend).await;
+    let packages: Arc<dyn Store> = match backend {
+        Backend::Fs => Arc::new(feco_storage::FsStore::new(fixture.tmp.path().join("pkgs"))),
+        Backend::Azurite(_) => azurite_store("downloads", "pkgs"),
+    };
+    let repo = fixture.repo.clone().with_packages(packages.clone());
+    let client = fixture.client("launcher").await;
+    let content = b"Paint 3.0.0 from downloads";
+    let sha = sha256_hex(content);
+    let key = "paint/3.0.0/paint-3.0.0-windows-x64.zip";
+    packages
+        .put(
+            key,
+            feco_storage::Source::from(content.to_vec()),
+            &feco_storage::PutOptions::default(),
+        )
+        .await
+        .unwrap();
+    let change = |name: &str, source: &str, length: u64, sha256: &str| Change::Publish {
+        file: PathBuf::new(),
+        name: name.into(),
+        meta: meta("paint", "3.0.0"),
+        length: Some(length),
+        sha256: Some(sha256.into()),
+        source: Some(source.into()),
+    };
+    let len = content.len() as u64;
+    let apply = |repo: Repo, groups: Vec<Vec<Change>>| {
+        let keys = fixture.release_keys();
+        async move {
+            repo.apply(&groups, &keys, Expiry::default(), Timestamp::now())
+                .await
+        }
+    };
+
+    let outcomes = apply(
+        repo.clone(),
+        vec![
+            vec![change("a.zip", "paint/3.0.0/khong-co.zip", len, &sha)],
+            vec![change("b.zip", key, len + 1, &sha)],
+        ],
+    )
+    .await
+    .unwrap();
+    assert!(
+        matches!(&outcomes[0], Outcome::Invalid(m) if m.contains("không có gói")),
+        "{outcomes:?}"
+    );
+    assert!(
+        matches!(&outcomes[1], Outcome::Invalid(m) if m.contains("độ dài")),
+        "{outcomes:?}"
+    );
+    let outcomes = apply(
+        fixture.repo.clone(),
+        vec![vec![change("c.zip", key, len, &sha)]],
+    )
+    .await
+    .unwrap();
+    assert!(
+        matches!(&outcomes[0], Outcome::Invalid(m) if m.contains("nơi lưu gói")),
+        "{outcomes:?}"
+    );
+
+    // SHA-256 khác nội dung (cùng độ dài): store từ chối khi chép, không ký gì.
+    let wrong = sha256_hex(b"something else entirely!!");
+    let err = apply(repo.clone(), vec![vec![change("d.zip", key, len, &wrong)]])
+        .await
+        .expect_err("nội dung khác SHA-256");
+    assert!(err.to_string().contains("SHA-256"), "{err}");
+    assert!(!fixture.exists(&format!("targets/{wrong}.d.zip")).await);
+    assert_eq!(client.sync().await.unwrap().targets_version, 1);
+
+    let name = "paint-3.0.0-windows-x64.zip";
+    let outcomes = apply(repo.clone(), vec![vec![change(name, key, len, &sha)]])
+        .await
+        .unwrap();
+    assert_eq!(outcomes, [Outcome::Applied]);
+    assert!(fixture.exists(&format!("targets/{sha}.{name}")).await);
+    let state = client.sync().await.unwrap();
+    assert_eq!(state.targets[name].sha256, sha);
+    assert_eq!(client.download(name).await.unwrap(), content);
+    // Gói gốc vẫn nằm trong nơi lưu gói.
+    assert_eq!(packages.get(key).await.unwrap().unwrap(), &content[..]);
 }
 
 /// Scenario "Khóa ký không rời máy chủ": sau khi phát hành, thu hồi và ký lại, kho chỉ có

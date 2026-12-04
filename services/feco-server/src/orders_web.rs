@@ -21,7 +21,7 @@ use axum::{
 use serde::Deserialize;
 use sha2::Digest;
 use time::OffsetDateTime;
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::AsyncWriteExt;
 use uuid::Uuid;
 
 use crate::{
@@ -401,55 +401,6 @@ fn field<'a>(fields: &'a [(String, String)], k: &str) -> &'a str {
         .unwrap_or_default()
 }
 
-/// Chuyển các tệp đã nhận vào thư mục của đơn và ghi vào cơ sở dữ liệu.
-async fn keep_files(
-    state: &AppState,
-    order: Uuid,
-    message: Option<i64>,
-    files: Vec<Received>,
-) -> OrderResult<()> {
-    let dir = state
-        .package_dir
-        .join("orders")
-        .join(order.to_string())
-        .join("files");
-    let mut rest = files.into_iter();
-    let result: OrderResult<()> = async {
-        tokio::fs::create_dir_all(&dir).await.map_err(|e| {
-            orders::problem(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "unavailable",
-                format!("Không lưu được tệp: {e}"),
-                format!("Couldn't store the file: {e}"),
-            )
-        })?;
-        for (name, tmp, sha, size) in rest.by_ref() {
-            let to = dir.join(Uuid::new_v4().to_string());
-            if let Err(e) = tokio::fs::rename(&tmp, &to).await {
-                let _ = tokio::fs::remove_file(&tmp).await;
-                return Err(orders::problem(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "unavailable",
-                    format!("Không lưu được tệp: {e}"),
-                    format!("Couldn't store the file: {e}"),
-                ));
-            }
-            if let Err(e) =
-                orders::add_file(&state.db, order, message, &name, &to, size, &sha).await
-            {
-                let _ = tokio::fs::remove_file(&to).await;
-                return Err(e);
-            }
-        }
-        Ok(())
-    }
-    .await;
-    for (_, tmp, _, _) in rest {
-        let _ = tokio::fs::remove_file(&tmp).await;
-    }
-    result
-}
-
 /// POST /orders (multipart): tạo đơn, lưu tệp, gửi yêu cầu.
 pub async fn create(
     State(state): State<Arc<AppState>>,
@@ -539,7 +490,7 @@ pub async fn create(
                 return Err(e);
             }
         };
-        keep_files(&state, order.id, None, files).await?;
+        orders::keep_files(&state, order.id, None, files).await?;
         orders::submit(&state, subject, order.id, accept, OffsetDateTime::now_utc()).await?;
         Ok(order.id)
     }
@@ -1093,7 +1044,7 @@ pub async fn post_message(
                 return Err(e);
             }
         };
-        keep_files(&state, id, Some(message), files).await
+        orders::keep_files(&state, id, Some(message), files).await
     }
     .await;
     match result {
@@ -1108,22 +1059,10 @@ pub async fn post_message(
     }
 }
 
-async fn send_file(path: &std::path::Path, name: &str, content_type: &str) -> Response {
-    match tokio::fs::File::open(path).await {
-        Ok(f) => {
-            // Đọc từng khối 64 KB, không nạp cả tệp (tới 200 MB) vào bộ nhớ.
-            let stream = futures_util::stream::unfold(Some(f), |file| async move {
-                let mut f = file?;
-                let mut buf = vec![0u8; 64 * 1024];
-                match f.read(&mut buf).await {
-                    Ok(0) => None,
-                    Ok(n) => {
-                        buf.truncate(n);
-                        Some((Ok::<_, std::io::Error>(Bytes::from(buf)), Some(f)))
-                    }
-                    Err(e) => Some((Err(e), None)),
-                }
-            });
+async fn send_file(stored: &crate::storage::Stored, name: &str, content_type: &str) -> Response {
+    match stored.stream().await {
+        Ok(Some(stream)) => {
+            // Đọc theo luồng (đĩa hay Blob), không nạp cả tệp (tới 200 MB) vào bộ nhớ.
             let mut res = Body::from_stream(stream).into_response();
             let h = res.headers_mut();
             h.insert(
@@ -1150,7 +1089,11 @@ async fn send_file(path: &std::path::Path, name: &str, content_type: &str) -> Re
             );
             res
         }
-        Err(_) => StatusCode::NOT_FOUND.into_response(),
+        Ok(None) => StatusCode::NOT_FOUND.into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được tệp của đơn");
+            StatusCode::SERVICE_UNAVAILABLE.into_response()
+        }
     }
 }
 
@@ -1177,12 +1120,8 @@ pub async fn download_file(
             .unwrap_or_default();
     match row {
         Some((name, path)) => {
-            send_file(
-                std::path::Path::new(&path),
-                &name,
-                "application/octet-stream",
-            )
-            .await
+            let stored = crate::storage::Stored::new(crate::storage::files_store(&state), &path);
+            send_file(&stored, &name, "application/octet-stream").await
         }
         None => StatusCode::NOT_FOUND.into_response(),
     }
@@ -1210,11 +1149,16 @@ pub async fn handover(
         }
         Err(e) => return (explain(lang, e).0).into_response(),
     }
-    let path = orders::handover_path(&state, &order);
-    if !path.exists() {
-        return (StatusCode::NOT_FOUND, lang.t("order.handover_missing")).into_response();
+    match orders::handover(&state, &order).await {
+        Ok(Some(stored)) => {
+            send_file(&stored, &format!("{}.zip", order.code), "application/zip").await
+        }
+        Ok(None) => (StatusCode::NOT_FOUND, lang.t("order.handover_missing")).into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, order = %order.id, "không đọc được bàn giao cuối");
+            StatusCode::SERVICE_UNAVAILABLE.into_response()
+        }
     }
-    send_file(&path, &format!("{}.zip", order.code), "application/zip").await
 }
 
 // ---------- Điều khoản dịch vụ xây app ----------

@@ -89,6 +89,7 @@ async fn publish(repo: &Repo, dir: &Path, k: &Keys) {
         },
         length: None,
         sha256: None,
+        source: None,
     };
     let out = repo
         .apply(

@@ -83,6 +83,10 @@ Chuyển dữ liệu lên Blob Storage (đặt FECO_STORAGE=blob; máy chủ đ�
                                                   (targets, metadata, timestamp.json sau cùng), bỏ
                                                   qua tệp đã có đúng SHA-256, rồi xác minh; chạy
                                                   lại an toàn
+  feco-catalog storage-migrate files              chép gói (lên container downloads), mã nguồn, tệp
+                                                  đơn, bàn giao, đính kèm chat (lên container files)
+                                                  còn trên đĩa, rồi đổi CSDL sang khóa mới; giữ tệp
+                                                  trên đĩa; chạy lại an toàn
 
 Bảng quản trị:
   feco-catalog admin-set <email> <vai trò,...|none>   vai trò: reviewer, support, project_manager,
@@ -168,6 +172,7 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
                     meta,
                     length,
                     sha256,
+                    source: None,
                 }],
             )
         }
@@ -1038,11 +1043,15 @@ Bản ghi gợi ý:"
             let o = orders::by_code(&state.db, arg(&args, 1)?)
                 .await
                 .map_err(o_err)?;
-            let to = orders::handover_path(&state, &o);
-            if let Some(dir) = to.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-            }
-            std::fs::copy(arg(&args, 2)?, &to).map_err(|e| e.to_string())?;
+            // Vào nơi lưu tệp riêng tư (container `files` khi dùng Blob), thay bàn giao cũ nếu có.
+            feco_server::storage::files_store(&state)
+                .put(
+                    &orders::handover_key(&o),
+                    feco_storage::Source::File(arg(&args, 2)?.into()),
+                    &feco_storage::PutOptions::default(),
+                )
+                .await
+                .map_err(|e| e.to_string())?;
             println!("đã lưu gói bàn giao cuối của {}", o.code);
         }
         "order-due" => {
@@ -1052,10 +1061,26 @@ Bản ghi gợi ý:"
             println!("đã tự nghiệm thu {n} mốc");
         }
         "tuf-enqueue" => tuf_enqueue(&state, &args[1..], &reviewer).await?,
+        "storage-migrate" if arg(&args, 1)? == "files" => {
+            if state.blob.is_none() {
+                return Err("storage-migrate cần FECO_STORAGE=blob (và FECO_DOWNLOADS_BASE_URL, FECO_BLOB_SAS_DIR)".into());
+            }
+            let report =
+                feco_server::storage::migrate_files(&state, |p| eprintln!("  đã chép {p}")).await?;
+            for path in &report.missing {
+                eprintln!("  không còn trên đĩa (giữ dòng CSDL): {path}");
+            }
+            println!(
+                "xong: chép {} tệp, bỏ qua {} tệp đã có, {} tệp không còn trên đĩa",
+                report.copied,
+                report.skipped,
+                report.missing.len()
+            );
+        }
         "storage-migrate" => {
             if arg(&args, 1)? != "tuf" {
                 return Err(format!(
-                    "storage-migrate: phần cần chuyển là `tuf`\n\n{USAGE}"
+                    "storage-migrate: phần cần chuyển là `tuf` hoặc `files`\n\n{USAGE}"
                 ));
             }
             let Some(blob) = &state.blob else {

@@ -486,12 +486,13 @@ pub fn too_large() -> OrderError {
 }
 
 /// Ghi nhận một tệp đã lưu cho đơn (hoặc cho một tin nhắn). Tệp của yêu cầu: tổng tối đa 200 MB.
+/// `path` là giá trị lưu của tệp ([`crate::storage::Stored::raw`]).
 pub async fn add_file(
     db: &Db,
     order: Uuid,
     message: Option<i64>,
     name: &str,
-    path: &std::path::Path,
+    path: &str,
     size: u64,
     sha256: &str,
 ) -> OrderResult<Uuid> {
@@ -513,7 +514,7 @@ pub async fn add_file(
         .bind(if name.is_empty() { "tep" } else { name.as_str() })
         .bind(size as i64)
         .bind(sha256)
-        .bind(path.to_string_lossy().into_owned())
+        .bind(path)
         .execute(db)
         .await?;
     Ok(id)
@@ -1959,13 +1960,78 @@ pub async fn handover_ready(db: &Db, order: &Order) -> OrderResult<bool> {
     Ok(unpaid == 0 && pending == 0)
 }
 
-/// Thư mục giữ bàn giao cuối của một đơn (ZIP do đội V-Eco đặt vào: mã nguồn, spec, tài liệu, build).
-pub fn handover_path(state: &AppState, order: &Order) -> std::path::PathBuf {
-    state
+/// Lưu các tệp đã nhận vào nơi lưu tệp riêng tư (container `files` khi dùng Blob, design B5),
+/// xóa tệp tạm, và ghi vào cơ sở dữ liệu. Mỗi tệp: (tên, tệp tạm, SHA-256, kích thước).
+pub async fn keep_files(
+    state: &AppState,
+    order: Uuid,
+    message: Option<i64>,
+    files: Vec<(String, std::path::PathBuf, String, u64)>,
+) -> OrderResult<()> {
+    let store = crate::storage::files_store(state);
+    let mut rest = files.into_iter();
+    let result: OrderResult<()> = async {
+        for (name, tmp, sha, size) in rest.by_ref() {
+            let key = file_key(order, Uuid::new_v4());
+            let stored = match crate::storage::save_upload(&store, &key, &tmp, &sha).await {
+                Ok(stored) => stored,
+                Err(e) => {
+                    tracing::error!(error = %e, %order, "không lưu được tệp của đơn");
+                    return Err(problem(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        "unavailable",
+                        "Không lưu được tệp, hãy thử lại sau.",
+                        "Couldn't store the file, please try again later.",
+                    ));
+                }
+            };
+            if let Err(e) =
+                add_file(&state.db, order, message, &name, &stored.raw(), size, &sha).await
+            {
+                let _ = stored.delete().await;
+                return Err(e);
+            }
+        }
+        Ok(())
+    }
+    .await;
+    for (_, tmp, _, _) in rest {
+        let _ = tokio::fs::remove_file(&tmp).await;
+    }
+    result
+}
+
+/// Khóa của tệp đơn `file` trong nơi lưu tệp riêng tư ([`crate::storage::files_store`]).
+pub fn file_key(order: Uuid, file: Uuid) -> String {
+    format!("orders/{order}/files/{file}")
+}
+
+/// Khóa của bàn giao cuối của một đơn (ZIP do đội V-Eco đặt vào: mã nguồn, spec, tài liệu, build)
+/// trong nơi lưu tệp riêng tư.
+pub fn handover_key(order: &Order) -> String {
+    format!("orders/{}/handover.zip", order.id)
+}
+
+/// Bàn giao cuối của một đơn, nếu đã có: trong nơi lưu tệp riêng tư, hoặc ở chỗ cũ trên đĩa
+/// (`orders/<đơn>/handover.zip` trong `FECO_DEVELOPER_PACKAGE_DIR`) khi chưa chuyển dữ liệu.
+pub async fn handover(
+    state: &AppState,
+    order: &Order,
+) -> Result<Option<crate::storage::Stored>, feco_storage::Error> {
+    let files = crate::storage::files_store(state);
+    let key = handover_key(order);
+    if files.exists(&key).await? {
+        return Ok(Some(crate::storage::Stored::Key(files, key)));
+    }
+    let legacy = state
         .package_dir
         .join("orders")
         .join(order.id.to_string())
-        .join("handover.zip")
+        .join("handover.zip");
+    Ok(tokio::fs::try_exists(&legacy)
+        .await
+        .unwrap_or(false)
+        .then_some(crate::storage::Stored::Disk(legacy)))
 }
 
 #[cfg(test)]

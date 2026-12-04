@@ -121,6 +121,32 @@ async fn contract(store: &dyn Store, p: &str) {
         "{none:?}"
     );
 
+    // put: ghi mới hoặc thay không điều kiện; SHA-256 sai thì giữ nội dung cũ.
+    let draft = format!("{p}/app/1.0.0/app-1.0.0-windows.zip");
+    let d1 = store
+        .put(&draft, Source::from(b"draft 1".to_vec()), &opts())
+        .await
+        .unwrap();
+    let d2 = store
+        .put(&draft, Source::from(b"draft 22".to_vec()), &opts())
+        .await
+        .unwrap();
+    assert_eq!(d2.len, 8);
+    assert_ne!(d1.etag, d2.etag);
+    assert_eq!(store.get(&draft).await.unwrap().unwrap(), &b"draft 22"[..]);
+    let e = store
+        .put(
+            &draft,
+            Source::from(b"draft 3".to_vec()),
+            &PutOptions {
+                sha256: Some(sha256_hex(b"other")),
+                ..Default::default()
+            },
+        )
+        .await;
+    assert!(matches!(e, Err(Error::Sha256Mismatch { .. })), "{e:?}");
+    assert_eq!(store.get(&draft).await.unwrap().unwrap(), &b"draft 22"[..]);
+
     // Tệp lớn qua nhiều khối, đọc lại theo luồng.
     let big = payload(9 * 1024 * 1024 + 123);
     let big_path = format!("{p}/targets/big.zip");
@@ -205,6 +231,7 @@ async fn contract(store: &dyn Store, p: &str) {
     assert_eq!(
         all,
         [
+            format!("{p}/app/1.0.0/app-1.0.0-windows.zip"),
             format!("{p}/metadata/1.root.json"),
             format!("{p}/metadata/timestamp.json"),
             format!("{p}/targets/bad.zip"),

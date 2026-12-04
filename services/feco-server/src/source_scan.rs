@@ -55,17 +55,14 @@ async fn draft(db: &Db, m: &Membership, version_id: Uuid) -> DevResult<dev::Vers
     Ok(info)
 }
 
-/// Nơi lưu mã nguồn tải lên của một phiên bản.
-pub fn source_path(state: &AppState, app_id: &str, version: &str) -> PathBuf {
-    state
-        .package_dir
-        .join(app_id)
-        .join(version)
-        .join("source.zip")
+/// Khóa của mã nguồn tải lên của một phiên bản trong nơi lưu tệp riêng tư
+/// ([`crate::storage::files_store`], design B5): không nằm cạnh gói trong `downloads`.
+pub fn source_key(app_id: &str, version: &str) -> String {
+    format!("source/{app_id}/{version}/source.zip")
 }
 
-/// Ghi nhận tệp zip mã nguồn đã nhận vào file tạm: kiểm SHA-256 và cấu trúc zip, rồi chuyển vào
-/// kho gói.
+/// Ghi nhận tệp zip mã nguồn đã nhận vào file tạm: kiểm SHA-256 và cấu trúc zip, rồi lưu vào nơi
+/// lưu tệp riêng tư và xóa tệp tạm.
 pub async fn store_upload(
     state: &AppState,
     m: &Membership,
@@ -94,15 +91,14 @@ pub async fn store_upload(
             format!("The source code must be a valid zip file: {e}"),
         ));
     }
-    let dest = source_path(state, &info.app_id, &info.version);
-    if let Some(parent) = dest.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| DevError::Upstream(e.to_string()))?;
-    }
-    tokio::fs::rename(upload.path, &dest)
-        .await
-        .map_err(|e| DevError::Upstream(e.to_string()))?;
+    let stored = crate::storage::save_upload(
+        &crate::storage::files_store(state),
+        &source_key(&info.app_id, &info.version),
+        upload.path,
+        upload.sha256,
+    )
+    .await
+    .map_err(|e| DevError::Upstream(e.to_string()))?;
     sqlx::query(
         "INSERT INTO source_submissions (version_id, origin, storage_path, size_bytes, sha256)
          VALUES ($1, 'upload', $2, $3, $4)
@@ -111,7 +107,7 @@ pub async fn store_upload(
              scanned_at = NULL, submitted_at = now()",
     )
     .bind(version_id)
-    .bind(dest.to_string_lossy().into_owned())
+    .bind(stored.raw())
     .bind(upload.size as i64)
     .bind(upload.sha256)
     .execute(&state.db)
@@ -313,8 +309,10 @@ pub async fn scan_submission(
     let Some((origin, repository, commit, storage_path)) = row else {
         return Ok(Scanned::NoSource);
     };
-    // Mã nguồn git được tải vào file tạm, xóa sau khi quét.
+    // Mã nguồn git được tải vào file tạm, xóa sau khi quét. Mã nguồn tải lên đọc từ nơi lưu tệp
+    // riêng tư (tệp tạm khi ở Blob, xóa khi bỏ `local`).
     let mut fetched: Option<PathBuf> = None;
+    let mut local = None;
     let zip = match origin.as_str() {
         "git" => {
             let (repository, commit) = (repository.unwrap_or_default(), commit.unwrap_or_default());
@@ -371,7 +369,16 @@ pub async fn scan_submission(
             fetched = Some(dest.clone());
             dest
         }
-        _ => PathBuf::from(storage_path.unwrap_or_default()),
+        _ => {
+            let stored = crate::storage::Stored::new(
+                crate::storage::files_store(state),
+                &storage_path.unwrap_or_default(),
+            );
+            match stored.local(&crate::storage::temp_dir(state)).await {
+                Ok(copy) => local.insert(copy).path().to_path_buf(),
+                Err(e) => return Ok(Scanned::Retry(format!("không đọc được mã nguồn: {e}"))),
+            }
+        }
     };
     let opts = ScanOptions {
         osv: state.osv_url.as_ref().map(|u| OsvClient::new(u.as_str())),
@@ -382,6 +389,7 @@ pub async fn scan_submission(
     if let Some(f) = fetched {
         let _ = tokio::fs::remove_file(f).await;
     }
+    drop(local);
     Ok(match scanned {
         Ok(report) => Scanned::Done { origin, report },
         Err(e) => Scanned::Failed(format!("Tệp mã nguồn không quét được: {e}")),

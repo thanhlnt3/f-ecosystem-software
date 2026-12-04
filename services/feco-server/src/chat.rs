@@ -874,10 +874,20 @@ pub async fn send(
     let mut att = None;
     if let Some(u) = upload {
         let att_id = Uuid::new_v4();
-        let dir = state.package_dir.join("chat").join(c.id.to_string());
-        tokio::fs::create_dir_all(&dir).await?;
-        let path = dir.join(att_id.to_string());
-        tokio::fs::write(&path, &u.bytes).await?;
+        // Nơi lưu tệp riêng tư (container `files` khi dùng Blob, design B5).
+        let key = attachment_key(c.id, att_id);
+        let sha256 = scan::sha256_hex(&u.bytes);
+        crate::storage::files_store(state)
+            .put(
+                &key,
+                feco_storage::Source::from(u.bytes.clone()),
+                &feco_storage::PutOptions {
+                    sha256: Some(sha256.clone()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .map_err(std::io::Error::other)?;
         sqlx::query(
             "INSERT INTO chat_attachments (id, message_id, name, size, sha256, path) VALUES ($1, $2, $3, $4, $5, $6)",
         )
@@ -885,8 +895,8 @@ pub async fn send(
         .bind(id)
         .bind(&u.name)
         .bind(u.bytes.len() as i64)
-        .bind(scan::sha256_hex(&u.bytes))
-        .bind(path.to_string_lossy().into_owned())
+        .bind(sha256)
+        .bind(key)
         .execute(&mut *tx)
         .await?;
         att = Some((att_id, u.bytes));
@@ -1177,6 +1187,11 @@ pub async fn scan_attachment(state: &AppState, id: Uuid) {
 
 /// Quét tệp vừa tải lên từ bộ nhớ (không phụ thuộc tệp trên đĩa, vốn có thể bị phần mềm diệt
 /// virus của máy chủ cách ly trước khi kịp đọc lại).
+/// Khóa của đính kèm `att` của hội thoại `conversation` trong nơi lưu tệp riêng tư.
+pub fn attachment_key(conversation: Uuid, att: Uuid) -> String {
+    format!("chat/{conversation}/{att}")
+}
+
 pub async fn scan_upload(state: &AppState, id: Uuid, bytes: Vec<u8>) {
     scan(state, id, Some(bytes)).await
 }
@@ -1199,7 +1214,11 @@ async fn scan(state: &AppState, id: Uuid, bytes: Option<Vec<u8>>) {
     let outcome: Result<Option<String>, String> = async {
         let bytes = match bytes {
             Some(b) => b,
-            None => tokio::fs::read(&path).await.map_err(|e| e.to_string())?,
+            None => crate::storage::Stored::new(crate::storage::files_store(state), &path)
+                .read()
+                .await
+                .map_err(|e| e.to_string())?
+                .ok_or_else(|| format!("không có tệp {path}"))?,
         };
         let engines = engines(state).await.map_err(|e| e.to_string())?;
         for e in engines {

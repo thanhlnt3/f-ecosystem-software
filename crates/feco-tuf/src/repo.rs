@@ -296,7 +296,12 @@ pub enum Change {
     ///
     /// `length` và `sha256` (hex) có sẵn (máy chủ đã tính khi nhận gói) thì không băm lại tệp; nội
     /// dung tải lên kho vẫn được kiểm khớp SHA-256 (thay đổi blob-storage-for-distribution, B2).
+    ///
+    /// `source` là khóa của gói trong nơi lưu gói của kho ([`Repo::with_packages`]): khi có, gói
+    /// được chép thẳng sang `targets/` (Copy Blob phía máy chủ khi cùng tài khoản), không đọc
+    /// `file`, và cần có `length` và `sha256` (thay đổi blob-storage-for-distribution, B5).
     Publish {
+        #[serde(default)]
         file: PathBuf,
         name: String,
         meta: TargetMeta,
@@ -304,6 +309,8 @@ pub enum Change {
         length: Option<u64>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         sha256: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source: Option<String>,
     },
     /// Thu hồi target `name` (xem [`Repo::revoke`]). Đã thu hồi thì coi là đã xong. Với
     /// `only_app`, target đang thuộc app khác (tên trùng) được bỏ qua.
@@ -532,6 +539,8 @@ struct Edit {
 #[derive(Clone, Debug)]
 pub struct Repo {
     store: Arc<dyn Store>,
+    /// Nơi lưu gói cho [`Change::Publish`] có `source`.
+    packages: Option<Arc<dyn Store>>,
     /// Thư mục của kho mở bằng [`Repo::open`]: các lần ghi giữ khóa tệp trong thư mục này.
     dir: Option<PathBuf>,
 }
@@ -543,6 +552,7 @@ impl Repo {
         let dir = dir.into();
         Self {
             store: Arc::new(FsStore::new(&dir)),
+            packages: None,
             dir: Some(dir),
         }
     }
@@ -550,7 +560,17 @@ impl Repo {
     /// Kho trên một [`Store`] bất kỳ (Blob). Không có khóa: trên máy chủ chỉ bộ xử lý hàng đợi ký
     /// ghi kho (design B3); `If-Match` của `timestamp.json` làm bên ghi đến sau thất bại.
     pub fn on_store(store: Arc<dyn Store>) -> Self {
-        Self { store, dir: None }
+        Self {
+            store,
+            packages: None,
+            dir: None,
+        }
+    }
+
+    /// Đặt nơi lưu gói: [`Change::Publish`] có `source` chép gói từ đây.
+    pub fn with_packages(mut self, packages: Arc<dyn Store>) -> Self {
+        self.packages = Some(packages);
+        self
     }
 
     pub fn store(&self) -> &Arc<dyn Store> {
@@ -946,10 +966,15 @@ impl Repo {
                     meta,
                     length,
                     sha256,
+                    source,
                     ..
                 } = change
                 {
-                    match publish_target(file, *length, sha256.as_deref()).await {
+                    let target = match source {
+                        Some(key) => self.stored_target(key, *length, sha256.as_deref()).await,
+                        None => publish_target(file, *length, sha256.as_deref()).await,
+                    };
+                    match target {
                         Ok(mut target) => {
                             target.custom = serde_json::from_value(serde_json::to_value(meta)?)?;
                             staged.insert((g, c), target);
@@ -1028,11 +1053,13 @@ impl Repo {
                 editor.remove_target(name)?;
             }
         }
-        let files: HashMap<&str, &Path> = groups
+        let files: HashMap<&str, (&Path, Option<&str>)> = groups
             .iter()
             .flatten()
             .filter_map(|c| match c {
-                Change::Publish { file, name, .. } => Some((name.as_str(), file.as_path())),
+                Change::Publish {
+                    file, name, source, ..
+                } => Some((name.as_str(), (file.as_path(), source.as_deref()))),
                 _ => None,
             })
             .collect();
@@ -1041,8 +1068,10 @@ impl Repo {
                 continue;
             }
             if !initial.targets.contains_key(name) {
-                if let Some(file) = files.get(name.raw()) {
-                    self.copy_target(name.raw(), file, target).await?;
+                match files.get(name.raw()) {
+                    Some((_, Some(key))) => self.copy_stored(name.raw(), key, target).await?,
+                    Some((file, None)) => self.copy_target(name.raw(), file, target).await?,
+                    None => {}
                 }
             } else {
                 editor.remove_target(name)?;
@@ -1386,6 +1415,61 @@ impl Repo {
     async fn copy_target(&self, name: &str, source: &Path, target: &Target) -> Result<()> {
         self.put_target(name, Source::File(source.to_path_buf()), target)
             .await
+    }
+
+    /// Target (chưa có `custom`) của gói `key` trong nơi lưu gói: kiểm gói có và đúng độ dài (không
+    /// đọc nội dung). Lỗi là thông báo cho [`Outcome::Invalid`].
+    async fn stored_target(
+        &self,
+        key: &str,
+        length: Option<u64>,
+        sha256: Option<&str>,
+    ) -> std::result::Result<Target, String> {
+        let packages = self
+            .packages
+            .as_ref()
+            .ok_or("kho không có nơi lưu gói cho thay đổi có `source`")?;
+        let (Some(length), Some(sha256)) = (length, sha256) else {
+            return Err("gói trong nơi lưu gói cần có độ dài và SHA-256".into());
+        };
+        let digest = hex::decode(sha256)
+            .ok()
+            .filter(|d| d.len() == 32)
+            .ok_or_else(|| format!("SHA-256 không hợp lệ: {sha256:?}"))?;
+        let at = format!("{}/{key}", packages.describe());
+        let meta = packages
+            .head(key)
+            .await
+            .map_err(|e| format!("không đọc được {at}: {e}"))?
+            .ok_or_else(|| format!("không có gói {at}"))?;
+        if meta.len != length {
+            return Err(format!(
+                "{at} dài {} byte, khác độ dài đã ghi nhận {length} byte",
+                meta.len
+            ));
+        }
+        Ok(target_from_digest(length, &digest, HashMap::new()))
+    }
+
+    /// Chép gói `key` từ nơi lưu gói sang `targets/<sha256>.<tên>` nếu chưa có (Copy Blob phía
+    /// máy chủ khi cả hai là Blob). Store kiểm SHA-256 của nội dung chép.
+    async fn copy_stored(&self, name: &str, key: &str, target: &Target) -> Result<()> {
+        let Some(packages) = &self.packages else {
+            unreachable!("stored_target đã kiểm có nơi lưu gói");
+        };
+        let sha = hex::encode(&target.hashes.sha256);
+        let dest = Self::target_key(name, &sha);
+        if self.store.exists(&dest).await? {
+            return Ok(());
+        }
+        match self
+            .store
+            .copy_from(packages.as_ref(), key, &dest, &immutable(Some(sha)))
+            .await
+        {
+            Ok(_) | Err(feco_storage::Error::AlreadyExists(_)) => Ok(()),
+            Err(e) => Err(e.into()),
+        }
     }
 
     /// Tải nội dung của `target` lên `targets/<sha256>.<tên>` nếu chưa có. Đường dẫn chứa SHA-256
