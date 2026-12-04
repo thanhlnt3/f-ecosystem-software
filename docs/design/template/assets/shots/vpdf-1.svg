@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, system-ui, sans-serif">
+  <!-- Mock screenshot: VPdf viewer with assistant (design preview) -->
+  <rect width="1280" height="800" fill="#E5E7EB"/>
+  <rect width="1280" height="44" fill="#1F2937"/>
+  <rect x="16" y="11" width="44" height="22" rx="5" fill="#DB2777"/><text x="23" y="27" font-size="12" font-weight="700" fill="#FFFFFF">PDF</text>
+  <text x="74" y="28" font-size="14" fill="#E5E7EB">Contract_2026_final.pdf  —  VPdf</text>
+  <rect y="44" width="1280" height="52" fill="#FFFFFF"/><rect y="95" width="1280" height="1" fill="#D1D5DB"/>
+  <g font-size="14" fill="#374151">
+    <rect x="16" y="56" width="92" height="30" rx="7" fill="#FCE7F3"/><text x="30" y="76" fill="#9D174D" font-weight="600">Highlight</text>
+    <text x="128" y="76">Note</text><text x="184" y="76">Sign</text><text x="238" y="76">Merge</text><text x="302" y="76">Split</text>
+    <text x="560" y="76">‹   Page 4 of 18   ›</text>
+    <text x="760" y="76">125%</text>
+  </g>
+  <rect x="1090" y="56" width="174" height="30" rx="7" fill="#DB2777"/><text x="1112" y="76" font-size="14" font-weight="600" fill="#FFFFFF">Ask the assistant</text>
+
+  <rect y="96" width="150" height="704" fill="#F3F4F6"/>
+  <g fill="#FFFFFF" stroke="#D1D5DB"><rect x="35" y="116" width="80" height="104"/><rect x="35" y="240" width="80" height="104"/><rect x="35" y="364" width="80" height="104"/><rect x="35" y="612" width="80" height="104"/></g>
+  <rect x="31" y="484" width="88" height="112" rx="4" fill="none" stroke="#DB2777" stroke-width="3"/><rect x="35" y="488" width="80" height="104" fill="#FFFFFF"/>
+  <g fill="#E5E7EB"><rect x="45" y="130" width="60" height="5"/><rect x="45" y="142" width="50" height="5"/><rect x="45" y="254" width="60" height="5"/><rect x="45" y="502" width="60" height="5"/><rect x="45" y="514" width="48" height="5"/><rect x="45" y="526" width="56" height="5"/></g>
+  <text x="70" y="610" font-size="12" text-anchor="middle" fill="#9D174D" font-weight="700">4</text>
+
+  <rect x="200" y="120" width="620" height="680" fill="#FFFFFF"/>
+  <text x="250" y="180" font-size="22" font-weight="700" fill="#111827">4. Payment terms</text>
+  <g font-size="15" fill="#374151">
+    <text x="250" y="222">4.1 The Client pays each invoice within thirty (30)</text>
+    <text x="250" y="246">days of the invoice date, by bank transfer.</text>
+  </g>
+  <rect x="246" y="262" width="530" height="54" fill="#FDE68A" opacity=".8"/>
+  <g font-size="15" fill="#374151">
+    <text x="250" y="282">4.2 Late payments carry interest of 1.5% per month on</text>
+    <text x="250" y="306">the unpaid amount, from the due date until paid.</text>
+  </g>
+  <g fill="#E5E7EB"><rect x="250" y="340" width="520" height="9" rx="4"/><rect x="250" y="362" width="490" height="9" rx="4"/><rect x="250" y="384" width="505" height="9" rx="4"/><rect x="250" y="406" width="300" height="9" rx="4"/></g>
+  <text x="250" y="460" font-size="18" font-weight="700" fill="#111827">5. Termination</text>
+  <g fill="#E5E7EB"><rect x="250" y="484" width="515" height="9" rx="4"/><rect x="250" y="506" width="470" height="9" rx="4"/><rect x="250" y="528" width="500" height="9" rx="4"/><rect x="250" y="550" width="380" height="9" rx="4"/><rect x="250" y="590" width="510" height="9" rx="4"/><rect x="250" y="612" width="440" height="9" rx="4"/></g>
+  <path d="M640 640h150v96l-24 24H640z" fill="#FBCFE8"/><path d="M790 736h-24v24" fill="#F9A8D4"/>
+  <text x="656" y="668" font-size="13" fill="#831843">Check with legal:</text>
+  <text x="656" y="688" font-size="13" fill="#831843">is 1.5% allowed?</text>
+  <text x="656" y="720" font-size="12" fill="#9D174D">Lan, today</text>
+
+  <rect x="860" y="120" width="396" height="656" rx="16" fill="#FFFFFF"/>
+  <text x="888" y="162" font-size="18" font-weight="700" fill="#111827">Assistant</text>
+  <rect x="888" y="184" width="340" height="46" rx="12" fill="#FDF2F8"/><text x="906" y="213" font-size="14" fill="#9D174D">What are the payment terms?</text>
+  <g font-size="14" fill="#374151">
+    <text x="888" y="266" font-weight="700" fill="#111827">Summary of section 4</text>
+    <circle cx="896" cy="294" r="4" fill="#DB2777"/><text x="910" y="299">Pay within 30 days, by bank transfer</text>
+    <circle cx="896" cy="326" r="4" fill="#DB2777"/><text x="910" y="331">Late interest: 1.5% a month</text>
+    <circle cx="896" cy="358" r="4" fill="#DB2777"/><text x="910" y="363">Disputes raised within 10 days</text>
+    <text x="888" y="402" fill="#6B7280">Found on pages 4 and 5.</text>
+  </g>
+  <rect x="888" y="424" width="120" height="32" rx="8" fill="#FCE7F3"/><text x="904" y="445" font-size="13" font-weight="600" fill="#9D174D">Go to page 4</text>
+  <rect x="1018" y="424" width="96" height="32" rx="8" fill="#F3F4F6"/><text x="1036" y="445" font-size="13" fill="#374151">Copy</text>
+  <rect x="888" y="700" width="340" height="50" rx="12" fill="#F3F4F6"/><text x="906" y="731" font-size="14" fill="#9CA3AF">Ask about this document…</text>
+  <text x="888" y="684" font-size="12" fill="#6B7280">Runs on this PC. Assistant uses the internet.</text>
+</svg>

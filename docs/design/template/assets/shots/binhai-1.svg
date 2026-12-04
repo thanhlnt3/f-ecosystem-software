@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, system-ui, sans-serif">
+  <!-- Mock screenshot: BinhAI Office, 3D room of agents (design preview) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#052E16"/><stop offset="1" stop-color="#0B1F14"/></linearGradient>
+    <g id="desk"><path d="M0 0 60 -30 120 0 60 30z" fill="#D1FAE5"/><path d="M0 0v18l60 30V30z" fill="#6EE7B7"/><path d="M120 0v18L60 48V30z" fill="#34D399"/><rect x="44" y="-34" width="32" height="22" rx="3" fill="#0F172A"/><rect x="47" y="-31" width="26" height="16" rx="2" fill="#22C55E"/></g>
+  </defs>
+  <rect width="1280" height="800" fill="url(#sky)"/>
+  <path d="M440 170 860 380 440 590 20 380z" fill="#14532D"/>
+  <g stroke="#166534" stroke-width="2"><path d="M125 327.5 545 537.5M230 275 650 485M335 222.5 755 432.5M545 222.5 125 432.5M650 275 230 485M755 327.5 335 537.5"/></g>
+  <path d="M20 380v26l420 210V590z" fill="#0F3D22"/><path d="M860 380v26L440 616V590z" fill="#0A2E19"/>
+
+  <use href="#desk" x="200" y="360"/><use href="#desk" x="380" y="270"/><use href="#desk" x="560" y="360"/><use href="#desk" x="380" y="450"/>
+  <path d="M260 340 C 320 260, 400 230, 440 240" fill="none" stroke="#FBBF24" stroke-width="3" stroke-dasharray="8 7"/>
+  <path d="M500 240 C 560 250, 600 300, 620 330" fill="none" stroke="#FBBF24" stroke-width="3" stroke-dasharray="8 7"/>
+  <g font-size="13" font-weight="700" text-anchor="middle">
+    <circle cx="260" cy="320" r="22" fill="#FBBF24"/><text x="260" y="325" fill="#1E1B4B">R</text>
+    <rect x="212" y="270" width="96" height="26" rx="13" fill="#FFFFFF"/><text x="260" y="288" fill="#14532D">Research</text>
+    <circle cx="440" cy="230" r="22" fill="#A78BFA"/><text x="440" y="235" fill="#1E1B4B">W</text>
+    <rect x="398" y="180" width="84" height="26" rx="13" fill="#FFFFFF"/><text x="440" y="198" fill="#14532D">Writer</text>
+    <circle cx="620" cy="320" r="22" fill="#F472B6"/><text x="620" y="325" fill="#1E1B4B">S</text>
+    <rect x="580" y="270" width="80" height="26" rx="13" fill="#FFFFFF"/><text x="620" y="288" fill="#14532D">Slides</text>
+    <circle cx="440" cy="410" r="22" fill="#38BDF8"/><text x="440" y="415" fill="#1E1B4B">D</text>
+    <rect x="404" y="360" width="72" height="26" rx="13" fill="#FFFFFF"/><text x="440" y="378" fill="#14532D">Data</text>
+  </g>
+  <g fill="#86EFAC" opacity=".55"><circle cx="150" cy="470" r="10"/><circle cx="720" cy="470" r="10"/><circle cx="300" cy="530" r="10"/><circle cx="600" cy="520" r="10"/><circle cx="700" cy="410" r="10"/></g>
+
+  <rect x="24" y="24" width="300" height="52" rx="14" fill="#FFFFFF" fill-opacity=".1"/>
+  <circle cx="54" cy="50" r="14" fill="#22C55E"/><text x="49" y="56" font-size="15" font-weight="700" fill="#052E16">B</text>
+  <text x="80" y="57" font-size="18" font-weight="700" fill="#FFFFFF">BinhAI Office</text>
+  <text x="24" y="760" font-size="15" fill="#86EFAC">18 agents online · 4 working on your task</text>
+
+  <rect x="880" y="24" width="376" height="752" rx="20" fill="#FFFFFF"/>
+  <text x="908" y="68" font-size="13" font-weight="700" fill="#16A34A" letter-spacing="1">CURRENT TASK</text>
+  <text x="908" y="104" font-size="22" font-weight="700" fill="#052E16">Prepare the Q4 sales deck</text>
+  <rect x="908" y="122" width="320" height="8" rx="4" fill="#DCFCE7"/><rect x="908" y="122" width="210" height="8" rx="4" fill="#16A34A"/>
+  <g font-size="15">
+    <circle cx="924" cy="176" r="14" fill="#FBBF24"/><text x="919" y="181" font-size="12" font-weight="700" fill="#1E1B4B">R</text>
+    <text x="948" y="172" font-weight="700" fill="#052E16">Research</text><text x="948" y="194" fill="#6B7280">Pulled sales from 3 sheets</text>
+    <circle cx="924" cy="248" r="14" fill="#38BDF8"/><text x="919" y="253" font-size="12" font-weight="700" fill="#1E1B4B">D</text>
+    <text x="948" y="244" font-weight="700" fill="#052E16">Data</text><text x="948" y="266" fill="#6B7280">Revenue up 14% on Q3</text>
+    <circle cx="924" cy="320" r="14" fill="#A78BFA"/><text x="917" y="325" font-size="12" font-weight="700" fill="#1E1B4B">W</text>
+    <text x="948" y="316" font-weight="700" fill="#052E16">Writer</text><text x="948" y="338" fill="#6B7280">Drafting the story, 6 slides</text>
+    <circle cx="924" cy="392" r="14" fill="#F472B6"/><text x="919" y="397" font-size="12" font-weight="700" fill="#1E1B4B">S</text>
+    <text x="948" y="388" font-weight="700" fill="#052E16">Slides</text><text x="948" y="410" fill="#9CA3AF">Waiting for the draft</text>
+  </g>
+  <rect x="908" y="446" width="320" height="180" rx="14" fill="#F0FDF4"/>
+  <rect x="928" y="466" width="130" height="80" rx="8" fill="#FFFFFF"/><rect x="940" y="480" width="70" height="8" rx="4" fill="#16A34A"/><rect x="940" y="500" width="100" height="6" rx="3" fill="#D1D5DB"/><rect x="940" y="514" width="80" height="6" rx="3" fill="#D1D5DB"/>
+  <rect x="1078" y="466" width="130" height="80" rx="8" fill="#FFFFFF"/><g fill="#22C55E"><rect x="1094" y="512" width="14" height="22" rx="2"/><rect x="1114" y="500" width="14" height="34" rx="2"/><rect x="1134" y="490" width="14" height="44" rx="2"/><rect x="1154" y="478" width="14" height="56" rx="2"/></g>
+  <text x="928" y="580" font-size="14" fill="#166534">Preview, slides 1–2</text>
+  <text x="928" y="604" font-size="14" fill="#6B7280">Ready in about 3 minutes</text>
+  <rect x="908" y="680" width="320" height="52" rx="14" fill="#F3F4F6"/><text x="928" y="712" font-size="15" fill="#9CA3AF">Ask the room something…</text>
+</svg>

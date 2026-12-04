@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dữ liệu 8 phần mềm</title>
+<style>
+:root{--bg:#F5F5F7;--card:#FFFFFF;--ink:#0F172A;--mute:#64748B;--line:#E2E8F0;--brand:#4F46E5;--warn-bg:#FFF7E6;--warn:#92400E;--soft:#F8FAFC}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0F19;--card:#151B2B;--ink:#F1F5F9;--mute:#94A3B8;--line:#243047;--brand:#818CF8;--warn-bg:#2A2110;--warn:#FCD34D;--soft:#111827}}
+:root[data-theme="dark"]{--bg:#0B0F19;--card:#151B2B;--ink:#F1F5F9;--mute:#94A3B8;--line:#243047;--brand:#818CF8;--warn-bg:#2A2110;--warn:#FCD34D;--soft:#111827}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Be Vietnam Pro",system-ui,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:36px 16px 64px}
+h1{font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:-.02em}
+.lead{color:var(--mute);margin:6px 0 0;max-width:760px}
+.top{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--brand)}
+button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:24px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:13px}
+.dock{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--line);margin-bottom:24px}
+.dock a{display:grid;justify-items:center;gap:6px;width:92px;text-decoration:none;color:var(--ink);font-size:12px;font-weight:600;padding:6px;border-radius:12px}
+.dock a:hover,.dock a:focus-visible{background:var(--soft);outline:none}
+.dock img{width:52px;height:52px}
+.notes{background:var(--warn-bg);color:var(--warn);border-radius:14px;padding:14px 18px;margin-bottom:24px}
+.notes h2{font-size:16px;margin:0 0 6px}
+.notes ul{margin:0;padding-left:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-bottom:20px;overflow:hidden;scroll-margin-top:16px}
+.head{display:flex;gap:18px;align-items:center;padding:20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.head img{width:80px;height:80px;flex:none;filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--tint) 35%,transparent))}
+.head .t{flex:1 1 220px;min-width:0}
+@media (max-width:480px){.head img{width:60px;height:60px}.stats{grid-template-columns:1fr 1fr}.dock a{width:76px}}
+.head h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.head .tag{color:var(--mute);margin:0}
+.head .intro{margin:6px 0 0}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pill{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--mute);background:var(--soft)}
+.pill.w{border-color:transparent;background:var(--warn-bg);color:var(--warn)}
+.tabs{display:flex;gap:6px;padding:12px 20px 0}
+.tabs button[aria-selected="true"]{border-color:var(--brand);color:var(--brand);font-weight:600}
+.panel{padding:16px 20px 22px}
+.group{margin:0 0 16px}
+.group h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 6px}
+.feats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px}
+.feats li{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.feats svg{flex:none;margin-top:2px;color:var(--brand)}
+.feats b{display:block;font-weight:600}
+.feats small{display:block;color:var(--mute);font-size:13.5px}
+.feats small.none{font-style:italic;opacity:.75}
+.feats .row{margin-left:auto;font-size:11px;color:var(--mute);white-space:nowrap}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.6 ui-monospace,Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px}
+.copy{float:right;font-size:12px;padding:4px 10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px}
+summary{cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:10px}
+td,th{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.hint{color:var(--mute);font-size:13px;margin:0 0 10px}
+</style></head>
+<body><main>
+<div class="top">
+  <div>
+    <h1>Dữ liệu 8 phần mềm VietSoft</h1>
+    <p class="lead" id="lead"></p>
+  </div>
+  <button type="button" id="theme" aria-label="Đổi giao diện sáng/tối">Sáng / tối</button>
+</div>
+<div class="stats" id="stats"></div>
+<nav class="dock" id="dock" aria-label="Danh sách phần mềm"></nav>
+<section class="notes" id="notes" aria-labelledby="notes-h"><h2 id="notes-h">Cần duyệt trước khi lưu DB</h2><ul></ul></section>
+<div id="cards"></div>
+<details><summary>Những chỗ đã đổi tên F- thành V- (<span id="rcount"></span>)</summary>
+  <table><thead><tr><th>Dòng Excel</th><th>Trước</th><th>Sau</th></tr></thead><tbody id="renames"></tbody></table>
+</details>
+</main>
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.DATA, LOGO = "../../../assets/logos/upcoming/";
+  const el = (tag, attrs, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+    }
+    for (const k of kids) if (k != null) e.append(k);
+    return e;
+  };
+  const check = () => {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("width", "18"); s.setAttribute("height", "18"); s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = '<path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    return s;
+  };
+
+  // theme
+  const root = document.documentElement, KEY = "du-lieu-8-app-theme";
+  try { const t = localStorage.getItem(KEY); if (t) root.dataset.theme = t; } catch (e) {}
+  document.getElementById("theme").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem(KEY, root.dataset.theme); } catch (e) {}
+  };
+
+  const all = D.products.flatMap(p => p.features);
+  document.getElementById("lead").textContent =
+    `Nguồn: ${D.source}. Đã chuẩn hóa cột, gán nhóm và đổi tên F- thành V-. ` +
+    `Thứ tự theo mức ưu tiên trong upcoming.rs; logo lấy từ assets/logos/upcoming.`;
+  const stats = [
+    [D.products.length, "phần mềm"],
+    [all.length, "tính năng"],
+    [all.filter(f => f.desc).length, "có mô tả"],
+    [all.filter(f => !f.desc).length, "chưa có mô tả"],
+    [new Set(all.map(f => f.group).filter(Boolean)).size, "nhóm tính năng"],
+  ];
+  const st = document.getElementById("stats");
+  for (const [n, l] of stats) st.append(el("div", { class: "stat" }, el("b", { text: n }), el("span", { text: l })));
+
+  const dock = document.getElementById("dock");
+  const notes = document.querySelector("#notes ul");
+  for (const n of D.notes) {
+    const name = D.products.find(p => p.slug === n.slug).name;
+    notes.append(el("li", { text: `${name}, dòng ${n.row}: ${n.text}` }));
+  }
+
+  const cards = document.getElementById("cards");
+  for (const p of D.products) {
+    dock.append(el("a", { href: "#" + p.slug }, el("img", { src: LOGO + p.slug + ".svg", alt: "" }), p.name));
+    const missing = p.features.filter(f => !f.desc).length;
+    const meta = el("div", { class: "meta" },
+      el("span", { class: "pill", text: `${p.features.length} tính năng` }),
+      el("span", { class: "pill", text: `Excel dòng ${p.rows[0]}–${p.rows[1]}` }),
+      el("span", { class: "pill", text: `màu ${p.tint}` }),
+      missing ? el("span", { class: "pill w", text: `${missing} chưa có mô tả` }) : null,
+      ...p.flags.map(f => el("span", { class: "pill w", text: f })));
+    const head = el("div", { class: "head" },
+      el("img", { src: LOGO + p.slug + ".svg", alt: `Logo ${p.name}` }),
+      el("div", { class: "t" },
+        el("h2", { text: p.name }),
+        el("p", { class: "tag", text: p.tagline }),
+        el("p", { class: "intro", text: p.intro }),
+        meta));
+    head.style.setProperty("--tint", p.tint === "#FFFFFF" ? "#64748B" : p.tint);
+
+    // panel 1: how it reads
+    const view = el("div", { class: "panel", role: "tabpanel", id: p.slug + "-view" });
+    const groups = [];
+    for (const f of p.features) {
+      if (!groups.length || groups[groups.length - 1].name !== f.group) groups.push({ name: f.group, items: [] });
+      groups[groups.length - 1].items.push(f);
+    }
+    for (const g of groups) {
+      const ul = el("ul", { class: "feats" });
+      for (const f of g.items) {
+        ul.append(el("li", {}, check(),
+          el("div", {}, el("b", { text: f.title }),
+            f.desc ? el("small", { text: f.desc }) : el("small", { class: "none", text: "Chưa có mô tả" })),
+          el("span", { class: "row", text: "dòng " + f.row })));
+      }
+      view.append(el("div", { class: "group" }, g.name ? el("h3", { text: g.name }) : null, ul));
+    }
+
+    // panel 2: text stored in catalog_apps.description
+    const copy = el("button", { type: "button", class: "copy", text: "Sao chép" });
+    copy.onclick = () => navigator.clipboard?.writeText(p.description).then(() => {
+      copy.textContent = "Đã sao chép"; setTimeout(() => (copy.textContent = "Sao chép"), 1500);
+    });
+    const raw = el("div", { class: "panel", role: "tabpanel", id: p.slug + "-raw", hidden: "" },
+      el("p", { class: "hint", text: "Nội dung sẽ lưu vào catalog_apps.description (quy ước: \"## Nhóm\", \"- Tính năng: mô tả\")." }),
+      copy, el("pre", { text: p.description }));
+
+    const tabs = el("div", { class: "tabs", role: "tablist", "aria-label": "Chế độ xem " + p.name });
+    const panels = [[view, "Hiển thị"], [raw, "Văn bản lưu DB"]];
+    panels.forEach(([panel, label], i) => {
+      const b = el("button", { type: "button", role: "tab", "aria-selected": String(i === 0), "aria-controls": panel.id, text: label });
+      b.onclick = () => {
+        tabs.querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+        panels.forEach(([pp]) => (pp.hidden = pp !== panel));
+      };
+      tabs.append(b);
+    });
+    cards.append(el("article", { class: "card", id: p.slug, "aria-label": p.name }, head, tabs, view, raw));
+  }
+
+  document.getElementById("rcount").textContent = D.renames.length;
+  const rb = document.getElementById("renames");
+  for (const r of D.renames) rb.append(el("tr", {}, el("td", { text: r.row }), el("td", { text: r.before }), el("td", { text: r.after })));
+})();
+</script>
+</body></html>

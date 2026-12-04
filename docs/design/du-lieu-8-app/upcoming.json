@@ -1,0 +1,74 @@
+[
+  {
+    "id": "vietword",
+    "name": "VietWord",
+    "developer": "VietSoft",
+    "summary": "Soạn thảo văn bản tiếng Việt",
+    "description": "Viết, sửa và định dạng văn bản với AI hiểu tiếng Việt.\n\n- Soạn và định dạng văn bản: Phông chữ, cỡ chữ, đậm nghiêng, màu, căn lề, giãn dòng, danh sách\n- Kiểu (style) và mục lục tự động: Tiêu đề nhiều cấp, mục lục cập nhật theo nội dung\n- Bảng, hình ảnh, hình vẽ: Chèn và chỉnh bảng, ảnh, hình khối, hộp văn bản\n- Đầu trang, chân trang, số trang: Kèm ngắt trang, ngắt phần, khổ giấy, hướng giấy\n- Kiểm tra chính tả tiếng Việt và tiếng Anh: Gạch chân lỗi, gợi ý sửa\n- Theo dõi thay đổi và nhận xét: Chấp nhận, từ chối từng thay đổi; trả lời nhận xét\n- Chú thích cuối trang, trích dẫn, tham chiếu chéo: Dùng cho báo cáo, luận văn\n- Trộn thư (mail merge): Tạo hàng loạt văn bản từ danh sách\n",
+    "tint": "#2865F6",
+    "sort_order": 1
+  },
+  {
+    "id": "vietcell",
+    "name": "VietCell",
+    "developer": "VietSoft",
+    "summary": "Bảng tính",
+    "description": "Tính toán, lập bảng và vẽ biểu đồ; hỏi AI bằng tiếng Việt để tạo công thức.\n\n- Ô, hàng, cột, nhiều trang tính: Nhập liệu, định dạng số, ngày, tiền tệ\n- Công thức và hàm: SUM, IF, VLOOKUP/INDEX-MATCH, hàm ngày, hàm văn bản; tham chiếu giữa các trang tính\n- Sắp xếp, lọc, cố định hàng cột\n- Biểu đồ: Cột, đường, tròn, kết hợp\n- Định dạng có điều kiện và kiểm tra dữ liệu: Tô màu theo quy tắc, danh sách chọn\n- Bảng tổng hợp (pivot table): Nhóm, tính tổng, lọc theo trường\n- Nhập, xuất CSV: Chọn bảng mã, dấu phân cách\n- Macro, tự động hóa: Ghi và chạy kịch bản\n",
+    "tint": "#009B58",
+    "sort_order": 2
+  },
+  {
+    "id": "vietslide",
+    "name": "VietSlide",
+    "developer": "VietSoft",
+    "summary": "Trình chiếu",
+    "description": "Dựng bài trình chiếu từ dàn ý, chỉnh bố cục và trình chiếu ngay.\n\n- Slide, bố cục, mẫu chủ đề: Slide master, bố cục có sẵn\n- Văn bản, ảnh, hình, bảng, biểu đồ trên slide\n- Chế độ trình chiếu và màn hình người thuyết trình: Ghi chú diễn giả, đồng hồ, slide kế tiếp\n- Hiệu ứng chuyển slide và hoạt ảnh\n- Chèn video, âm thanh\n",
+    "tint": "#FFFFFF",
+    "sort_order": 3
+  },
+  {
+    "id": "vietpdf",
+    "name": "VietPDF",
+    "developer": "VietSoft",
+    "summary": "Đọc, ký và chỉnh PDF",
+    "description": "Mở, ghi chú, ký và tóm tắt tài liệu PDF ngay trên máy của bạn.\n\n- Xem, ghi chú, tô sáng PDF\n- Gộp, tách, xoay, sắp xếp trang; ký số\n",
+    "tint": "#E63450",
+    "sort_order": 4
+  },
+  {
+    "id": "vietmail",
+    "name": "VietMail",
+    "developer": "VietSoft",
+    "summary": "Thư điện tử",
+    "description": "Hộp thư gọn gàng, có AI giúp soạn và phân loại thư bằng tiếng Việt.\n\n## Email\n- Hộp thư đến, soạn, trả lời, chuyển tiếp\n- Nhiều tài khoản: IMAP/SMTP, Gmail, Microsoft 365\n- Gom theo cuộc hội thoại\n- Nhãn, thư mục, bộ lọc tự động\n- Tìm kiếm thư\n- Chữ ký, mẫu thư, hẹn giờ gửi, hoàn tác gửi\n- Lọc thư rác, cảnh báo lừa đảo\n- Ký và mã hóa thư (S/MIME, PGP)\n- Hộp thư dùng chung của nhóm\n",
+    "tint": "#008FAF",
+    "sort_order": 5
+  },
+  {
+    "id": "vietcalendar",
+    "name": "VietCalendar",
+    "developer": "VietSoft",
+    "summary": "Lịch và lịch hẹn",
+    "description": "Quản lý lịch hẹn và nhắc việc, có cả lịch âm và ngày lễ Việt Nam.\n\n## Lịch\n- Lịch ngày, tuần, tháng; sự kiện lặp lại\n- Mời họp, trả lời tham dự\n- Xem lịch rảnh bận của đồng nghiệp, tìm giờ chung\n- Đặt phòng họp, tài nguyên\n- Trang đặt lịch hẹn công khai\n- Âm lịch và ngày lễ Việt Nam\n\n## Danh bạ\n- Danh bạ cá nhân và danh bạ tổ chức\n",
+    "tint": "#9046E4",
+    "sort_order": 6
+  },
+  {
+    "id": "vietnotion",
+    "name": "VietNotion",
+    "developer": "VietSoft",
+    "summary": "Ghi chú và tài liệu nhóm",
+    "description": "Ghi chú, wiki và danh sách việc cho cả nhóm ở cùng một chỗ.\n\n## Trang và khối\n- Trang lồng nhau không giới hạn cấp: Cây trang ở thanh bên\n- Soạn thảo theo khối: Văn bản, tiêu đề, danh sách, việc cần làm, trích dẫn, mã, bảng, ảnh, tệp\n- Lệnh gạch chéo (/), kéo thả khối, Markdown\n- Liên kết giữa các trang, liên kết ngược\n- Nhúng nội dung ngoài: Video, bản đồ, PDF, tệp Office\n- Mẫu trang: Biên bản họp, tài liệu dự án, wiki, OKR\n\n## Cơ sở dữ liệu\n- Bảng dữ liệu với kiểu cột: Văn bản, số, ngày, chọn, người, tệp, liên kết\n- Nhiều chế độ xem: Bảng, kanban, lịch, danh sách, thư viện, dòng thời gian\n- Lọc, sắp xếp, nhóm\n- Quan hệ giữa các bảng, cột tổng hợp, công thức\n- Tự động hóa: Khi đổi trạng thái thì giao người, gửi thông báo\n\n## Cộng tác\n- Nhiều người cùng sửa theo thời gian thực\n- Nhận xét, nhắc tên (@), thông báo\n- Không gian nhóm, phân quyền theo trang: Xem, nhận xét, sửa, toàn quyền\n- Chia sẻ công khai ra web\n- Lịch sử phiên bản, khôi phục trang\n\n## Tìm kiếm và dữ liệu\n- Tìm toàn văn tiếng Việt, không phân biệt dấu\n- Nhập từ Notion, Word, Markdown, CSV\n- Xuất PDF, Markdown, HTML\n- Dùng ngoại tuyến, đồng bộ khi có mạng\n- API và webhook\n\n## Trợ lý AI\n- Viết, tóm tắt, dịch trong trang\n- Hỏi đáp trên toàn bộ tài liệu của không gian: Trả lời kèm nguồn, theo đúng quyền của người hỏi\n- Tự điền cột bảng dữ liệu: Tóm tắt, phân loại, trích thông tin\n\n## Tích hợp V-Eco\n- Đăng nhập một lần bằng tài khoản V-Eco: Qua V-SDK hoặc OIDC\n- Cài, cập nhật qua V-Launcher; bản web và di động\n- Thông báo qua trung tâm thông báo V-Eco\n",
+    "tint": "#3F4655",
+    "sort_order": 7
+  },
+  {
+    "id": "vietbrowser",
+    "name": "VietBrowser",
+    "developer": "VietSoft",
+    "summary": "Trình duyệt web",
+    "description": "Duyệt web nhanh, chặn quảng cáo và trình theo dõi, có AI tóm tắt trang.\n\n## Duyệt web\n- Hiển thị trang web chuẩn hiện đại: HTML, CSS, JavaScript, video, WebGL\n- Tab, nhiều cửa sổ: Mở, đóng, kéo thả, ghim tab; mở lại tab vừa đóng\n- Thanh địa chỉ kiêm tìm kiếm: Gợi ý từ lịch sử, dấu trang; chọn công cụ tìm kiếm\n- Tới, lui, tải lại, trang chủ\n- Tìm trong trang, phóng to thu nhỏ\n- Chế độ đọc: Bỏ quảng cáo và bố cục thừa\n- Xem PDF trong trình duyệt\n\n## Dữ liệu người dùng\n- Dấu trang và thư mục dấu trang: Nhập từ Chrome, Edge, Firefox\n- Lịch sử duyệt web: Tìm, xóa theo khoảng thời gian\n- Quản lý tải xuống: Tạm dừng, tiếp tục, mở thư mục\n- Lưu và tự điền mật khẩu: Lưu trong kho bảo mật của hệ điều hành\n- Tự điền biểu mẫu: Địa chỉ, số điện thoại\n- Nhiều hồ sơ người dùng: Tách công việc và cá nhân\n- Đồng bộ dấu trang, lịch sử, tab giữa các máy: Theo tài khoản V-Eco, mã hóa đầu cuối\n\n## Riêng tư và bảo mật\n- Cửa sổ ẩn danh\n- Chặn quảng cáo và trình theo dõi\n- Cảnh báo trang lừa đảo, mã độc\n- Quản lý quyền từng trang: Camera, micro, vị trí, thông báo\n- Xóa dữ liệu duyệt web, quản lý cookie\n- Hiển thị chứng thư HTTPS, ưu tiên HTTPS\n- Cách ly từng trang (sandbox)\n- Tự cập nhật bản vá bảo mật: Qua V-Launcher\n\n## Mở rộng\n- Tiện ích mở rộng (extension): Tương thích WebExtensions\n- Công cụ cho nhà phát triển: Xem mã, console, mạng\n- Dịch trang\n- Chụp màn hình trang: Toàn trang hoặc vùng chọn\n- Cài trang web thành ứng dụng (PWA)\n\n## Trợ lý AI\n- Tóm tắt trang, hỏi đáp về nội dung trang: Thanh bên\n- Tự thao tác trên trang theo yêu cầu: Điền biểu mẫu, so sánh, thu thập thông tin\n\n## Tích hợp Store\n- Đăng nhập bằng tài khoản gmail\n- Mở app web của Store trong cửa sổ riêng: Thay cho trình duyệt mặc định khi V-Launcher mở app web\n- Tự đăng nhập app con Store: Dùng lại phiên V-Eco, không hỏi mật khẩu\n- Thanh toán V-Coin trên trang\n",
+    "tint": "#64E5BE",
+    "sort_order": 8
+  }
+]

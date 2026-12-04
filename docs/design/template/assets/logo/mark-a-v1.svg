@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VietSoft">
+  <!-- A · "Verified V": the V doubles as a check mark (every app is scanned and signed). Flat, no shadow. -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#4F46E5"/>
+  <path d="M31.4 47 49.8 15.9" fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round"/>
+  <path d="M15.9 27 31.4 47" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+</svg>

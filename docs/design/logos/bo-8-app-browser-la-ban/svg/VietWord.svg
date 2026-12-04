@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="VietWord">
+  <title>VietWord</title>
+  <rect width="64" height="64" rx="14" fill="#2865F6"/>
+  <path fill="#FFF" d="M18 9h20l10 10v35H18a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3Z"/>
+  <path d="M37 9v12h12M22 29h17M22 36h11" stroke="#2865F6" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m31 49 2-9 15-16a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L39 47Z" fill="#AEEDFF" stroke="#2865F6" stroke-width="2.8" stroke-linejoin="round"/>
+</svg>
