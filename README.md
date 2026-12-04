@@ -2,7 +2,7 @@
 
 Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**F-Builder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.22.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào F-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào F-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, F-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
+> **Phiên bản 1.23.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào F-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào F-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, F-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
 > - Tài khoản: đăng ký, xác minh email, đăng nhập, chống dò mật khẩu, xác thực hai lớp (TOTP, mã khôi phục), thiết bị đang đăng nhập, khôi phục mật khẩu, xóa tài khoản sau 30 ngày chờ.
@@ -46,6 +46,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > - Gửi email xác minh và thông báo tới hòm thư thật qua SMTP (ví dụ Gmail) ở máy dev.
 > - Giao diện mới (1.20.0): trang chào cho người chưa đăng nhập trên web; F-Launcher mặc định phong cách Trang nhã, chủ đề sáng, ô lưới lớn, có phần "Không gian của bạn" với số app đã cài và số bản cập nhật; bảng màu xanh lục lam chung cho web, desktop và điện thoại.
 > - F-Builder theo giao diện F-Launcher (1.22.0): mặc định chủ đề sáng, cùng bảng màu, bo góc Trang nhã, nút chính màu F-Eco. F-Builder dùng phông hệ thống như F-Launcher (Segoe UI trên Windows), nên chữ tiếng Việt có dấu hiện đủ và đều nét; đặt `F_BUILDER_UI_FONT=<đường dẫn .ttf>` để chọn phông khác.
+> - Thanh toán và F-Coin chắc chắn hơn (1.23.0): lịch sử thanh toán có lệnh nạp F-Coin; Tài chính ghi kết quả đối chiếu cho lệnh hoàn chưa rõ kết quả; lệnh nạp quá 30 phút tự hủy; mua app trừ F-Coin và cấp quyền trong cùng một giao dịch, thiếu F-Coin thì báo số còn thiếu kèm liên kết nạp.
 >
 > Chưa có: máy ảo chạy thử app, môi trường sandbox, tên miền email (SPF, DKIM, DMARC), tài khoản thử của VNPAY, MoMo, MISA. Chưa dùng được cho người dùng cuối.
 
@@ -309,7 +310,7 @@ Lần đầu biên dịch mất vài phút. Khi thấy dòng `feco-server đang 
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.22.0"}
+# {"status":"ok","environment":"dev","version":"1.23.0"}
 ```
 
 Ở môi trường `dev`, mọi địa chỉ đã có giá trị mặc định trỏ tới hạ tầng ở bước 2, và lược đồ cơ sở dữ liệu được tạo tự động khi khởi động. Xem thêm phần [Cấu hình](#cấu-hình).
@@ -754,8 +755,10 @@ F-Coin là đơn vị thanh toán chỉ dùng trong F-Eco. Tỷ giá ban đầu 
    - Nạp: nhập số F-Coin (10–50.000), chọn cổng thanh toán (cần cấu hình ZaloPay, VNPAY hoặc MoMo sandbox ở bước 10 và 11). Cổng xác nhận đã thu thì F-Coin vào ví.
    - Ở máy dev chưa có cổng: dùng `feco-catalog` hoặc trang thanh toán thủ công để ghi nhận.
    - Rút: hoàn về một lần nạp (qua cổng) hoặc chuyển khoản ngân hàng. F-Coin bị giữ ngay và chờ Tài chính duyệt. Biến `FECO_WALLET_WITHDRAWALS=false` tắt việc tạo lệnh rút mới.
-   - Xem lịch sử giao dịch (lọc theo loại) và thống kê thu chi theo tháng ở http://127.0.0.1:8080/wallet/stats.
+   - Lệnh nạp chưa trả tiền sau 30 phút tự chuyển sang "Đã hủy"; lệnh nạp và lệnh hoàn của lệnh rút cũng hiện ở http://127.0.0.1:8080/payments.
+   - Xem lịch sử giao dịch (lọc theo loại) và thống kê thu chi theo tháng ở http://127.0.0.1:8080/wallet/stats. F-Coin nhận từ quản trị viên tính vào nhóm "Chuyển khoản".
 2. **Mua app**: app có giá trên F-Store và trong F-Launcher có nút **Mua · N F-Coin**. Nhà phát triển đặt giá ở trang app trong Cổng nhà phát triển.
+   - Ví không đủ: trang app ghi "Còn thiếu N F-Coin" kèm liên kết **Nạp F-Coin**; API `POST /v1/wallet/purchases` trả `402` có `shortfall` và `topup_url`.
 3. **Vai trò**: http://127.0.0.1:8080/account/role để xin vai trò Khách hàng cá nhân, Khách hàng doanh nghiệp, Lập trình viên cá nhân hoặc Công ty phát triển phần mềm. Quản trị hệ thống duyệt ở `/admin/members`, hoặc gán thẳng:
 
    ```bash
@@ -771,6 +774,7 @@ F-Coin là đơn vị thanh toán chỉ dùng trong F-Eco. Tỷ giá ban đầu 
 5. **Quản trị ví**: http://127.0.0.1:8080/admin/wallet (Tài chính, Quản trị hệ thống) gồm tổng F-Coin, tỷ giá (mỗi lần đổi tối đa 20%), phí, duyệt lệnh rút, khóa ví, tra giao dịch.
    - **Chuyển F-Coin** (Tài chính): nhập email người nhận (đã xác minh), số F-Coin, lý do, chọn nguồn **Ví của tôi** hoặc **Quỹ nền tảng**. Cấp từ quỹ nền tảng từ 1.000.000 ₫ trở lên chờ một quản trị viên Tài chính khác duyệt ở mục "Yêu cầu cấp F-Coin chờ duyệt".
    - Quản trị viên không duyệt hay đánh dấu đã chuyển lệnh rút của chính mình. Lệnh rút cần hai người duyệt khi tổng rút trong 24 giờ từ 10.000.000 ₫.
+   - **Lệnh hoàn chưa rõ kết quả** (cổng không trả lời khi gửi lệnh hoàn): ở `/admin/refunds`, Tài chính xem trang của cổng rồi chọn **Cổng đã hoàn** (ghi mã hoàn của cổng) hoặc **Cổng không hoàn** (ghi lý do; lệnh rút thất bại và F-Coin về ví). Dòng lệnh: `feco-catalog refund-resolve <id> refunded|not_refunded <ghi chú>`.
 
    Kiểm tra sổ cái:
 

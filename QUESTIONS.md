@@ -549,3 +549,12 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
        giữ cài đặt riêng như hiện nay?
      - Màu nhấn Xanh lục lam của launcher (`#0d9488`) với chữ trắng chỉ đạt tương phản 3,7:1, dưới
        mức AA 4,5:1, nên F-Builder giữ `#0f6b5c` cho nút có chữ.
+140. **Một quản trị viên Tài chính tự kết thúc lệnh hoàn chưa rõ kết quả.** Từ 1.23.0, khi cổng không
+     trả lời lúc gửi lệnh hoàn, một quản trị viên Tài chính ghi "Cổng đã hoàn" hoặc "Cổng không hoàn"
+     (thay đổi `fcoin-payments-hardening`, D3). "Cổng không hoàn" trả F-Coin về ví người dùng.
+     - Có cần người thứ hai xác nhận (như lệnh rút lớn) khi số tiền từ 10.000.000 ₫ không?
+     - Quy trình đối chiếu với cổng (ai xem trang merchant, lưu bằng chứng ở đâu) cần chủ dự án quyết.
+141. **Trạng thái lệnh hoàn của VNPAY và MoMo chưa thử với cổng thật.** Lệnh hoàn VNPAY trả mã 94
+     (đang xử lý) hoặc lỗi mạng đều giữ "Đang xử lý" chờ Tài chính đối chiếu. Truy vấn trạng thái
+     hoàn tự động mới thử với cổng giả của ZaloPay; cần khóa sandbox (xem mục 65) để thử VNPAY
+     querydr cho lệnh hoàn và truy vấn hoàn của MoMo.

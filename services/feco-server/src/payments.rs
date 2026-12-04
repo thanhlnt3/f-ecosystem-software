@@ -1378,6 +1378,97 @@ pub async fn approve_refund(state: &AppState, id: Uuid, admin: &str) -> OrderRes
     refund(state, id).await
 }
 
+/// Kết quả đối chiếu một lệnh hoàn đang xử lý với trang của cổng.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resolution {
+    /// Cổng đã hoàn: ghi chú là mã hoàn của cổng.
+    Refunded,
+    /// Cổng không hoàn: ghi chú là lý do.
+    NotRefunded,
+}
+
+impl Resolution {
+    pub fn parse(s: &str) -> Option<Resolution> {
+        match s {
+            "refunded" => Some(Resolution::Refunded),
+            "not_refunded" => Some(Resolution::NotRefunded),
+            _ => None,
+        }
+    }
+}
+
+/// Quản trị viên Tài chính kết thúc một lệnh hoàn đang xử lý (gửi lỗi đường truyền, phản hồi sai
+/// chữ ký, cổng báo đang xử lý) sau khi đối chiếu với cổng. Kết quả đi qua `finish_refund` như kết
+/// quả từ cổng: lệnh rút được trả hoặc trả F-Coin về ví, khách nhận email.
+pub async fn resolve_refund(
+    state: &AppState,
+    id: Uuid,
+    admin: &str,
+    outcome: Resolution,
+    note: &str,
+) -> OrderResult<Refund> {
+    let (admin, note) = (admin.trim(), note.trim());
+    let r = refund(state, id).await?;
+    if r.status != "processing" {
+        return Err(problem(
+            StatusCode::CONFLICT,
+            "not_processing",
+            "Lệnh hoàn không ở trạng thái đang xử lý.",
+            "The refund isn't being processed.",
+        ));
+    }
+    if admin.is_empty() || note.is_empty() || note.chars().count() > 200 {
+        return Err(problem(
+            StatusCode::BAD_REQUEST,
+            "invalid_request",
+            "Hãy ghi mã hoàn của cổng, hoặc lý do cổng không hoàn (tối đa 200 ký tự).",
+            "Give the gateway's refund reference, or why the gateway didn't refund (up to 200 characters).",
+        ));
+    }
+    if r.kind == "withdrawal" {
+        let owner: Option<String> = sqlx::query_scalar(
+            "SELECT w.email FROM wallet_withdrawals w JOIN refunds r ON r.withdrawal_id = w.id WHERE r.id = $1",
+        )
+        .bind(id)
+        .fetch_optional(&state.db)
+        .await?;
+        if owner.is_some_and(|e| e.trim().eq_ignore_ascii_case(admin)) {
+            return Err(problem(
+                StatusCode::FORBIDDEN,
+                "own_withdrawal",
+                "Quản trị viên không xử lý lệnh rút của chính mình.",
+                "Administrators can't act on their own withdrawals.",
+            ));
+        }
+    }
+    let now = OffsetDateTime::now_utc();
+    let status = match outcome {
+        Resolution::Refunded => {
+            sqlx::query("UPDATE refunds SET gateway_refund_id = $2 WHERE id = $1")
+                .bind(id)
+                .bind(note)
+                .execute(&state.db)
+                .await?;
+            RefundStatus::Succeeded
+        }
+        Resolution::NotRefunded => RefundStatus::Failed(format!("đối chiếu với cổng: {note}")),
+    };
+    finish_refund(state, id, status, now).await?;
+    audit::record(
+        &state.db,
+        audit::Actor::Admin(admin.to_owned()),
+        "payment.refund_resolve",
+        Some(&id.to_string()),
+        None,
+        json!({
+            "outcome": if outcome == Resolution::Refunded { "refunded" } else { "not_refunded" },
+            "note": note,
+        }),
+    )
+    .await;
+    refund(state, id).await
+}
+
 /// Gửi lệnh hoàn tới cổng, về đúng giao dịch (và phương thức) ban đầu.
 pub(crate) async fn execute_refund(
     state: &AppState,
@@ -1432,6 +1523,16 @@ pub(crate) async fn execute_refund(
                 }
                 status => finish_refund(state, id, status, now).await,
             }
+        }
+        Err(gateways::GatewayError::NotConfigured(name)) => {
+            // Máy chủ không có cấu hình của cổng: chưa gửi gì đi, nên thất bại chắc chắn.
+            finish_refund(
+                state,
+                id,
+                RefundStatus::Failed(format!("cổng {name} chưa được cấu hình trên máy chủ")),
+                now,
+            )
+            .await
         }
         Err(e) => {
             // Lỗi đường truyền hoặc chữ ký phản hồi sai: cổng có thể đã nhận lệnh. Không coi là thất
@@ -1607,6 +1708,10 @@ pub async fn from_order_request(
 pub struct DueReport {
     pub checked: usize,
     pub refunds_checked: usize,
+    /// Lệnh nạp quá hạn đã chuyển sang "Đã hủy".
+    pub topups_expired: usize,
+    /// Lệnh rút đã duyệt được gửi tiếp lệnh hoàn.
+    pub withdrawals_resumed: usize,
 }
 
 /// Truy vấn chủ động giao dịch "Chờ thanh toán" đã quá 15 phút (spec "Liên kết hết hạn") và lệnh
@@ -1639,6 +1744,8 @@ pub async fn process_due(state: &AppState, now: OffsetDateTime) -> OrderResult<D
         }
         report.refunds_checked += 1;
     }
+    report.topups_expired = crate::wallet::expire_topups(&state.db, now).await?;
+    report.withdrawals_resumed = crate::wallet::resume_approved_withdrawals(state, now).await?;
     Ok(report)
 }
 
@@ -1648,7 +1755,7 @@ pub async fn process_due(state: &AppState, now: OffsetDateTime) -> OrderResult<D
 pub struct Mismatch {
     pub gateway_ref: String,
     /// missing_webhook: cổng đã thu, F-Eco chưa ghi nhận; local_only: F-Eco ghi thành công, cổng
-    /// không có; amount: số tiền khác nhau.
+    /// không có; amount: số tiền khác nhau; query_failed: cổng không trả lời được truy vấn.
     pub kind: String,
     pub local_amount: i64,
     pub gateway_amount: i64,
@@ -1679,7 +1786,21 @@ pub async fn reconcile(
     let mut mismatches = Vec::new();
     for (gateway_ref, amount, status) in &rows {
         let t = by_ref(state, gateway_ref).await?;
-        let result = gateways::query(state, &t, now).await.map_err(upstream)?;
+        let result = match gateways::query(state, &t, now).await {
+            Ok(r) => r,
+            // Một giao dịch cổng không trả lời được không làm dừng cả ngày đối soát: ghi chênh
+            // lệch rồi đi tiếp (fcoin-payments-hardening).
+            Err(e) => {
+                tracing::warn!(error = %e, gateway_ref, "đối soát: không truy vấn được giao dịch");
+                mismatches.push(Mismatch {
+                    gateway_ref: gateway_ref.clone(),
+                    kind: "query_failed".into(),
+                    local_amount: *amount,
+                    gateway_amount: 0,
+                });
+                continue;
+            }
+        };
         let local_paid = status == "succeeded";
         match result {
             PayStatus::Paid {
@@ -2257,6 +2378,27 @@ async fn adjustment_invoice(state: &AppState, refund_id: Uuid) {
         .fetch_optional(&state.db)
         .await?;
         let t = transaction(state, r.transaction_id).await?;
+        // Không có hóa đơn gốc thì không có gì để điều chỉnh. Lệnh nạp F-Coin chưa xuất hóa đơn
+        // (QUESTIONS.md 85); đơn xây app thiếu hóa đơn gốc là bất thường nên báo quản trị viên.
+        let Some(original) = original else {
+            let topup: bool = sqlx::query_scalar(
+                "SELECT topup_id IS NOT NULL FROM payment_requests WHERE id = $1",
+            )
+            .bind(t.request_id)
+            .fetch_one(&state.db)
+            .await?;
+            if !topup {
+                crate::review::admin_alert(
+                    state,
+                    "invoice_failed",
+                    "Hoàn tiền cho giao dịch chưa có hóa đơn gốc: chưa lập hóa đơn điều chỉnh",
+                    json!({"refund": refund_id, "transaction": t.gateway_ref}),
+                )
+                .await;
+            }
+            return Ok(());
+        };
+        let original = Some(original);
         let c = charge(state, t.request_id).await?;
         let buyer = invoice_buyer(state, c.customer, &c.email).await?;
         let line = format!(
@@ -2340,9 +2482,14 @@ async fn adjustment_invoice(state: &AppState, refund_id: Uuid) {
 #[derive(Debug, Clone, Serialize)]
 pub struct HistoryItem {
     pub transaction: Transaction,
-    pub order_id: Uuid,
-    pub order_code: String,
+    /// Mã đơn, hoặc mã lệnh nạp F-Coin.
+    pub code: String,
+    /// Trang của khoản thu: `/orders/{id}` cho đơn, `/wallet` cho lệnh nạp.
+    pub link: String,
+    /// Nội dung của đơn ("Mốc N" hoặc lý do); trống với lệnh nạp.
     pub what: String,
+    /// Số F-Coin của lệnh nạp.
+    pub topup_coins: Option<i64>,
     pub refunds: Vec<Refund>,
     pub invoices: Vec<Invoice>,
 }
@@ -2382,30 +2529,55 @@ pub async fn invoices_of(state: &AppState, subject: Uuid) -> OrderResult<Vec<Inv
         .collect())
 }
 
-/// Mọi giao dịch, hoàn tiền và hóa đơn của một khách hàng, mới nhất trước.
+/// Mọi giao dịch, hoàn tiền và hóa đơn của một khách hàng, mới nhất trước: đơn xây app và lệnh
+/// nạp F-Coin (kèm lệnh hoàn của các lệnh rút về giao dịch nạp).
 pub async fn history(state: &AppState, subject: Uuid) -> OrderResult<Vec<HistoryItem>> {
-    let rows: Vec<(Uuid, Uuid, String, Option<i32>, String)> = sqlx::query_as(
-        "SELECT t.id, o.id, o.code, m.position, r.reason FROM payment_transactions t
-         JOIN payment_requests r ON r.id = t.request_id JOIN orders o ON o.id = r.order_id LEFT JOIN order_milestones m ON m.id = r.milestone_id
-         WHERE o.customer = $1 ORDER BY t.created_at DESC",
+    type Row = (
+        Uuid,
+        Option<Uuid>,
+        Option<String>,
+        Option<i32>,
+        String,
+        Option<String>,
+        Option<i64>,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT t.id, o.id, o.code, m.position, r.reason, w.code, w.coins FROM payment_transactions t
+         JOIN payment_requests r ON r.id = t.request_id
+         LEFT JOIN orders o ON o.id = r.order_id LEFT JOIN order_milestones m ON m.id = r.milestone_id
+         LEFT JOIN wallet_topups w ON w.id = r.topup_id
+         WHERE o.customer = $1 OR w.subject = $1 ORDER BY t.created_at DESC",
     )
     .bind(subject)
     .fetch_all(&state.db)
     .await?;
     let invoices = invoices_of(state, subject).await?;
     let mut out = Vec::new();
-    for (tx, order_id, order_code, position, reason) in rows {
+    for (tx, order_id, order_code, position, reason, topup_code, topup_coins) in rows {
         let refunds: Vec<RefundRow> = sqlx::query_as(&format!(
             "SELECT {REFUND_COLUMNS} FROM refunds WHERE transaction_id = $1 ORDER BY created_at"
         ))
         .bind(tx)
         .fetch_all(&state.db)
         .await?;
+        let (code, link, what) = match (order_id, order_code) {
+            (Some(id), Some(code)) => (
+                code,
+                format!("/orders/{id}"),
+                position.map(|p| format!("Mốc {p}")).unwrap_or(reason),
+            ),
+            _ => (
+                topup_code.unwrap_or_default(),
+                "/wallet".to_owned(),
+                String::new(),
+            ),
+        };
         out.push(HistoryItem {
             transaction: transaction(state, tx).await?,
-            order_id,
-            what: position.map(|p| format!("Mốc {p}")).unwrap_or(reason),
-            order_code,
+            code,
+            link,
+            what,
+            topup_coins,
             refunds: refunds.into_iter().map(refund_from).collect(),
             invoices: invoices
                 .iter()

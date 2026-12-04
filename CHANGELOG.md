@@ -1,5 +1,28 @@
 # Nhật ký thay đổi
 
+## 1.23.0 (05/12/2026)
+
+Thay đổi OpenSpec `fcoin-payments-hardening`: rà soát thanh toán và ví F-Coin, sửa 13 chỗ hở.
+
+- **Lịch sử thanh toán** (`/payments`) có lệnh nạp F-Coin ("Nạp F-Coin · N F-Coin", liên kết về `/wallet`) và lệnh hoàn của lệnh rút. Trước đây trang chỉ đọc giao dịch của đơn xây app.
+- **Hóa đơn điều chỉnh** chỉ lập khi giao dịch có hóa đơn gốc. Rút F-Coin về lệnh nạp (không xuất hóa đơn) không còn gửi cảnh báo `invoice_failed` cho quản trị viên.
+- **Lệnh hoàn**:
+  - Cổng chưa cấu hình trên máy chủ: lệnh hoàn thất bại ngay, lệnh rút thất bại và F-Coin về ví. Trước đây lệnh treo ở "Đang xử lý".
+  - Cổng không trả lời khi gửi lệnh hoàn: lệnh giữ "Đang xử lý" (cổng có thể đã hoàn). Tài chính xem trang của cổng rồi ghi kết quả ở `/admin/refunds` (**Cổng đã hoàn** kèm mã hoàn, hoặc **Cổng không hoàn** kèm lý do) hoặc bằng `feco-catalog refund-resolve`. Quản trị viên không kết thúc lệnh hoàn của lệnh rút của chính mình; mỗi lần ghi có nhật ký kiểm toán `payment.refund_resolve`.
+- **Đối soát** không dừng khi cổng không trả lời một giao dịch: giao dịch đó được ghi chênh lệch `query_failed`, các giao dịch sau vẫn được đối soát.
+- **Mua app trọn vẹn**:
+  - Trừ F-Coin và cấp quyền `license` trong cùng một giao dịch CSDL; trước đây lỗi giữa hai bước làm mất F-Coin mà không có app.
+  - Hai yêu cầu mua cùng lúc: một yêu cầu thành công, yêu cầu kia nhận `409 already_owned`, chỉ trừ một lần.
+  - `expected_price` bắt buộc (`400 invalid_request` nếu thiếu), để người dùng không trả giá khác giá đã thấy.
+  - Ví không đủ: `402 insufficient_funds` có thêm `shortfall` và `topup_url`; trang app trên F-Store ghi "Còn thiếu N F-Coin" kèm liên kết **Nạp F-Coin**.
+- **Không còn lệnh treo**: worker thanh toán hủy lệnh nạp chưa trả tiền sau 30 phút, và gửi tiếp lệnh rút đã duyệt mà chưa có lệnh hoàn (máy chủ dừng giữa hai bước). `feco-catalog payments-due` in thêm hai số này.
+- **Thống kê ví** tính F-Coin chuyển hoặc cấp từ quản trị viên vào nhóm "Chuyển khoản", nên tổng theo nhóm khớp biểu đồ theo tháng. Hoàn ký quỹ vẫn trừ vào nhóm chi "Dự án" (`fcoin-wallet-and-marketplace` R9 được sửa theo).
+- **Bộ lọc lịch sử ví** không còn hai lựa chọn trùng nhau; lọc "Chuyển, cấp F-Coin" gồm cả F-Coin được chuyển lẫn được cấp.
+- **Ví bị khóa** trên web: nạp F-Coin trả `423` như API (trước đây `400`).
+- Không đổi: giới hạn đổi tỷ giá 20% mỗi lần.
+- Câu hỏi mở: một quản trị viên Tài chính tự kết thúc lệnh hoàn (QUESTIONS.md 140); trạng thái hoàn của VNPAY và MoMo chưa thử với cổng thật (QUESTIONS.md 141).
+- Kiểm thử: E2E `fcoin_payments_hardening_end_to_end` (cổng ZaloPay giả có chế độ lỗi khi hoàn và khi truy vấn), unit test thống kê theo nhóm.
+
 ## 1.22.0 (27/11/2026)
 
 Thay đổi OpenSpec `f-builder-feco-look`: F-Builder theo giao diện F-Launcher, chữ tiếng Việt hiện đủ dấu.

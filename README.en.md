@@ -2,7 +2,7 @@
 
 An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**F-Builder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
 
-> **Version 1.22.0** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into F-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into F-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, F-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
+> **Version 1.23.0** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into F-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into F-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, F-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
 > - Accounts: sign-up, email verification, sign-in, password-guessing protection, two-factor authentication (TOTP, recovery codes), signed-in devices, password recovery, account deletion after a 30-day waiting period.
@@ -46,6 +46,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > - Verification and notification emails can go to real inboxes over SMTP (for example Gmail) on a dev machine.
 > - New look (1.20.0): a landing page on the web for visitors who are not signed in; F-Launcher defaults to the Elegant style, light theme and large grid tiles, with a "Your workspace" header showing installed apps and available updates; a shared teal palette across web, desktop and phone.
 > - F-Builder matches F-Launcher (1.22.0): light theme by default, the same palette, Elegant corners and F-Eco-coloured main buttons. F-Builder uses the system font as F-Launcher does (Segoe UI on Windows), so Vietnamese letters with diacritics show in full, in one face; set `F_BUILDER_UI_FONT=<path to a .ttf>` to pick another font.
+> - Sturdier payments and F-Coin (1.23.0): the payment history lists F-Coin top-ups; Finance records the outcome of refunds whose result is unknown; top-ups unpaid after 30 minutes are cancelled; buying an app takes the F-Coin and grants the licence in one transaction, and a short wallet reports how much is missing with a top-up link.
 >
 > Not yet available: a virtual machine for trial runs of apps, a sandbox environment, an email domain (SPF, DKIM, DMARC), test accounts for VNPAY, MoMo and MISA. Not yet usable by end users.
 
@@ -309,7 +310,7 @@ The first build takes a few minutes. When you see the line `feco-server đang ch
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.22.0"}
+# {"status":"ok","environment":"dev","version":"1.23.0"}
 ```
 
 In the `dev` environment, every address has a default value pointing to the infrastructure from step 2, and the database schema is created automatically at startup. See also the [Configuration](#configuration) section.
@@ -755,8 +756,10 @@ F-Coin is a payment unit used only inside F-Eco. The initial rate is 1 F-Coin = 
    - Top up: enter an amount of F-Coin (10–50,000) and choose a payment gateway (configure the ZaloPay, VNPAY or MoMo sandbox from steps 10 and 11). The F-Coin is added when the gateway confirms the payment.
    - On a dev machine without a gateway: record the payment with `feco-catalog` or the manual payment page.
    - Withdraw: refund to an earlier top-up (through the gateway) or bank transfer. The F-Coin is held at once and waits for Finance to approve. `FECO_WALLET_WITHDRAWALS=false` stops new withdrawal requests.
-   - See the transaction history (filter by type) and monthly income and spending at http://127.0.0.1:8080/wallet/stats.
+   - A top-up still unpaid after 30 minutes becomes "Cancelled"; top-ups and withdrawal refunds also show at http://127.0.0.1:8080/payments.
+   - See the transaction history (filter by type) and monthly income and spending at http://127.0.0.1:8080/wallet/stats. F-Coin received from an administrator counts under "Transfers".
 2. **Buy apps**: paid apps on F-Store and in F-Launcher show **Buy · N F-Coin**. Developers set the price on the app page of the Developer Portal.
+   - Not enough F-Coin: the app page says "You need N F-Coin" with a **Top up F-Coin** link; the `POST /v1/wallet/purchases` API returns `402` with `shortfall` and `topup_url`.
 3. **Roles**: http://127.0.0.1:8080/account/role to request Individual customer, Business customer, Individual developer or Software company. A System administrator approves at `/admin/members`, or assigns directly:
 
    ```bash
@@ -772,6 +775,7 @@ F-Coin is a payment unit used only inside F-Eco. The initial rate is 1 F-Coin = 
 5. **Wallet admin**: http://127.0.0.1:8080/admin/wallet (Finance, System administrator) shows F-Coin totals, rate (each change limited to 20%), fees, withdrawal approvals, wallet freezing and transaction lookup.
    - **Transfer F-Coin** (Finance): enter the recipient's (verified) email, the amount and a reason, and choose **My wallet** or **Platform fund**. Platform-fund grants of 1,000,000 VND or more wait for another Finance administrator under "F-Coin grant requests awaiting approval".
    - Administrators cannot approve or mark as paid their own withdrawals. A withdrawal needs two approvals when the user's withdrawals in 24 hours total 10,000,000 VND or more.
+   - **Refunds with an unknown result** (the gateway did not answer when the refund was sent): at `/admin/refunds`, Finance checks the gateway's site and picks **Gateway refunded** (with the gateway's refund reference) or **Gateway did not refund** (with a reason; the withdrawal fails and the F-Coin goes back to the wallet). Command line: `feco-catalog refund-resolve <id> refunded|not_refunded <note>`.
 
    Check the ledger:
 

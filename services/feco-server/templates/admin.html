@@ -127,8 +127,12 @@
 <h2>{{ i18n.t("admin.nav.refunds") }}</h2>
 {% include "admin_toolbar.html" %}
 <table id="open-refunds">
-{% for r in refunds %}<tr class="refund"><td>{{ r.amount }}</td><td>{{ r.status }}</td><td>{{ r.reason }}<br><span class="muted">{{ r.by }} · {{ r.created }}</span></td><td class="muted">{{ r.approvals }} / {{ r.needed }}</td>
-  <td class="row-actions"><form method="post" action="/admin/refunds/{{ r.id }}/approve"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><button type="submit">{{ i18n.t("admin.approve") }}</button></form></td></tr>{% endfor %}
+{% for r in refunds %}<tr class="refund" data-id="{{ r.id }}" data-processing="{{ r.processing }}"><td>{{ r.amount }}</td><td>{{ r.status }}</td><td>{{ r.reason }}<br><span class="muted">{{ r.by }} · {{ r.created }}</span>{% if !r.failure.is_empty() %}<br><span class="muted refund-note">{{ r.failure }}</span>{% endif %}</td><td class="muted">{{ r.approvals }} / {{ r.needed }}</td>
+  <td class="row-actions">{% if r.processing %}<form method="post" action="/admin/refunds/{{ r.id }}/resolve" class="resolve-form"><input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <select name="outcome" aria-label="{{ i18n.t("admin.refund_resolve") }}"><option value="refunded">{{ i18n.t("admin.refund_refunded") }}</option><option value="not_refunded">{{ i18n.t("admin.refund_not_refunded") }}</option></select>
+    <input type="text" name="note" maxlength="200" placeholder="{{ i18n.t("admin.refund_note") }}" required>
+    <button type="submit" class="secondary">{{ i18n.t("admin.refund_resolve") }}</button></form>
+  {% else %}<form method="post" action="/admin/refunds/{{ r.id }}/approve"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><button type="submit">{{ i18n.t("admin.approve") }}</button></form>{% endif %}</td></tr>{% endfor %}
 </table>
 <h3>{{ i18n.t("admin.new_refund") }}</h3>
 <form method="post" action="/admin/refunds" id="refund-form">

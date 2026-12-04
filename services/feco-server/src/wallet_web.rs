@@ -322,7 +322,8 @@ async fn render_wallet(
                 .collect(),
             kinds: Kind::ALL
                 .into_iter()
-                .filter(|k| *k != Kind::WithdrawalPaid)
+                // "Chuyển" là một lựa chọn cho cả chuyển và cấp; lệnh rút đã trả nằm trong "Rút".
+                .filter(|k| *k != Kind::WithdrawalPaid && *k != Kind::AdminGrant)
                 .map(|k| KindOption {
                     code: k.as_str(),
                     label: kind_label(k),
@@ -383,7 +384,8 @@ pub async fn topup(
         Ok(t) => see_other(&format!("/payments/{}/pay", t.request)),
         Err(e) => {
             let (status, m) = explain(lang, e);
-            let status = if status.is_server_error() {
+            // Ví bị khóa giữ 423 như API (fcoin-payments-hardening); lỗi biểu mẫu khác là 400.
+            let status = if status.is_server_error() || status == StatusCode::LOCKED {
                 status
             } else {
                 StatusCode::BAD_REQUEST
@@ -703,6 +705,31 @@ pub async fn api_purchase(
             Json(json!({"balance": b.balance, "price": b.price, "transaction": b.code})),
         )
             .into_response(),
+        // Không đủ F-Coin: kèm số còn thiếu và trang nạp để app hiện lối tắt nạp.
+        Err(OrderError::Problem {
+            status,
+            code: "insufficient_funds",
+            vi,
+            en,
+        }) => {
+            let balance = wallet::summary(&state.db, subject)
+                .await
+                .map(|s| s.balance)
+                .unwrap_or(0);
+            let price = req.expected_price.unwrap_or(0);
+            (
+                status,
+                Json(json!({
+                    "error": "insufficient_funds",
+                    "message": en,
+                    "message_vi": vi,
+                    "request_id": uuid::Uuid::new_v4().to_string(),
+                    "shortfall": (price - balance).max(1),
+                    "topup_url": format!("{}wallet#topup", state.public_url),
+                })),
+            )
+                .into_response()
+        }
         Err(e) => api_problem(e),
     }
 }

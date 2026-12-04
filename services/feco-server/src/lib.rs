@@ -398,6 +398,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(admin::refunds).post(admin::create_refund),
         )
         .route("/admin/refunds/{id}/approve", post(admin::approve_refund))
+        .route("/admin/refunds/{id}/resolve", post(admin::resolve_refund))
         .route("/admin/users", get(admin::users))
         .route("/admin/users/{id}/{action}", post(admin::user_action))
         .route(

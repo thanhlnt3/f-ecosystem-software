@@ -42,6 +42,7 @@
     <input type="hidden" name="expected_price" value="{{ price_coin }}">
     <button type="submit">{% if signed_in %}{{ i18n.t("wallet.buy") }} · {{ card.price }}{% else %}{{ i18n.t("wallet.sign_in_to_buy") }}{% endif %}</button>
   </form>
+  {% if !shortfall.is_empty() %}<p id="shortfall"><strong>{{ i18n.t("wallet.short") }} {{ shortfall }}</strong> · <a id="topup-link" href="/wallet#topup">{{ i18n.t("wallet.topup") }}</a></p>{% endif %}
   <p class="muted">{{ i18n.t("wallet.buy_note") }} <a href="/wallet">{{ i18n.t("wallet.title") }}</a></p>
   {% endif %}
 </div>

@@ -149,6 +149,8 @@ struct AppPage {
     /// Nút "Nhắn nhà phát triển": app có chủ tài khoản nhà phát triển, người xem không phải chủ
     /// (thay đổi chat-and-source-scan).
     can_message: bool,
+    /// Số F-Coin còn thiếu để mua (đã định dạng), trống khi đủ (fcoin-payments-hardening).
+    shortfall: String,
 }
 
 fn html(t: impl Template, lang: Lang, status: StatusCode) -> Response {
@@ -372,6 +374,14 @@ async fn app_page(
             page.owned = crate::wallet::owns(&state.db, *subject, id)
                 .await
                 .unwrap_or(false);
+            if !page.owned && !page.is_owner {
+                if let Ok(s) = crate::wallet::summary(&state.db, *subject).await {
+                    let short = page.price_coin as i64 - s.balance;
+                    if short > 0 {
+                        page.shortfall = crate::wallet::coin(short, lang);
+                    }
+                }
+            }
         }
     }
     page.can_message = match crate::chat::app_owner(&state.db, id).await {
@@ -430,6 +440,7 @@ fn page_from(
             .map(|r| ((*r).to_owned(), lang.t(&format!("reason.{r}")).to_owned()))
             .collect(),
         can_message: false,
+        shortfall: String::new(),
     }
 }
 

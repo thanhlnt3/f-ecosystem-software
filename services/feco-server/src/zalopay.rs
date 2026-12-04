@@ -385,14 +385,25 @@ fn refund_status(v: &Value) -> RefundStatus {
 /// Cổng ZaloPay giả trên loopback cho kiểm thử: cùng giao thức và cùng cách ký với API v2.
 pub mod testing {
     use std::{
-        collections::HashMap,
+        collections::{HashMap, HashSet},
         sync::{Arc, Mutex},
     };
 
-    use axum::{extract::State, routing::post, Form, Json, Router};
+    use axum::{
+        extract::State,
+        http::StatusCode,
+        response::{IntoResponse, Response},
+        routing::post,
+        Form, Json, Router,
+    };
     use serde_json::{json, Value};
 
     use super::hmac_hex;
+
+    /// Cổng trả lỗi HTTP 500 thay cho phản hồi (F-Eco không biết kết quả).
+    fn outage() -> Response {
+        (StatusCode::INTERNAL_SERVER_ERROR, "gateway outage").into_response()
+    }
 
     #[derive(Debug, Clone, Default)]
     pub struct FakeOrder {
@@ -413,6 +424,11 @@ pub mod testing {
         pub cards: Vec<String>,
         /// Cổng từ chối mọi lệnh hoàn (kiểm thử "Cổng từ chối hoàn").
         pub reject_refunds: bool,
+        /// Lệnh hoàn nhận được trả HTTP 500: `Some(true)` cổng vẫn hoàn, `Some(false)` cổng không
+        /// hoàn (kiểm thử "lệnh hoàn chưa rõ kết quả", fcoin-payments-hardening).
+        pub refund_outage: Option<bool>,
+        /// Giao dịch mà truy vấn trả HTTP 500 (kiểm thử đối soát).
+        pub broken_queries: HashSet<String>,
         next_zp: i64,
     }
 
@@ -481,16 +497,23 @@ pub mod testing {
     async fn query(
         State(f): State<FakeZaloPay>,
         Form(p): Form<HashMap<String, String>>,
-    ) -> Json<Value> {
+    ) -> Response {
+        query_json(f, p)
+    }
+
+    fn query_json(f: FakeZaloPay, p: HashMap<String, String>) -> Response {
         let g = |k: &str| p.get(k).cloned().unwrap_or_default();
         if hmac_hex(
             &f.key1,
             &format!("{}|{}|{}", g("app_id"), g("app_trans_id"), f.key1),
         ) != g("mac")
         {
-            return bad_mac();
+            return bad_mac().into_response();
         }
         let inner = f.inner.lock().unwrap();
+        if inner.broken_queries.contains(&g("app_trans_id")) {
+            return outage();
+        }
         match inner.orders.get(&g("app_trans_id")) {
             Some(FakeOrder {
                 paid: Some(zp),
@@ -509,12 +532,25 @@ pub mod testing {
                 json!({"return_code": 2, "return_message": "Giao dịch thất bại", "sub_return_code": -92, "sub_return_message": "Không tìm thấy giao dịch"}),
             ),
         }
+        .into_response()
     }
 
     async fn refund(
         State(f): State<FakeZaloPay>,
         Form(p): Form<HashMap<String, String>>,
-    ) -> Json<Value> {
+    ) -> Response {
+        let outage_mode = f.inner.lock().unwrap().refund_outage;
+        match outage_mode {
+            Some(false) => outage(),
+            Some(true) => {
+                let _ = refund_json(f, p);
+                outage()
+            }
+            None => refund_json(f, p).into_response(),
+        }
+    }
+
+    fn refund_json(f: FakeZaloPay, p: HashMap<String, String>) -> Json<Value> {
         let g = |k: &str| p.get(k).cloned().unwrap_or_default();
         let input = format!(
             "{}|{}|{}|{}|{}",
@@ -652,6 +688,20 @@ pub mod testing {
         /// Bật hoặc tắt việc từ chối mọi lệnh hoàn.
         pub fn reject_refunds(&self, on: bool) {
             self.inner.lock().unwrap().reject_refunds = on;
+        }
+
+        /// Lệnh hoàn trả HTTP 500; `Some(true)` cổng vẫn hoàn, `Some(false)` không hoàn, `None` tắt.
+        pub fn refund_outage(&self, mode: Option<bool>) {
+            self.inner.lock().unwrap().refund_outage = mode;
+        }
+
+        /// Truy vấn giao dịch `app_trans_id` trả HTTP 500.
+        pub fn break_query(&self, app_trans_id: &str) {
+            self.inner
+                .lock()
+                .unwrap()
+                .broken_queries
+                .insert(app_trans_id.to_owned());
         }
 
         /// Tổng đã hoàn cho một giao dịch.

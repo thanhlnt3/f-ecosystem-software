@@ -348,8 +348,10 @@ pub struct RefundView {
 }
 
 pub struct HistoryView {
-    pub order_id: String,
-    pub order_code: String,
+    /// `/orders/{id}`, hoặc `/wallet` cho lệnh nạp F-Coin.
+    pub link: String,
+    pub code: String,
+    pub topup: bool,
     pub what: String,
     pub method: String,
     pub amount: String,
@@ -417,9 +419,17 @@ async fn render_history(
             items: items
                 .into_iter()
                 .map(|h| HistoryView {
-                    order_id: h.order_id.to_string(),
-                    order_code: h.order_code,
-                    what: h.what,
+                    link: h.link,
+                    code: h.code,
+                    topup: h.topup_coins.is_some(),
+                    what: match h.topup_coins {
+                        Some(n) => format!(
+                            "{} · {}",
+                            lang.t("wallet.topup"),
+                            crate::wallet::coin(n, lang)
+                        ),
+                        None => h.what,
+                    },
                     method: payments::method_label(&h.transaction.method, vi).to_owned(),
                     amount: orders::vnd(h.transaction.amount_vnd),
                     status: h.transaction.label(vi).to_owned(),

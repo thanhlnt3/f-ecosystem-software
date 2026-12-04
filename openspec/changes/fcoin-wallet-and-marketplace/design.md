@@ -165,15 +165,16 @@ Quy tắc:
   - Ví vẫn nhận được F-Coin từ dự án và bán app, để không làm hỏng việc của người khác.
 - **Thống kê**:
   - Người dùng: tổng theo loại và theo tháng (12 tháng gần nhất), tính từ `wallet_entries` của chính mình.
-    - Chi: mua app, ký quỹ, rút.
-    - Thu: nạp, bán app, nhận từ dự án, hoàn ký quỹ.
+    - Chi: mua app, ký quỹ (trừ phần ký quỹ được hoàn), rút, chuyển đi.
+    - Thu: nạp, bán app, nhận từ dự án, nhận chuyển hoặc cấp từ quản trị viên.
+    - Hoàn ký quỹ trả lại F-Coin của chính người dùng nên được trừ vào nhóm chi "Dự án", không tính là thu (thay đổi `fcoin-payments-hardening`, D7). Tổng theo nhóm khớp biểu đồ theo tháng.
   - Quản trị: số dư các tài khoản hệ thống, số lệnh rút chờ duyệt, nạp và rút 30 ngày (bằng F-Coin và đồng), biểu đồ nạp và rút theo ngày.
 
 ## R10. F-Launcher
 
 - `GET /v1/wallet` (chỉ token của launcher) trả `{balance, rate_vnd, frozen, owned: [app], prices: {app: coin}}`.
-- `POST /v1/wallet/purchases {app_id, expected_price}` trả `201 {balance}`. Các mã lỗi:
-  - `402 insufficient_funds`;
+- `POST /v1/wallet/purchases {app_id, expected_price}` trả `201 {balance}`. `expected_price` bắt buộc (thiếu thì `400 invalid_request`). Trừ F-Coin và cấp quyền `license` trong cùng một giao dịch CSDL. Các mã lỗi:
+  - `402 insufficient_funds`, thân lỗi có thêm `shortfall` (số F-Coin còn thiếu) và `topup_url` (trang nạp);
   - `409 already_owned` hoặc `409 price_changed`;
   - `423 wallet_frozen`.
 - Launcher đọc ví mỗi lần đồng bộ:

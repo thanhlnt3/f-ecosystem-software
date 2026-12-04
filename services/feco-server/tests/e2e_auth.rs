@@ -10393,3 +10393,554 @@ async fn refresh_token_reuse_alert() {
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert_eq!(mail_count(&email, ALERT).await, 2);
 }
+
+/// Nạp `coins` F-Coin qua cổng ZaloPay giả (trang thanh toán, callback có chữ ký); trả id giao dịch.
+async fn zp_topup(
+    state: &AppState,
+    user: &reqwest::Client,
+    subject: uuid::Uuid,
+    email: &str,
+    coins: i64,
+) -> uuid::Uuid {
+    let t = feco_server::wallet::create_topup(state, subject, email, coins)
+        .await
+        .unwrap();
+    let gateway_ref = start_payment(user, t.request, "zalopay:vietqr").await;
+    zp_callback(&ZALOPAY.get().unwrap().pay(&gateway_ref, 38, None)).await;
+    feco_server::payments::by_ref(state, &gateway_ref)
+        .await
+        .unwrap()
+        .id
+}
+
+async fn notification_count(db: &feco_server::store::Db, subject: uuid::Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM notifications WHERE subject = $1")
+        .bind(subject)
+        .fetch_one(db)
+        .await
+        .unwrap()
+}
+
+async fn withdrawal_refund(db: &feco_server::store::Db, wd: uuid::Uuid) -> uuid::Uuid {
+    sqlx::query_scalar("SELECT refund_id FROM wallet_withdrawals WHERE id = $1")
+        .bind(wd)
+        .fetch_one(db)
+        .await
+        .unwrap()
+}
+
+/// Thay đổi fcoin-payments-hardening: lịch sử thanh toán gồm lệnh nạp, hóa đơn điều chỉnh, lệnh hoàn
+/// chưa rõ kết quả, lệnh rút và lệnh nạp không bị treo, mua app trọn vẹn, số F-Coin còn thiếu,
+/// thống kê, ví bị khóa trên web, đối soát không dừng.
+#[tokio::test]
+async fn fcoin_payments_hardening_end_to_end() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    use feco_server::{admin::Role, payments, wallet};
+    use time::OffsetDateTime;
+    let state = local_state();
+    let db = state.db.clone();
+    let fake = ZALOPAY.get().unwrap().clone();
+    wallet::set_rate(&state, "e2e", 1000, "Đặt lại tỷ giá cho kiểm thử")
+        .await
+        .unwrap();
+    wallet::set_fees(&state, "e2e", wallet::Fees::default())
+        .await
+        .unwrap();
+
+    let (email, password) = unique("hoan-ro");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Minh Đối Chiếu").await;
+    let subject = subject_of(&email).await;
+    let (other_email, other_password) = unique("nguoi-khac");
+    let other = app_browser();
+    register_in(&other, &other_email, &other_password, "Người Khác").await;
+    let (finance, finance_email) =
+        admin_with_passkey(&state, "tai-chinh-hr", &[Role::Finance]).await;
+    let (support, _) = admin_with_passkey(&state, "ho-tro-hr", &[Role::Support]).await;
+
+    // Nạp 100 F-Coin qua ZaloPay.
+    let topup_tx = zp_topup(&state, &user, subject, &email, 100).await;
+    assert_eq!(balance_of(&db, subject).await, 100);
+    let topup_code: String = sqlx::query_scalar(
+        "SELECT w.code FROM wallet_topups w JOIN payment_requests r ON r.topup_id = w.id
+         JOIN payment_transactions t ON t.request_id = r.id WHERE t.id = $1",
+    )
+    .bind(topup_tx)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+
+    // Scenario "Đối chiếu: cổng đã hoàn": cổng nhận lệnh hoàn nhưng trả lỗi, lệnh giữ "đang xử lý".
+    fake.refund_outage(Some(true));
+    let wd = wallet::create_withdrawal(
+        &state,
+        subject,
+        &email,
+        20,
+        wallet::Payout::Source(topup_tx),
+        "",
+    )
+    .await
+    .unwrap();
+    wallet::approve_withdrawal(&state, wd, &finance_email)
+        .await
+        .unwrap();
+    fake.refund_outage(None);
+    assert_eq!(
+        wallet::withdrawal(&db, wd).await.unwrap().status,
+        "processing"
+    );
+    let refund = withdrawal_refund(&db, wd).await;
+    let r = payments::refund(&state, refund).await.unwrap();
+    assert_eq!(r.status, "processing");
+    assert!(
+        r.failure
+            .as_deref()
+            .unwrap_or("")
+            .contains("chưa rõ kết quả"),
+        "{r:?}"
+    );
+    // Worker không làm gì được: chưa có mã hoàn của cổng.
+    payments::process_due(&state, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert_eq!(
+        payments::refund(&state, refund).await.unwrap().status,
+        "processing"
+    );
+
+    // Scenario "Hỗ trợ không kết thúc được lệnh hoàn".
+    let (status, _) = post(
+        &support,
+        &format!("/admin/refunds/{refund}/resolve"),
+        &csrf_of(&get(&support, "/orders").await),
+        &[("outcome", "refunded"), ("note", "ZP-REF-1")],
+    )
+    .await;
+    assert_eq!(status, 403);
+    assert_eq!(
+        payments::refund(&state, refund).await.unwrap().status,
+        "processing"
+    );
+
+    let page = get(&finance, "/admin/refunds").await;
+    assert!(
+        page.contains(&format!(r#"action="/admin/refunds/{refund}/resolve""#))
+            && page.contains("chưa rõ kết quả"),
+        "{page}"
+    );
+    let (status, page) = post(
+        &finance,
+        &format!("/admin/refunds/{refund}/resolve"),
+        &csrf_of(&page),
+        &[("outcome", "refunded"), ("note", "ZP-REF-1")],
+    )
+    .await;
+    assert_eq!(status, 200, "{page}");
+    assert_eq!(
+        payments::refund(&state, refund).await.unwrap().status,
+        "succeeded"
+    );
+    assert_eq!(wallet::withdrawal(&db, wd).await.unwrap().status, "paid");
+    // Mã hoàn của cổng được lưu; trùng với mã đã ghi ở lần chạy trước cũng không lỗi.
+    let gateway_refund: Option<String> =
+        sqlx::query_scalar("SELECT gateway_refund_id FROM refunds WHERE id = $1")
+            .bind(refund)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(gateway_refund.as_deref(), Some("ZP-REF-1"));
+    assert_eq!(balance_of(&db, subject).await, 80);
+    assert!(audit_actions(&refund.to_string())
+        .await
+        .iter()
+        .any(|a| a == "payment.refund_resolve"));
+    // Scenario "Rút F-Coin về giao dịch nạp chưa có hóa đơn": không có hóa đơn điều chỉnh.
+    let invoices: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM invoices WHERE transaction_id = $1")
+            .bind(topup_tx)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(
+        invoices, 0,
+        "lệnh nạp không có hóa đơn gốc nên không có hóa đơn điều chỉnh"
+    );
+
+    // Scenario "Đối chiếu: cổng không hoàn".
+    fake.refund_outage(Some(false));
+    let wd2 = wallet::create_withdrawal(
+        &state,
+        subject,
+        &email,
+        20,
+        wallet::Payout::Source(topup_tx),
+        "",
+    )
+    .await
+    .unwrap();
+    wallet::approve_withdrawal(&state, wd2, &finance_email)
+        .await
+        .unwrap();
+    fake.refund_outage(None);
+    assert_eq!(balance_of(&db, subject).await, 60);
+    let refund2 = withdrawal_refund(&db, wd2).await;
+    let notes_before = notification_count(&db, subject).await;
+    let r = payments::resolve_refund(
+        &state,
+        refund2,
+        &finance_email,
+        payments::Resolution::NotRefunded,
+        "Trang cổng không có lệnh hoàn này",
+    )
+    .await
+    .unwrap();
+    assert_eq!(r.status, "failed");
+    assert_eq!(wallet::withdrawal(&db, wd2).await.unwrap().status, "failed");
+    assert_eq!(balance_of(&db, subject).await, 80, "20 F-Coin về lại ví");
+    assert!(notification_count(&db, subject).await > notes_before);
+    // Lệnh đã kết thúc thì không đối chiếu lại được.
+    let again = payments::resolve_refund(
+        &state,
+        refund2,
+        &finance_email,
+        payments::Resolution::Refunded,
+        "ZP-REF-2",
+    )
+    .await;
+    assert!(matches!(
+        again,
+        Err(feco_server::orders::OrderError::Problem {
+            code: "not_processing",
+            ..
+        })
+    ));
+
+    // Scenario "Lệnh nạp trong lịch sử thanh toán".
+    let history = get(&user, "/payments").await;
+    let row = Regex::new(&format!(
+        r#"(?s)<tr class="payment topup"[^>]*data-code="{topup_code}".*?</tr>"#
+    ))
+    .unwrap()
+    .find(&history)
+    .unwrap_or_else(|| panic!("có dòng lệnh nạp: {history}"))
+    .as_str()
+    .to_owned();
+    assert!(
+        row.contains("Nạp F-Coin · 100 F-Coin")
+            && row.contains("100.000 ₫")
+            && row.contains(r#"data-status="succeeded""#)
+            && row.contains(r#"href="/wallet""#),
+        "{row}"
+    );
+    assert!(
+        row.contains("20.000 ₫"),
+        "kèm lệnh hoàn của lệnh rút: {row}"
+    );
+    assert!(!get(&other, "/payments").await.contains(&topup_code));
+
+    // Scenario "Cổng chưa cấu hình": máy chủ không có cấu hình ZaloPay khi gửi lệnh hoàn.
+    let wd3 = wallet::create_withdrawal(
+        &state,
+        subject,
+        &email,
+        20,
+        wallet::Payout::Source(topup_tx),
+        "",
+    )
+    .await
+    .unwrap();
+    let mut no_zalopay = local_state();
+    no_zalopay.zalopay = None;
+    wallet::approve_withdrawal(&no_zalopay, wd3, &finance_email)
+        .await
+        .unwrap();
+    let w3 = wallet::withdrawal(&db, wd3).await.unwrap();
+    assert_eq!(w3.status, "failed", "{w3:?}");
+    assert_eq!(balance_of(&db, subject).await, 80);
+
+    // Scenario "Lệnh rút đã duyệt nhưng chưa có lệnh hoàn": lỗi giữa lúc duyệt và lúc tạo lệnh hoàn.
+    let zp_trans: String =
+        sqlx::query_scalar("SELECT gateway_trans_id FROM payment_transactions WHERE id = $1")
+            .bind(topup_tx)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    let refunded_before = fake.refunded(&zp_trans);
+    let wd4 = wallet::create_withdrawal(
+        &state,
+        subject,
+        &email,
+        20,
+        wallet::Payout::Source(topup_tx),
+        "",
+    )
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE wallet_withdrawals SET status = 'approved', approvals = ARRAY[$2::text], decided_at = now() - interval '2 minutes' WHERE id = $1",
+    )
+    .bind(wd4)
+    .bind(&finance_email)
+    .execute(&db)
+    .await
+    .unwrap();
+    let report = payments::process_due(&state, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert!(report.withdrawals_resumed >= 1, "{report:?}");
+    payments::process_due(&state, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert_eq!(wallet::withdrawal(&db, wd4).await.unwrap().status, "paid");
+    assert_eq!(
+        fake.refunded(&zp_trans) - refunded_before,
+        20_000,
+        "cổng nhận đúng một lệnh hoàn"
+    );
+    assert_eq!(balance_of(&db, subject).await, 60);
+
+    // Scenario "Lệnh nạp quá hạn".
+    let late = wallet::create_topup(&state, subject, &email, 50)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE wallet_topups SET created_at = now() - interval '31 minutes' WHERE id = $1",
+    )
+    .bind(late.topup)
+    .execute(&db)
+    .await
+    .unwrap();
+    let report = payments::process_due(&state, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert!(report.topups_expired >= 1, "{report:?}");
+    let late_status: String = sqlx::query_scalar("SELECT status FROM wallet_topups WHERE id = $1")
+        .bind(late.topup)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(late_status, "cancelled");
+    let page = get(&user, "/wallet").await;
+    assert!(
+        page.contains(&format!(
+            r#"data-code="{}" data-status="cancelled""#,
+            late.code
+        )) || page.contains(&late.code),
+        "{page}"
+    );
+    assert!(
+        !page.contains(&format!("/payments/{}/pay", late.request)),
+        "không còn liên kết trả tiền: {page}"
+    );
+
+    // Mua app: "Thiếu giá đã thấy", "Hai yêu cầu mua cùng lúc", "Số F-Coin còn thiếu".
+    let (dev_email, dev_password) = unique("ban-app-hr");
+    let dev_browser = app_browser();
+    register_in(&dev_browser, &dev_email, &dev_password, "Lan Bán App").await;
+    let dev = subject_of(&dev_email).await;
+    let app = format!("so-tay-hr-{}", &subject.simple().to_string()[..8]);
+    priced_app(&state, &app, "So Tay HR", 49, Some(dev)).await;
+    let (buyer_email, buyer_password) = unique("mua-cung-luc");
+    let buyer_browser = app_browser();
+    register_in(
+        &buyer_browser,
+        &buyer_email,
+        &buyer_password,
+        "Mua Cùng Lúc",
+    )
+    .await;
+    let buyer = subject_of(&buyer_email).await;
+    topup_manual(&state, buyer, &buyer_email, 120).await;
+    let token = launcher_token_for(&buyer_browser).await;
+    let res = reqwest::Client::new()
+        .post(format!("{BASE}/v1/wallet/purchases"))
+        .bearer_auth(&token)
+        .json(&serde_json::json!({"app_id": app}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status().as_u16(), 400);
+    let body: Value = res.json().await.unwrap();
+    assert_eq!(body["error"], "invalid_request", "{body}");
+    assert_eq!(balance_of(&db, buyer).await, 120);
+    let ((s1, b1), (s2, b2)) = tokio::join!(buy_api(&token, &app, 49), buy_api(&token, &app, 49));
+    let mut statuses = [s1, s2];
+    statuses.sort();
+    assert_eq!(statuses, [201, 409], "{b1} {b2}");
+    assert!(
+        [&b1, &b2].iter().any(|b| b["error"] == "already_owned"),
+        "{b1} {b2}"
+    );
+    assert_eq!(balance_of(&db, buyer).await, 71);
+    let licenses: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM entitlements WHERE client_id = $1 AND subject = $2 AND kind = 'license' AND revoked_at IS NULL",
+    )
+    .bind(format!("client-{app}"))
+    .bind(buyer)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(licenses, 1);
+
+    let (poor_email, poor_password) = unique("thieu-coin");
+    let poor_browser = app_browser();
+    register_in(&poor_browser, &poor_email, &poor_password, "Thiếu Coin").await;
+    let poor = subject_of(&poor_email).await;
+    topup_manual(&state, poor, &poor_email, 10).await;
+    let poor_token = launcher_token_for(&poor_browser).await;
+    let (status, body) = buy_api(&poor_token, &app, 49).await;
+    assert_eq!(status, 402, "{body}");
+    assert_eq!(body["error"], "insufficient_funds", "{body}");
+    assert_eq!(body["shortfall"], 39, "{body}");
+    assert!(
+        body["topup_url"]
+            .as_str()
+            .unwrap_or("")
+            .ends_with("/wallet#topup"),
+        "{body}"
+    );
+    let store = get(&poor_browser, &format!("/store/{app}")).await;
+    assert_eq!(
+        text_of(&store, "#shortfall strong"),
+        "Còn thiếu 39 F-Coin",
+        "{store}"
+    );
+    assert!(
+        store.contains(r#"id="topup-link" href="/wallet#topup""#),
+        "{store}"
+    );
+    // Người đã mua không thấy dòng còn thiếu.
+    assert!(!get(&buyer_browser, &format!("/store/{app}"))
+        .await
+        .contains(r#"id="shortfall""#));
+
+    // Scenario "Nhận F-Coin từ quản trị viên".
+    let (g_email, g_password) = unique("duoc-cap");
+    let g_browser = app_browser();
+    register_in(&g_browser, &g_email, &g_password, "Được Cấp").await;
+    let g = subject_of(&g_email).await;
+    topup_manual(&state, g, &g_email, 100).await;
+    let finance_subject = subject_of(&finance_email).await;
+    let idem = uuid::Uuid::new_v4().to_string();
+    let outcome = wallet::admin_transfer(
+        &state,
+        &wallet::TransferRequest {
+            admin_subject: finance_subject,
+            admin_email: &finance_email,
+            recipient: g,
+            recipient_email: &g_email,
+            coins: 30,
+            source: wallet::TransferSource::Platform,
+            reason: "Thưởng thử nghiệm",
+            idem: &idem,
+        },
+    )
+    .await
+    .unwrap();
+    assert!(
+        matches!(outcome, wallet::TransferOutcome::Posted(_)),
+        "{outcome:?}"
+    );
+    let stats = get(&g_browser, "/wallet/stats").await;
+    assert_eq!(text_of(&stats, "#month-income"), "130 F-Coin", "{stats}");
+    let cats = Regex::new(
+        r#"data-cat="(wallet\.cat\.[a-z_]+)"><span>[^<]*</span><strong>([^<]*)</strong>"#,
+    )
+    .unwrap()
+    .captures_iter(&stats)
+    .map(|c| (c[1].to_owned(), c[2].to_owned()))
+    .collect::<Vec<_>>();
+    assert!(
+        cats.contains(&("wallet.cat.topup".into(), "100 F-Coin".into()))
+            && cats.contains(&("wallet.cat.transfers".into(), "30 F-Coin".into())),
+        "{cats:?}"
+    );
+    // Bộ lọc loại không có lựa chọn trùng; lọc "Chuyển" gồm cả F-Coin được cấp.
+    let wallet_page = get(&g_browser, "/wallet").await;
+    let options = Regex::new(r#"<option value="([a-z_]+)""#)
+        .unwrap()
+        .captures_iter(&wallet_page)
+        .map(|c| c[1].to_owned())
+        .collect::<Vec<_>>();
+    assert!(
+        options.iter().any(|o| o == "admin_transfer")
+            && !options
+                .iter()
+                .any(|o| o == "admin_grant" || o == "withdrawal_paid"),
+        "{options:?}"
+    );
+    let filtered = get(&g_browser, "/wallet?kind=admin_transfer").await;
+    assert!(filtered.contains("30 F-Coin"), "{filtered}");
+
+    // Scenario "Nạp khi ví bị khóa".
+    wallet::set_frozen(&state, &finance_email, &g_email, true, "Kiểm tra giao dịch")
+        .await
+        .unwrap();
+    let topups = || async {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM wallet_topups WHERE subject = $1")
+            .bind(g)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+    };
+    let topups_before = topups().await;
+    let (status, page) = post(
+        &g_browser,
+        "/wallet/topup",
+        &csrf_of(&wallet_page),
+        &[("coins", "50")],
+    )
+    .await;
+    assert_eq!(status, 423, "{page}");
+    assert!(page.contains("đang bị khóa"), "{page}");
+    assert_eq!(topups().await, topups_before);
+
+    // Scenario "Cổng không trả lời một giao dịch".
+    let broken = wallet::create_topup(&state, poor, &poor_email, 10)
+        .await
+        .unwrap();
+    let broken_ref = start_payment(&poor_browser, broken.request, "zalopay:vietqr").await;
+    fake.break_query(&broken_ref);
+    let missing = wallet::create_topup(&state, poor, &poor_email, 20)
+        .await
+        .unwrap();
+    let missing_ref = start_payment(&poor_browser, missing.request, "zalopay:vietqr").await;
+    let _ = fake.pay(&missing_ref, 38, None); // cổng đã thu, webhook không tới
+    let today = OffsetDateTime::now_utc()
+        .to_offset(time::UtcOffset::from_hms(7, 0, 0).unwrap())
+        .date();
+    let mismatches = payments::reconcile(&state, today, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert!(
+        mismatches
+            .iter()
+            .any(|m| m.gateway_ref == broken_ref && m.kind == "query_failed"),
+        "{mismatches:?}"
+    );
+    assert!(
+        mismatches
+            .iter()
+            .any(|m| m.gateway_ref == missing_ref && m.kind == "missing_webhook"),
+        "{mismatches:?}"
+    );
+    assert_eq!(
+        balance_of(&db, poor).await,
+        30,
+        "giao dịch thiếu webhook vẫn được ghi nhận dù giao dịch trước lỗi"
+    );
+    let saved: Value =
+        sqlx::query_scalar("SELECT mismatches FROM reconciliation_runs WHERE day = $1")
+            .bind(today)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(saved.to_string().contains(&broken_ref), "{saved}");
+    wait_mail(ADMIN_EMAIL, &format!("Đối soát ngày {today}")).await;
+
+    assert!(wallet::check_ledger(&db).await.unwrap().ok());
+}

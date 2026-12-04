@@ -75,6 +75,8 @@ Thanh toán (quản trị viên ghi tên bằng FECO_REVIEWER):
   feco-catalog refund <transaction-id> <số tiền> <lý do>   hoàn toàn bộ hoặc một phần
   feco-catalog refunds                             lệnh hoàn chờ phê duyệt hoặc đang xử lý
   feco-catalog refund-approve <refund-id>          phê duyệt (từ 10.000.000 ₫ cần hai người khác nhau)
+  feco-catalog refund-resolve <refund-id> refunded|not_refunded <mã hoàn của cổng hoặc lý do>
+                                                   kết thúc lệnh hoàn đang xử lý sau khi đối chiếu với cổng
   feco-catalog payments-due                        chạy ngay truy vấn giao dịch quá 15 phút, lệnh hoàn
   feco-catalog reconcile [yyyy-mm-dd]              đối soát một ngày (mặc định hôm qua)
   feco-catalog role-set <email> user|customer|business_customer|developer|dev_company|admin:<vai trò con,...> <lý do>
@@ -749,13 +751,25 @@ Bản ghi gợi ý:"
                 .map_err(o_err)?;
             println!("lệnh hoàn {id}: {}", r.label(true));
         }
+        "refund-resolve" => {
+            let id = arg(&args, 1)?
+                .parse()
+                .map_err(|_| "refund-id không hợp lệ")?;
+            let outcome = payments::Resolution::parse(arg(&args, 2)?)
+                .ok_or("kết quả phải là refunded hoặc not_refunded")?;
+            let note = args.get(3..).map(|a| a.join(" ")).unwrap_or_default();
+            let r = payments::resolve_refund(&state, id, &reviewer, outcome, &note)
+                .await
+                .map_err(o_err)?;
+            println!("lệnh hoàn {id}: {}", r.label(true));
+        }
         "payments-due" => {
             let r = payments::process_due(&state, time::OffsetDateTime::now_utc())
                 .await
                 .map_err(o_err)?;
             println!(
-                "đã truy vấn {} giao dịch, {} lệnh hoàn",
-                r.checked, r.refunds_checked
+                "đã truy vấn {} giao dịch, {} lệnh hoàn; hủy {} lệnh nạp quá hạn; gửi tiếp {} lệnh rút",
+                r.checked, r.refunds_checked, r.topups_expired, r.withdrawals_resumed
             );
         }
         "reconcile" => {

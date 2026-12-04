@@ -1385,6 +1385,53 @@ pub async fn approve_withdrawal(
     withdrawal(&state.db, id).await
 }
 
+/// Lệnh rút đã đủ duyệt, hoàn về giao dịch nạp mà chưa có lệnh hoàn (lỗi giữa lúc duyệt và lúc tạo
+/// lệnh hoàn): gửi tiếp. Gọi từ worker mỗi phút; `start_source_refund` khóa dòng lệnh rút và kiểm
+/// trạng thái nên không tạo hai lệnh hoàn (fcoin-payments-hardening D4).
+pub async fn resume_approved_withdrawals(
+    state: &AppState,
+    now: OffsetDateTime,
+) -> OrderResult<usize> {
+    let rows: Vec<(Uuid, Vec<String>)> = sqlx::query_as(
+        "SELECT id, approvals FROM wallet_withdrawals
+         WHERE status = 'approved' AND method = 'source' AND refund_id IS NULL AND decided_at < $1
+         ORDER BY decided_at LIMIT 50",
+    )
+    .bind(now - Duration::minutes(1))
+    .fetch_all(&state.db)
+    .await?;
+    let n = rows.len();
+    for (id, approvals) in rows {
+        if let Err(e) = start_source_refund(state, id, &approvals).await {
+            tracing::warn!(error = %e, %id, "chưa gửi tiếp được lệnh hoàn của lệnh rút");
+        }
+    }
+    Ok(n)
+}
+
+/// Lệnh nạp chưa trả quá 30 phút (hạn của `payments::topup_expired`) chuyển sang "Đã hủy", cùng
+/// khoản phải thu của nó. Chỉ khi không còn giao dịch đang chờ hay đã thành công: tiền đến muộn
+/// của một giao dịch chưa rõ kết quả vẫn được ghi nhận như cũ (fcoin-payments-hardening D6).
+pub async fn expire_topups(db: &Db, now: OffsetDateTime) -> sqlx::Result<usize> {
+    let mut tx = db.begin().await?;
+    let requests: Vec<Uuid> = sqlx::query_scalar(
+        "UPDATE wallet_topups w SET status = 'cancelled' FROM payment_requests r
+         WHERE r.topup_id = w.id AND w.status = 'pending' AND w.created_at < $1
+           AND NOT EXISTS (SELECT 1 FROM payment_transactions t
+                           WHERE t.request_id = r.id AND t.status IN ('pending', 'succeeded'))
+         RETURNING r.id",
+    )
+    .bind(now - Duration::minutes(30))
+    .fetch_all(&mut *tx)
+    .await?;
+    sqlx::query("UPDATE payment_requests SET status = 'cancelled' WHERE id = ANY($1) AND status = 'pending'")
+        .bind(&requests)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(requests.len())
+}
+
 /// Tạo lệnh hoàn (loại `withdrawal`) cho giao dịch nạp và gửi tới cổng ngay.
 async fn start_source_refund(state: &AppState, id: Uuid, approvals: &[String]) -> OrderResult<()> {
     let refund = Uuid::new_v4();
@@ -1624,7 +1671,16 @@ pub async fn purchase(
             "This app is free; there's nothing to buy.",
         ));
     }
-    if expected.is_some_and(|e| e != price) {
+    // Giá người dùng đã thấy là bắt buộc (fcoin-payments-hardening D5): không có thì không biết
+    // giá đã đổi hay chưa.
+    let Some(expected) = expected else {
+        return Err(bad(
+            "invalid_request",
+            "Thiếu giá app mà người dùng đã thấy (expected_price).",
+            "The price shown to the user (expected_price) is missing.",
+        ));
+    };
+    if expected != price {
         return Err(conflict(
             "price_changed",
             format!(
@@ -1698,6 +1754,14 @@ pub async fn purchase(
         &legs,
     )
     .await?;
+    if posted.duplicate {
+        // Yêu cầu mua khác (gửi cùng lúc) đã ghi bút toán này: không trừ thêm, trả như đã mua.
+        return Err(conflict(
+            "already_owned",
+            "Bạn đã mua app này.",
+            "You already own this app.",
+        ));
+    }
     sqlx::query(
         "INSERT INTO app_purchases (id, app_id, buyer, price_coin, fee_coin, seller, txn_id) VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (app_id, buyer) DO NOTHING",
@@ -1711,22 +1775,24 @@ pub async fn purchase(
     .bind(posted.txn)
     .execute(&mut *tx)
     .await?;
-    let balance: i64 = sqlx::query_scalar("SELECT balance FROM wallet_accounts WHERE id = $1")
-        .bind(buyer)
-        .fetch_one(&mut *tx)
-        .await?;
-    tx.commit().await?;
-    if let Err(e) = crate::entitlements::grant(
-        state,
+    // Quyền sử dụng ghi cùng giao dịch với bút toán: trừ F-Coin mà không có quyền là không thể.
+    crate::entitlements::grant_in(
+        &mut *tx,
         &client_id,
         subject,
         "license",
         &format!("fcoin:{}", posted.code),
         None,
     )
-    .await
+    .await?;
+    let balance: i64 = sqlx::query_scalar("SELECT balance FROM wallet_accounts WHERE id = $1")
+        .bind(buyer)
+        .fetch_one(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    if let Err(e) = crate::entitlements::notify_granted(state, &client_id, subject, "license").await
     {
-        tracing::error!(error = %e, app_id, "không cấp được quyền sử dụng sau khi mua");
+        tracing::error!(error = %e, app_id, "không gửi được webhook quyền sử dụng sau khi mua");
     }
     audit::record(
         &state.db,
@@ -1878,11 +1944,18 @@ pub async fn history(
     let rows: Vec<LineRow> = sqlx::query_as(
         "SELECT t.code, e.created_at, t.kind, e.amount, e.balance_after, t.memo, t.reference
          FROM wallet_entries e JOIN wallet_txns t ON t.id = e.txn_id JOIN wallet_accounts a ON a.id = e.account_id
-         WHERE a.subject = $1 AND ($2::text IS NULL OR t.kind = $2)
+         WHERE a.subject = $1 AND ($2::text[] IS NULL OR t.kind = ANY($2))
          ORDER BY e.id DESC LIMIT $3 OFFSET $4",
     )
     .bind(subject)
-    .bind(kind.map(Kind::as_str))
+    // Bộ lọc "Chuyển" gồm cả F-Coin quản trị viên chuyển và cấp (một lựa chọn trên trang).
+    .bind(kind.map(|k| match k {
+        Kind::AdminTransfer | Kind::AdminGrant => vec![
+            Kind::AdminTransfer.as_str(),
+            Kind::AdminGrant.as_str(),
+        ],
+        k => vec![k.as_str()],
+    }))
     .bind(per_page + 1)
     .bind((page - 1) * per_page)
     .fetch_all(db)
@@ -1934,18 +2007,22 @@ pub fn aggregate(rows: &[(Kind, i64, OffsetDateTime)], now: OffsetDateTime) -> S
         }
     }
     months.reverse();
+    // Mọi nhóm đều có mặt (kể cả "Chuyển"), nên tổng các nhóm bằng tổng của biểu đồ tháng
+    // (fcoin-payments-hardening D7).
     let order_spend = [
         "wallet.cat.apps",
         "wallet.cat.projects",
         "wallet.cat.withdrawals",
+        "wallet.cat.transfers",
     ];
     let order_income = [
         "wallet.cat.topup",
         "wallet.cat.sales",
         "wallet.cat.project_income",
+        "wallet.cat.transfers",
     ];
-    let mut spend = [0i64; 3];
-    let mut income = [0i64; 3];
+    let mut spend = [0i64; 4];
+    let mut income = [0i64; 4];
     for (kind, amount, at) in rows {
         let at = at.to_offset(offset);
         let Some(slot) = months
@@ -2786,6 +2863,34 @@ mod tests {
             s.income,
             vec![("wallet.cat.topup", 100), ("wallet.cat.sales", 45)]
         );
+    }
+
+    /// Scenario "Nhận F-Coin từ quản trị viên" (fcoin-payments-hardening): tổng các nhóm bằng tổng
+    /// của biểu đồ tháng, kể cả F-Coin quản trị viên cấp hoặc chuyển đi.
+    #[test]
+    fn totals_by_category_match_the_monthly_chart() {
+        let now = datetime!(2026-12-05 10:00 UTC);
+        let rows = vec![
+            (Kind::Topup, 100, datetime!(2026-12-01 08:00 UTC)),
+            (Kind::AdminGrant, 30, datetime!(2026-12-02 08:00 UTC)),
+            (Kind::AdminTransfer, -5, datetime!(2026-12-03 08:00 UTC)),
+            (Kind::Purchase, -49, datetime!(2026-12-04 08:00 UTC)),
+        ];
+        let s = aggregate(&rows, now);
+        let dec = s.months.last().unwrap();
+        assert_eq!((dec.month, dec.income, dec.spend), (12, 130, 54));
+        assert_eq!(
+            s.income,
+            vec![("wallet.cat.topup", 100), ("wallet.cat.transfers", 30)]
+        );
+        assert_eq!(
+            s.spend,
+            vec![("wallet.cat.apps", 49), ("wallet.cat.transfers", 5)]
+        );
+        let sum = |v: &[(&str, i64)]| v.iter().map(|(_, n)| n).sum::<i64>();
+        let months = |f: fn(&MonthStat) -> i64| s.months.iter().map(f).sum::<i64>();
+        assert_eq!(sum(&s.income), months(|m| m.income));
+        assert_eq!(sum(&s.spend), months(|m| m.spend));
     }
 
     #[test]

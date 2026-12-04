@@ -34,7 +34,7 @@ pub const CODES: &[(&str, u16, &str, &str)] = &[
     ("agreement_required", 403, "Tài khoản chưa chấp nhận Thỏa thuận nhà phát triển hiện hành.", "The account has not accepted the current Developer Agreement."),
     ("forbidden", 403, "Vai trò của bạn không cho phép thao tác này.", "Your role does not allow this."),
     ("unavailable", 503, "Dịch vụ tạm gián đoạn. Thử lại sau.", "The service is temporarily unavailable. Retry later."),
-    ("insufficient_funds", 402, "Ví F-Coin không đủ. Mở trang ví để nạp thêm rồi thử lại.", "Not enough F-Coin. Open the wallet page to top up, then retry."),
+    ("insufficient_funds", 402, "Ví F-Coin không đủ. Thân lỗi có shortfall (số F-Coin còn thiếu) và topup_url (trang nạp); mở trang đó rồi thử lại.", "Not enough F-Coin. The body carries shortfall (F-Coin still needed) and topup_url (the top-up page); open it, then retry."),
     ("wallet_frozen", 423, "Ví F-Coin của người dùng đang bị khóa; không nạp, rút, mua được.", "The user's F-Coin wallet is frozen; top-ups, withdrawals and purchases are blocked."),
     ("price_changed", 409, "Giá app khác giá đã hiện cho người dùng. Đọc lại giá (GET /v1/wallet) rồi hỏi lại người dùng.", "The app price differs from the one shown. Re-read prices (GET /v1/wallet) and ask the user again."),
     ("already_owned", 409, "Người dùng đã mua app này.", "The user already owns this app."),

@@ -355,6 +355,10 @@ pub struct RefundRow {
     pub reason: String,
     pub approvals: String,
     pub needed: usize,
+    /// Lệnh đang xử lý: chỉ còn đối chiếu với cổng (fcoin-payments-hardening).
+    pub processing: bool,
+    /// Ghi chú của lần gửi, ví dụ "chưa rõ kết quả: …".
+    pub failure: String,
 }
 
 /// Giao dịch thành công: id, mã đơn, cổng, số tiền, đã hoàn.
@@ -1634,6 +1638,8 @@ async fn render_refunds_q(
                     status: r.label(vi).to_owned(),
                     needed: r.approvals_needed(),
                     approvals: r.approvals.join(", "),
+                    processing: r.status == "processing",
+                    failure: r.failure.clone().unwrap_or_default(),
                     reason: r.reason,
                 })
                 .collect()
@@ -1823,6 +1829,65 @@ pub async fn approve_refund(
                 StatusCode::BAD_REQUEST,
             )
             .await
+        }
+    }
+}
+
+/// POST /admin/refunds/{id}/resolve (Tài chính): kết thúc lệnh hoàn đang xử lý sau khi đối chiếu
+/// với cổng (`outcome` = `refunded` kèm mã hoàn của cổng, hoặc `not_refunded` kèm lý do).
+pub async fn resolve_refund(
+    State(state): State<Arc<AppState>>,
+    lang: Lang,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let f = form(&body);
+    if !csrf::verify(&headers, Some(field(&f, csrf::FIELD))) {
+        return page_status(lang, StatusCode::FORBIDDEN, "error.csrf");
+    }
+    let admin = match gate(
+        &state,
+        lang,
+        &headers,
+        "/admin/refunds",
+        Some(Role::Finance),
+    )
+    .await
+    {
+        Ok(a) => a,
+        Err(r) => return *r,
+    };
+    let result = match payments::Resolution::parse(field(&f, "outcome")) {
+        Some(outcome) => {
+            payments::resolve_refund(&state, id, &admin.email, outcome, field(&f, "note")).await
+        }
+        None => Err(orders::problem(
+            StatusCode::BAD_REQUEST,
+            "invalid_form",
+            "Biểu mẫu không hợp lệ, hãy tải lại trang.",
+            "Invalid form; reload the page.",
+        )),
+    };
+    match result {
+        Ok(_) => {
+            render_refunds(
+                &state,
+                lang,
+                &headers,
+                &admin,
+                vec![Msg::success(lang.t("admin.saved"))],
+                StatusCode::OK,
+            )
+            .await
+        }
+        Err(e) => {
+            let status = match &e {
+                OrderError::Problem { status, .. } if status.is_client_error() => *status,
+                _ => StatusCode::BAD_REQUEST,
+            };
+            let msg = explain(lang, e);
+            render_refunds(&state, lang, &headers, &admin, vec![msg], status).await
         }
     }
 }

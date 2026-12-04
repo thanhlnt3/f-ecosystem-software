@@ -87,6 +87,21 @@ pub async fn grant(
     if !KINDS.contains(&kind) {
         return Ok(false);
     }
+    grant_in(&state.db, client_id, subject, kind, source, expires_at).await?;
+    notify_granted(state, client_id, subject, kind).await?;
+    Ok(true)
+}
+
+/// Ghi quyền trong giao dịch (hoặc kết nối) của người gọi, chưa gửi webhook: người gọi gửi
+/// [`notify_granted`] sau khi giao dịch đã ghi xong (mua app, fcoin-payments-hardening D5).
+pub async fn grant_in<'e>(
+    db: impl sqlx::PgExecutor<'e>,
+    client_id: &str,
+    subject: Uuid,
+    kind: &str,
+    source: &str,
+    expires_at: Option<OffsetDateTime>,
+) -> sqlx::Result<()> {
     sqlx::query(
         "INSERT INTO entitlements (client_id, subject, kind, source, expires_at) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (client_id, subject, kind) DO UPDATE SET source = $4, expires_at = $5,
@@ -97,10 +112,19 @@ pub async fn grant(
     .bind(kind)
     .bind(source)
     .bind(expires_at)
-    .execute(&state.db)
+    .execute(db)
     .await?;
-    notify(state, client_id, subject, kind, "granted").await?;
-    Ok(true)
+    Ok(())
+}
+
+/// Webhook `entitlement.changed` (granted) cho một quyền vừa ghi bằng [`grant_in`].
+pub async fn notify_granted(
+    state: &AppState,
+    client_id: &str,
+    subject: Uuid,
+    kind: &str,
+) -> sqlx::Result<()> {
+    notify(state, client_id, subject, kind, "granted").await
 }
 
 /// Thu hồi một quyền.

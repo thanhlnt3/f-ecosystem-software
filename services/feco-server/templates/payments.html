@@ -7,8 +7,8 @@
 {% if items.is_empty() %}<p class="muted" id="no-payments">{{ i18n.t("pay.none") }}</p>{% endif %}
 <table id="history">
 {% for h in items %}
-<tr class="payment" data-ref="{{ h.reference }}" data-status="{{ h.status_code }}"><td>
-  <strong><a href="/orders/{{ h.order_id }}">{{ h.order_code }}</a> · {{ h.what }}</strong> · {{ h.amount }} · <span class="tx-status">{{ h.status }}</span><br>
+<tr class="payment{% if h.topup %} topup{% endif %}" data-ref="{{ h.reference }}" data-status="{{ h.status_code }}" data-code="{{ h.code }}"><td>
+  <strong><a href="{{ h.link }}">{{ h.code }}</a> · {{ h.what }}</strong> · {{ h.amount }} · <span class="tx-status">{{ h.status }}</span><br>
   <span class="muted">{{ h.method }} · {{ h.at }} · {{ i18n.t("pay.reference") }} <code>{{ h.reference }}</code></span>
   {% for r in h.refunds %}<div class="refund">{{ i18n.t("pay.refund") }} {{ r.amount }} · {{ r.status }} · <span class="muted">{{ r.reason }}</span></div>{% endfor %}
   {% for i in h.invoices %}<div><a class="invoice" href="/payments/invoices/{{ i.id }}">{{ i.kind }} {{ i.number }}</a> <span class="muted">{{ i.amount }}</span></div>{% endfor %}
