@@ -286,6 +286,18 @@ fn e2e_ready() -> bool {
     true
 }
 
+/// Chạy hàng đợi ký kho phân phối tới khi hết yêu cầu đến hạn (máy chủ kiểm thử không chạy bộ xử
+/// lý nền; thay đổi blob-storage-for-distribution).
+async fn sign_queue(st: &AppState) {
+    for _ in 0..10 {
+        let round = feco_server::tuf_queue::process(st).await.unwrap();
+        assert_eq!((round.failed, round.retried), (0, 0), "{round:?}");
+        if round.done == 0 && !round.busy {
+            return;
+        }
+    }
+}
+
 /// AppState riêng cho runtime của từng test (pool kết nối CSDL gắn với runtime tạo ra nó).
 pub fn local_state() -> AppState {
     let vars: HashMap<String, String> = SERVER_VARS.get().cloned().unwrap_or_else(|| {
@@ -2795,8 +2807,15 @@ async fn developer_portal_end_to_end() {
         body.contains("Cần vai trò Quản trị hoặc Chủ sở hữu"),
         "{body}"
     );
+    // Scenario "Phát hành chờ ký" (thay đổi blob-storage-for-distribution): phiên bản hiện "Đang
+    // phát hành" tới khi hàng đợi ký xong, rồi "Đã phát hành".
     let (_, page) = post(&adm_c, &release_path, &csrf_adm, &full).await;
     assert!(page.contains("Đang phát hành"), "{page}");
+    assert!(page.contains(r#"http-equiv="refresh""#), "trang tự tải lại khi đang phát hành");
+    sign_queue(&st).await;
+    let page = get(&adm_c, &format!("/developer/apps/{app_id}")).await;
+    assert!(page.contains("Đã phát hành"), "{page}");
+    assert!(!page.contains(r#"http-equiv="refresh""#), "{page}");
 
     // Bản phát hành lên F-Store với dấu "Đã xác minh" và scope kèm mục đích từ manifest,
     // và được ký thành target TUF.
@@ -2818,10 +2837,9 @@ async fn developer_portal_end_to_end() {
     let target = &synced.targets[&format!("{app_id}-1.2.0-windows-x64.zip")];
     // distribution-upkeep-and-real-email: metadata vừa ký thì máy chủ không ký lại; metadata đã
     // hết hạn (máy chủ tắt 3 ngày) thì việc định kỳ ký lại và launcher đồng bộ được.
-    assert_eq!(
-        feco_server::developer::maintain_tuf(&st).await.unwrap(),
-        Some(feco_tuf::Maintenance::Nothing)
-    );
+    feco_server::developer::maintain_tuf(&st).await.unwrap();
+    let round = feco_server::tuf_queue::process(&st).await.unwrap();
+    assert_eq!((round.done, round.signed), (1, false), "metadata còn hạn: không ký lại");
     let keys: Vec<_> = st
         .tuf
         .as_ref()
@@ -2845,10 +2863,9 @@ async fn developer_portal_end_to_end() {
     .await
     .unwrap();
     assert!(format!("{:?}", stale.sync().await.unwrap_err()).contains("ExpiredMetadata"));
-    assert_eq!(
-        feco_server::developer::maintain_tuf(&st).await.unwrap(),
-        Some(feco_tuf::Maintenance::Refreshed)
-    );
+    feco_server::developer::maintain_tuf(&st).await.unwrap();
+    let round = feco_server::tuf_queue::process(&st).await.unwrap();
+    assert_eq!((round.done, round.signed), (1, true), "metadata hết hạn: ký lại");
     stale.sync().await.expect("đồng bộ được sau khi ký lại");
     let meta = target.meta.as_ref().expect("metadata của target");
     assert_eq!(meta.entry.as_deref(), Some("SoundLab.exe"));
@@ -2897,6 +2914,7 @@ async fn developer_portal_end_to_end() {
     )
     .await;
     assert!(page.contains("stable 10%"), "{page}");
+    sign_queue(&st).await;
     let mut updated = Vec::new();
     for i in 0..200 {
         let device = format!("thiet-bi-{stamp}-{i}");
@@ -3359,6 +3377,7 @@ async fn app_review_end_to_end() {
     )
     .await;
     assert!(page.contains("Đang phát hành"), "{page}");
+    sign_queue(&st).await;
 
     // --- Scenario "Bản cập nhật không đổi quyền": 1.2.1 được duyệt tự động.
     let v121 = submit_version(work.path(), &token, &app_manifest(&app, "1.2.1"), &clean).await;
@@ -3542,7 +3561,9 @@ async fn app_review_end_to_end() {
     let elapsed = started.elapsed();
     assert!(elapsed < Duration::from_secs(5 * 60), "{elapsed:?}");
     eprintln!("app bị thu hồi biến khỏi danh mục sau {elapsed:?}");
-    // Launcher: metadata TUF mới có bản ghi thu hồi cho mọi phiên bản đã ký của app.
+    // Launcher: metadata TUF mới có bản ghi thu hồi cho mọi phiên bản đã ký của app, sau khi
+    // hàng đợi ký đưa việc thu hồi vào metadata (thay đổi blob-storage-for-distribution, B3.1).
+    sign_queue(&st).await;
     let repo = feco_tuf::Repo::open(TUF_REPO.get().unwrap());
     let tuf =
         feco_tuf::Client::for_local_repo(&repo, &repo.root_path(1), work.path().join("tuf-client"))
@@ -6723,6 +6744,7 @@ purpose = "Kiểm tra bản quyền"
     )
     .await;
     assert!(page.contains("Đang phát hành"), "{page}");
+    sign_queue(&st).await;
     let detail = reqwest::Client::new()
         .get(format!("{BASE}/v1/catalog/{app_id}"))
         .send()
@@ -10392,4 +10414,71 @@ async fn refresh_token_reuse_alert() {
     assert!(s >= 400);
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert_eq!(mail_count(&email, ALERT).await, 2);
+}
+
+/// Thay đổi blob-storage-for-distribution, task 2.3: bảng quản trị hàng đợi ký. Chỉ Quản trị hệ
+/// thống vào được; hủy yêu cầu đang chờ ghi nhật ký kiểm toán; yêu cầu không còn chờ thì không
+/// hủy được.
+#[tokio::test]
+async fn admin_cancels_signing_request() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    use feco_server::admin::Role;
+    let state = local_state();
+    let (finance, _) = admin_with_passkey(&state, "tai-chinh-ky", &[Role::Finance]).await;
+    let (sysadmin, sysadmin_email) =
+        admin_with_passkey(&state, "he-thong-ky", &[Role::Sysadmin]).await;
+
+    // Yêu cầu chờ tới một giờ sau, để bộ xử lý của máy chủ không lấy trước khi bấm hủy.
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO tuf_jobs (kind, payload, requested_by, next_attempt_at)
+         VALUES ('maintain', '{}', 'test', now() + interval '1 hour') RETURNING id",
+    )
+    .fetch_one(&state.db)
+    .await
+    .unwrap();
+
+    let home = get(&finance, "/admin").await;
+    assert!(!home.contains("/admin/tuf-jobs"), "Tài chính không thấy hàng đợi ký");
+    let status = finance
+        .get(format!("{BASE}/admin/tuf-jobs"))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(status, 403);
+
+    let home = get(&sysadmin, "/admin").await;
+    assert!(home.contains("/admin/tuf-jobs"), "{home}");
+    let page = get(&sysadmin, "/admin/tuf-jobs").await;
+    assert!(page.contains("Hàng đợi ký"), "{page}");
+    assert!(
+        page.contains(&format!(r#"data-id="{id}" data-status="queued""#)),
+        "{page}"
+    );
+    let path = format!("/admin/tuf-jobs/{id}/cancel");
+    assert!(page.contains(&path), "{page}");
+
+    let (status, body) = post(&sysadmin, &path, &csrf_of(&page), &[]).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains("Đã hủy yêu cầu ký"), "{body}");
+    assert!(
+        body.contains(&format!(r#"data-id="{id}" data-status="cancelled""#)),
+        "{body}"
+    );
+    let audited: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE action = 'admin.tuf_job_cancel' AND actor_id = $1",
+    )
+    .bind(&sysadmin_email)
+    .fetch_one(&state.db)
+    .await
+    .unwrap();
+    assert_eq!(audited, 1);
+
+    // Bấm lại: yêu cầu không còn chờ.
+    let (status, body) = post(&sysadmin, &path, &csrf_of(&page), &[]).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(body.contains("không còn chờ"), "{body}");
 }

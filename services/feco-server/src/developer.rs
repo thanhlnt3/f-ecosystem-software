@@ -869,6 +869,10 @@ pub struct VersionInfo {
     pub manual_reason: Option<String>,
     /// Đang bị từ chối và lần từ chối này chưa được kháng nghị.
     pub appealable: bool,
+    /// Lỗi của lần phát hành gần nhất (yêu cầu ký bị hủy hay không hợp lệ).
+    pub release_error: Option<String>,
+    /// Đang phát hành và yêu cầu ký đang được thử lại sau lỗi (design B3.1).
+    pub release_retrying: bool,
 }
 
 type VersionRow = (
@@ -883,13 +887,15 @@ type VersionRow = (
     Option<String>,
     Option<String>,
     bool,
+    Option<String>,
+    bool,
 );
 
 const VERSION_COLUMNS: &str =
     "v.id, v.app_id, v.version, v.status, v.channel, v.rollout_percent, v.manifest, v.review_note, \
      v.review_stage, v.manual_reason, \
      v.status = 'rejected' AND NOT EXISTS (SELECT 1 FROM review_appeals ra \
-         WHERE ra.version_id = v.id AND ra.reject_no = v.reject_count)";
+         WHERE ra.version_id = v.id AND ra.reject_no = v.reject_count), \n     v.release_error, \n     EXISTS (SELECT 1 FROM tuf_jobs j WHERE j.status IN ('queued', 'running') AND j.attempts > 0 \n         AND j.payload->'release'->>'version_id' = v.id::text)";
 
 async fn version_info(db: &Db, r: VersionRow) -> DevResult<VersionInfo> {
     let uploaded: Vec<String> = sqlx::query_scalar(
@@ -913,6 +919,8 @@ async fn version_info(db: &Db, r: VersionRow) -> DevResult<VersionInfo> {
         review_stage: r.8,
         manual_reason: r.9,
         appealable: r.10,
+        release_error: r.11,
+        release_retrying: r.12,
     })
 }
 
@@ -1290,6 +1298,14 @@ pub async fn release(
         ));
     }
     let (info, manifest) = version(&state.db, m, version_id).await?;
+    if info.status == "releasing" {
+        return Err(problem(
+            StatusCode::CONFLICT,
+            "releasing",
+            "Phiên bản này đang được phát hành.",
+            "This version is already being released.",
+        ));
+    }
     if !["approved", "released", "paused"].contains(&info.status.as_str()) {
         return Err(problem(
             StatusCode::CONFLICT,
@@ -1358,48 +1374,110 @@ pub async fn release(
     .bind(version_id)
     .fetch_all(&state.db)
     .await?;
+    let changelog = manifest.release_notes.clone().unwrap_or_default();
+
+    // Phiên bản đã phát hành (hoặc đang tạm dừng): target đã có trong kho, chỉ đổi kênh và phần
+    // trăm trong CSDL, không ghi kho nên không qua hàng đợi (design B3.1).
+    if info.status != "approved" {
+        for (platform, size, _) in &packages {
+            catalog::release_version(
+                &state.db,
+                &state.catalog,
+                &info.app_id,
+                &catalog::VersionInput {
+                    version: info.version.clone(),
+                    platform: platform.clone(),
+                    size_bytes: (*size).max(0) as u64,
+                    tuf_target: target_name(&info.app_id, &info.version, platform),
+                    changelog: changelog.clone(),
+                },
+            )
+            .await?;
+        }
+        sqlx::query(
+            "UPDATE catalog_versions SET channel = $3, rollout_percent = $4 WHERE app_id = $1 AND version = $2",
+        )
+        .bind(&info.app_id)
+        .bind(&info.version)
+        .bind(channel)
+        .bind(percent)
+        .execute(&state.db)
+        .await?;
+        sqlx::query(
+            "UPDATE app_versions SET status = 'released', channel = $2, rollout_percent = $3,
+                 released_at = COALESCE(released_at, now()) WHERE id = $1",
+        )
+        .bind(version_id)
+        .bind(channel)
+        .bind(percent)
+        .execute(&state.db)
+        .await?;
+        state.catalog.clear();
+        // Báo người đang cài bản cũ khi bản này tới tay mọi người trên kênh ổn định (thay đổi
+        // app-update-notices, design U1): phát hành dần hay beta thì chưa báo.
+        if let Err(e) = crate::notifications::announce_updates(state, Some(&info.app_id)).await {
+            tracing::error!(error = %e, app = %info.app_id, "không gửi được thông báo cập nhật");
+        }
+        return Ok(());
+    }
+
+    // Lần phát hành đầu: ký qua hàng đợi (design B3). Phiên bản thành `releasing` cùng giao dịch
+    // với yêu cầu; bộ xử lý chuyển nó sang `released` khi ký xong.
+    let mut changes = Vec::new();
+    let mut released = Vec::new();
     for (platform, size, path) in &packages {
         let target = target_name(&info.app_id, &info.version, platform);
-        sign_target(state, &manifest, &dev_app, platform, &target, path).await?;
-        catalog::release_version(
-            &state.db,
-            &state.catalog,
-            &info.app_id,
-            &catalog::VersionInput {
-                version: info.version.clone(),
-                platform: platform.clone(),
-                size_bytes: (*size).max(0) as u64,
-                tuf_target: target,
-                // Ghi chú phát hành trong manifest là lịch sử thay đổi trên F-Store.
-                changelog: manifest.release_notes.clone().unwrap_or_default(),
-            },
-        )
-        .await?;
+        changes.push(feco_tuf::Change::Publish {
+            file: std::path::PathBuf::from(path),
+            name: target.clone(),
+            meta: target_meta(state, &manifest, &dev_app, platform).await?,
+        });
+        released.push(crate::tuf_queue::ReleasedPackage {
+            platform: platform.clone(),
+            size_bytes: (*size).max(0) as u64,
+            tuf_target: target,
+        });
     }
-    sqlx::query(
-        "UPDATE catalog_versions SET channel = $3, rollout_percent = $4 WHERE app_id = $1 AND version = $2",
-    )
-    .bind(&info.app_id)
-    .bind(&info.version)
-    .bind(channel)
-    .bind(percent)
-    .execute(&state.db)
-    .await?;
-    sqlx::query(
-        "UPDATE app_versions SET status = 'released', channel = $2, rollout_percent = $3,
-             released_at = COALESCE(released_at, now()) WHERE id = $1",
+    let payload = crate::tuf_queue::Payload {
+        changes,
+        release: Some(crate::tuf_queue::ReleaseHook {
+            version_id,
+            app_id: info.app_id.clone(),
+            version: info.version.clone(),
+            channel: channel.to_owned(),
+            percent,
+            changelog,
+            packages: released,
+        }),
+    };
+    let mut tx = state.db.begin().await?;
+    let moved = sqlx::query(
+        "UPDATE app_versions SET status = 'releasing', channel = $2, rollout_percent = $3,
+             release_error = NULL WHERE id = $1 AND status = 'approved'",
     )
     .bind(version_id)
     .bind(channel)
     .bind(percent)
-    .execute(&state.db)
-    .await?;
-    state.catalog.clear();
-    // Báo người đang cài bản cũ khi bản này tới tay mọi người trên kênh ổn định (thay đổi
-    // app-update-notices, design U1): phát hành dần hay beta thì chưa báo.
-    if let Err(e) = crate::notifications::announce_updates(state, Some(&info.app_id)).await {
-        tracing::error!(error = %e, app = %info.app_id, "không gửi được thông báo cập nhật");
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if moved == 0 {
+        return Err(problem(
+            StatusCode::CONFLICT,
+            "releasing",
+            "Phiên bản này đang được phát hành.",
+            "This version is already being released.",
+        ));
     }
+    crate::tuf_queue::enqueue(
+        &mut *tx,
+        crate::tuf_queue::PUBLISH,
+        &payload,
+        &format!("developer:{}", m.account.id),
+    )
+    .await?;
+    tx.commit().await?;
+    state.tuf_queue.wake();
     Ok(())
 }
 
@@ -1414,18 +1492,13 @@ async fn owner_subject(db: &Db, account: Uuid) -> DevResult<Option<Uuid>> {
     .flatten())
 }
 
-/// Ký gói thành target TUF (design D3), nếu máy chủ được cấu hình kho TUF.
-async fn sign_target(
+/// Metadata ký cùng target TUF của một gói (design D3); hàng đợi ký dùng khi phát hành.
+async fn target_meta(
     state: &AppState,
     manifest: &Manifest,
     app: &DevApp,
     platform: &str,
-    target: &str,
-    path: &str,
-) -> DevResult<()> {
-    let Some(tuf) = &state.tuf else {
-        return Ok(());
-    };
+) -> DevResult<feco_tuf::TargetMeta> {
     let entry = manifest
         .platforms
         .iter()
@@ -1476,53 +1549,7 @@ async fn sign_target(
         // Cổng nhà phát triển chỉ phát hành app desktop (app web: QUESTIONS.md).
         web_url: None,
     };
-    let signers: Vec<_> = tuf.sign_keys.iter().map(feco_tuf::keys::source).collect();
-    let repo = feco_tuf::Repo::open(&tuf.repo);
-    // Một lần ký tại một thời điểm: metadata TUF được đọc, sửa rồi ghi lại.
-    let _guard = state.tuf_lock.lock().await;
-    let published = repo
-        .publish(
-            std::path::Path::new(path),
-            target,
-            &meta,
-            &signers,
-            feco_tuf::Expiry::default(),
-            jiff::Timestamp::now(),
-        )
-        .await;
-    let Err(e) = published else {
-        return Ok(());
-    };
-    match repo.target_status(target).await {
-        // Đã ký từ lần phát hành trước (ví dụ sau khi tạm dừng rồi phát hành lại): chỉ nhận khi
-        // target đang có đúng app, phiên bản, nền tảng này (tên `{app}-{version}-{platform}.zip`
-        // có thể trùng giữa các app vì mã app được chứa '.' và '-').
-        Ok(feco_tuf::TargetStatus::Published(Some(existing)))
-            if same_release(&existing, &meta) =>
-        {
-            Ok(())
-        }
-        Ok(feco_tuf::TargetStatus::Revoked) => Err(problem(
-            StatusCode::CONFLICT,
-            "target_revoked",
-            format!("Gói {target} đã bị thu hồi, không phát hành lại được. Hãy phát hành phiên bản mới."),
-            format!("Package {target} has been revoked and cannot be released again. Release a new version."),
-        )),
-        Ok(feco_tuf::TargetStatus::Published(_)) => Err(problem(
-            StatusCode::CONFLICT,
-            "target_conflict",
-            format!("Tên gói {target} đã được dùng cho app hoặc phiên bản khác."),
-            format!("The package name {target} is already used by another app or version."),
-        )),
-        _ => Err(DevError::Upstream(format!("không ký được target TUF: {e}"))),
-    }
-}
-
-/// Target đã ký thuộc đúng app, phiên bản và nền tảng của `meta`.
-fn same_release(existing: &feco_tuf::TargetMeta, meta: &feco_tuf::TargetMeta) -> bool {
-    existing.app == meta.app
-        && existing.version == meta.version
-        && existing.platform == meta.platform
+    Ok(meta)
 }
 
 /// Dừng phát hành dần: launcher chưa nhận bản này sẽ không nhận nữa.
@@ -1552,25 +1579,10 @@ pub async fn pause(state: &AppState, m: &Membership, version_id: Uuid) -> DevRes
     Ok(())
 }
 
-/// Ký lại metadata TUF trước khi hết hạn (thay đổi distribution-upkeep-and-real-email, design D2).
-/// `Ok(None)`: máy chủ không có kho phân phối (`FECO_TUF_REPO`).
-pub async fn maintain_tuf(
-    state: &AppState,
-) -> Result<Option<feco_tuf::Maintenance>, feco_tuf::Error> {
-    let Some(tuf) = &state.tuf else {
-        return Ok(None);
-    };
-    let signers: Vec<_> = tuf.sign_keys.iter().map(feco_tuf::keys::source).collect();
-    let repo = feco_tuf::Repo::open(&tuf.repo);
-    // Dùng chung khóa với phát hành: metadata được đọc, sửa rồi ghi lại.
-    let _guard = state.tuf_lock.lock().await;
-    repo.maintain(
-        &signers,
-        feco_tuf::Expiry::default(),
-        jiff::Timestamp::now(),
-    )
-    .await
-    .map(Some)
+/// Ký lại metadata TUF trước khi hết hạn (thay đổi distribution-upkeep-and-real-email, design D2):
+/// thêm một yêu cầu `maintain` vào hàng đợi ký (thay đổi blob-storage-for-distribution, B3).
+pub async fn maintain_tuf(state: &AppState) -> sqlx::Result<()> {
+    crate::tuf_queue::enqueue_maintain(state).await
 }
 
 /// Nhóm (0–99) của một thiết bị cho một phiên bản: ổn định giữa các lần hỏi, độc lập giữa các
@@ -1850,30 +1862,14 @@ mod tests {
 
     /// Tên target `{app}-{version}-{platform}.zip` có thể trùng giữa hai app ("x-1.0.0" bản
     /// 1.0.0 và "x" bản 1.0.0-1.0.0): target đã có chỉ được coi là của lần phát hành này khi khớp
-    /// metadata.
+    /// app, phiên bản, nền tảng và nội dung (`feco_tuf::Repo::apply`, test
+    /// `batch_signs_once_and_rerun_is_harmless`).
     #[test]
-    fn existing_target_must_match_release() {
-        let meta = |app: &str, version: &str| feco_tuf::TargetMeta {
-            app: app.into(),
-            version: version.into(),
-            platform: "windows-x64".into(),
-            ..Default::default()
-        };
+    fn target_names_can_collide_between_apps() {
         assert_eq!(
             target_name("x-1.0.0", "1.0.0", "windows-x64"),
             target_name("x", "1.0.0-1.0.0", "windows-x64")
         );
-        assert!(same_release(
-            &meta("x-1.0.0", "1.0.0"),
-            &meta("x-1.0.0", "1.0.0")
-        ));
-        assert!(!same_release(
-            &meta("x", "1.0.0-1.0.0"),
-            &meta("x-1.0.0", "1.0.0")
-        ));
-        let mut mac = meta("x-1.0.0", "1.0.0");
-        mac.platform = "macos-arm64".into();
-        assert!(!same_release(&mac, &meta("x-1.0.0", "1.0.0")));
     }
 
     /// Gói có hai mục ghi đè nhau trên NTFS (khác hoa thường, `./`) bị từ chối khi tải lên, dù

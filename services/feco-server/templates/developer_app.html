@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block main_class %}wide{% endblock %}
 {% block title %}{{ app.name }}{% endblock %}
+{% block head_extra %}{% if releasing %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
 {% block content %}
 <p><a href="/developer">← {{ i18n.t("dev.title") }}</a></p>
 <h1>{{ app.name }} <span class="muted">{{ app.app_id }}</span></h1>

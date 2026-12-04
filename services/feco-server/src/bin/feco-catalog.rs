@@ -1,10 +1,11 @@
 //! Công cụ quản trị danh mục và kiểm duyệt tạm thời, cho tới khi có bảng quản trị (nhóm 14). Đọc cấu hình giống `feco-server` (`FECO_ENV`,
 //! `FECO_DATABASE_URL`...).
 
+use std::collections::HashMap;
 use std::process::ExitCode;
 
 use feco_config::Config;
-use feco_server::{catalog, orders, payments, review, store, store_web, AppState};
+use feco_server::{catalog, orders, payments, review, store, store_web, tuf_queue, AppState};
 
 fn o_err(e: orders::OrderError) -> String {
     e.to_string()
@@ -64,6 +65,17 @@ Email:
   feco-catalog mail-dns <tên miền> <selector DKIM> [include SPF] [email nhận báo cáo DMARC]
                                                   kiểm tra SPF, DKIM, DMARC và gợi ý bản ghi
 
+Kho phân phối (TUF; mọi lần ghi đi qua hàng đợi ký, xem /admin/tuf-jobs):
+  feco-catalog tuf-enqueue publish --file F --name N --app A --version V --platform P [cờ như feco-tuf publish]
+  feco-catalog tuf-enqueue revoke --name N --reason TEXT
+  feco-catalog tuf-enqueue remove --app A
+  feco-catalog tuf-enqueue set-icon --app A --icon LOGO.png
+  feco-catalog tuf-enqueue maintain
+                                                  thêm yêu cầu, in mã, chờ (mặc định 600 giây,
+                                                  --wait SỐ-GIÂY) và in done hoặc lỗi
+  feco-catalog tuf-offline init|rotate <cờ của feco-tuf>   chạy feco-tuf khi giữ khóa của hàng đợi
+                                                  (chờ lượt ký đang chạy xong; bộ xử lý bỏ lượt)
+
 Bảng quản trị:
   feco-catalog admin-set <email> <vai trò,...|none>   vai trò: reviewer, support, project_manager,
                                                   finance, sysadmin (cần passkey khi đăng nhập /admin)
@@ -87,6 +99,113 @@ Thanh toán (quản trị viên ghi tên bằng FECO_REVIEWER):
                                                    bằng truy vấn vô hại (không tạo đơn, không phát
                                                    hành hóa đơn); xem docs/payments-setup.md
 ";
+
+/// `feco-tuf` cạnh tệp chạy này (cùng ảnh container), nếu không thì tìm trong PATH.
+fn feco_tuf_bin() -> std::path::PathBuf {
+    std::env::current_exe()
+        .ok()
+        .map(|p| p.with_file_name(format!("feco-tuf{}", std::env::consts::EXE_SUFFIX)))
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| "feco-tuf".into())
+}
+
+/// Cờ `--tên giá trị` sau lệnh con.
+fn flags(args: &[String]) -> Result<HashMap<String, String>, String> {
+    let mut out = HashMap::new();
+    let mut iter = args.iter();
+    while let Some(a) = iter.next() {
+        let name = a
+            .strip_prefix("--")
+            .ok_or_else(|| format!("tham số không hợp lệ: {a}\n\n{USAGE}"))?;
+        let value = iter.next().ok_or_else(|| format!("--{name} cần một giá trị"))?;
+        out.insert(name.to_owned(), value.clone());
+    }
+    Ok(out)
+}
+
+/// `feco-catalog tuf-enqueue <lệnh> ...`: thêm một yêu cầu vào hàng đợi ký, chờ kết quả (B3.2).
+async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Result<(), String> {
+    let sub = arg(args, 0)?;
+    let f = flags(&args[1..])?;
+    let need = |name: &str| {
+        f.get(name)
+            .cloned()
+            .ok_or_else(|| format!("thiếu --{name}\n\n{USAGE}"))
+    };
+    let (kind, changes) = match sub {
+        "publish" => {
+            let file = std::path::absolute(need("file")?).map_err(|e| e.to_string())?;
+            if !file.is_file() {
+                return Err(format!("không có tệp {}", file.display()));
+            }
+            let meta = feco_tuf::TargetMeta::from_flags(&f, jiff::Timestamp::now())?;
+            (
+                tuf_queue::PUBLISH,
+                vec![feco_tuf::Change::Publish {
+                    file,
+                    name: need("name")?,
+                    meta,
+                }],
+            )
+        }
+        "revoke" => (
+            tuf_queue::REVOKE,
+            vec![feco_tuf::Change::Revoke {
+                name: need("name")?,
+                reason: need("reason")?,
+                only_app: None,
+            }],
+        ),
+        "remove" => (
+            tuf_queue::REMOVE_APP,
+            vec![feco_tuf::Change::RemoveApp { app: need("app")? }],
+        ),
+        "set-icon" => (
+            tuf_queue::SET_ICON,
+            vec![feco_tuf::Change::SetIcon {
+                app: need("app")?,
+                icon: feco_tuf::repo::read_icon_file(&need("icon")?)?,
+            }],
+        ),
+        "maintain" => (tuf_queue::MAINTAIN, Vec::new()),
+        other => return Err(format!("lệnh tuf-enqueue không hợp lệ: {other}\n\n{USAGE}")),
+    };
+    let wait: u64 = match f.get("wait") {
+        Some(w) => w.parse().map_err(|_| format!("--wait không hợp lệ: {w}"))?,
+        None => 600,
+    };
+    let payload = tuf_queue::Payload {
+        changes,
+        release: None,
+    };
+    let id = tuf_queue::enqueue(&state.db, kind, &payload, &format!("cli:{reviewer}"))
+        .await
+        .map_err(|e| e.to_string())?;
+    println!("yêu cầu {id}");
+    let job = tuf_queue::wait_finished(
+        state,
+        id,
+        std::time::Duration::from_secs(wait),
+        std::time::Duration::from_secs(1),
+    )
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or_else(|| format!("yêu cầu {id} không còn trong CSDL"))?;
+    let error = job.last_error.unwrap_or_default();
+    match job.status.as_str() {
+        "done" => {
+            println!("done");
+            Ok(())
+        }
+        "failed" => Err(format!("yêu cầu {id} thất bại: {error}")),
+        "cancelled" => Err(format!("yêu cầu {id} đã bị hủy")),
+        status => Err(format!(
+            "yêu cầu {id} vẫn {status} sau {wait} giây (đã thử {} lần{}); xem /admin/tuf-jobs",
+            job.attempts,
+            if error.is_empty() { String::new() } else { format!(", lỗi gần nhất: {error}") }
+        )),
+    }
+}
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -865,6 +984,28 @@ Bản ghi gợi ý:"
                 .await
                 .map_err(o_err)?;
             println!("đã tự nghiệm thu {n} mốc");
+        }
+        "tuf-enqueue" => tuf_enqueue(&state, &args[1..], &reviewer).await?,
+        "tuf-offline" => {
+            let sub = arg(&args, 1)?;
+            if !matches!(sub, "init" | "rotate") {
+                return Err(format!(
+                    "tuf-offline chỉ dùng cho init và rotate; lệnh ghi khác dùng tuf-enqueue\n\n{USAGE}"
+                ));
+            }
+            eprintln!("chờ khóa của hàng đợi ký...");
+            let status = tuf_queue::with_offline_lock(&state, async {
+                tokio::process::Command::new(feco_tuf_bin())
+                    .args(&args[1..])
+                    .status()
+                    .await
+            })
+            .await
+            .map_err(e)?
+            .map_err(|e| format!("không chạy được feco-tuf: {e}"))?;
+            if !status.success() {
+                return Err(format!("feco-tuf {sub} không thành công ({status})"));
+            }
         }
         other => return Err(format!("lệnh không hợp lệ: {other}\n\n{USAGE}")),
     }

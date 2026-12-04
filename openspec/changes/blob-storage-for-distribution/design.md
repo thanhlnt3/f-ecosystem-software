@@ -24,7 +24,7 @@ Hiện trạng (đã đọc mã):
 **Goals:**
 - Blob là nơi lưu chính của kho TUF và gói ở dev và production; đĩa máy ảo chỉ giữ tệp tạm.
 - Launcher, `f-dev`, pipeline desktop không đổi.
-- Không tự viết mật mã: chữ ký TUF do `tough`, chữ ký yêu cầu Azure do SDK của Azure.
+- Không tự viết mật mã: chữ ký TUF do `tough`; SAS cho Azure do Azure CLI (`az`) tạo (B6).
 - Giữ cách lưu bằng thư mục cho dev, test và khi không có Azure.
 
 **Non-Goals:**
@@ -174,15 +174,15 @@ nay (không làm gì nếu metadata còn đủ hạn).
 ### B4. Launcher đọc qua máy chủ (`GET /tuf/*`)
 
 `vietsoft-server` tự phục vụ `/tuf/*`; Caddy chỉ chuyển tiếp như mọi đường khác (bỏ khối
-`handle_path /tuf/*` và volume `tuf` của Caddy). Máy chủ đọc Blob bằng chính chuỗi kết nối của nó
-(B6), nên **không cần SAS nào cho việc đọc kho**, không có gì phải gia hạn hay thu hồi.
+`handle_path /tuf/*` và volume `tuf` của Caddy). Máy chủ đọc Blob bằng SAS của chính nó (B6),
+nên launcher không cần SAS nào và Caddy không cần biết địa chỉ Blob.
 
 - Route `GET` và `HEAD /tuf/metadata/<tên>` và `/tuf/targets/<sha256>.<tên>`. Tên được kiểm như
   `validate_target_name`; đường dẫn khác, `..`, hay tên lạ trả 404. Không có liệt kê thư mục.
 - Đọc từ `Store` (B1) và **truyền luồng** về client: không giữ cả gói trong bộ nhớ, không ghi ra đĩa.
 - Trả `Content-Length`, `ETag` và `Cache-Control` của blob (B2); `If-None-Match` khớp thì 304.
   Blob trả 404 thì trả 404 (launcher dùng 404 của `N+1.root.json` để biết không có root mới).
-- Lỗi Blob (không kết nối được, hết thời gian) trả 503, ghi nhật ký; không để lộ chuỗi kết nối.
+- Lỗi Blob (không kết nối được, hết thời gian) trả 503, ghi nhật ký; không để lộ SAS.
 - Không cần đăng nhập, như hiện nay. Route này không bị giới hạn thời gian của các API khác (một gói
   2 GiB có thể tải lâu) nhưng vẫn qua giới hạn tần suất theo IP.
 - Chạy được cả với `FsStore`: máy dev và test phục vụ `/tuf/*` cùng một đường với production.
@@ -210,15 +210,41 @@ nay (không làm gì nếu metadata còn đủ hạn).
   ở cổng nhà phát triển để không lẫn với bản dựng của pipeline.
 - Gỡ `deploy/sync-store-downloads.sh` và cron sau khi giai đoạn 2 chạy ổn trên dev.
 
-### B6. Xác thực và SDK
+### B6. Xác thực: SAS ngắn hạn do `az` tạo
 
-- SDK: các crate Blob và core của Azure SDK for Rust (MIT). SDK ký yêu cầu; dự án không tự ký.
-- Thông tin xác thực: `AZURE_STORAGE_CONNECTION_STRING` đã có trong `deploy/.env` (B7), đưa vào
-  container `vietsoft-server` dưới dạng Docker secret (`FECO_AZURE_STORAGE_FILE`), như
-  `FECO_ADMIN_PASSWORD_FILE` hiện nay. Chuỗi kết nối không bao giờ được ghi vào nhật ký hay thông
-  báo lỗi.
-- Nếu SDK không hỗ trợ đủ khóa tài khoản, Copy Blob và điều kiện `If-Match`/`If-None-Match`:
-  dừng và ghi `QUESTIONS.md` (Open Questions 1), không tự ký yêu cầu.
+SDK Azure cho Rust (`azure_storage_blob` 1.1, MIT) chỉ xác thực bằng Entra ID hoặc URL đã kèm SAS;
+nó không ký bằng khóa tài khoản, và crate SAS của nó chỉ tạo SAS ủy quyền người dùng (cũng cần
+Entra ID). Dự án không tự ký (Goals), nên SAS do Azure CLI tạo, như `deploy/blob-sas.sh` đã làm:
+
+- Container `blob-sas` trong compose (ảnh `mcr.microsoft.com/azure-cli`, ghim phiên bản) chạy
+  `deploy/blob-sas-refresh.sh`: mỗi 30 phút gọi `az storage container generate-sas` cho từng
+  container, hạn 3 giờ, bắt đầu từ 5 phút trước, chỉ HTTPS (trừ Azurite). Ghi ra
+  `/run/blob-sas/<container>.sas` bằng tệp tạm rồi `mv` (đổi nguyên khối).
+- Quyền theo container:
+
+  | Container | Quyền | Lý do |
+  |---|---|---|
+  | `tuf` | `racwl` | ghi target và metadata, thay `timestamp.json`; không xóa |
+  | `downloads` | `racwl` | ghi gói; không xóa (dùng chung với pipeline desktop) |
+  | `files` | `racwdl` | mã nguồn, tệp đơn, đính kèm chat; xóa khi người dùng xóa |
+
+- `deploy/blob-sas.sh` nhận thêm tên container (`blob_sas <quyền> <phút> [container]`; mặc định vẫn
+  là container của `DOWNLOADS_BASE_URL`), để script cũ và container mới dùng chung một hàm.
+- Chỉ container `blob-sas` nhận `AZURE_STORAGE_CONNECTION_STRING` (Docker secret). `vietsoft-server`
+  không có khóa tài khoản; nó chỉ đọc volume `blob-sas` (chỉ đọc).
+- Máy chủ (`BlobStore`):
+  - đọc tệp SAS của container khi tạo client và đọc lại khi tệp đổi (so thời điểm sửa); SDK dùng
+    URL kèm SAS, không credential;
+  - đọc hạn `se=` của SAS. Còn dưới 1 giờ (bộ làm mới đã dừng hơn 1,5 giờ) thì gửi
+    `review::admin_alert` (kind `blob_sas_expiring`) một lần cho mỗi đợt;
+  - thiếu tệp, tệp hỏng hay SAS đã hết hạn: thao tác Blob lỗi với thông báo "SAS của container
+    `<tên>` thiếu hoặc hết hạn"; hàng đợi ký thử lại như mọi lỗi tạm thời, `/tuf/*` trả 503;
+  - không bao giờ ghi SAS (phần `sig=`) vào nhật ký hay thông báo lỗi.
+- Compose: `vietsoft-server` `depends_on` `blob-sas` với healthcheck "đủ ba tệp và còn hạn trên 1 giờ".
+
+Thu hồi khẩn cấp: xoay khóa tài khoản (key1/key2) làm mọi SAS cũ mất hiệu lực; cập nhật
+`AZURE_STORAGE_CONNECTION_STRING` rồi khởi động lại `blob-sas`, máy chủ nhận SAS mới trong lượt đọc tệp
+kế tiếp.
 
 ### B7. Cấu hình
 
@@ -229,34 +255,34 @@ Dùng lại hai biến đã có trong `deploy/.env` của máy ảo (đang dùng
 
 | Biến | Ví dụ (dev) | Ý nghĩa |
 |---|---|---|
-| `AZURE_STORAGE_CONNECTION_STRING` | `DefaultEndpointsProtocol=https;AccountName=vietsoftstoragedev;AccountKey=…;EndpointSuffix=core.windows.net` | đã có. Tài khoản lưu trữ và khóa. Compose đưa vào `vietsoft-server` dưới dạng Docker secret, không thành biến môi trường |
-| `DOWNLOADS_BASE_URL` | `https://vietsoftstoragedev.blob.core.windows.net/downloads` | đã có. Phần cuối là container của gói F-Store |
+| `AZURE_STORAGE_CONNECTION_STRING` | `DefaultEndpointsProtocol=https;AccountName=vietsoftstoragedev;AccountKey=…;EndpointSuffix=core.windows.net` | đã có. Compose đưa vào container `blob-sas` dưới dạng Docker secret; `vietsoft-server` không nhận |
+| `DOWNLOADS_BASE_URL` | `https://vietsoftstoragedev.blob.core.windows.net/downloads` | đã có. Địa chỉ tài khoản và container của gói F-Store |
 | `FECO_STORAGE` | `blob` | mới. `fs` (mặc định) hoặc `blob` |
 
 **Compose tự đặt (người vận hành không đặt):**
 
 | Biến | Lấy từ | Dùng ở |
 |---|---|---|
-| `FECO_AZURE_STORAGE_FILE=/run/secrets/azure_storage` | secret `azure_storage` ← `AZURE_STORAGE_CONNECTION_STRING` | `vietsoft-server` |
 | `FECO_DOWNLOADS_BASE_URL` | `DOWNLOADS_BASE_URL` | `vietsoft-server` |
+| `FECO_BLOB_SAS_DIR=/run/blob-sas` | volume `blob-sas` | `vietsoft-server` (chỉ đọc), `blob-sas` (ghi) |
 
 **Máy chủ suy ra:**
-- Tài khoản và địa chỉ Blob từ chuỗi kết nối (`AccountName`, `EndpointSuffix`, hoặc `BlobEndpoint`
-  khi chạy với Azurite).
-- Container gói: phần cuối của `FECO_DOWNLOADS_BASE_URL` (`downloads`). Máy của URL phải trùng tài
-  khoản trong chuỗi kết nối; khác thì không khởi động.
+- Địa chỉ tài khoản từ `FECO_DOWNLOADS_BASE_URL`: phần `https://<tài khoản>.blob.core.windows.net`,
+  hoặc `http://<máy>:10000/<tài khoản>` với Azurite (địa chỉ kiểu đường dẫn).
+- Container gói: phần cuối của URL (`downloads`).
 - Container `tuf` và `files`: tên cố định; đổi được bằng `FECO_BLOB_TUF_CONTAINER`,
   `FECO_BLOB_FILES_CONTAINER` (tùy chọn, ví dụ khi production dùng chung tài khoản với dev).
+  `blob-sas` đọc cùng hai biến để tạo SAS cho đúng container.
 - `FECO_TUF_REPO`, `FECO_PACKAGE_DIR` như hiện nay, chỉ dùng khi `fs`.
 
-`FECO_ENV=production` với `FECO_STORAGE=blob` mà thiếu chuỗi kết nối, thiếu `DOWNLOADS_BASE_URL` hay
-hai giá trị không cùng tài khoản thì không khởi động, và thông báo nêu biến cần sửa (không in chuỗi
-kết nối).
+`FECO_ENV=production` với `FECO_STORAGE=blob` mà thiếu `DOWNLOADS_BASE_URL`, thiếu
+`FECO_BLOB_SAS_DIR`, hay sau 60 giây chờ vẫn chưa có SAS còn hạn cho cả ba container thì không khởi
+động, và thông báo nêu biến hay tệp cần sửa (không in SAS).
 
 `feco-tuf` dòng lệnh: `--repo <thư mục>` như hiện nay (đọc và ghi), hoặc
-`--repo https://<tài khoản>.blob.core.windows.net/tuf` kèm `AZURE_STORAGE_CONNECTION_STRING` trong
-môi trường (chỉ đọc, B3.2). `feco-catalog tuf-enqueue` và `tuf-offline` chạy trong container
-`vietsoft-server` nên dùng được CSDL và secret ở trên.
+`--repo https://<tài khoản>.blob.core.windows.net/tuf` kèm `--sas-file <tệp>` (chỉ đọc, B3.2). Ngoài
+máy ảo, tạo SAS chỉ đọc bằng `deploy/blob-sas.sh`. `feco-catalog tuf-enqueue`, `tuf-offline` và
+`storage-migrate` chạy trong container `vietsoft-server` nên dùng được CSDL và volume SAS ở trên.
 
 Hàng đợi `tuf_jobs` dùng cho cả `fs` và `blob`: máy dev cũng ký qua hàng đợi, nên test chạy cùng
 một đường với production.
@@ -282,7 +308,11 @@ Trình tự cắt chuyển trên mỗi môi trường:
 ### B9. Kiểm thử
 
 - Một bộ test cho hợp đồng `Store`, chạy với `FsStore` luôn, và với `BlobStore` trên Azurite khi có
-  biến `FECO_TEST_AZURITE` (CI và máy dev chạy Azurite bằng Docker).
+  biến `FECO_TEST_AZURITE` (CI và máy dev chạy Azurite bằng Docker). SAS cho Azurite do chính
+  `deploy/blob-sas-refresh.sh` tạo (chạy một lần, ảnh `azure-cli`, chuỗi kết nối công khai của
+  Azurite), nên test cũng kiểm script và quyền theo container.
+- SAS (B6): đọc lại khi tệp đổi; cảnh báo đúng một lần khi còn dưới 1 giờ; lỗi rõ ràng khi thiếu hay
+  hết hạn; thao tác vượt quyền (xóa trong `downloads`) bị Azurite từ chối; nhật ký không chứa `sig=`.
 - Các test hiện có của `feco-tuf` (phát hành, thu hồi, xoay khóa, ký lại, client launcher) chạy trên
   cả hai cách lưu.
 - `FaultyStore` bọc `Store` để làm lỗi sau N lần ghi: kiểm scenario "Phát hành bị ngắt giữa chừng"
@@ -317,10 +347,17 @@ Trình tự cắt chuyển trên mỗi môi trường:
 - [Mỗi lần ký lại 5 phút thêm vài yêu cầu Blob] → tệp nhỏ; chi phí và độ trễ không đáng kể.
 - [Máy chủ Rust phục vụ cả bản tải về `/tuf/*`] → truyền luồng, không giữ trong bộ nhớ; máy chủ
   tắt thì launcher không đồng bộ được, như khi Caddy tắt hiện nay (cả hai cùng máy ảo).
-- [Khóa tài khoản lưu trữ có toàn quyền tài khoản] → chỉ ở `deploy/.env` (600) và Docker secret;
-  chuyển sang managed identity khi có thể.
+- [Khóa tài khoản lưu trữ có toàn quyền tài khoản] → chỉ ở `deploy/.env` (600) và secret của
+  container `blob-sas`; máy chủ chỉ có SAS 3 giờ theo từng container. Managed identity để sau.
+- [Tệp SAS trên volume: ai đọc được thì có quyền tới 3 giờ] → volume chỉ gắn vào `blob-sas` và
+  `vietsoft-server` (chỉ đọc); xoay khóa tài khoản thu hồi mọi SAS (B6).
+- [Bộ làm mới SAS dừng] → SAS còn 3 giờ; cảnh báo quản trị khi còn dưới 1 giờ; `restart:
+  unless-stopped`; hàng đợi ký giữ yêu cầu tới khi có SAS mới.
+- [Thêm ảnh `azure-cli` (khoảng 150 MB)] → chỉ là công cụ vận hành, không đi kèm sản phẩm; ghim phiên
+  bản, cập nhật cùng các ảnh khác.
 - [`downloads` dùng chung với pipeline] → cấm app id trùng sản phẩm pipeline; tên tệp khác nhau.
-- [SDK Azure cho Rust còn mới] → B6: thiếu tính năng thì dừng và hỏi, không tự ký.
+- [SDK Azure cho Rust còn mới] → chỉ dùng thao tác có trong bản ổn định 1.1; thiếu thì dừng và hỏi,
+  không tự ký.
 - [Băng thông vẫn qua máy ảo] → ngoài phạm vi; CDN là thay đổi khác.
 
 ## Migration Plan
@@ -334,9 +371,9 @@ Quay lại: xem B8 bước 5.
 
 ## Open Questions
 
-1. SDK Azure cho Rust hiện có hỗ trợ xác thực bằng khóa tài khoản (Shared Key), Copy Blob và
-   điều kiện ETag không? Nếu chỉ hỗ trợ Entra ID, dùng managed identity của máy ảo ngay từ đầu (gán
-   `Storage Blob Data Contributor` cho ba container) thay cho chuỗi kết nối. Trả lời ở task 1.1.
+1. ~~SDK Azure cho Rust có xác thực bằng khóa tài khoản không?~~ Đã trả lời ở task 1.1: không (chỉ
+   Entra ID hoặc SAS). Chủ dự án chọn SAS ngắn hạn do `az` tạo (B6), giữ chuỗi kết nối là thông tin
+   xác thực duy nhất. Managed identity vẫn là hướng để sau (bỏ được khóa tài khoản).
 2. Tệp đơn xây app và đính kèm chat có dữ liệu cá nhân. Chúng chuyển từ đĩa máy ảo sang Blob cùng
    vùng (Malaysia West), không thêm nước nào, nhưng câu hỏi lưu trữ dữ liệu tại Việt Nam
    (`platform-support`, "Lưu trữ dữ liệu") vẫn mở cho cả máy ảo lẫn Blob.

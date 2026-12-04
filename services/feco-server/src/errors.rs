@@ -25,6 +25,7 @@ pub const CODES: &[(&str, u16, &str, &str)] = &[
     ("not_draft", 409, "Chỉ sửa được phiên bản đang ở trạng thái nháp.", "Only draft versions can be changed."),
     ("not_ready", 409, "Chưa gửi duyệt được: thiếu gói cho một số nền tảng.", "Cannot submit: some platforms have no package."),
     ("not_approved", 409, "Chỉ phát hành được phiên bản đã qua kiểm duyệt.", "Only reviewed versions can be released."),
+    ("releasing", 409, "Phiên bản đang chờ ký vào kho phân phối; trang phiên bản tự cập nhật khi xong.", "The version is waiting to be signed into the distribution repository; the version page updates when it is done."),
     ("not_released", 409, "Phiên bản chưa được phát hành.", "The version has not been released."),
     ("target_revoked", 409, "Gói của phiên bản này đã bị thu hồi; phát hành phiên bản mới.", "This version's package was revoked; release a new version."),
     ("target_conflict", 409, "Tên gói đã được dùng cho app hoặc phiên bản khác; đổi mã app hoặc số phiên bản.", "The package name is already used by another app or version; change the app id or version."),

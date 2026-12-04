@@ -60,6 +60,8 @@ pub mod source_scan;
 pub mod store;
 pub mod store_web;
 pub mod throttle;
+pub mod tuf_queue;
+pub mod tuf_web;
 pub mod token_proxy;
 pub mod views;
 pub mod vnpay;
@@ -124,7 +126,8 @@ pub struct AppState {
     pub package_dir: std::path::PathBuf,
     /// Kho TUF để ký target khi phát hành (không cấu hình thì bỏ qua bước ký).
     pub tuf: Option<feco_config::TufConfig>,
-    pub tuf_lock: tokio::sync::Mutex<()>,
+    /// Hàng đợi ký kho phân phối (thay đổi blob-storage-for-distribution, design B3).
+    pub tuf_queue: tuf_queue::Queue,
     /// ClamAV, engine quét thứ hai của khâu kiểm duyệt.
     pub clamd: Option<std::net::SocketAddr>,
     /// Địa chỉ nhận cảnh báo kiểm duyệt.
@@ -237,7 +240,7 @@ impl AppState {
             dns_servers: config.developer.dns_servers.clone(),
             package_dir: config.developer.package_dir.clone(),
             tuf: config.developer.tuf.clone(),
-            tuf_lock: tokio::sync::Mutex::new(()),
+            tuf_queue: tuf_queue::Queue::default(),
             clamd: config.developer.clamd,
             admin_emails: config.developer.admin_emails.clone(),
             osv_url: config.developer.osv_url.clone(),
@@ -448,6 +451,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/store/{id}/icon.png", get(store_web::icon))
         .route("/library", get(store_web::library))
         .route("/favicon.svg", get(ui_prefs::favicon))
+        .route("/admin/tuf-jobs", get(tuf_web::page))
+        .route("/admin/tuf-jobs/{id}/cancel", post(tuf_web::cancel))
         .route("/admin/wallet", get(wallet_web::admin_page))
         .route("/admin/wallet/{action}", post(wallet_web::admin_action))
         .route(
@@ -588,7 +593,7 @@ mod tests {
             dns_servers: Vec::new(),
             package_dir: std::env::temp_dir(),
             tuf: None,
-            tuf_lock: tokio::sync::Mutex::new(()),
+            tuf_queue: tuf_queue::Queue::default(),
             clamd: None,
             admin_emails: Vec::new(),
             osv_url: None,

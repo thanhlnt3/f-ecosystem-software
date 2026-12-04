@@ -31,7 +31,7 @@ Chủ dự án muốn Blob Storage là nơi lưu chính cho cả hai, không ch�
     root ngoại tuyến) vẫn là lệnh của đội vận hành, chờ bộ xử lý ký xong rồi mới chạy;
   - khóa ký (`secrets/tuf`) vẫn chỉ ở máy ảo; Blob chỉ nhận kết quả đã ký;
   - launcher không đổi: vẫn đọc `https://<máy chủ>/tuf/`. `vietsoft-server` đọc container `tuf`
-    bằng chuỗi kết nối sẵn có và truyền luồng về; không cần SAS riêng cho việc đọc;
+    bằng SAS ngắn hạn của nó và truyền luồng về; launcher và Caddy không cần SAS;
   - `feco-tuf` (dòng lệnh) đọc được kho trên Blob (`status`); ghi chỉ qua hàng đợi.
 - **Gói F-Store trên Blob** (giai đoạn 2):
   - gói nộp lên được ghi thẳng vào container `downloads`, đúng bố cục đang dùng
@@ -44,8 +44,10 @@ Chủ dự án muốn Blob Storage là nơi lưu chính cho cả hai, không ch�
   - `deploy/sync-store-downloads.sh` và cron của nó được gỡ.
 - **Chuyển dữ liệu**: lệnh chép nội dung hai volume hiện có lên Blob, kiểm từng tệp, rồi đổi cấu
   hình. Volume cũ giữ lại tới khi xác nhận xong.
-- **Xác thực với Azure** bằng chuỗi kết nối của tài khoản lưu trữ trong `deploy/.env`; SDK của Azure
-  ký từng yêu cầu. Managed identity của máy ảo để sau.
+- **Xác thực với Azure** bằng SAS ngắn hạn (3 giờ, theo từng container): SDK Azure cho Rust không
+  ký được bằng khóa tài khoản, nên một container `blob-sas` dùng Azure CLI và chuỗi kết nối sẵn có
+  trong `deploy/.env` để tạo SAS mỗi 30 phút. Máy chủ không giữ khóa tài khoản. Managed identity
+  của máy ảo để sau.
 
 ## Capabilities
 
@@ -67,11 +69,13 @@ Không có.
   `releasing`; vòng ký lại 5 phút trong `main.rs` chỉ thêm yêu cầu; trang cổng nhà phát triển hiện
   "Đang phát hành"; bảng quản trị hủy được yêu cầu đang chờ; `feco-catalog tuf-enqueue`,
   `tuf-offline`, `storage-migrate`.
-- `crates/feco-config`: cấu hình nơi lưu (`FECO_STORAGE`, chuỗi kết nối, tên container).
+- `crates/feco-config`: cấu hình nơi lưu (`FECO_STORAGE`, `FECO_BLOB_SAS_DIR`, tên container).
 - Máy chủ (tiếp): `developer.rs` (nhận gói, phát hành, `maintain_tuf`), `dev_web.rs` (tải lên), `review.rs`
   và `scan.rs` (đọc gói), `source_scan.rs`, `orders.rs`, `orders_web.rs`, `chat.rs`.
-- Phụ thuộc mới: SDK Azure Blob cho Rust (MIT); Azurite (MIT) để test.
-- Triển khai: `deploy/docker-compose.yml` (biến môi trường, bỏ volume `tuf`/`packages` sau khi chuyển),
+- Phụ thuộc mới: SDK Azure Blob cho Rust (MIT); Azurite (MIT) để test; ảnh Azure CLI (MIT) cho
+  container `blob-sas` (công cụ vận hành, không đi kèm sản phẩm).
+- Triển khai: `deploy/blob-sas-refresh.sh` và `deploy/blob-sas.sh` (nhận tên container);
+  `deploy/docker-compose.yml` (container `blob-sas`, biến môi trường, bỏ volume `tuf`/`packages` sau khi chuyển),
   `deploy/caddy/Caddyfile` (bỏ khối `/tuf/*`; máy chủ có route `/tuf/*`), `deploy/.env.example`, `deploy/init-env.sh`,
   sổ tay triển khai hai thứ tiếng; gỡ `deploy/sync-store-downloads.sh`.
 - Launcher, `f-dev` và pipeline desktop: không đổi.

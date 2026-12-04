@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Phát hành một phiên bản F-Launcher vào kho TUF trên máy ảo này, để F-Launcher đã cài tự cập
 # nhật (launcher-self-update). Lấy gói từ Blob Storage (container "downloads", do pipeline
-# azure-pipelines-desktop.yml tải lên), kiểm SHA-256, rồi ký bằng feco-tuf trong container
-# vietsoft-server với khóa trực tuyến trong deploy/secrets/tuf.
+# azure-pipelines-desktop.yml tải lên), kiểm SHA-256, rồi đưa vào hàng đợi ký của vietsoft-server
+# (`feco-catalog tuf-enqueue`, thay đổi blob-storage-for-distribution B3.2): lệnh in mã yêu cầu,
+# chờ tối đa 10 phút và in done hoặc lỗi. Theo dõi hàng đợi ở /admin/tuf-jobs.
 #
 #   bash deploy/publish-launcher.sh <phiên bản> [nền tảng ...]
 #   bash deploy/publish-launcher.sh 1.23.0                     # mọi nền tảng có trong bản đó
@@ -13,9 +14,10 @@
 #
 # Cấu hình (deploy/.env): DOWNLOADS_BASE_URL (ví dụ
 # https://vietsoftstoragedev.blob.core.windows.net/downloads), khóa tài khoản lưu trữ (blob-sas.sh:
-# sinh SAS chỉ đọc, hết hạn sau 30 phút, cho lần chạy này), FECO_TUF_REPO, FECO_TUF_SIGN_KEYS.
-# Bản đã có trong kho thì bỏ qua (TUF không cho thay nội dung một bản đã phát hành).
-# DRY_RUN=1: tải và kiểm gói, in lệnh ký nhưng không chạy.
+# sinh SAS chỉ đọc, hết hạn sau 30 phút, cho lần chạy này), FECO_TUF_REPO, FECO_TUF_SIGN_KEYS (để
+# biết TUF đã bật; khóa do máy chủ dùng). Chạy lại với cùng gói thì yêu cầu xong mà không ký gì;
+# gói khác nội dung cho bản đã phát hành thì yêu cầu thất bại (TUF không cho thay nội dung).
+# DRY_RUN=1: tải và kiểm gói, in lệnh thêm yêu cầu nhưng không chạy.
 set -euo pipefail
 
 version="${1:?cần phiên bản, ví dụ 1.23.0 hoặc v1.23.0}"
@@ -66,7 +68,7 @@ curl -fsS --retry 3 -o "$work/SHA256SUMS.txt" "$src/SHA256SUMS.txt$q" ||
   { echo "không tải được $src/SHA256SUMS.txt (phiên bản chưa được tải lên Blob?)" >&2; exit 1; }
 
 [ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server mkdir -p "$in_container"
-published=0 skipped=0
+published=0
 for platform in "${platforms[@]}"; do
   name="f-launcher-$version-$platform.zip"
   if ! grep -q "  $name\$" "$work/SHA256SUMS.txt"; then
@@ -84,20 +86,18 @@ for platform in "${platforms[@]}"; do
   python3 -c 'import sys, zipfile; sys.exit(0 if sys.argv[2] in zipfile.ZipFile(sys.argv[1]).namelist() else 1)' \
     "$work/$name" "$entry" || { echo "$name không chứa $entry: dừng" >&2; exit 1; }
 
-  cmd=(feco-tuf publish --repo "$repo" --file "$in_container/$name" --name "$name"
+  cmd=(feco-catalog tuf-enqueue publish --file "$in_container/$name" --name "$name"
        --app feco-launcher --version "$version" --platform "$platform"
-       --title F-Launcher --entry "$entry" --sign "$keys")
+       --title F-Launcher --entry "$entry")
   if [ "${DRY_RUN:-0}" = 1 ]; then
     echo "DRY_RUN: docker compose exec vietsoft-server ${cmd[*]}"
     continue
   fi
   docker compose cp "$work/$name" "vietsoft-server:$in_container/$name" >/dev/null
-  if out="$(docker compose exec -T vietsoft-server "${cmd[@]}" 2>&1)"; then
-    echo "   đã phát hành $name"
+  # Lệnh chờ bộ xử lý ký xong nên tệp trong container còn tới lúc đó.
+  if out="$(docker compose exec -T -e FECO_REVIEWER=publish-launcher vietsoft-server "${cmd[@]}" 2>&1)"; then
+    echo "   $(head -n 1 <<<"$out"): đã phát hành $name"
     published=$((published + 1))
-  elif grep -q "đã tồn tại" <<<"$out"; then
-    echo "   $name đã có trong kho, bỏ qua"
-    skipped=$((skipped + 1))
   else
     echo "$out" >&2
     echo "không phát hành được $name" >&2
@@ -105,5 +105,5 @@ for platform in "${platforms[@]}"; do
   fi
 done
 
-echo "Xong: $published bản mới, $skipped bản đã có."
+echo "Xong: $published gói đã phát hành."
 [ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server feco-tuf status --repo "$repo"

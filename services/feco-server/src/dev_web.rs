@@ -95,6 +95,8 @@ pub struct VersionView {
     pub released: bool,
     pub note: String,
     pub appealable: bool,
+    /// Đang chờ hàng đợi ký (thay đổi blob-storage-for-distribution, B3.1).
+    pub releasing: bool,
     /// Báo cáo quét mã nguồn (thay đổi chat-and-source-scan).
     pub source: Option<crate::source_scan::SourceView>,
 }
@@ -110,6 +112,8 @@ struct AppPage {
     server_side: bool,
     redirects: String,
     versions: Vec<VersionView>,
+    /// Có phiên bản đang chờ ký: trang tự tải lại mỗi 5 giây.
+    releasing: bool,
     can_edit: bool,
     can_release: bool,
     can_delete: bool,
@@ -363,8 +367,14 @@ async fn render_app(
                         v.manual_reason.clone().unwrap_or_default()
                     ),
                     ("pending_review", Some("checks")) => lang.t("dev.status.checks").to_owned(),
+                    ("releasing", _) if v.release_retrying => format!(
+                        "{} ({})",
+                        lang.t("dev.status.releasing"),
+                        lang.t("dev.status.retrying")
+                    ),
                     _ => status_label(lang, &v.status),
                 },
+                releasing: v.status == "releasing",
                 appealable: v.appealable,
                 channel: v.channel.unwrap_or_default(),
                 percent: v.rollout_percent,
@@ -376,7 +386,11 @@ async fn render_app(
                     .collect(),
                 platforms: v.platforms.join(", "),
                 version: v.version,
-                note: v.review_note.unwrap_or_default(),
+                // Lỗi phát hành (yêu cầu ký bị hủy hay không hợp lệ) hiện trước ghi chú kiểm duyệt.
+                note: match (v.status.as_str(), v.release_error) {
+                    ("approved", Some(e)) => format!("{}: {e}", lang.t("dev.release_failed")),
+                    _ => v.review_note.unwrap_or_default(),
+                },
                 source: None,
             })
             .collect();
@@ -393,6 +407,7 @@ async fn render_app(
             server_side: app.kind == "server",
             app,
             redirects,
+            releasing: versions.iter().any(|v| v.releasing),
             versions,
             can_edit: m.role.can_edit(),
             can_release: m.role.can_release(),

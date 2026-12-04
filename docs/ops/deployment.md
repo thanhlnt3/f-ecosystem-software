@@ -520,8 +520,10 @@ bash publish-launcher.sh 1.23.0             # mọi nền tảng của 1.23.0
 ```
 
 Script đọc `DOWNLOADS_BASE_URL` trong `.env`, kiểm từng zip theo `SHA256SUMS.txt` và kiểm gói có
-`f-launcher-<phiên bản>-<nền tảng>/feco-launcher(.exe)`, rồi chạy `feco-tuf publish` với app
-`feco-launcher`. Bản đã phát hành được bỏ qua. Launcher đã cài thấy bản mới ở lần đồng bộ sau (mỗi
+`f-launcher-<phiên bản>-<nền tảng>/feco-launcher(.exe)`, rồi đưa yêu cầu phát hành app
+`feco-launcher` vào hàng đợi ký (`feco-catalog tuf-enqueue publish`). Lệnh in mã yêu cầu, chờ tối đa
+10 phút và in `done` hoặc lỗi; theo dõi ở `/admin/tuf-jobs` (Quản trị hệ thống). Chạy lại với bản đã
+phát hành thì xong mà không ký gì. Launcher đã cài thấy bản mới ở lần đồng bộ sau (mỗi
 giờ), tải nền và hiện nút "Khởi động lại để cập nhật". Launcher **không** được đăng ký vào danh mục
 web (`feco-catalog add-app`): nó đọc phiên bản của chính mình từ TUF.
 

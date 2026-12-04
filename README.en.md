@@ -253,7 +253,7 @@ You need:
 
 | Tool | Version | Notes |
 |---|---|---|
-| [Rust](https://rustup.rs) | 1.85 or later | Run `rustc --version` to check |
+| [Rust](https://rustup.rs) | 1.88 or later | Run `rustc --version` to check |
 | Git | any | On Windows, use Git Bash for the bash commands below |
 | **Option A:** [Docker](https://docs.docker.com/get-docker/) | Docker Compose v2 | Simplest: one command starts the whole infrastructure |
 | **Option B:** native programs | PostgreSQL 17, [Ory Kratos v1.3.1](https://github.com/ory/kratos/releases/tag/v1.3.1), [Ory Hydra v2.3.0](https://github.com/ory/hydra/releases/tag/v2.3.0), [Mailpit](https://github.com/axllent/mailpit/releases), Python 3 | When Docker is not available. On Windows, download the `windows_sqlite_64bit` build of Kratos and Hydra |

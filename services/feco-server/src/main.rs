@@ -144,17 +144,19 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             }
         }
     });
-    // Lúc khởi động và mỗi 5 phút: ký lại metadata TUF trước khi hết hạn (timestamp chỉ có hạn
-    // 1 giờ), để F-Launcher không gặp metadata hết hạn (thay đổi distribution-upkeep-and-real-email).
+    // Hàng đợi ký kho phân phối (thay đổi blob-storage-for-distribution, design B3): mọi lần ghi
+    // kho TUF đi qua bộ xử lý này, chạy mỗi 2 giây và ngay khi có yêu cầu mới.
+    tokio::spawn(feco_server::tuf_queue::run_forever(state.clone()));
+    // Lúc khởi động và mỗi 5 phút: thêm yêu cầu ký lại metadata TUF trước khi hết hạn (timestamp
+    // chỉ có hạn 1 giờ), để F-Launcher không gặp metadata hết hạn (thay đổi
+    // distribution-upkeep-and-real-email). Bộ xử lý hàng đợi ký, hoặc không làm gì nếu còn hạn.
     let s = state.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(300));
         loop {
             tick.tick().await;
-            match feco_server::developer::maintain_tuf(&s).await {
-                Ok(None | Some(feco_tuf::Maintenance::Nothing)) => {}
-                Ok(Some(done)) => tracing::info!(?done, "đã ký lại metadata phân phối"),
-                Err(e) => tracing::error!(error = %e, "không ký lại được metadata phân phối"),
+            if let Err(e) = feco_server::developer::maintain_tuf(&s).await {
+                tracing::error!(error = %e, "không thêm được yêu cầu ký lại metadata phân phối");
             }
         }
     });

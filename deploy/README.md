@@ -142,8 +142,10 @@ bash publish-launcher.sh 1.23.0 windows-x64  # chỉ một nền tảng
 ```
 
 Script tải gói từ `DOWNLOADS_BASE_URL` (đặt trong `.env`), kiểm SHA-256 theo `SHA256SUMS.txt`, kiểm
-gói có tệp chạy, rồi chạy `feco-tuf publish` trong container (app `feco-launcher`, khóa trong
-`secrets/tuf/`). Bản đã có trong kho được bỏ qua. F-Launcher thấy bản mới ở lần đồng bộ sau (mỗi giờ),
+gói có tệp chạy, rồi đưa yêu cầu vào hàng đợi ký của máy chủ (`feco-catalog tuf-enqueue publish`, app
+`feco-launcher`, khóa trong `secrets/tuf/`). Lệnh in mã yêu cầu, chờ tối đa 10 phút và in `done` hoặc
+lỗi; hàng đợi xem ở `/admin/tuf-jobs`. Chạy lại với bản đã có trong kho thì xong mà không ký gì.
+Dựng kho hay xoay khóa dùng `feco-catalog tuf-offline init|rotate …` (chờ lượt ký đang chạy). F-Launcher thấy bản mới ở lần đồng bộ sau (mỗi giờ),
 tải nền và hiện nút "Khởi động lại để cập nhật". Chỉ bản có số phiên bản lớn hơn bản đang chạy mới
 được cập nhật, nên mỗi lần phát hành phải tăng `version` trong `Cargo.toml` (ví dụ tag `v1.23.0`).
 

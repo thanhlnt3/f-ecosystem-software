@@ -553,3 +553,26 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
        giữ cài đặt riêng như hiện nay?
      - Màu nhấn Xanh lục lam của launcher (`#0d9488`) với chữ trắng chỉ đạt tương phản 3,7:1, dưới
        mức AA 4,5:1, nên F-Builder giữ `#0f6b5c` cho nút có chữ.
+
+## Thay đổi blob-storage-for-distribution
+
+140. **SDK Azure cho Rust không xác thực được bằng khóa tài khoản (task 1.1, design Open Questions 1).**
+     Kiểm `azure_storage_blob` 1.1.0 (bản ổn định, 08/09/2026, MIT) và 1.2.0-beta.1 (09/11/2026):
+     - Có đủ thao tác cần: `stage_block`/`commit_block_list`, `if_match`/`if_none_match`,
+       `start_copy_from_url`, `set_metadata`, `list_blobs`, tải về theo luồng.
+     - Xác thực chỉ có Entra ID (`TokenCredential` của `azure_identity`) hoặc URL đã kèm SAS.
+       Không có Shared Key, không đọc chuỗi kết nối; crate SAS (`azure_storage_sas`) chỉ tạo SAS
+       ủy quyền người dùng, cũng cần Entra ID.
+     - Crate cũ `azure_storage_blobs` 0.21 có khóa tài khoản nhưng đã ngừng (10/2024); không dùng.
+     - Cần `rust-version` 1.88; workspace đang ghi 1.85 (Dockerfile build bằng 1.97).
+
+     Theo design, chuyển sang **managed identity của máy ảo**: máy chủ dùng
+     `ManagedIdentityCredential`, không cần chuỗi kết nối hay Docker secret. Cần chủ dự án:
+     bật system-assigned identity cho máy ảo dev (và production), gán `Storage Blob Data Contributor`
+     trên tài khoản lưu trữ (hoặc từng container `tuf`, `downloads`, `files`). Máy dev dùng
+     `az login` (`DeveloperToolsCredential`); test dùng Azurite với `--oauth basic` qua HTTPS.
+     `AZURE_STORAGE_CONNECTION_STRING` vẫn dùng cho các script `deploy/` (tạo SAS bằng `az`).
+
+     **Đã quyết (04/12/2026):** chủ dự án chọn SAS ngắn hạn do `az` tạo thay cho managed identity:
+     container `blob-sas` dùng chuỗi kết nối sẵn có, tạo SAS 3 giờ theo từng container mỗi 30 phút;
+     máy chủ chỉ đọc SAS (design B6). Managed identity để sau.

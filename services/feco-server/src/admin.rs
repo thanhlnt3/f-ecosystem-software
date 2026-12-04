@@ -683,6 +683,10 @@ pub fn sections(roles: &[Role]) -> Vec<(&'static str, &'static str, &'static str
     if has(Role::ProjectManager) {
         out.push(("projects", "/admin/projects", "admin.nav.projects"));
     }
+    // Hàng đợi ký kho phân phối (thay đổi blob-storage-for-distribution, design B3).
+    if has(Role::Sysadmin) {
+        out.push(("tuf-jobs", "/admin/tuf-jobs", "admin.nav.tuf_jobs"));
+    }
     // Báo cáo hội thoại chat (thay đổi chat-and-source-scan).
     if has(Role::Support) {
         out.push((

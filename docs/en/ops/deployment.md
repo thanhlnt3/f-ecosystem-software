@@ -527,8 +527,10 @@ bash publish-launcher.sh 1.23.0             # every platform in 1.23.0
 ```
 
 The script reads `DOWNLOADS_BASE_URL` from `.env`, checks each zip against `SHA256SUMS.txt` and checks
-it contains `f-launcher-<version>-<platform>/feco-launcher(.exe)`, then runs `feco-tuf publish` with
-app `feco-launcher`. Already published versions are skipped. Installed launchers find the version on
+it contains `f-launcher-<version>-<platform>/feco-launcher(.exe)`, then adds a request to publish app
+`feco-launcher` to the signing queue (`feco-catalog tuf-enqueue publish`). The command prints the
+request ID, waits up to 10 minutes and prints `done` or the error; watch the queue at `/admin/tuf-jobs`
+(System administrator). Running it again for a published version finishes without signing anything. Installed launchers find the version on
 their next hourly sync, download it in the background and show "Restart to update". The launcher is
 **not** registered in the web catalog (`feco-catalog add-app`): it reads its own versions from TUF.
 

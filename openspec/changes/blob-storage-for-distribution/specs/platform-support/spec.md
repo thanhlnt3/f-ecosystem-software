@@ -104,16 +104,24 @@ khi xử lý xong.
 ### Requirement: Chọn nơi lưu bằng cấu hình
 Nơi lưu kho phân phối và gói SHALL được chọn bằng cấu hình: thư mục trên đĩa hoặc Blob Storage.
 Thư mục trên đĩa SHALL là mặc định khi chạy ở máy dev và trong test. Ở production, máy chủ MUST
-không khởi động nếu chọn Blob mà thiếu thông tin kết nối.
+không khởi động nếu chọn Blob mà thiếu thông tin kết nối. Máy chủ MUST không giữ khóa tài khoản lưu
+trữ: nó dùng SAS ngắn hạn theo từng container, được làm mới tự động; quản trị viên SHALL được cảnh
+báo khi SAS sắp hết hạn mà chưa được làm mới.
 
 #### Scenario: Máy dev không cấu hình Blob
 - **WHEN** máy chủ chạy ở máy dev không có cấu hình Blob
 - **THEN** kho phân phối và gói nằm trong thư mục trên đĩa như trước
 
 #### Scenario: Production thiếu thông tin kết nối
-- **GIVEN** cấu hình chọn Blob ở production nhưng không có chuỗi kết nối
+- **GIVEN** cấu hình chọn Blob ở production nhưng không có địa chỉ Blob hay SAS còn hạn
 - **WHEN** máy chủ khởi động
 - **THEN** máy chủ dừng với thông báo nêu biến còn thiếu
+
+#### Scenario: SAS không được làm mới
+- **GIVEN** bộ làm mới SAS đã dừng
+- **WHEN** SAS của một container còn dưới 1 giờ
+- **THEN** quản trị viên nhận đúng một cảnh báo
+- **AND** khi SAS đã hết hạn, yêu cầu ký nằm lại hàng đợi và chạy tiếp khi có SAS mới
 
 ### Requirement: Chuyển dữ liệu lên Blob Storage
 Đội vận hành SHALL có lệnh chép kho phân phối và gói hiện có từ đĩa lên Blob, kiểm SHA-256 từng tệp,

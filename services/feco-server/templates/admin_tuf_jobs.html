@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ i18n.t("admin.nav.tuf_jobs") }}{% endblock %}
+{% block page %}
+<div class="admin-shell">
+  <aside class="admin-side">
+    <div class="admin-who">
+      <strong>{{ i18n.t("admin.title") }}</strong>
+      <span class="muted" id="admin-me">{{ me }} · {{ roles }}</span>
+    </div>
+    <nav id="admin-nav" aria-label="{{ i18n.t("admin.title") }}">
+      <a href="/admin">{{ i18n.t("admin.nav.home") }}</a>
+      {% for n in nav %}<a href="{{ n.href }}"{% if n.current %} aria-current="page"{% endif %}>{{ n.label }}</a>{% endfor %}
+    </nav>
+  </aside>
+  <main class="admin-main">
+{% if dev_no_passkey %}<div class="msg warn" role="alert">{{ i18n.t("admin.dev_no_passkey") }}</div>{% endif %}
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+<h1>{{ i18n.t("admin.nav.tuf_jobs") }}</h1>
+<p class="muted">{{ i18n.t("tuf.intro") }}</p>
+{% if jobs.is_empty() %}<p class="muted" id="tuf-jobs-empty">{{ i18n.t("tuf.empty") }}</p>{% else %}
+<table id="tuf-jobs">
+  <thead><tr>
+    <th>#</th><th>{{ i18n.t("tuf.kind") }}</th><th>{{ i18n.t("tuf.requested_by") }}</th>
+    <th>{{ i18n.t("tuf.status") }}</th><th>{{ i18n.t("tuf.attempts") }}</th>
+    <th>{{ i18n.t("tuf.created") }}</th><th>{{ i18n.t("tuf.next") }}</th><th>{{ i18n.t("tuf.error") }}</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for j in jobs %}
+  <tr data-id="{{ j.id }}" data-status="{{ j.status }}">
+    <td>{{ j.id }}</td><td><code>{{ j.kind }}</code></td><td>{{ j.requested_by }}</td>
+    <td>{{ j.status_label }}</td><td>{{ j.attempts }}</td><td>{{ j.created }}</td><td>{{ j.next }}</td>
+    <td style="white-space:pre-line">{{ j.error }}</td>
+    <td>{% if j.cancellable %}<form method="post" action="/admin/tuf-jobs/{{ j.id }}/cancel">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <button type="submit" class="secondary">{{ i18n.t("tuf.cancel") }}</button>
+    </form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+  </main>
+</div>
+{% endblock %}

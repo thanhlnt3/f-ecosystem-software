@@ -155,46 +155,7 @@ async fn run(raw: &[String]) -> Result<(), String> {
             println!("đã dựng kho tại {}", repo.dir().display());
         }
         "publish" => {
-            let meta = TargetMeta {
-                app: args.get("app")?.to_owned(),
-                version: args.get("version")?.to_owned(),
-                platform: args.get("platform")?.to_owned(),
-                title: args.flags.get("title").cloned(),
-                entry: args.flags.get("entry").cloned(),
-                client_id: args.flags.get("client-id").cloned(),
-                private: args.flags.get("private").is_some_and(|v| v == "true"),
-                summary: args.flags.get("summary").cloned(),
-                category: args.flags.get("category").cloned(),
-                developer: args.flags.get("developer").cloned(),
-                source: args.flags.get("source").cloned(),
-                terminal: args.flags.get("terminal").is_some_and(|v| v == "true"),
-                description: args.flags.get("description").cloned(),
-                features: args
-                    .flags
-                    .get("features")
-                    .map(|f| {
-                        f.split('|')
-                            .map(str::trim)
-                            .filter(|x| !x.is_empty())
-                            .map(str::to_owned)
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-                website: args.flags.get("website").cloned(),
-                release_notes: args.flags.get("release-notes").cloned(),
-                license: args.flags.get("license").cloned(),
-                released_at: Some(
-                    args.flags
-                        .get("released-at")
-                        .cloned()
-                        .unwrap_or_else(|| now.to_string()),
-                ),
-                icon: match args.flags.get("icon") {
-                    Some(path) => Some(read_icon(path)?),
-                    None => None,
-                },
-                web_url: args.flags.get("web-url").cloned(),
-            };
+            let meta = TargetMeta::from_flags(&args.flags, now)?;
             let name = args.get("name")?;
             args.repo()?
                 .publish(
@@ -211,7 +172,7 @@ async fn run(raw: &[String]) -> Result<(), String> {
         }
         "set-icon" => {
             let app = args.get("app")?;
-            let icon = read_icon(args.get("icon")?)?;
+            let icon = feco_tuf::repo::read_icon_file(args.get("icon")?)?;
             let n = args
                 .repo()?
                 .set_icon(app, &icon, &args.signers()?, expiry, now)
@@ -347,10 +308,4 @@ fn print_state(state: &SyncState) {
             r.target, r.revoked_at, r.reason
         );
     }
-}
-
-/// Đọc tệp PNG làm logo và mã hóa base64 (kiểm định dạng và kích thước).
-fn read_icon(path: &str) -> Result<String, String> {
-    let bytes = std::fs::read(path).map_err(|e| format!("không đọc được logo {path}: {e}"))?;
-    feco_tuf::repo::icon_from_png(&bytes).map_err(|e| e.to_string())
 }

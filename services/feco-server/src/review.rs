@@ -1139,7 +1139,7 @@ pub async fn revoke(
         "SELECT v.id, v.version, COALESCE(array_agg(p.platform) FILTER (WHERE p.platform IS NOT NULL), '{}')
          FROM app_versions v LEFT JOIN app_packages p ON p.version_id = v.id
          WHERE v.app_id = $1 AND ($2::text IS NULL OR v.version = $2)
-           AND v.status IN ('approved', 'released', 'paused', 'pending_review')
+           AND v.status IN ('approved', 'releasing', 'released', 'paused', 'pending_review')
          GROUP BY v.id, v.version",
     )
     .bind(app_id)
@@ -1169,44 +1169,41 @@ pub async fn revoke(
             targets.push(developer::target_name(app_id, ver, p));
         }
     }
-    // Ký metadata TUF trước, rồi mới đổi CSDL: nếu ký lỗi, CSDL giữ nguyên nên gọi lại sẽ thu
-    // hồi tiếp (target đã thu hồi ở lần trước được bỏ qua). Launcher chặn mở các phiên bản này
-    // sau lần đồng bộ kế tiếp (capability launcher).
-    if let Some(tuf) = &state.tuf {
-        let signers: Vec<_> = tuf.sign_keys.iter().map(feco_tuf::keys::source).collect();
-        let repo = feco_tuf::Repo::open(&tuf.repo);
-        let _guard = state.tuf_lock.lock().await;
-        targets.sort();
-        targets.dedup();
-        for target in &targets {
-            if feco_tuf::repo::validate_target_name(target).is_err() {
+    // Đưa việc thu hồi vào metadata đã ký qua hàng đợi ký (thay đổi blob-storage-for-distribution,
+    // design B3.1), trước khi đổi CSDL: nếu đổi CSDL lỗi thì gọi lại sẽ thêm yêu cầu trùng, và yêu
+    // cầu trùng được coi là đã xong. Chặn trong CSDL (bên dưới) có hiệu lực ngay; launcher chặn mở
+    // các phiên bản này sau lần đồng bộ kế tiếp khi yêu cầu được ký (capability launcher).
+    targets.sort();
+    targets.dedup();
+    let changes: Vec<feco_tuf::Change> = targets
+        .iter()
+        .filter(|target| {
+            let valid = feco_tuf::repo::validate_target_name(target).is_ok();
+            if !valid {
                 // Không phải tên target TUF (dữ liệu nhập tay): không launcher nào tải được nó.
                 tracing::warn!(target = %target, "bỏ qua tên target TUF không hợp lệ khi thu hồi");
-                continue;
             }
-            let tuf_err = |e: feco_tuf::Error| {
-                DevError::Upstream(format!("không thu hồi được target TUF {target}: {e}"))
-            };
-            match repo.target_status(target).await.map_err(tuf_err)? {
-                feco_tuf::TargetStatus::Revoked => continue,
-                // Tên `{app}-{version}-{platform}.zip` trùng với target của app khác.
-                feco_tuf::TargetStatus::Published(Some(m)) if m.app != app_id => {
-                    tracing::warn!(target = %target, owner = %m.app, "bỏ qua target của app khác khi thu hồi");
-                    continue;
-                }
-                _ => {}
-            }
-            // Target đã gỡ khỏi danh mục vẫn được ghi vào danh sách thu hồi.
-            repo.revoke(
-                target,
-                reason.trim(),
-                &signers,
-                feco_tuf::Expiry::default(),
-                jiff::Timestamp::now(),
-            )
-            .await
-            .map_err(tuf_err)?;
-        }
+            valid
+        })
+        .map(|target| feco_tuf::Change::Revoke {
+            name: target.clone(),
+            reason: reason.trim().to_owned(),
+            // Tên `{app}-{version}-{platform}.zip` có thể trùng với target của app khác.
+            only_app: Some(app_id.to_owned()),
+        })
+        .collect();
+    if !changes.is_empty() {
+        crate::tuf_queue::enqueue(
+            &state.db,
+            crate::tuf_queue::REVOKE,
+            &crate::tuf_queue::Payload {
+                changes,
+                release: None,
+            },
+            &format!("admin:{admin}"),
+        )
+        .await?;
+        state.tuf_queue.wake();
     }
     for (id, _, _) in &versions {
         sqlx::query("UPDATE app_versions SET status = 'revoked', review_note = $2 WHERE id = $1")

@@ -33,3 +33,15 @@ image = "oryd/hydra:v2.3.0"
 name = "Caddy"
 license = "Apache-2.0"
 image = "caddy:2.10-alpine"
+
+# Thay đổi blob-storage-for-distribution: Azurite chỉ dùng khi test (scripts/azurite.sh); Azure CLI
+# chạy container blob-sas của deploy/docker-compose.yml (công cụ vận hành, không đi kèm sản phẩm).
+[[component]]
+name = "Azurite"
+license = "MIT"
+image = "mcr.microsoft.com/azure-storage/azurite:3.38.0"
+
+[[component]]
+name = "Azure CLI"
+license = "MIT"
+image = "mcr.microsoft.com/azure-cli:2.94.0"

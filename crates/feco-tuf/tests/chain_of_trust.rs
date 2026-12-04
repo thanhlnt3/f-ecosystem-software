@@ -1039,3 +1039,112 @@ async fn maintain_renews_metadata_before_it_expires() {
         Maintenance::Resigned
     );
 }
+
+/// Hàng đợi ký (thay đổi blob-storage-for-distribution, design B3): nhiều yêu cầu được ký chung
+/// một lần; yêu cầu không hợp lệ bị tách ra mà không kéo cả lô; chạy lại một lô đã ký không gây
+/// hại và không ký phiên bản metadata mới.
+#[tokio::test]
+async fn batch_signs_once_and_rerun_is_harmless() {
+    use feco_tuf::{Change, Outcome};
+    let fixture = Fixture::new().await;
+    let other = "notes-1.0.0-windows-x64.zip";
+    fixture.publish(other, "notes", "1.0.0", b"Notes").await;
+    let client = fixture.client("launcher").await;
+    let before = client.sync().await.unwrap().targets_version;
+
+    let soundlab = fixture.package(SOUNDLAB, b"SoundLab 1.2.0").await;
+    let paint = "paint-2.0.0-windows-x64.zip";
+    let paint_file = fixture.package(paint, b"Paint 2.0.0").await;
+    let publish = |file: &PathBuf, name: &str, app: &str, version: &str| Change::Publish {
+        file: file.clone(),
+        name: name.into(),
+        meta: meta(app, version),
+    };
+    let png = include_bytes!("../../../assets/logos/kibi-128.png");
+    let icon = feco_tuf::repo::icon_from_png(png).unwrap();
+    let groups = vec![
+        vec![publish(&soundlab, SOUNDLAB, "soundlab", "1.2.0")],
+        // Không hợp lệ: tên target của notes đã có với nội dung khác.
+        vec![publish(&paint_file, other, "notes", "1.0.0")],
+        vec![publish(&paint_file, paint, "paint", "2.0.0")],
+        vec![Change::Revoke {
+            name: other.into(),
+            reason: "Lỗi bảo mật".into(),
+            only_app: Some("notes".into()),
+        }],
+        vec![Change::SetIcon {
+            app: "soundlab".into(),
+            icon: icon.clone(),
+        }],
+    ];
+    let outcomes = fixture
+        .repo
+        .apply(&groups, &fixture.release_keys(), Expiry::default(), Timestamp::now())
+        .await
+        .unwrap();
+    assert_eq!(outcomes[0], Outcome::Applied);
+    assert!(
+        matches!(&outcomes[1], Outcome::Invalid(m) if m.contains("đã tồn tại")),
+        "{:?}",
+        outcomes[1]
+    );
+    assert_eq!(outcomes[2..], [Outcome::Applied, Outcome::Applied, Outcome::Applied]);
+
+    let state = client.sync().await.unwrap();
+    assert_eq!(state.targets_version, before + 1, "cả lô chỉ ký một lần");
+    assert_eq!(client.download(SOUNDLAB).await.unwrap(), b"SoundLab 1.2.0");
+    assert_eq!(client.download(paint).await.unwrap(), b"Paint 2.0.0");
+    assert!(!state.targets.contains_key(other));
+    assert_eq!(state.revocation(other).unwrap().reason, "Lỗi bảo mật");
+    let icon_meta = state.targets[SOUNDLAB].meta.as_ref().unwrap();
+    assert_eq!(icon_meta.icon.as_deref(), Some(icon.as_str()));
+
+    // Chạy lại các yêu cầu đã ký (máy chủ chết trước khi đánh dấu xong): không ký thêm.
+    let mut rerun = groups.clone();
+    rerun.remove(1);
+    rerun.push(vec![Change::RemoveApp {
+        app: "khong-co".into(),
+    }]);
+    let outcomes = fixture
+        .repo
+        .apply(&rerun, &fixture.release_keys(), Expiry::default(), Timestamp::now())
+        .await
+        .unwrap();
+    assert!(outcomes.iter().all(|o| *o == Outcome::AlreadyDone), "{outcomes:?}");
+    assert_eq!(client.sync().await.unwrap().targets_version, before + 1);
+
+    // Thu hồi rồi phát hành lại cùng tên: không hợp lệ, kho không đổi.
+    let again = fixture.package("again.zip", b"Notes").await;
+    let outcomes = fixture
+        .repo
+        .apply(
+            &[vec![publish(&again, other, "notes", "1.0.0")]],
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    assert!(matches!(&outcomes[0], Outcome::Invalid(m) if m.contains("thu hồi")));
+
+    // Gỡ app qua lô: target biến mất, không thành thu hồi.
+    let outcomes = fixture
+        .repo
+        .apply(
+            &[vec![Change::RemoveApp { app: "paint".into() }]],
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(outcomes, [Outcome::Applied]);
+    let state = client.sync().await.unwrap();
+    assert!(!state.targets.contains_key(paint));
+    assert!(state.revocation(paint).is_none());
+
+    // Payload của hàng đợi: Change đi và về qua JSON.
+    let json = serde_json::to_string(&groups[3][0]).unwrap();
+    assert!(json.contains("\"op\":\"revoke\""), "{json}");
+    assert_eq!(serde_json::from_str::<Change>(&json).unwrap(), groups[3][0]);
+}

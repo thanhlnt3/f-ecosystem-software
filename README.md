@@ -253,7 +253,7 @@ Cần có:
 
 | Công cụ | Phiên bản | Ghi chú |
 |---|---|---|
-| [Rust](https://rustup.rs) | 1.85 trở lên | `rustc --version` để kiểm tra |
+| [Rust](https://rustup.rs) | 1.88 trở lên | `rustc --version` để kiểm tra |
 | Git | bất kỳ | Trên Windows nên dùng Git Bash cho các lệnh bash bên dưới |
 | **Cách A:** [Docker](https://docs.docker.com/get-docker/) | Docker Compose v2 | Đơn giản nhất: một lệnh chạy cả hạ tầng |
 | **Cách B:** chương trình chạy trực tiếp | PostgreSQL 17, [Ory Kratos v1.3.1](https://github.com/ory/kratos/releases/tag/v1.3.1), [Ory Hydra v2.3.0](https://github.com/ory/hydra/releases/tag/v2.3.0), [Mailpit](https://github.com/axllent/mailpit/releases), Python 3 | Khi không có Docker. Trên Windows tải bản `windows_sqlite_64bit` của Kratos và Hydra |

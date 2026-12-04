@@ -120,6 +120,65 @@ pub struct TargetMeta {
     pub web_url: Option<String>,
 }
 
+impl TargetMeta {
+    /// Dựng từ cờ dòng lệnh của `feco-tuf publish` (không có dấu `--`): `app`, `version`,
+    /// `platform` bắt buộc; `icon` là đường dẫn tới ảnh PNG. Dùng chung cho `feco-tuf publish` và
+    /// `feco-catalog tuf-enqueue publish` (thay đổi blob-storage-for-distribution, B3.2).
+    pub fn from_flags(
+        flags: &HashMap<String, String>,
+        now: Timestamp,
+    ) -> std::result::Result<Self, String> {
+        let need = |name: &str| {
+            flags
+                .get(name)
+                .cloned()
+                .ok_or_else(|| format!("thiếu --{name}"))
+        };
+        let opt = |name: &str| flags.get(name).cloned();
+        let yes = |name: &str| flags.get(name).is_some_and(|v| v == "true");
+        Ok(Self {
+            app: need("app")?,
+            version: need("version")?,
+            platform: need("platform")?,
+            title: opt("title"),
+            entry: opt("entry"),
+            client_id: opt("client-id"),
+            private: yes("private"),
+            summary: opt("summary"),
+            category: opt("category"),
+            developer: opt("developer"),
+            source: opt("source"),
+            terminal: yes("terminal"),
+            description: opt("description"),
+            features: flags
+                .get("features")
+                .map(|f| {
+                    f.split('|')
+                        .map(str::trim)
+                        .filter(|x| !x.is_empty())
+                        .map(str::to_owned)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            website: opt("website"),
+            release_notes: opt("release-notes"),
+            license: opt("license"),
+            released_at: Some(opt("released-at").unwrap_or_else(|| now.to_string())),
+            icon: match flags.get("icon") {
+                Some(path) => Some(read_icon_file(path)?),
+                None => None,
+            },
+            web_url: opt("web-url"),
+        })
+    }
+}
+
+/// Đọc logo PNG từ tệp và mã hóa như [`TargetMeta::icon`].
+pub fn read_icon_file(path: &str) -> std::result::Result<String, String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("không đọc được logo {path}: {e}"))?;
+    icon_from_png(&bytes).map_err(|e| e.to_string())
+}
+
 /// Nền tảng của app web: chạy trong trình duyệt trên mọi hệ điều hành.
 pub const WEB_PLATFORM: &str = "web";
 
@@ -218,6 +277,152 @@ pub enum TargetStatus {
     Published(Option<Box<TargetMeta>>),
     /// Đã có trong danh sách thu hồi.
     Revoked,
+}
+
+/// Một thay đổi kho trong [`Repo::apply`]. Lưu được dạng JSON (payload của hàng đợi ký).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "op", rename_all = "snake_case")]
+pub enum Change {
+    /// Ký `file` thành target `name`. Đã có target cùng tên, cùng nội dung và cùng app, phiên
+    /// bản, nền tảng thì coi là đã xong; khác nội dung, hay đã bị thu hồi, thì không hợp lệ.
+    Publish {
+        file: PathBuf,
+        name: String,
+        meta: TargetMeta,
+    },
+    /// Thu hồi target `name` (xem [`Repo::revoke`]). Đã thu hồi thì coi là đã xong. Với
+    /// `only_app`, target đang thuộc app khác (tên trùng) được bỏ qua.
+    Revoke {
+        name: String,
+        reason: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        only_app: Option<String>,
+    },
+    /// Gỡ mọi target của app (xem [`Repo::remove_app`]). Không còn target nào thì coi là đã xong.
+    RemoveApp { app: String },
+    /// Đặt logo cho mọi target của app (xem [`Repo::set_icon`]). Logo đã đúng thì coi là đã xong.
+    SetIcon { app: String, icon: String },
+}
+
+/// Kết quả của một nhóm thay đổi trong [`Repo::apply`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Applied,
+    AlreadyDone,
+    Invalid(String),
+}
+
+/// Trạng thái kho đang mô phỏng trong [`Repo::apply`].
+#[derive(Clone)]
+struct BatchState {
+    targets: HashMap<TargetName, Target>,
+    revocations: Vec<Revocation>,
+}
+
+impl BatchState {
+    /// Áp một thay đổi. `Ok(true)`: trạng thái đổi; `Ok(false)`: đã có sẵn; `Err`: không hợp lệ.
+    fn apply(
+        &mut self,
+        change: &Change,
+        staged: Option<&Target>,
+        now: Timestamp,
+    ) -> std::result::Result<bool, String> {
+        let app_targets = |targets: &HashMap<TargetName, Target>, app: &str| -> Vec<TargetName> {
+            targets
+                .iter()
+                .filter(|(name, t)| {
+                    name.raw() != REVOCATIONS_TARGET
+                        && target_meta(t).is_some_and(|m| m.app == app)
+                })
+                .map(|(name, _)| name.clone())
+                .collect()
+        };
+        match change {
+            Change::Publish { name, meta, .. } => {
+                check_web(meta).map_err(|e| e.to_string())?;
+                validate_target_name(name).map_err(|e| e.to_string())?;
+                let target_name = TargetName::new(name).map_err(|e| e.to_string())?;
+                if name == REVOCATIONS_TARGET || self.revocations.iter().any(|r| &r.target == name)
+                {
+                    return Err(format!(
+                        "target {name} đã bị thu hồi; hãy phát hành phiên bản mới"
+                    ));
+                }
+                let staged = staged.ok_or_else(|| format!("thiếu gói của target {name}"))?;
+                if let Some(existing) = self.targets.get(&target_name) {
+                    let same_release = target_meta(existing).is_some_and(|m| {
+                        m.app == meta.app && m.version == meta.version && m.platform == meta.platform
+                    });
+                    if same_release
+                        && existing.hashes.sha256 == staged.hashes.sha256
+                        && existing.length == staged.length
+                    {
+                        return Ok(false);
+                    }
+                    return Err(format!(
+                        "target {name} đã tồn tại với nội dung khác; hãy phát hành phiên bản mới"
+                    ));
+                }
+                self.targets.insert(target_name, staged.clone());
+                Ok(true)
+            }
+            Change::Revoke {
+                name,
+                reason,
+                only_app,
+            } => {
+                if reason.trim().is_empty() {
+                    return Err("thu hồi phải có lý do".into());
+                }
+                validate_target_name(name).map_err(|e| e.to_string())?;
+                if name == REVOCATIONS_TARGET {
+                    return Err(format!("không thu hồi được {name}"));
+                }
+                if self.revocations.iter().any(|r| &r.target == name) {
+                    return Ok(false);
+                }
+                let target_name = TargetName::new(name).map_err(|e| e.to_string())?;
+                let meta = self.targets.get(&target_name).and_then(target_meta);
+                if let (Some(only), Some(m)) = (only_app, &meta) {
+                    if &m.app != only {
+                        return Ok(false);
+                    }
+                }
+                self.targets.remove(&target_name);
+                self.revocations.push(Revocation {
+                    target: name.clone(),
+                    app: meta.as_ref().map(|m| m.app.clone()),
+                    version: meta.map(|m| m.version),
+                    reason: reason.trim().to_owned(),
+                    revoked_at: now,
+                });
+                Ok(true)
+            }
+            Change::RemoveApp { app } => {
+                let names = app_targets(&self.targets, app);
+                for name in &names {
+                    self.targets.remove(name);
+                }
+                Ok(!names.is_empty())
+            }
+            Change::SetIcon { app, icon } => {
+                let names = app_targets(&self.targets, app);
+                if names.is_empty() {
+                    return Err(format!("không có target nào của app {app}"));
+                }
+                let mut changed = false;
+                for name in names {
+                    let target = self.targets.get_mut(&name).expect("vừa liệt kê");
+                    let value = Value::String(icon.clone());
+                    if target.custom.get("icon") != Some(&value) {
+                        target.custom.insert("icon".to_owned(), value);
+                        changed = true;
+                    }
+                }
+                Ok(changed)
+            }
+        }
+    }
 }
 
 /// Tệp khóa trong thư mục kho: mọi thao tác ghi giữ khóa độc quyền trên tệp này.
@@ -566,6 +771,150 @@ impl Repo {
         Ok(items.len())
     }
 
+    /// Áp nhiều nhóm thay đổi rồi ký **một lần** (hàng đợi ký của máy chủ, thay đổi
+    /// blob-storage-for-distribution, design B3). Mỗi nhóm là một yêu cầu của hàng đợi và có một
+    /// kết quả:
+    /// - [`Outcome::Invalid`]: một thay đổi của nhóm không hợp lệ; cả nhóm bị bỏ, các nhóm khác
+    ///   vẫn được ký;
+    /// - [`Outcome::AlreadyDone`]: kho đã có mọi thay đổi của nhóm (chạy lại sau khi máy chủ chết
+    ///   giữa chừng không gây hại);
+    /// - [`Outcome::Applied`]: nhóm có ít nhất một thay đổi mới.
+    ///
+    /// Không nhóm nào có thay đổi mới thì không ký phiên bản metadata mới. `Err` là lỗi tạm thời
+    /// (đọc, ghi, ký): không thay đổi nào được ghi và hàng đợi thử lại cả lô.
+    pub async fn apply(
+        &self,
+        groups: &[Vec<Change>],
+        signers: &[Box<dyn KeySource>],
+        expiry: Expiry,
+        now: Timestamp,
+    ) -> Result<Vec<Outcome>> {
+        let _lock = self.lock().await?;
+        let repo = self.load().await?;
+        let initial = BatchState {
+            targets: repo.targets().signed.targets.clone(),
+            revocations: read_revocations(&repo).await?,
+        };
+
+        // Hash của gói chỉ tính một lần cho mỗi thay đổi Publish; tệp không đọc được làm nhóm đó
+        // không hợp lệ.
+        let mut staged: HashMap<(usize, usize), Target> = HashMap::new();
+        let mut unreadable: HashMap<usize, String> = HashMap::new();
+        for (g, changes) in groups.iter().enumerate() {
+            for (c, change) in changes.iter().enumerate() {
+                if let Change::Publish { file, meta, .. } = change {
+                    match Target::from_path(file).await {
+                        Ok(mut target) => {
+                            target.custom = serde_json::from_value(serde_json::to_value(meta)?)?;
+                            staged.insert((g, c), target);
+                        }
+                        Err(e) => {
+                            unreadable
+                                .entry(g)
+                                .or_insert_with(|| format!("không đọc được {}: {e}", file.display()));
+                        }
+                    }
+                }
+            }
+        }
+
+        // Mô phỏng lần lượt; nhóm không hợp lệ bị loại rồi mô phỏng lại từ đầu, vì thay đổi của
+        // nó có thể đã ảnh hưởng nhóm sau.
+        let mut outcomes: Vec<Option<Outcome>> = vec![None; groups.len()];
+        for (g, msg) in &unreadable {
+            outcomes[*g] = Some(Outcome::Invalid(msg.clone()));
+        }
+        let state = loop {
+            let mut state = initial.clone();
+            let mut rejected = None;
+            let mut results = Vec::new();
+            for (g, changes) in groups.iter().enumerate() {
+                if outcomes[g].is_some() {
+                    continue;
+                }
+                let mut next = state.clone();
+                let mut applied = false;
+                let mut invalid = None;
+                for (c, change) in changes.iter().enumerate() {
+                    match next.apply(change, staged.get(&(g, c)), now) {
+                        Ok(changed) => applied |= changed,
+                        Err(msg) => {
+                            invalid = Some(msg);
+                            break;
+                        }
+                    }
+                }
+                if let Some(msg) = invalid {
+                    rejected = Some((g, msg));
+                    break;
+                }
+                state = next;
+                results.push((
+                    g,
+                    if applied {
+                        Outcome::Applied
+                    } else {
+                        Outcome::AlreadyDone
+                    },
+                ));
+            }
+            match rejected {
+                Some((g, msg)) => outcomes[g] = Some(Outcome::Invalid(msg)),
+                None => {
+                    for (g, o) in results {
+                        outcomes[g] = Some(o);
+                    }
+                    break state;
+                }
+            }
+        };
+        let outcomes: Vec<Outcome> = outcomes
+            .into_iter()
+            .map(|o| o.expect("mọi nhóm đều có kết quả"))
+            .collect();
+        if !outcomes.contains(&Outcome::Applied) {
+            return Ok(outcomes);
+        }
+
+        // Ghi: target mới trước (B2), rồi metadata.
+        let mut editor = self.editor_from(repo, None, expiry, now).await?;
+        for name in initial.targets.keys() {
+            if !state.targets.contains_key(name) {
+                editor.remove_target(name)?;
+            }
+        }
+        let files: HashMap<&str, &Path> = groups
+            .iter()
+            .flatten()
+            .filter_map(|c| match c {
+                Change::Publish { file, name, .. } => Some((name.as_str(), file.as_path())),
+                _ => None,
+            })
+            .collect();
+        for (name, target) in &state.targets {
+            if name.raw() == REVOCATIONS_TARGET || initial.targets.get(name) == Some(target) {
+                continue;
+            }
+            if !initial.targets.contains_key(name) {
+                if let Some(file) = files.get(name.raw()) {
+                    self.copy_target(name.raw(), file, target).await?;
+                }
+            } else {
+                editor.remove_target(name)?;
+            }
+            editor.add_target(name.clone(), target.clone())?;
+        }
+        if state.revocations != initial.revocations {
+            let (list_name, list_target) = self.stage_revocations(&state.revocations).await?;
+            if initial.targets.contains_key(&list_name) {
+                editor.remove_target(&list_name)?;
+            }
+            editor.add_target(list_name, list_target)?;
+        }
+        self.finish(editor, signers).await?;
+        Ok(outcomes)
+    }
+
     /// Ký lại snapshot và timestamp bằng khóa trực tuyến (không cần khóa targets). Máy chủ chạy
     /// việc này định kỳ, thường hơn nhiều so với thời hạn của timestamp.
     pub async fn refresh(
@@ -769,6 +1118,12 @@ impl Repo {
         validate_target_name(name)?;
         let mut target = Target::from_path(source).await?;
         target.custom = custom;
+        self.copy_target(name, source, &target).await?;
+        Ok((TargetName::new(name)?, target))
+    }
+
+    /// Chép `source` (hash đã tính trong `target`) vào `targets/<sha256>.<tên>` nếu chưa có.
+    async fn copy_target(&self, name: &str, source: &Path, target: &Target) -> Result<()> {
         let dir = self.targets_dir();
         tokio::fs::create_dir_all(&dir)
             .await
@@ -783,7 +1138,7 @@ impl Repo {
                 .await
                 .map_err(io_err(&dest))?;
         }
-        Ok((TargetName::new(name)?, target))
+        Ok(())
     }
 
     async fn stage_revocations(&self, list: &[Revocation]) -> Result<(TargetName, Target)> {
