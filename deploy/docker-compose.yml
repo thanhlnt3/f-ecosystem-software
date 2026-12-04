@@ -1,5 +1,5 @@
 # V-Eco trên một máy ảo (dev hoặc production): vietsoft-server, Ory Kratos, Ory Hydra, Caddy,
-# ClamAV, PostgreSQL 17. Hướng dẫn: deploy/README.md.
+# ClamAV, PostgreSQL 17, blob-sas (SAS ngắn hạn cho Blob Storage). Hướng dẫn: deploy/README.md.
 #
 #   cd deploy && docker compose up -d
 #
@@ -157,6 +157,39 @@ services:
         ipv4_address: 172.30.0.10
     logging: *logging
 
+  # SAS ngắn hạn cho các container Blob (thay đổi blob-storage-for-distribution, design B6): az tạo
+  # SAS 3 giờ cho tuf, downloads, files mỗi 30 phút vào volume blob-sas; vietsoft-server chỉ đọc
+  # SAS, không có khóa tài khoản. Chỉ container này nhận chuỗi kết nối (Docker secret). Khi
+  # FECO_STORAGE khác blob, container chỉ chờ (healthcheck vẫn đạt).
+  blob-sas:
+    image: mcr.microsoft.com/azure-cli:2.94.0
+    restart: unless-stopped
+    mem_limit: 256m
+    entrypoint: ["bash", "/opt/blob-sas/blob-sas-refresh.sh"]
+    environment:
+      HOME: /tmp
+      FECO_STORAGE: ${FECO_STORAGE:-fs}
+      DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:-}
+      FECO_BLOB_TUF_CONTAINER: ${FECO_BLOB_TUF_CONTAINER:-}
+      FECO_BLOB_FILES_CONTAINER: ${FECO_BLOB_FILES_CONTAINER:-}
+      AZURE_STORAGE_CONNECTION_STRING_FILE: /run/secrets/azure_storage_connection_string
+      BLOB_SAS_DIR: /run/blob-sas
+    secrets:
+      - azure_storage_connection_string
+    volumes:
+      - blob-sas:/run/blob-sas
+      - ./blob-sas.sh:/opt/blob-sas/blob-sas.sh:ro
+      - ./blob-sas-refresh.sh:/opt/blob-sas/blob-sas-refresh.sh:ro
+    healthcheck:
+      # Đủ ba tệp SAS và còn hạn trên 1 giờ.
+      test: ["CMD", "bash", "/opt/blob-sas/blob-sas-refresh.sh", "check"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    networks: [vietsoft]
+    logging: *logging
+
   vietsoft-server:
     image: ${FECO_IMAGE:-feco-server:local}
     build:
@@ -204,6 +237,13 @@ services:
       FECO_SOURCE_FETCH_URL: ${FECO_SOURCE_FETCH_URL:-}
       FECO_TUF_REPO: ${FECO_TUF_REPO:-}
       FECO_TUF_SIGN_KEYS: ${FECO_TUF_SIGN_KEYS:-}
+      # Nơi lưu (design B7): fs (thư mục, mặc định) hoặc blob. Với blob, kho TUF nằm trong container
+      # tuf của tài khoản trong DOWNLOADS_BASE_URL, SAS đọc từ volume blob-sas.
+      FECO_STORAGE: ${FECO_STORAGE:-fs}
+      FECO_DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:-}
+      FECO_BLOB_SAS_DIR: /run/blob-sas
+      FECO_BLOB_TUF_CONTAINER: ${FECO_BLOB_TUF_CONTAINER:-}
+      FECO_BLOB_FILES_CONTAINER: ${FECO_BLOB_FILES_CONTAINER:-}
       FECO_PAYMENT_CALLBACK_BASE: ${FECO_PAYMENT_CALLBACK_BASE:-}
       FECO_WALLET_WITHDRAWALS: ${FECO_WALLET_WITHDRAWALS:-}
       FECO_VNPAY_TMN_CODE: ${FECO_VNPAY_TMN_CODE:-}
@@ -237,11 +277,13 @@ services:
       - tuf:/var/lib/vietsoft/tuf
       # Khóa ký TUF (targets, snapshot, timestamp) nếu đặt FECO_TUF_REPO trong .env.
       - ./secrets/tuf:/run/secrets/tuf:ro
+      - blob-sas:/run/blob-sas:ro
     depends_on:
       postgres: { condition: service_healthy }
       kratos: { condition: service_healthy }
       hydra: { condition: service_healthy }
       clamav: { condition: service_started }
+      blob-sas: { condition: service_healthy }
     networks:
       vietsoft:
         # Caddy chọn đích của /oauth2/token theo IP này (xem Caddyfile).
@@ -287,11 +329,14 @@ secrets:
     environment: FECO_ADMIN_PASSWORD
   smtp_url:
     environment: FECO_SMTP_URL
+  azure_storage_connection_string:
+    environment: AZURE_STORAGE_CONNECTION_STRING
 
 volumes:
   pgdata:
   clamav-db:
   packages:
   tuf:
+  blob-sas:
   caddy-data:
   caddy-config:

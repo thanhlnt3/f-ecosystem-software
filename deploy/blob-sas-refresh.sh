@@ -17,6 +17,7 @@
 #   BLOB_SAS_REFRESH_SECONDS  (1800)      khoảng giữa hai lần làm mới
 #   BLOB_SAS_MIN_LEFT         (60)        healthcheck: số phút còn hạn tối thiểu
 #   BLOB_SAS_ALLOW_HTTP=1                 chỉ cho Azurite khi test
+#   FECO_STORAGE              (không đặt) khác blob (ví dụ fs): chỉ chờ, không tạo SAS
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -97,11 +98,21 @@ check() {
   done <<< "$list"
 }
 
+# Container blob-sas trên máy chủ chưa dùng Blob (FECO_STORAGE=fs): không cần SAS; chỉ chờ, và
+# healthcheck đạt để vietsoft-server khởi động được. FECO_STORAGE không đặt: chạy như thường.
+idle=0
+[ -z "${FECO_STORAGE:-}" ] || [ "$FECO_STORAGE" = blob ] || idle=1
+
 case "${1:-}" in
-  check) check; exit ;;
+  check) [ "$idle" = 1 ] && exit 0; check; exit ;;
   "") ;;
   *) echo "dùng: $0 [check]" >&2; exit 2 ;;
 esac
+
+if [ "$idle" = 1 ]; then
+  echo "FECO_STORAGE=$FECO_STORAGE: không dùng Blob, không tạo SAS"
+  exec sleep infinity
+fi
 
 if [ "${ONCE:-}" = 1 ]; then
   refresh_all
