@@ -51,11 +51,16 @@
 
 ## 5. Gói và tệp riêng trên Blob (giai đoạn 2)
 
-- [ ] 5.1 Nhận gói: kiểm trên tệp tạm rồi `put_new` vào `downloads/<app>/<v>/<app>-<v>-<nền tảng>.zip`, xóa tệp tạm; xác minh bằng test scenario "Nộp bằng CLI"
-- [ ] 5.2 Kiểm tra tự động và kiểm tra lại 7 ngày đọc từ `Store`; xác minh bằng test scenario "Kiểm tra tự động đọc từ Blob" (EICAR)
-- [ ] 5.3 Yêu cầu `publish` của hàng đợi dùng `copy_from` sang `tuf/targets/`; xác minh bằng test scenario "Phát hành không tải gói qua máy chủ"
-- [ ] 5.4 Mã nguồn, tệp đơn, đính kèm chat vào container `files`; xác minh bằng test scenario "Tệp riêng tư không nằm cạnh bản tải về"
+- [x] 5.1 Nhận gói: kiểm trên tệp tạm rồi `put_new` vào `downloads/<app>/<v>/<app>-<v>-<nền tảng>.zip`, xóa tệp tạm; xác minh bằng test scenario "Nộp bằng CLI"
+  - Đã xác minh: `tests/blob_packages.rs` (PostgreSQL; thư mục trên đĩa và Azurite): `f-dev publish` cho `windows-x64` → `downloads/<app>/1.0.0/<app>-1.0.0-windows-x64.zip` đúng SHA-256 (cả metadata `sha256` trên Blob), đĩa máy chủ không còn `.zip` nào, `.incoming/` rỗng; "Tải lên bị ngắt": đóng kết nối giữa chừng thì không có dòng `app_packages` hay blob nào, tải lại được, và phiên bản nháp nộp lại thì gói mới thay gói cũ (thêm `Store::put` ghi đè không điều kiện, có trong test hợp đồng `contract.rs`, vì `put_new` không cho nộp lại gói nháp như trước); "App id trùng thư mục của nền tảng": `f-launcher`, `f-devkit` bị từ chối (`platform_app_ids_are_reserved`).
+- [x] 5.2 Kiểm tra tự động và kiểm tra lại 7 ngày đọc từ `Store`; xác minh bằng test scenario "Kiểm tra tự động đọc từ Blob" (EICAR)
+  - Đã xác minh: `blob_packages.rs`: gói EICAR nộp bằng `f-dev` nằm trong `downloads`, kiểm tra tự động (đọc qua `get_stream` vào tệp tạm, vì zip và kiểm chữ ký mã cần đọc ngẫu nhiên; tệp tạm bị xóa) từ chối với "mã độc … data/eicar.com" như khi gói nằm trên đĩa. Kiểm tra lại 7 ngày dùng cùng `scan_all`; quét mã nguồn tải lên và đính kèm chat cũng đọc từ nơi lưu.
+- [x] 5.3 Yêu cầu `publish` của hàng đợi dùng `copy_from` sang `tuf/targets/`; xác minh bằng test scenario "Phát hành không tải gói qua máy chủ"
+  - Đã xác minh: `Change::Publish.source` + `Repo::with_packages` (test `publish_from_package_store` trên thư mục và Azurite: thiếu gói, sai độ dài, không có nơi lưu gói, SHA-256 khác nội dung). `blob_packages.rs`: duyệt rồi phát hành, target `targets/<sha>.<tên>` cùng SHA-256 với gói trong `downloads`; trên Azurite target có `x-ms-copy-status: success`, `x-ms-copy-source` là gói trong `downloads` (Copy Blob phía máy chủ), đĩa không có `.zip`.
+- [x] 5.4 Mã nguồn, tệp đơn, đính kèm chat vào container `files`; xác minh bằng test scenario "Tệp riêng tư không nằm cạnh bản tải về"
+  - Đã xác minh: `blob_packages.rs`: mã nguồn nộp kèm (`source/<app>/<v>/source.zip`), tệp đơn (`orders/<đơn>/files/<id>`), đính kèm chat (`chat/<hội thoại>/<id>`) nằm trong nơi lưu tệp riêng tư, không có trong `downloads` (`downloads/<app>/` chỉ có gói); quét đính kèm đọc lại từ đó. Bàn giao cuối (`orders/<đơn>/handover.zip`) ghi bằng `feco-catalog order-handover`, tải về đọc từ nơi lưu (còn đọc chỗ cũ trên đĩa nếu chưa chuyển).
 - [ ] 5.5 `storage-migrate` phần gói và tệp riêng; cắt chuyển trên dev; xác minh như 4.7
+  - Tiến độ (chưa xong): `feco-catalog storage-migrate files` (dòng CSDL còn đường dẫn tuyệt đối → chép lên nơi lưu, đổi sang khóa; không ghi đè nội dung khác; giữ tệp trên đĩa); test trong `blob_packages.rs` (thư mục và Azurite: gói, tệp đơn, đính kèm chat, bàn giao; chạy lại không chép gì). Còn: container `files` trên dev (câu hỏi 146) và cắt chuyển trên dev.
 - [ ] 5.6 Gỡ `deploy/sync-store-downloads.sh` và cron trên máy ảo dev
 
 ## 6. Triển khai và tài liệu
