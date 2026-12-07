@@ -7,10 +7,11 @@
 //!   máy chủ tải `{FECO_SOURCE_FETCH_URL}/<owner>/<repo>/zip/<commit>` lúc duyệt.
 //!
 //! [`review`] chạy trong `review::run_submit` sau khi gói sạch và trước `manual_reason`:
-//! có phát hiện `critical` thì từ chối (`reject_code = source_scan`); có `high` hoặc OSV không trả
-//! lời thì duyệt tay; không kèm mã nguồn thì ghi "Không có mã nguồn"; tải repo lỗi mạng thì xếp
-//! hàng lại. Báo cáo đầy đủ ở `source_submissions.report` (bí mật đã che), tóm tắt ở
-//! `app_versions.checks.source`.
+//! có phát hiện `critical`, hoặc mã nguồn không quét được do lỗi của nhà phát triển (repo riêng tư,
+//! commit không có, quá 200 MB, zip hỏng), thì từ chối (`reject_code = source_scan`); có `high`
+//! hoặc OSV không trả lời thì duyệt tay; không kèm mã nguồn thì ghi "Không có mã nguồn"; lỗi tạm
+//! thời (tải repo lỗi mạng, không đọc được tệp đã lưu) thì xếp hàng lại. Báo cáo đầy đủ ở
+//! `source_submissions.report` (bí mật đã che), tóm tắt ở `app_versions.checks.source`.
 
 use std::path::Path;
 
@@ -31,7 +32,8 @@ use crate::{
 pub const MAX_SOURCE_BYTES: u64 = 200 * 1024 * 1024;
 /// Số dòng phát hiện tối đa ghi trong lý do từ chối và email.
 const MAX_NOTE_LINES: usize = 20;
-/// Tải repo lỗi mạng: chạy lại sau 5 phút.
+/// Lỗi tạm thời khi lấy mã nguồn (tải repo lỗi mạng, không đọc được tệp đã lưu): chạy lại sau
+/// 5 phút.
 pub const RETRY_SECS: i64 = 300;
 pub const NO_SOURCE: &str = "Không có mã nguồn";
 
@@ -200,11 +202,13 @@ pub enum Outcome {
     NoSource(Value),
     /// Không có phát hiện `critical` hay `high`, OSV đã tra hoặc bị tắt.
     Clean(Value),
-    /// Phải duyệt tay: lý do "Quét mã nguồn: N phát hiện cần xem".
+    /// Phải duyệt tay: có phát hiện `high` ("Quét mã nguồn: N phát hiện cần xem"), hoặc OSV.dev
+    /// không trả lời.
     Manual { reason: String, summary: Value },
-    /// Từ chối theo điều khoản kỹ thuật (`reject_code = source_scan`).
+    /// Từ chối theo điều khoản kỹ thuật (`reject_code = source_scan`): có phát hiện `critical`,
+    /// hoặc mã nguồn không quét được.
     Reject { note: String, summary: Value },
-    /// Lỗi tạm thời (tải repo lỗi mạng): xếp hàng lại.
+    /// Lỗi tạm thời (tải repo lỗi mạng, không đọc được tệp đã lưu): xếp hàng lại.
     Retry(String),
 }
 
@@ -281,9 +285,10 @@ pub fn decide(origin: &str, report: &Report) -> Outcome {
 pub enum Scanned {
     /// Phiên bản không kèm mã nguồn.
     NoSource,
-    /// Lỗi mạng khi tải repo: thử lại sau.
+    /// Lỗi tạm thời (tải repo lỗi mạng, không đọc được tệp đã lưu): thử lại sau.
     Retry(String),
-    /// Lỗi của nhà phát triển (repo riêng tư, commit không có, zip hỏng).
+    /// Lỗi của nhà phát triển (repo không hợp lệ hay riêng tư, commit không có, quá 200 MB, zip
+    /// hỏng).
     Failed(String),
     Done {
         origin: String,
@@ -309,9 +314,9 @@ pub async fn scan_submission(
     let Some((origin, repository, commit, storage_path)) = row else {
         return Ok(Scanned::NoSource);
     };
-    // Mã nguồn git được tải vào file tạm, xóa sau khi quét. Mã nguồn tải lên đọc từ nơi lưu tệp
-    // riêng tư (tệp tạm khi ở Blob, xóa khi bỏ `local`).
-    // Mã nguồn tải từ GitHub: tệp tạm, xóa khi bỏ giá trị (kể cả khi trả lỗi sớm).
+    // Mã nguồn git được tải vào tệp tạm (`fetched`), xóa khi bỏ giá trị, kể cả khi trả lỗi sớm.
+    // Mã nguồn tải lên đọc từ nơi lưu tệp riêng tư; khi ở Blob nó được chép ra tệp tạm (`local`),
+    // xóa khi bỏ giá trị.
     let mut fetched: Option<crate::storage::TempFile> = None;
     let mut local = None;
     let zip = match origin.as_str() {

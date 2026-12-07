@@ -2,9 +2,10 @@
 //! phiên bản"): gói Windows phải có chữ ký Authenticode nhúng trong tệp chạy, gói macOS phải được
 //! ký (không phải ký ad-hoc) và kèm vé notarize.
 //!
-//! Đây là kiểm tra **cấu trúc**: tệp có mang chữ ký hay không. Việc xác minh mật mã (hash của
-//! tệp khớp chữ ký, chuỗi chứng thư, dấu thời gian, thu hồi) thuộc khâu kiểm duyệt (nhóm 9), chạy
-//! bằng công cụ của hệ điều hành trong máy ảo quét; ở đây không tự viết phần mật mã.
+//! Đây là kiểm tra **cấu trúc**: tệp có mang chữ ký hay không. Khâu kiểm duyệt chạy lại đúng kiểm
+//! tra này (`review::scan_all`). Việc xác minh mật mã (hash của tệp khớp chữ ký, chuỗi chứng thư,
+//! dấu thời gian, thu hồi) chưa có: dự định chạy bằng công cụ của hệ điều hành trong máy ảo quét;
+//! ở đây không tự viết phần mật mã.
 
 /// OID `signedData` (1.2.840.113549.1.7.2) trong PKCS#7.
 const SIGNED_DATA_OID: [u8; 11] = [

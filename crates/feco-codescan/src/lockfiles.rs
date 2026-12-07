@@ -1,5 +1,5 @@
 //! Đọc lockfile thành danh sách (hệ sinh thái OSV, tên, phiên bản): `Cargo.lock`,
-//! `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `requirements*.txt` (chỉ dòng ghim `==`),
+//! `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `requirements*.txt` (chỉ dòng ghim `==`),
 //! `poetry.lock`, `uv.lock`, `go.sum`. Thư viện lấy từ git hay đường dẫn cục bộ bị bỏ qua (OSV
 //! không tra được).
 

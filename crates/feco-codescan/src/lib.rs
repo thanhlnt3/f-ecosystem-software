@@ -7,7 +7,7 @@
 //!   rõ ràng (`EXAMPLE`, `xxxx`, `changeme`, `<...>`) không tính. Trích đoạn chỉ giữ 4 ký tự đầu.
 //! - **Mã đáng ngờ** ([`rules`]): đào tiền ảo, đọc kho mật khẩu/cookie trình duyệt rồi gửi mạng,
 //!   tắt Defender, móc bàn phím (`critical`); tải rồi chạy ngay, khối base64 lớn được giải mã rồi
-//!   chạy, webhook Discord (`high`).
+//!   chạy, webhook Discord (`high`; lệnh tải rồi chạy trong tệp tài liệu chỉ là `info`).
 //! - **Thư viện có lỗ hổng** ([`lockfiles`], [`osv`]): đọc lockfile thành (hệ sinh thái, tên,
 //!   phiên bản) rồi tra OSV.dev theo lô. Chỉ ba giá trị này được gửi ra ngoài.
 //! - **Giấy phép** ([`license`]): giấy phép trong `LICENSE*` và manifest gói so với giấy phép
@@ -181,7 +181,7 @@ pub struct Report {
     pub osv: OsvStatus,
     /// Dừng sớm vì vượt giới hạn số tệp hoặc dung lượng.
     pub truncated: bool,
-    /// Tệp bỏ qua khi quét nội dung vì lớn hơn 2 MB.
+    /// Tệp bỏ qua khi quét nội dung vì vượt giới hạn kích thước (2 MB, lockfile 64 MB).
     #[serde(default)]
     pub skipped_large: u64,
 }

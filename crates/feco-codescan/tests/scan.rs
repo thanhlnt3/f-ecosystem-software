@@ -269,7 +269,7 @@ async fn cli_github_target_exit_codes() {
         String::from_utf8_lossy(&out.stdout)
     );
 
-    // --fail-on high với phát hiện mức high.
+    // Repo không tồn tại (HTTP 404) hoặc commit không đủ 40 ký tự hex: thoát mã 1.
     let out = run(vec![format!("github:missing/repo@{COMMIT}")]).await;
     assert_eq!(out.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&out.stderr).contains("HTTP 404"));

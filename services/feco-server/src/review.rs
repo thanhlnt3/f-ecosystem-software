@@ -1,19 +1,21 @@
 //! Kiểm duyệt app (spec app-review; design D6).
 //!
 //! 1. Nhà phát triển gửi duyệt → phiên bản vào hàng đợi `review_jobs` (`review_stage = checks`).
-//! 2. [`process_due`] chạy kiểm tra tự động cho từng gói ([`crate::scan`]): mã độc (ít nhất hai
-//!    engine), chữ ký mã, tệp chạy và kiến trúc khớp manifest, packer. Không qua thì bị từ chối;
-//!    phát hiện mã độc thì tài khoản nhà phát triển bị tạm khóa và quản trị viên nhận cảnh báo.
+//! 2. [`process_due`] chạy kiểm tra tự động cho từng gói ([`crate::scan`]): mã độc (engine chữ ký
+//!    của V-Eco và ClamAV; ClamAV bắt buộc ở production), chữ ký mã, tệp chạy và kiến trúc khớp
+//!    manifest, packer. Không qua thì bị từ chối; phát hiện mã độc thì tài khoản nhà phát triển bị
+//!    tạm khóa và quản trị viên nhận cảnh báo. Engine quét lỗi thì job được xếp lại, chưa kết luận.
 //! 3. Gói sạch thì quét mã nguồn nếu phiên bản có kèm ([`crate::source_scan`], thay đổi
-//!    chat-and-source-scan): phát hiện `critical` thì từ chối (`reject_code = source_scan`);
-//!    `high` hoặc OSV không trả lời thì duyệt thủ công.
-//! 4. Qua kiểm tra: phiên bản đầu của app, hoặc thêm scope dữ liệu hay quyền hệ thống, vào hàng
-//!    chờ duyệt thủ công ([`manual_reason`]); các phiên bản khác được duyệt tự động.
+//!    chat-and-source-scan): phát hiện `critical` hoặc mã nguồn không quét được thì từ chối
+//!    (`reject_code = source_scan`); `high` hoặc OSV không trả lời thì duyệt thủ công.
+//! 4. Qua kiểm tra: phiên bản đầu của app, hoặc so với bản đã duyệt gần nhất có thêm scope dữ
+//!    liệu, thêm quyền hệ thống, đổi `terminal` hay đổi tệp chạy, vào hàng chờ duyệt thủ công
+//!    ([`manual_reason`]), cùng với lý do từ bước 3; các phiên bản khác được duyệt tự động.
 //! 5. Người duyệt duyệt hoặc từ chối theo một điều khoản của chính sách nội dung ([`CLAUSES`]);
 //!    nhà phát triển nhận email nêu điều khoản và cách sửa, và kháng nghị được một lần.
 //! 6. Gỡ khẩn cấp ([`revoke`]) và quét lại định kỳ 7 ngày ([`enqueue_rescans`]).
 //!
-//! Bảng quản trị (nhóm 14) sẽ gọi các hàm ở đây; tạm thời dùng công cụ `feco-catalog`.
+//! Bảng quản trị (`/admin/reviews`, [`crate::admin`]) và công cụ `feco-catalog` gọi các hàm ở đây.
 
 use std::collections::BTreeSet;
 
@@ -163,7 +165,8 @@ pub async fn enqueue_after(
     Ok(())
 }
 
-/// Xếp lịch quét lại các gói đang phát hành mà lần quét gần nhất đã quá 7 ngày.
+/// Xếp lịch quét lại các phiên bản đang phát hành hoặc tạm dừng mà lần quét gần nhất đã quá 7 ngày
+/// (hoặc chưa quét lần nào), trừ phiên bản đã có job đang chờ hay đang chạy.
 pub async fn enqueue_rescans(db: &Db) -> sqlx::Result<u64> {
     Ok(sqlx::query(
         "INSERT INTO review_jobs (version_id, kind)
@@ -922,7 +925,8 @@ pub async fn approve(
     Ok(())
 }
 
-/// Người duyệt từ chối theo một điều khoản chính sách; nhà phát triển nhận email kèm nút kháng nghị.
+/// Người duyệt từ chối theo một điều khoản chính sách; nhà phát triển nhận email kèm đường dẫn để
+/// kháng nghị.
 pub async fn reject(
     state: &AppState,
     version_id: Uuid,
