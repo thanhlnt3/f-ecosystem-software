@@ -339,20 +339,25 @@ You can also upload the package and submit for review on the app page in the Dev
 
 ## 9. Review and release
 
-1. **Automated checks** (a few minutes): malware scanning with two engines, code signature
-   verification, executable architecture against the manifest, packer detection.
-2. **Manual review** when: it is the first version, a new scope or permission is added, or the
-   automated checks need a human to look. Reviewers clearly see the scope and permission
-   differences compared with the previous version.
+1. **Automated checks** (a few minutes): malware scanning with two engines, a check that the
+   executable carries a code signature, executable architecture against the manifest, packer
+   detection. A version that comes with source code also gets a source scan (leaked secrets,
+   suspicious code, library vulnerabilities via OSV.dev, license).
+2. **Manual review** when: it is the first version; compared with the last approved version, it
+   adds a scope or permission, changes `terminal` or changes an entry file; or the source scan
+   needs a human to look. Reviewers clearly see the scope and permission differences compared
+   with the previous version.
 3. **Rejections** always cite a clause of the Content Policy (`/policy/content`) and how to fix it.
    Each rejection can be appealed once.
 4. **Release** (Admin or Owner role): choose the `stable` or `beta` channel and the staged rollout
    percentage; increase gradually up to 100% or pause. Releasing signs a TUF target; users'
    V-Launcher receives the new version at its next sync (within 1 hour at most), and users who have
    installed the app receive an update notification (if they enabled it).
-5. Every version is rescanned periodically every 7 days. If a serious violation is found, that
-   version is urgently revoked: removed from Store, blocked from opening by the launcher, and you
-   receive an email and the `app.version.revoked` webhook.
+5. Every released version is rescanned every 7 days, both the packages and the submitted source.
+   If a newly published library vulnerability is found, you receive an email asking you to upgrade
+   the library. If malware is found, admins are alerted and can revoke the version urgently: it is
+   removed from Store, blocked from opening by the launcher, and you receive an email and the
+   `app.version.revoked` webhook.
 
 Aggregate statistics (installs, 7-day and 30-day active users, runtime crashes, ratings) are on
 the app page; V-Eco never tells developers the identity of users.

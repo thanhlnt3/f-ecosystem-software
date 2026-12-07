@@ -322,18 +322,22 @@ Bạn cũng có thể tải gói và gửi duyệt trên trang app ở Cổng nh
 
 ## 9. Kiểm duyệt và phát hành
 
-1. **Kiểm tra tự động** (vài phút): quét mã độc bằng hai engine, kiểm chữ ký mã, kiến trúc tệp
-   chạy so với manifest, phát hiện packer.
-2. **Duyệt thủ công** khi: phiên bản đầu tiên, thêm scope hoặc quyền mới, hoặc kiểm tra tự động
-   cần người xem. Người duyệt thấy rõ khác biệt scope và quyền so với bản trước.
+1. **Kiểm tra tự động** (vài phút): quét mã độc bằng hai engine, kiểm tệp chạy có chữ ký mã, kiến
+   trúc tệp chạy so với manifest, phát hiện packer. Phiên bản kèm mã nguồn còn được quét mã nguồn
+   (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev, giấy phép).
+2. **Duyệt thủ công** khi: phiên bản đầu tiên; so với bản đã duyệt gần nhất có thêm scope hoặc
+   quyền, đổi `terminal` hoặc đổi tệp chạy; hoặc quét mã nguồn cần người xem. Người duyệt thấy rõ
+   khác biệt scope và quyền so với bản trước.
 3. **Từ chối** luôn kèm điều khoản trong Chính sách nội dung (`/policy/content`) và cách sửa. Mỗi
    lần từ chối được kháng nghị một lần.
 4. **Phát hành** (vai trò Quản trị hoặc Chủ sở hữu): chọn kênh `stable` hoặc `beta` và phần trăm
    phát hành dần; tăng dần tới 100% hoặc tạm dừng. Phát hành sẽ ký target TUF; V-Launcher của
    người dùng nhận bản mới ở lần đồng bộ kế tiếp (tối đa 1 giờ) và người đã cài nhận thông báo
    cập nhật (nếu họ bật).
-5. Mọi phiên bản được quét lại định kỳ 7 ngày. Phát hiện vi phạm nghiêm trọng thì bản đó bị thu hồi
-   khẩn cấp: gỡ khỏi Store, launcher chặn mở, bạn nhận email và webhook `app.version.revoked`.
+5. Mọi phiên bản đang phát hành được quét lại định kỳ 7 ngày, cả gói lẫn mã nguồn đã nộp. Lỗ hổng
+   thư viện mới công bố thì bạn nhận email để nâng thư viện. Phát hiện mã độc thì quản trị viên
+   nhận cảnh báo và có thể thu hồi khẩn cấp: gỡ khỏi Store, launcher chặn mở, bạn nhận email và
+   webhook `app.version.revoked`.
 
 Số liệu tổng hợp (lượt cài, người dùng hoạt động 7 và 30 ngày, lỗi khi chạy, đánh giá) ở trang
 app; V-Eco không bao giờ cho nhà phát triển biết danh tính người dùng.

@@ -70,7 +70,7 @@ Các thao tác có sẵn:
 | Tình huống | Thao tác |
 |---|---|
 | Tài khoản bị chiếm | Kratos admin: `DELETE /admin/identities/{id}/sessions` (đăng xuất mọi thiết bị); yêu cầu người dùng đặt lại mật khẩu |
-| App con vi phạm | Hydra admin: `DELETE /admin/oauth2/auth/sessions/consent?subject=...&client=...` (thu hồi đồng ý và token của app); vô hiệu client; gỡ khẩn cấp app (nhóm task 9) |
+| App con vi phạm | Hydra admin: `DELETE /admin/oauth2/auth/sessions/consent?subject=...&client=...` (thu hồi đồng ý và token của app); vô hiệu client; gỡ khẩn cấp app (`feco-catalog emergency <app> all "<lý do>"`) |
 | Lộ `FECO_DATA_KEY` | Tạo khóa mới; mã hóa lại khóa webhook (các nhà phát triển cấp lại khóa) và xóa file xuất cũ; đổi khóa trong kho bí mật |
 | Lộ `FECO_PAIRWISE_SECRET` | Đánh giá ảnh hưởng trước khi đổi: đổi khóa làm `sub` của mọi app thay đổi |
 | Lộ bí mật Kratos hoặc Hydra (`secrets.cookie`, `secrets.cipher`, `secrets.system`) | Xoay khóa theo hướng dẫn của Ory (thêm khóa mới lên đầu danh sách); đăng xuất mọi phiên nếu cần |

@@ -566,8 +566,10 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    gói macOS phải được ký Developer ID và đính vé notarize. Cũng nộp được qua trang app (dán
    manifest, tải file `.zip` cho từng nền tảng, bấm **Gửi duyệt**).
 5. Kiểm duyệt. `feco-server` chạy hàng đợi kiểm tra tự động mỗi 10 giây (cũng chạy tay được bằng
-   `scan`). Bản đầu tiên của app, hoặc bản thêm scope hay quyền hệ thống, vào hàng chờ duyệt thủ
-   công; các bản khác qua kiểm tra thì được duyệt tự động. Cho tới khi có bảng quản trị (nhóm 14):
+   `scan`). Bản đầu tiên của app, hoặc bản so với bản đã duyệt gần nhất có thêm scope hay quyền hệ
+   thống, đổi `terminal` hay đổi tệp chạy, vào hàng chờ duyệt thủ công; các bản khác qua kiểm tra
+   thì được duyệt tự động. Người duyệt làm ở bảng quản trị (`/admin/reviews`), hoặc dùng
+   `feco-catalog`:
 
    ```bash
    cargo run -p feco-server --bin feco-catalog -- scan                     # chạy hàng đợi, xếp lịch quét lại 7 ngày
@@ -585,8 +587,13 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    mỗi lần từ chối). Không có ClamAV thì chỉ engine chữ ký của V-Eco chạy (đủ để thử với mẫu EICAR).
 
    **Quét mã nguồn.** Phiên bản kèm mã nguồn được quét sau khi gói sạch:
-   - bí mật lộ trong mã, như khóa riêng hay token, thì bị từ chối;
-   - thư viện có lỗ hổng đã công bố (tra OSV.dev) hoặc mã đáng ngờ thì chuyển duyệt tay;
+   - phát hiện mức `critical` thì bị từ chối: bí mật lộ trong mã, như khóa riêng hay token (trong
+     thư mục kiểm thử chỉ là `medium`), và mã độc hại như đào tiền ảo, móc bàn phím, tắt Defender,
+     đọc mật khẩu trình duyệt rồi gửi đi;
+   - mã nguồn không quét được (repo riêng tư, commit không có, quá 200 MB, zip hỏng) cũng bị từ chối;
+   - phát hiện mức `high` thì chuyển duyệt tay: thư viện có lỗ hổng mức HIGH hoặc CRITICAL trên
+     OSV.dev, mã đáng ngờ như tải rồi chạy ngay, giấy phép khác với `f-app.toml`; OSV.dev không trả
+     lời cũng chuyển duyệt tay;
    - báo cáo hiện ở trang app và trang duyệt.
 
    Kèm mã nguồn bằng một trong ba cách: tải `source.zip` hoặc nhập repo GitHub và commit ở trang app; khai `[source]` trong `f-app.toml`; hoặc dùng `--source`:
@@ -875,7 +882,7 @@ Các API chính của `feco-server`:
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | không đặt | Dev/staging chỉ được trỏ tới sandbox của cổng thanh toán |
 | `FECO_MOBILE_CLIENT_ID` | | Client OAuth của V-Launcher di động (bên thứ nhất: không hỏi đồng ý, gọi được API dành cho launcher) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Dịch vụ tra lỗ hổng thư viện khi quét mã nguồn. Chỉ gửi hệ sinh thái, tên và phiên bản thư viện |
-| `FECO_OSV` | bật | `off` thì không tra lỗ hổng (phiên bản có mã nguồn chuyển duyệt tay) |
+| `FECO_OSV` | bật | `off` thì không tra lỗ hổng thư viện; báo cáo ghi OSV "bỏ qua" và việc này không tự chuyển phiên bản sang duyệt tay |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Nơi tải mã nguồn khai bằng repo GitHub và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (tự sinh) | Tệp bí mật chứa mật khẩu ban đầu (≥ 12 ký tự), chỉ dùng khi tạo tài khoản; bắt buộc ngoài dev |

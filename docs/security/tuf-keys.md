@@ -47,7 +47,8 @@ cần quyền đọc; khóa không nằm trên máy chủ web.
 ## Phát hành và thu hồi
 
 ```bash
-# Sau khi phiên bản qua kiểm duyệt (nhóm 9 sẽ gọi bước này tự động):
+# Máy chủ tự làm bước này qua hàng đợi ký khi nhà phát triển phát hành phiên bản đã duyệt;
+# lệnh dưới đây là bước tương đương chạy tay:
 feco-tuf publish --repo DIR --file soundlab.zip --name soundlab-1.2.0-windows-x64.zip \
   --app soundlab --version 1.2.0 --platform windows-x64 --sign <targets>,<snapshot>,<timestamp>
 

@@ -567,8 +567,10 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<note>"  # r
    a macOS package must be signed with a Developer ID and have the notarization ticket attached. You can also submit through the app page (paste the
    manifest, upload a `.zip` file for each platform, click **Submit for review**).
 5. Moderation. `feco-server` runs the automated check queue every 10 seconds (it can also be run manually with
-   `scan`). An app's first version, or a version that adds scopes or system permissions, goes into the manual
-   review queue; other versions that pass the checks are approved automatically. Until the Admin Console exists (group 14):
+   `scan`). An app's first version, or a version that, compared with the last approved version, adds scopes or
+   system permissions, changes `terminal` or changes an entry file, goes into the manual review queue; other
+   versions that pass the checks are approved automatically. Reviewers work in the Admin Console
+   (`/admin/reviews`), or use `feco-catalog`:
 
    ```bash
    cargo run -p feco-server --bin feco-catalog -- scan                     # run the queue, schedule a 7-day rescan
@@ -586,8 +588,13 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<note>"  # r
    rejection). Without ClamAV only the V-Eco signature engine runs (enough to try with an EICAR sample).
 
    **Source code scan.** A version that comes with source code is scanned after its packages pass:
-   - secrets in the code, such as a private key or a token, get the version rejected;
-   - libraries with published vulnerabilities (looked up on OSV.dev) or suspicious code send it to manual review;
+   - `critical` findings get the version rejected: secrets in the code, such as a private key or a token
+     (only `medium` inside test folders), and malicious code such as crypto mining, keyboard hooks, turning
+     off Defender, or reading browser passwords and sending them out;
+   - source that can't be scanned (private repository, missing commit, over 200 MB, broken zip) is also rejected;
+   - `high` findings send it to manual review: libraries with a HIGH or CRITICAL vulnerability on OSV.dev,
+     suspicious code such as download-and-run, a license that differs from `f-app.toml`; OSV.dev not
+     answering also sends it to manual review;
    - the report shows on the app page and the review page.
 
    Attach the source in one of three ways: upload `source.zip` or enter a GitHub repository and commit on the app page; declare `[source]` in `f-app.toml`; or use `--source`:
@@ -876,7 +883,7 @@ The main `feco-server` APIs:
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | not set | Dev/staging may only point to the payment gateway's sandbox |
 | `FECO_MOBILE_CLIENT_ID` | | OAuth client of the mobile V-Launcher (first party: no consent screen, may call launcher APIs) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Service used to look up library vulnerabilities when scanning source code. Only the ecosystem, name and version of each library are sent |
-| `FECO_OSV` | on | `off` skips the vulnerability lookup (versions with source code go to manual review) |
+| `FECO_OSV` | on | `off` skips the library vulnerability lookup; the report shows OSV as "skipped", which does not by itself send the version to manual review |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Where source code declared as a GitHub repository and commit is downloaded from |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email of the default administrator account; required outside dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (generated) | Secret file with the initial password (≥ 12 characters), used only when the account is created; required outside dev |
