@@ -40,6 +40,8 @@ jobs:
         with:
           name: feco-${{ matrix.target }}
           path: dist/*.zip
+          # Gói đã nằm trong bản phát hành; giữ artifact ngắn để không chạm hạn mức lưu trữ.
+          retention-days: 3
 
   mobile:
     # mobile-launcher: APK (ký bằng khóa debug, chỉ để cài thử) và gói iOS Simulator.
@@ -85,6 +87,7 @@ jobs:
           path: |
             dist/*.apk
             dist/*.zip
+          retention-days: 3
 
   mentor:
     # mentor-desktop-0.2.4: gói desktop Mentor tự chứa do tác giả dựng, ghim trong
@@ -102,6 +105,7 @@ jobs:
         with:
           name: mentor-desktop
           path: dist/*.zip
+          retention-days: 3
 
   release:
     needs: [build, mobile, mentor]

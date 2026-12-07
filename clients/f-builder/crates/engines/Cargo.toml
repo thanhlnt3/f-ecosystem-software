@@ -30,7 +30,7 @@ sha1 = "0.10"
 toml = { workspace = true }
 # WASM component plugins (R1.8), only with the `wasm-plugins` feature: a large build, so off by
 # default. Safe API; no unsafe in our code.
-wasmtime = { version = "49", optional = true, default-features = false, features = ["std", "runtime", "cranelift", "component-model", "wat"] }
+wasmtime = { version = "51", optional = true, default-features = false, features = ["std", "runtime", "cranelift", "component-model", "wat"] }
 
 [features]
 wasm-plugins = ["dep:wasmtime"]

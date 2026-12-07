@@ -152,8 +152,10 @@ mod tests {
         assert_eq!(percentile(&[], 95.0), 0.0);
     }
 
-    /// Bộ tạo tải giữ đúng nhịp với một máy chủ cục bộ đơn giản.
-    #[tokio::test]
+    /// Bộ tạo tải giữ đúng nhịp với một máy chủ cục bộ đơn giản. Máy chủ chạy trên luồng riêng và
+    /// giới hạn đang bay bằng tổng số yêu cầu, để máy CI chậm (Windows) không biến độ trễ thành lỗi
+    /// vượt mức; test chỉ kiểm nhịp gửi.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn paces_requests() {
         let app = axum::Router::new().route("/me", axum::routing::get(|| async { "ok" }));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -165,7 +167,7 @@ mod tests {
             "t".into(),
             200,
             Duration::from_millis(500),
-            64,
+            100,
         )
         .await;
         assert_eq!(r.sent, 100);

@@ -22,6 +22,14 @@ Thay đổi OpenSpec `fcoin-payments-hardening`: rà soát thanh toán và ví F
 - Không đổi: giới hạn đổi tỷ giá 20% mỗi lần.
 - Câu hỏi mở: một quản trị viên Tài chính tự kết thúc lệnh hoàn (QUESTIONS.md 140); trạng thái hoàn của VNPAY và MoMo chưa thử với cổng thật (QUESTIONS.md 141).
 - Kiểm thử: E2E `fcoin_payments_hardening_end_to_end` (cổng ZaloPay giả có chế độ lỗi khi hoàn và khi truy vấn), unit test thống kê theo nhóm.
+- Mã hoàn của cổng mà Tài chính nhập được lưu ở `refunds.gateway_refund_id`; trước đó ghi vào cột `gateway_ref` (UNIQUE) nên nhập trùng mã thì báo lỗi chung chung.
+
+Bảo trì phụ thuộc và CI (chủ dự án duyệt ngày 07/12/2026):
+
+- `pin-project-lite` 0.2.17 bị gỡ khỏi crates.io (yank): nâng 0.2.19 ở Cargo.lock gốc và của F-Builder.
+- F-Builder: wasmtime 49 → 51.0.1 (Apache-2.0 WITH LLVM-exception), vá 14 cảnh báo RUSTSEC-2026-0633…0648. wasmtime chỉ có trong bản dựng bật `wasm-plugins` (mặc định tắt); không phải sửa mã.
+- `release.yml` giữ artifact 3 ngày (gói đã nằm trong bản phát hành). Kho đã chạm hạn mức lưu artifact; 240 artifact Actions cũ (09–27/11) đã được xóa.
+- Test `loadtest::tests::paces_requests` chạy nhiều luồng và không giới hạn yêu cầu đang bay dưới tổng số yêu cầu, để máy CI Windows chậm không làm test hỏng.
 
 ## 1.22.0 (27/11/2026)
 
