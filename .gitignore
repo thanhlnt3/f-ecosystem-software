@@ -13,3 +13,4 @@
 # Bản sao skill do Codex tự tạo từ .claude/ (không phải mã nguồn).
 /.agents/
 __pycache__/
+.impeccable
