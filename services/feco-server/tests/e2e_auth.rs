@@ -2136,6 +2136,27 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
         catalog_ids(&format!("q={stamp}&os=macos")).await,
         vec![paid.clone()]
     );
+    // linux-app-packages, scenario "Lọc app Linux": chỉ V-Builder có gói linux-x64.
+    catalog::release_version(
+        &st.db,
+        &st.catalog,
+        &builder,
+        &version("0.2.0", "linux-x64"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        catalog_ids(&format!("q={stamp}&os=linux")).await,
+        vec![builder.clone()]
+    );
+    let list = reqwest::get(format!("{BASE}/store?q={stamp}&os=linux"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(list.contains(r#"<option value="linux" selected>Linux</option>"#), "{list}");
+    assert!(get(&user, &format!("/store/{builder}")).await.contains("Linux (x64)"));
     assert_eq!(
         catalog_ids(&format!("q={stamp}&verified=1")).await,
         vec![paid.clone()]

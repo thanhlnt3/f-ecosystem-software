@@ -385,7 +385,7 @@ pub const JA: &[(&str, &str)] = &[
     ("dev.docs_repo_hook_azure", "Project settings → Service hooks → Web Hooks、イベントは Code pushed。URL に Webhook URL を入れ、Basic 認証のユーザー名は veco、パスワードは Webhook シークレットです。"),
     ("dev.docs_repo_hook_note", "Webhook シークレットは、アプリ作成時かアプリのページで再生成したときに一度だけ表示されます。Webhook がなくても、V-Eco は 15 分ごとに確認します。"),
     ("dev.docs_repo_pattern", "リリースファイル名のパターン"),
-    ("dev.docs_repo_pattern_note", "GitHub と GitLab のリリースには、f-app.toml で宣言したプラットフォームごとに zip ファイルを 1 つ付けます。パターンには {version} が必須で、{app} と {platform} も使えます。プラットフォームは windows-x64、windows-arm64、macos-x64、macos-arm64 です。ファイルが足りないとバージョンは作成されず、足りないファイル名が通知されます。Azure DevOps にはリリースがないため、新しいタグで下書きバージョンが作られ、アプリのページでファイルをアップロードします。"),
+    ("dev.docs_repo_pattern_note", "GitHub と GitLab のリリースには、f-app.toml で宣言したプラットフォームごとに zip ファイルを 1 つ付けます。パターンには {version} が必須で、{app} と {platform} も使えます。プラットフォームは windows-x64、windows-arm64、macos-x64、macos-arm64、linux-x64、linux-arm64 です。ファイルが足りないとバージョンは作成されず、足りないファイル名が通知されます。Azure DevOps にはリリースがないため、新しいタグで下書きバージョンが作られ、アプリのページでファイルをアップロードします。"),
     ("dev.docs_repo_release", "公開とロールバック"),
     ("dev.docs_repo_release_note", "開発者が自分で公開することはありません。審査を通ったバージョンは「公開待ち」に入り、V-Eco の審査担当者がすべての利用者に公開します。そのときメールが届きます。不具合のあるバージョンは、審査担当者が以前の公開バージョンにアプリを戻すことがあります。新しいバージョンは取り下げられ、ランチャーはアプリのローカルデータを保ったまま利用者をそのバージョンに戻します。そのため、データ形式は少なくとも 1 バージョン分は後方互換に保ってください。取り下げたバージョンは再公開できません。既存のどのバージョンよりも大きい新しいバージョンで修正してください。"),
     ("dev.status.withdrawn", "取り下げ済み"),

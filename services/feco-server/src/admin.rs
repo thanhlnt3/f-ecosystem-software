@@ -1258,6 +1258,7 @@ pub async fn reviews(
 }
 
 /// Dựng trang app quản trị; `confirm` là (đích, lý do) khi hộp xác nhận quay lại đang mở.
+#[allow(clippy::too_many_arguments)]
 async fn render_app(
     state: &AppState,
     lang: Lang,

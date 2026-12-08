@@ -564,7 +564,8 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<note>"  # r
    ```
 
    The command prints "Pending review" and the version ID. A Windows package with an executable that is not Authenticode-signed is rejected;
-   a macOS package must be signed with a Developer ID and have the notarization ticket attached. You can also submit through the app page (paste the
+   a macOS package must be signed with a Developer ID and have the notarization ticket attached. A Linux package (`linux-x64`, `linux-arm64`)
+   needs no signature, but the executable must be an ELF file for the declared architecture. You can also submit through the app page (paste the
    manifest, upload a `.zip` file for each platform, click **Submit for review**).
 5. Moderation. `feco-server` runs the automated check queue every 10 seconds (it can also be run manually with
    `scan`). An app's first version, or a version that, compared with the last approved version, adds scopes or

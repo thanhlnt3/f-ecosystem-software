@@ -563,7 +563,8 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    ```
 
    Lệnh in "Chờ duyệt" và mã phiên bản. Gói Windows có tệp chạy chưa ký Authenticode bị từ chối;
-   gói macOS phải được ký Developer ID và đính vé notarize. Cũng nộp được qua trang app (dán
+   gói macOS phải được ký Developer ID và đính vé notarize. Gói Linux (`linux-x64`, `linux-arm64`)
+   không cần ký, nhưng tệp chạy phải là tệp ELF đúng kiến trúc. Cũng nộp được qua trang app (dán
    manifest, tải file `.zip` cho từng nền tảng, bấm **Gửi duyệt**).
 5. Kiểm duyệt. `feco-server` chạy hàng đợi kiểm tra tự động mỗi 10 giây (cũng chạy tay được bằng
    `scan`). Bản đầu tiên của app, hoặc bản so với bản đã duyệt gần nhất có thêm scope hay quyền hệ

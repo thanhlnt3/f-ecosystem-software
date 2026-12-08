@@ -51,9 +51,14 @@ summary = "Thu âm và phối nhạc"
 category = "Âm nhạc"
 
 [[platforms]]
-os = "windows"        # windows | macos
+os = "windows"        # windows | macos | linux
 arch = "x64"          # x64 | arm64
 entry = "SoundLab.exe"
+
+[[platforms]]
+os = "linux"          # ELF, không cần ký mã / no code signature
+arch = "x64"
+entry = "bin/soundlab"
 
 [scopes.profile]      # profile | email | locale | phone | billing | purchases
 required = true

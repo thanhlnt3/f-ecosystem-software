@@ -21,6 +21,13 @@ Thay đổi OpenSpec `repo-linked-submission`: nộp app từ repo, quản trị
 - **Tài liệu**: `/developer/docs#repo` hướng dẫn tạo token chỉ đọc, cài webhook cho từng nhà cung cấp, mẫu tên tệp release, và giữ dữ liệu tương thích ngược khi app có thể bị quay lại.
 - Câu hỏi mở: QUESTIONS.md 147–153.
 
+Thay đổi OpenSpec `linux-app-packages`: nộp app cho Linux.
+
+- `f-app.toml` nhận `os = "linux"`; nền tảng `linux-x64`, `linux-arm64`. Hộp thoại "Nộp app", `f-dev publish` và repo liên kết nhận gói Linux.
+- Gói Linux không cần chữ ký mã; tệp chạy phải là tệp ELF. Kiểm tra tự động so kiến trúc ELF (x86-64, AArch64) với manifest.
+- V-Launcher đặt quyền `0755` cho tệp chạy chính sau khi cài, kể cả khi zip nén trên Windows.
+- Cửa hàng web có bộ lọc "Linux".
+
 ## 1.22.0 (27/11/2026)
 
 Thay đổi OpenSpec `f-builder-feco-look`: V-Builder theo giao diện V-Launcher, chữ tiếng Việt hiện đủ dấu.

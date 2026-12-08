@@ -700,10 +700,19 @@ impl Launcher {
         );
         tokio::task::spawn_blocking(move || {
             extract_zip(&archive, &dest)?;
-            if !dest.join(&program).is_file() {
+            let path = dest.join(&program);
+            if !path.is_file() {
                 return Err(LauncherError::InvalidPackage(format!(
                     "gói không có file chạy {program}"
                 )));
+            }
+            // Zip tạo trên Windows không mang quyền Unix: tệp chạy chính vẫn phải chạy được
+            // (linux-app-packages). Không cấp quyền ghi cho nhóm hay người khác.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
+                    .map_err(io(&path))?;
             }
             Ok(())
         })

@@ -733,10 +733,10 @@ privacy_policy = "https://soundlab.example/privacy"
     );
     for p in platforms {
         let (os, arch) = p.split_once('-').unwrap();
-        let entry = if os == "windows" {
-            "SoundLab.exe"
-        } else {
-            "SoundLab.app/Contents/MacOS/SoundLab"
+        let entry = match os {
+            "windows" => "SoundLab.exe",
+            "linux" => "bin/soundlab",
+            _ => "SoundLab.app/Contents/MacOS/SoundLab",
         };
         m.push_str(&format!(
             "\n[[platforms]]\nos = \"{os}\"\narch = \"{arch}\"\nentry = \"{entry}\"\n"
@@ -897,6 +897,10 @@ async fn submit_app_dialog() {
         .map(|d| d.value().attr("open").is_some());
     assert_eq!(dialog, Some(false), "hộp thoại phải đóng khi mới mở trang");
     save_for_axe("developer.html", &page).await;
+    // linux-app-packages, scenario "Hộp thoại có ô gói Linux".
+    for p in ["windows-x64", "macos-arm64", "linux-x64", "linux-arm64"] {
+        assert!(page.contains(&format!(r#"id="sub-package-{p}""#)), "thiếu ô gói {p}");
+    }
     let csrf = csrf_of(&page);
     let fields = |repo: &str, branch: &str, token: &str| -> Vec<(String, String)> {
         vec![
@@ -2815,4 +2819,52 @@ async fn github_live_end_to_end() {
     println!("1.1.0: nguồn {origin}, commit {commit:?}, quét {status}");
     assert_eq!(commit.as_deref(), Some(c1.as_str()));
     assert_eq!(status, "scanned", "{report:?}");
+}
+
+/// linux-app-packages, scenario "Nộp gói Linux": gói ELF không ký được nhận, qua kiểm tra tự động
+/// và vào hàng chờ duyệt.
+#[tokio::test]
+async fn linux_package_is_submitted() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let st = local_state();
+    let s = stamp();
+    let app_id = format!("linux-{s}");
+    let name = format!("SoundLab Linux {s}");
+    let head = commit_hash(0x60_0000 + (s % 0xffff) as u32);
+    let mut repo = repo_with(&manifest(&app_id, &name, "1.0.0", &["linux-x64"]), &head, None);
+    repo.archives.insert(head.clone(), clean_source(&head));
+    set_repo(&format!("github/acme/{app_id}"), repo);
+    let (c, _) = developer("linux-dev", &format!("Linux Dev {s}")).await;
+    linked_app(
+        &c,
+        &format!("https://github.com/acme/{app_id}"),
+        &name,
+        "",
+        &[("linux-x64", zip_of(&[("bin/soundlab", fixtures::elf(0x3e))]))],
+    )
+    .await;
+    let versions = versions_of(&st, &app_id).await;
+    assert_eq!(versions.len(), 1, "{versions:?}");
+    assert_eq!(versions[0].1, "pending_review");
+    let v = version_id(&st, &app_id, "1.0.0").await;
+    let platforms: Vec<String> =
+        sqlx::query_scalar("SELECT platform FROM app_packages WHERE version_id = $1")
+            .bind(v)
+            .fetch_all(&st.db)
+            .await
+            .unwrap();
+    assert_eq!(platforms, ["linux-x64"]);
+    feco_server::review::process_due(&st).await.unwrap();
+    let (status, checks): (String, Value) =
+        sqlx::query_as("SELECT status, checks FROM app_versions WHERE id = $1")
+            .bind(v)
+            .fetch_one(&st.db)
+            .await
+            .unwrap();
+    assert_eq!(checks["packages"][0]["platform"], "linux-x64", "{checks}");
+    assert_eq!(checks["packages"][0]["problems"], json!([]), "{checks}");
+    assert_ne!(status, "rejected", "kiểm tra tự động không từ chối gói Linux: {checks}");
 }

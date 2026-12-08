@@ -1021,6 +1021,8 @@ mod tests {
         assert!(f.verified_only);
         assert_eq!(platform_label("windows-x64"), "Windows (x64)");
         assert_eq!(platform_label("macos-arm64"), "macOS (arm64)");
+        assert_eq!(platform_label("linux-x64"), "Linux (x64)");
+        assert_eq!(platform_label("linux-arm64"), "Linux (arm64)");
         assert_eq!(price_label(Lang::Vi, 0), "Miễn phí");
         assert_eq!(price_label(Lang::Vi, 49), "49 V-Coin");
         assert!(catalog::newer("1.10.0", "1.9.2"));

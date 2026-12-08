@@ -113,7 +113,7 @@ features = [                            # optional, at most 12 lines, each ≤ 1
 release_notes = "Added inventory report"  # changes in this version, ≤ 2,000 characters
 
 [[platforms]]
-os = "windows"          # windows | macos
+os = "windows"          # windows | macos | linux
 arch = "x64"            # x64 | arm64
 entry = "QuanLyKho.exe" # path to the executable, relative to the package root
 
@@ -121,6 +121,11 @@ entry = "QuanLyKho.exe" # path to the executable, relative to the package root
 os = "macos"
 arch = "arm64"
 entry = "QuanLyKho.app/Contents/MacOS/QuanLyKho"
+
+[[platforms]]
+os = "linux"            # Ubuntu and other Linux distributions
+arch = "x64"
+entry = "bin/quanlykho" # ELF executable
 
 [scopes.profile]
 required = true
@@ -309,15 +314,19 @@ subfolders or zip files named `<os>-<arch>`:
 ```
 dist/
 ├── windows-x64/QuanLyKho.exe, data/...
-└── macos-arm64/QuanLyKho.app/...
+├── macos-arm64/QuanLyKho.app/...
+└── linux-x64/bin/quanlykho, data/...
 ```
 
 For a single platform, point directly at the package folder. A package is at most 2 GB. Do not put
 `../`-style paths in the zip: the launcher rejects such a package.
 
-**Code signing is mandatory:** Windows executables are signed with Authenticode, macOS apps with
-Developer ID (notarize them so Gatekeeper does not warn).
-An unsigned package is rejected (`invalid_package`).
+**Code signing is mandatory for Windows and macOS:** Windows executables are signed with
+Authenticode, macOS apps with Developer ID (notarize them so Gatekeeper does not warn).
+An unsigned package is rejected (`invalid_package`). Linux has no operating-system code signing:
+Linux packages need no signature, but the executable must be an ELF file for the declared
+architecture. V-Eco signs the package with TUF on release, and V-Launcher makes the executable
+runnable after install, even when the zip was made on Windows.
 
 **Submit:**
 
@@ -414,8 +423,8 @@ sets up a dev launcher; see the README section "Hướng dẫn chạy hệ thố
 - [ ] Each scope has a clear `purpose`; only scopes actually used are requested; non-essential
       scopes have `required = false`.
 - [ ] `privacy_policy` is an accessible HTTPS page.
-- [ ] The executable is signed with Authenticode / Developer ID; `entry` is the correct path in the
-      package.
+- [ ] The executable is signed with Authenticode / Developer ID (Linux: an ELF file, no signature
+      needed); `entry` is the correct path in the package.
 - [ ] The app uses V-SDK (or standard OIDC) to sign in; it never asks for the V-Eco password itself.
 - [ ] The refresh token is stored in the operating system's secure storage, not written to plain
       files.

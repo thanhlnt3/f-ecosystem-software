@@ -1159,6 +1159,8 @@ pub fn inspect_package(zip_path: &std::path::Path, os: &str, entry: &str) -> Dev
                 ));
             }
         }
+        // Linux không có ký mã của hệ điều hành: toàn vẹn nhờ kiểm tra tự động, duyệt và chữ ký
+        // TUF (linux-app-packages).
         _ => {}
     }
     Ok(())
@@ -1946,6 +1948,10 @@ mod tests {
             ("SoundLab.app/Contents/CodeResources", b"ticket".to_vec()),
         ]);
         inspect_package(mac.path(), "macos", entry).expect("gói macOS đã ký và notarize");
+        // linux-app-packages 1.3: gói Linux không cần chữ ký; vẫn phải có tệp chạy khai báo.
+        let linux = zip_with(&[("bin/soundlab", fixtures::elf(0x3e))]);
+        inspect_package(linux.path(), "linux", "bin/soundlab").expect("gói Linux không ký được nhận");
+        assert!(message(inspect_package(linux.path(), "linux", "bin/other")).contains("bin/other"));
         let adhoc = zip_with(&[(entry, fixtures::macho(Some(8)))]);
         assert_eq!(
             message(inspect_package(adhoc.path(), "macos", entry)),

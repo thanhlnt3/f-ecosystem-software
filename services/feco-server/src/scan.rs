@@ -110,7 +110,8 @@ async fn clamd_scan(addr: SocketAddr, bytes: &[u8]) -> Result<Option<String>, St
     }
 }
 
-/// Kiến trúc của tệp chạy PE hoặc Mach-O (`x64`, `arm64`, `x86`); `None` nếu không phải tệp chạy.
+/// Kiến trúc của tệp chạy PE, Mach-O hoặc ELF (`x64`, `arm64`, `x86`); `None` nếu không phải tệp
+/// chạy.
 pub fn executable_archs(bytes: &[u8]) -> Option<Vec<&'static str>> {
     let u16le = |at: usize| Some(u16::from_le_bytes(bytes.get(at..at + 2)?.try_into().ok()?));
     let u32le = |at: usize| Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?));
@@ -130,6 +131,26 @@ pub fn executable_archs(bytes: &[u8]) -> Option<Vec<&'static str>> {
             0x8664 => "x64",
             0xaa64 => "arm64",
             0x014c => "x86",
+            _ => "khác",
+        }]);
+    }
+    // ELF (Linux): e_type ET_EXEC hoặc ET_DYN, e_machine ở byte 18 theo thứ tự byte của EI_DATA.
+    if bytes.get(..4) == Some(b"ELF") {
+        let u16at = |at: usize| -> Option<u16> {
+            let b: [u8; 2] = bytes.get(at..at + 2)?.try_into().ok()?;
+            match bytes.get(5)? {
+                1 => Some(u16::from_le_bytes(b)),
+                2 => Some(u16::from_be_bytes(b)),
+                _ => None,
+            }
+        };
+        if !matches!(u16at(16)?, 2 | 3) {
+            return None;
+        }
+        return Some(vec![match u16at(18)? {
+            0x3e => "x64",
+            0xb7 => "arm64",
+            0x03 => "x86",
             _ => "khác",
         }]);
     }
@@ -512,6 +533,17 @@ mod tests {
             Some(vec!["arm64"])
         );
         assert_eq!(executable_archs(b"#!/bin/sh"), None);
+        // linux-app-packages 1.2: ELF x86-64, AArch64; big-endian; tệp .o (ET_REL) không phải tệp chạy.
+        assert_eq!(executable_archs(&fixtures::elf(0x3e)), Some(vec!["x64"]));
+        assert_eq!(executable_archs(&fixtures::elf(0xb7)), Some(vec!["arm64"]));
+        let mut be = fixtures::elf(0);
+        be[5] = 2;
+        be[16..18].copy_from_slice(&2u16.to_be_bytes());
+        be[18..20].copy_from_slice(&0xb7u16.to_be_bytes());
+        assert_eq!(executable_archs(&be), Some(vec!["arm64"]));
+        let mut rel = fixtures::elf(0x3e);
+        rel[16..18].copy_from_slice(&1u16.to_le_bytes());
+        assert_eq!(executable_archs(&rel), None);
         assert_eq!(packer(&fixtures::pe(true)), None);
         assert_eq!(
             packer(&fixtures::pe_for(0x8664, true, &["UPX0", "UPX1"])),
@@ -630,6 +662,32 @@ mod tests {
         .await;
         assert_eq!(clash.files, 0, "không đọc nội dung gói có mục trùng");
         assert!(clash.problems[0].contains("trùng đường dẫn"), "{clash:?}");
+    }
+
+    /// linux-app-packages 1.2: "Kiến trúc Linux không khớp", "Tệp chạy Linux không phải ELF".
+    #[tokio::test]
+    async fn linux_package_reports() {
+        let engines = [Engine::Signatures(Vec::new())];
+        let check = |platform: &'static str, arch: &'static str, bytes: Vec<u8>| {
+            let engines = engines.clone();
+            async move {
+                let zip = zip_with(&[("bin/soundlab", bytes)]);
+                check_package(zip.path(), platform, "bin/soundlab", arch, &engines, true).await
+            }
+        };
+        let ok = check("linux-x64", "x64", fixtures::elf(0x3e)).await;
+        assert!(ok.problems.is_empty(), "{ok:?}");
+        let ok = check("linux-arm64", "arm64", fixtures::elf(0xb7)).await;
+        assert!(ok.problems.is_empty(), "{ok:?}");
+        let wrong = check("linux-arm64", "arm64", fixtures::elf(0x3e)).await;
+        assert_eq!(
+            wrong.problems,
+            ["Kiến trúc không khớp: f-app.toml khai báo linux-arm64 nhưng bin/soundlab là x64"]
+        );
+        let script = check("linux-x64", "x64", b"#!/bin/sh
+echo hi
+".to_vec()).await;
+        assert_eq!(script.problems, ["bin/soundlab không phải tệp chạy của linux-x64"]);
     }
 
     /// Gói quá nhiều mục bị từ chối mà không đọc từng mục (mở gói một lần).

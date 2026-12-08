@@ -108,7 +108,7 @@ features = [                            # không bắt buộc, tối đa 12 dòn
 release_notes = "Thêm báo cáo tồn kho"  # thay đổi của phiên bản này, ≤ 2.000 ký tự
 
 [[platforms]]
-os = "windows"          # windows | macos
+os = "windows"          # windows | macos | linux
 arch = "x64"            # x64 | arm64
 entry = "QuanLyKho.exe" # đường dẫn tệp chạy, tính từ gốc gói
 
@@ -116,6 +116,11 @@ entry = "QuanLyKho.exe" # đường dẫn tệp chạy, tính từ gốc gói
 os = "macos"
 arch = "arm64"
 entry = "QuanLyKho.app/Contents/MacOS/QuanLyKho"
+
+[[platforms]]
+os = "linux"            # Ubuntu và các bản Linux khác
+arch = "x64"
+entry = "bin/quanlykho" # tệp ELF
 
 [scopes.profile]
 required = true
@@ -294,14 +299,17 @@ Trả 2xx khi đã nhận. Không nhận được 2xx, V-Eco gửi lại sau 1, 
 ```
 dist/
 ├── windows-x64/QuanLyKho.exe, data/...
-└── macos-arm64/QuanLyKho.app/...
+├── macos-arm64/QuanLyKho.app/...
+└── linux-x64/bin/quanlykho, data/...
 ```
 
 Một nền tảng thì trỏ thẳng vào thư mục gói. Gói tối đa 2 GB. Không đặt đường dẫn kiểu `../` trong
 zip: launcher từ chối gói như vậy.
 
-**Ký mã là bắt buộc:** tệp chạy Windows ký Authenticode, app macOS ký Developer ID (nên notarize để Gatekeeper không cảnh báo).
-Gói chưa ký bị từ chối (`invalid_package`).
+**Ký mã là bắt buộc với Windows và macOS:** tệp chạy Windows ký Authenticode, app macOS ký Developer ID (nên notarize để Gatekeeper không cảnh báo).
+Gói chưa ký bị từ chối (`invalid_package`). Linux không có ký mã của hệ điều hành: gói Linux không
+cần chữ ký, nhưng tệp chạy phải là tệp ELF đúng kiến trúc khai báo. V-Eco ký gói bằng TUF khi phát
+hành, và V-Launcher đặt quyền chạy cho tệp chạy sau khi cài, kể cả khi zip được nén trên Windows.
 
 **Nộp:**
 
@@ -387,7 +395,8 @@ README phần "Hướng dẫn chạy hệ thống":
 - [ ] Mỗi scope có `purpose` rõ ràng; chỉ xin scope thật sự dùng; scope không thiết yếu để
       `required = false`.
 - [ ] `privacy_policy` là trang HTTPS truy cập được.
-- [ ] Tệp chạy đã ký Authenticode / Developer ID; `entry` đúng đường dẫn trong gói.
+- [ ] Tệp chạy đã ký Authenticode / Developer ID (Linux: tệp ELF, không cần ký); `entry` đúng
+      đường dẫn trong gói.
 - [ ] App dùng V-SDK (hoặc OIDC chuẩn) để đăng nhập; không tự hỏi mật khẩu V-Eco.
 - [ ] Lưu refresh token trong kho bảo mật của hệ điều hành, không ghi ra tệp thường.
 - [ ] Dữ liệu riêng của app nằm trong `FECO_APP_DATA_DIR`.

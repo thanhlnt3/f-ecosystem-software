@@ -144,6 +144,19 @@ pub fn macho(file: &[u8]) -> Signature {
 pub mod fixtures {
     use super::SIGNED_DATA_OID;
 
+    /// Phần đầu ELF64 tối thiểu (tệp chạy Linux, PIE); `machine`: 0x3e x86-64, 0xb7 AArch64.
+    pub fn elf(machine: u16) -> Vec<u8> {
+        let mut b = vec![0u8; 128];
+        b[..4].copy_from_slice(b"ELF");
+        b[4] = 2; // ELFCLASS64
+        b[5] = 1; // little-endian
+        b[6] = 1; // EV_CURRENT
+        b[16..18].copy_from_slice(&3u16.to_le_bytes()); // ET_DYN
+        b[18..20].copy_from_slice(&machine.to_le_bytes());
+        b[20..24].copy_from_slice(&1u32.to_le_bytes());
+        b
+    }
+
     /// Tệp PE32+ x64 tối thiểu; `signed` thì kèm bảng chứng thư Authenticode.
     pub fn pe(signed: bool) -> Vec<u8> {
         pe_for(0x8664, signed, &[])

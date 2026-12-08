@@ -88,7 +88,14 @@ struct HomePage {
 }
 
 /// Nền tảng có ô tệp trong hộp thoại "Nộp app" (mọi tổ hợp `os`-`arch` của manifest).
-pub const SUBMIT_PLATFORMS: &[&str] = &["windows-x64", "windows-arm64", "macos-x64", "macos-arm64"];
+pub const SUBMIT_PLATFORMS: &[&str] = &[
+    "windows-x64",
+    "windows-arm64",
+    "macos-x64",
+    "macos-arm64",
+    "linux-x64",
+    "linux-arm64",
+];
 
 /// Giá trị đã nhập của hộp thoại "Nộp app", giữ lại khi báo lỗi (trừ token và tệp).
 #[derive(Default)]

@@ -631,4 +631,42 @@ mod tests {
         let w = warnings(&feco_manifest::parse(&with_scope).unwrap());
         assert_eq!(w.len(), 1, "{w:?}");
     }
+
+    /// linux-app-packages 2.2: manifest Linux đóng gói thành `linux-x64.zip`, tệp chạy có quyền
+    /// chạy (kể cả khi đóng gói trên Windows).
+    #[test]
+    fn linux_package_is_packed_with_exec_bit() {
+        let dir = tempfile::tempdir().unwrap();
+        let build = dir.path().join("build");
+        for f in ["bin/kibi", "licenses/LICENSE-MIT", "licenses/LICENSE-APACHE"] {
+            let p = build.join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, b"x").unwrap();
+        }
+        let manifest = dir.path().join("f-app.toml");
+        std::fs::write(
+            &manifest,
+            MANIFEST
+                .replace("os = \"windows\"", "os = \"linux\"")
+                .replace("bin/kibi.exe", "bin/kibi"),
+        )
+        .unwrap();
+        let args: Vec<String> = [
+            "--manifest",
+            manifest.to_str().unwrap(),
+            "--package",
+            build.to_str().unwrap(),
+            "--out",
+            dir.path().join("dist").to_str().unwrap(),
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        let out = pack(&flags(&args).unwrap()).unwrap();
+        assert!(out.contains("linux-x64.zip"), "{out}");
+        let file = std::fs::File::open(dir.path().join("dist/linux-x64.zip")).unwrap();
+        let mut zip = zip::ZipArchive::new(file).unwrap();
+        let entry = zip.by_name("bin/kibi").unwrap();
+        assert_eq!(entry.unix_mode().map(|m| m & 0o777), Some(0o755));
+    }
 }

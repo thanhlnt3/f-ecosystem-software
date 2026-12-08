@@ -29,9 +29,14 @@ async fn public(path: &Path) -> feco_tuf::Key {
 }
 
 fn make_zip(path: &Path, files: &[(&str, &[u8])]) {
+    make_zip_mode(path, files, 0o755)
+}
+
+/// `mode`: quyền Unix ghi trong zip (0o644: như zip tạo trên Windows, tệp chạy không có quyền chạy).
+fn make_zip_mode(path: &Path, files: &[(&str, &[u8])], mode: u32) {
     let file = std::fs::File::create(path).unwrap();
     let mut zip = zip::ZipWriter::new(file);
-    let options = zip::write::SimpleFileOptions::default().unix_permissions(0o755);
+    let options = zip::write::SimpleFileOptions::default().unix_permissions(mode);
     for (name, data) in files {
         zip.start_file(*name, options).unwrap();
         zip.write_all(data).unwrap();
@@ -95,11 +100,21 @@ impl Fixture {
 
     /// Ký một phiên bản app (gói zip có file chạy `bin/<app>.cmd`).
     async fn publish(&self, app: &str, version: &str, files: &[(&str, &[u8])]) -> String {
+        self.publish_mode(app, version, files, 0o755).await
+    }
+
+    async fn publish_mode(
+        &self,
+        app: &str,
+        version: &str,
+        files: &[(&str, &[u8])],
+        mode: u32,
+    ) -> String {
         let name = target(app, version);
         let upload = self.tmp.path().join("uploads");
         std::fs::create_dir_all(&upload).unwrap();
         let file = upload.join(&name);
-        make_zip(&file, files);
+        make_zip_mode(&file, files, mode);
         let meta = TargetMeta {
             app: app.into(),
             version: version.into(),
@@ -1053,4 +1068,31 @@ async fn no_downgrade_without_rollback() {
     assert!(l.downgrade_all(Timestamp::now(), &Default::default()).await.is_empty());
     assert!(l.state().rollback.is_empty());
     assert_eq!(l.prepare_launch("soundlab").unwrap().version, "1.3.0");
+}
+
+/// linux-app-packages 3.1, scenario "Zip không mang quyền Unix": tệp chạy chính được đặt quyền
+/// 0755 sau khi giải nén; tệp khác giữ quyền trong zip.
+#[cfg(unix)]
+#[tokio::test]
+async fn entry_gets_exec_bit_when_zip_has_none() {
+    use std::os::unix::fs::PermissionsExt;
+    let f = Fixture::new().await;
+    f.publish_mode(
+        "soundlab",
+        "1.0.0",
+        &[("bin/soundlab.cmd", b"#!/bin/sh
+echo hi
+"), ("README.txt", b"doc")],
+        0o644,
+    )
+    .await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.install(&entry(&l, "soundlab", "1.0.0"), Timestamp::now())
+        .await
+        .unwrap();
+    let plan = l.prepare_launch("soundlab").unwrap();
+    let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode(&plan.program), 0o755);
+    assert_eq!(mode(&plan.program.parent().unwrap().parent().unwrap().join("README.txt")), 0o644);
 }
