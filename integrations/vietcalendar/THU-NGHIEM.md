@@ -16,10 +16,12 @@ cd <thư-mục-repo-F-Eco>
 cd <thư-mục-repo-F-Eco>
 docker compose -f infra/docker-compose.yml up -d --wait     # Postgres, Kratos, Hydra, Mailpit
 scripts/dev-launcher.sh setup                               # chỉ cần lần đầu: khóa, kho TUF, .dev/launcher-client-id
-FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)" cargo run -p feco-server
+FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)" cargo run -p feco-server --bin feco-server
 ```
 
 Chờ tới dòng `feco-server đang chạy`. Để nguyên terminal này.
+
+> `scripts/dev-launcher.sh setup` in ra một loạt dòng `export ...` (dành cho app mẫu của F-Eco). **Không** chạy các dòng đó, nhất là `FSDK_SCOPES`: nó làm VietCalendar không xin quyền email và đăng nhập sẽ lỗi.
 
 ## Terminal 2 – Dựng gói VietCalendar và chạy server VietCalendar
 
@@ -41,6 +43,7 @@ Server VietCalendar chạy nền trong Docker; terminal này dùng xong có th�
 
 ```bash
 cd <thư-mục-repo-F-Eco>
+unset FSDK_SCOPES FECO_CLIENT_ID FECO_ISSUER_URL FECO_SERVER_URL   # phòng khi đã lỡ export ở trên
 export FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)"
 export FECO_LAUNCHER_TUF="$PWD/.dev/tuf/repo"
 export FECO_LAUNCHER_SERVER=http://127.0.0.1:8080/
