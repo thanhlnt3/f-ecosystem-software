@@ -419,7 +419,6 @@ Biến môi trường cho máy chủ VietCalendar (apps/api-rs):
   FECO_INTROSPECTION_URL=${HYDRA_ADMIN:-http://127.0.0.1:4445}/admin/oauth2/introspect
 Biến môi trường khi mở app desktop (nếu dùng máy chủ dev cổng 3191):
   VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191
-  FSDK_SCOPES="openid offline_access profile email"
 ENVEOF
 }
 

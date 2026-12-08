@@ -14,7 +14,7 @@ VietCalendar gồm hai phần chính:
 2. App gửi access token F-Eco tới máy chủ VietCalendar (`POST /api/auth/feco/exchange`).
 3. Máy chủ VietCalendar kiểm tra token qua JWKS hoặc OAuth2 introspection (`FECO_INTROSPECTION_URL`), gọi `GET {FECO_SERVER_URL}v1/me` để lấy `sub` pairwise và `email` đã xác minh (`email_verified = true`), rồi cấp phiên làm việc của VietCalendar.
 
-> **Lưu ý cấu hình client:** `apps/desktop/src/auth.rs` gọi `fsdk::Config::from_env()` mà chưa gắn `.scopes("openid offline_access profile email")`, nên nếu không đặt `FSDK_SCOPES="openid offline_access profile email"`, F-SDK chỉ xin `openid offline_access profile` và `/v1/me` sẽ không trả về `email` cho `apps/api-rs`.
+Hướng dẫn chạy thử nhanh từng bước: [`THU-NGHIEM.md`](THU-NGHIEM.md).
 
 ## Dựng gói desktop
 
@@ -55,7 +55,6 @@ APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
 | Biến | Giá trị mẫu (dev) | Ghi chú |
 |---|---|---|
 | `VIETCALENDAR_SERVER_URL` | `http://127.0.0.1:3191` | Mặc định trong app là `http://127.0.0.1:3000` |
-| `FSDK_SCOPES` | `openid offline_access profile email` | Cần `email` để `exchange_feco` nhận `email_verified = true` |
 
 ## Đưa vào kho TUF và danh mục F-Store dev
 
