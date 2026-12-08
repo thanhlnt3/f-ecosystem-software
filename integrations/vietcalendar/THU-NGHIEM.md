@@ -5,7 +5,9 @@
 ## 1. Khởi động hai hệ thống (nếu chưa chạy)
 
 ```bash
-# F-Eco (tại thư mục gốc repo F-Eco)
+cd /home/huy_vu/orca/workspaces/f-ecosystem-software/cutlassfish   # thư mục gốc repo F-Eco (nhánh integrate/vietcalendar)
+
+# F-Eco
 docker compose -f infra/docker-compose.yml up -d --wait
 FECO_ENV=dev cargo run -p feco-server &   # xem thêm .dev/launcher-client-id sau setup
 scripts/dev-launcher.sh setup
@@ -23,6 +25,7 @@ APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
 ## 2. Mở F-Launcher và thử VietCalendar
 
 ```bash
+cd /home/huy_vu/orca/workspaces/f-ecosystem-software/cutlassfish   # thư mục gốc repo F-Eco (nhánh integrate/vietcalendar)
 export FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)"
 export FECO_LAUNCHER_TUF="$PWD/.dev/tuf/repo"
 export FECO_LAUNCHER_SERVER=http://127.0.0.1:8080/
@@ -40,6 +43,7 @@ cargo run -p feco-launcher
 ## 3. Dừng và dọn dẹp
 
 ```bash
+cd /home/huy_vu/orca/workspaces/f-ecosystem-software/cutlassfish   # thư mục gốc repo F-Eco (nhánh integrate/vietcalendar)
 pkill -f "feco-server" || true
 pkill -f "vietcalendar-api" || true
 docker compose -f infra/docker-compose.yml down -v
