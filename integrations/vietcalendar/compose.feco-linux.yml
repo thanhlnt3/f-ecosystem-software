@@ -1,0 +1,18 @@
+# Máy chủ F-Eco và Hydra dev chỉ lắng nghe trên loopback của máy Linux.
+services:
+  app:
+    network_mode: host
+    ports: !reset []
+    environment:
+      HOST: 127.0.0.1
+      PORT: '${APP_PORT:-3191}'
+      DATABASE_URL: 'postgresql://vietcalendar:vietcalendar@127.0.0.1:${POSTGRES_PORT:-5591}/vietcalendar'
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: '${SMTP_PORT:-1191}'
+      FECO_ISSUER_URL: http://127.0.0.1:4444/
+      FECO_SERVER_URL: http://127.0.0.1:8080/
+      FECO_AUDIENCE: vietcalendar
+      FECO_CLIENT_ID: '${FECO_VIETCALENDAR_CLIENT_ID:-}'
+      FECO_INTROSPECTION_URL: http://127.0.0.1:4445/admin/oauth2/introspect
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', 'http://127.0.0.1:${APP_PORT:-3191}/healthz']

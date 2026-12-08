@@ -4,8 +4,8 @@ Quét bằng `feco-codescan` trên bản checkout tại đúng commit ghim trong
 
 - **Ngày quét**: 2026-12-08
 - **Repo**: https://github.com/XyzHuy/vietcalendar
-- **Commit**: `b397a4bf462200c976b2c8b0ac89e23004de1bae`
-- **Phạm vi**: 454 tệp (14203 KB), 1026 thư viện đọc từ lockfile (`Cargo.lock` 656 crates.io, `pnpm-lock.yaml` 370 npm), đã tra OSV.dev.
+- **Commit**: `c8ce9855175b4007e3eeb933678e509dab284d9a`
+- **Phạm vi**: 456 tệp (14255 KB), 1026 thư viện đọc từ lockfile (`Cargo.lock` 656 crates.io, `pnpm-lock.yaml` 370 npm), đã tra OSV.dev.
 
 ## Số phát hiện
 

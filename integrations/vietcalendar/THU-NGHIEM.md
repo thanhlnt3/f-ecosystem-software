@@ -1,4 +1,4 @@
-# Thử nghiệm nhanh F-Eco + VietCalendar trên máy
+# Thử nghiệm nhanh F-Eco + VietCalendar trên máy Linux
 
 Cần **3 cửa sổ terminal**. Terminal 1 và 2 chạy server và phải **để mở suốt** lúc thử; đóng chúng là server tắt.
 
@@ -29,12 +29,17 @@ Chờ tới dòng `feco-server đang chạy`. Để nguyên terminal này.
 ```bash
 cd <thư-mục-repo-F-Eco>
 integrations/vietcalendar/build.sh          # dựng gói từ commit đã ghim (lần đầu mất vài phút)
-scripts/dev-apps.sh vietcalendar            # đưa VietCalendar vào kho app dev (Cửa hàng)
+VIETCALENDAR_VERSION=0.1.1-dev.20261208235959 scripts/dev-apps.sh vietcalendar
 
 APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
   PUBLIC_URL=http://127.0.0.1:3191 \
-  docker compose -p vietcal-feco-e2e -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml up -d --build --wait
+  FECO_VIETCALENDAR_CLIENT_ID="$(cat .dev/vietcalendar-client-id)" \
+  docker compose -p vietcal-feco-e2e \
+    -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml \
+    -f integrations/vietcalendar/compose.feco-linux.yml up -d --build --wait
 ```
+
+Bản dev có số phiên bản riêng để kho TUF phát hành gói mới. Nếu đổi commit ghim, đặt số phiên bản cao hơn phiên bản đã phát hành. Tệp Compose bổ sung bật xác thực F-Eco và cho API VietCalendar kết nối tới F-Eco và Hydra qua loopback của máy Linux.
 
 Server VietCalendar chạy nền trong Docker; terminal này dùng xong có thể đóng.
 
@@ -51,6 +56,8 @@ export FECO_LAUNCHER_HYDRA=http://127.0.0.1:4444/
 export VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191
 cargo run -p feco-launcher
 ```
+
+Khi điều khiển cửa sổ bằng Orca Computer Use trên Linux, thay lệnh `cargo run` cuối bằng `cargo run -p feco-launcher --features eframe/accesskit` để Orca nhận diện các nút qua AT-SPI.
 
 Trong F-Launcher:
 
@@ -72,5 +79,7 @@ Nếu bấm Đăng nhập báo "127.0.0.1 refused to connect": Terminal 1 chưa 
 ```bash
 cd <thư-mục-repo-F-Eco>
 docker compose -f infra/docker-compose.yml down
-docker compose -p vietcal-feco-e2e -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml down
+docker compose -p vietcal-feco-e2e \
+  -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml \
+  -f integrations/vietcalendar/compose.feco-linux.yml down
 ```
