@@ -9,8 +9,10 @@ cd /home/huy_vu/orca/workspaces/f-ecosystem-software/cutlassfish   # thư mục 
 
 # F-Eco
 docker compose -f infra/docker-compose.yml up -d --wait
-FECO_ENV=dev cargo run -p feco-server &   # xem thêm .dev/launcher-client-id sau setup
-scripts/dev-launcher.sh setup
+scripts/dev-launcher.sh setup            # tạo .dev/launcher-client-id, kho TUF (chạy một lần)
+# Chạy feco-server ở một terminal riêng và để nó chạy (Ctrl+C để tắt):
+FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)" cargo run -p feco-server
+# Mở terminal khác, cd lại thư mục trên, rồi:
 integrations/vietcalendar/build.sh
 scripts/dev-apps.sh vietcalendar
 
