@@ -20,6 +20,8 @@
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vpdf        # app desktop VPdf (gói dựng bằng integrations/vpdf/build.sh)
+#   scripts/dev-apps.sh vietcalendar # app desktop VietCalendar (gói dựng bằng
+#                                   # integrations/vietcalendar/build.sh)
 #   scripts/dev-apps.sh mentor      # Mentor: client OAuth phía máy chủ, target web; có
 #                                   # MENTOR_DESKTOP_ZIP thì thêm target desktop; logo, danh mục; in biến
 #                                   # môi trường cho gateway Mentor (integrations/mentor/README.md).
@@ -377,6 +379,50 @@ vpdf() {
     "MIT OR Apache-2.0" "https://github.com/thanhlnt3/vpdf" "false" "desktop-vpdf"
 }
 
+# App desktop VietCalendar (integrations/vietcalendar): lịch làm việc & lịch âm Việt Nam.
+# Gói dựng từ mã nguồn bằng integrations/vietcalendar/build.sh (đặt VIETCALENDAR_PKG nếu gói nằm chỗ khác).
+vietcalendar() {
+  need_repo
+  build
+  local id=vietcalendar name="VietCalendar" version="${VIETCALENDAR_VERSION:-0.1.0}"
+  local pkg="${VIETCALENDAR_PKG:-$EXT/vietcalendar/pkg}"
+  local entry="vietcalendar-desktop"
+  [[ -f "$pkg/vietcalendar-desktop.exe" ]] && entry="vietcalendar-desktop.exe"
+  [[ -d "$pkg/VietCalendar.app" ]] && entry="VietCalendar.app/Contents/MacOS/vietcalendar-desktop"
+  [[ -e "$pkg/$entry" ]] || { echo "chưa có gói: chạy integrations/vietcalendar/build.sh $pkg" >&2; exit 1; }
+  ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
+    \"response_types\":[\"code\"],\"scope\":\"openid offline_access profile email locale\",
+    \"redirect_uris\":[\"http://127.0.0.1:47280/callback\"],\"token_endpoint_auth_method\":\"none\",
+    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietcalendar.vietsoft.example/privacy\",
+    \"metadata\":{\"developer\":\"VietCalendar Contributors\",\"scopes\":{
+      \"profile\":{\"required\":true,\"purpose_vi\":\"Hiển thị tên và thông tin tài khoản của bạn trong VietCalendar\",\"purpose_en\":\"Show your name and account info in VietCalendar\"},
+      \"email\":{\"required\":true,\"purpose_vi\":\"Nhận và gửi lời mời họp qua email nội bộ\",\"purpose_en\":\"Receive and send meeting invitations via email\"},
+      \"locale\":{\"required\":false,\"purpose_vi\":\"Đồng bộ múi giờ và ngôn ngữ hiển thị\",\"purpose_en\":\"Sync timezone and display language\"}}}}"
+  local client
+  client="$(cat "$DEV/$id-client-id")"
+  ICON="$pkg/assets/vietcalendar-icon-128.png"
+  WEBSITE="https://vietcalendar.vietsoft.example"
+  DESCRIPTION="VietCalendar là ứng dụng lịch gốc trên máy tính cho hệ sinh thái F-Eco: lịch âm Việt Nam (1900–2099), ngày lễ và ngày làm việc bù, lặp lại theo âm lịch và dương lịch, mời họp và phản hồi RSVP, tìm lịch đồng nghiệp, đặt phòng họp, nhập/xuất .ics, thông báo nhắc lịch và bộ nhớ đệm SQLite ngoại tuyến."
+  FEATURES="Xem Ngày, Tuần, Tháng, Năm và Lịch biểu|Lịch âm Việt Nam chính xác (mùng 1, rằm, tháng nhuận)|Tìm người và so sánh lịch đồng nghiệp|Mời khách, trả lời RSVP và đặt phòng họp|Thông báo nhắc nhở gốc trên hệ điều hành|Bộ nhớ đệm SQLite ngoại tuyến"
+  NOTES="Bản 0.1.0 (commit $(tr -d '\r\n' < "$ROOT/integrations/vietcalendar/VIETCALENDAR_COMMIT" | cut -c1-12)): tích hợp F-Eco OIDC và đóng gói F-Launcher."
+  publish_app "$id" "$name" "$version" "$pkg" "$entry" "$client" \
+    "Lịch làm việc & lịch âm Việt Nam cho hệ sinh thái F-Eco." productivity \
+    "VietCalendar Contributors" "MIT" "https://github.com/XyzHuy/vietcalendar" "false" "$client"
+  cat >&2 <<ENVEOF
+
+Đã đưa VietCalendar vào kho TUF và danh mục dev.
+Biến môi trường cho máy chủ VietCalendar (apps/api-rs):
+  FECO_ISSUER_URL=${HYDRA_PUBLIC:-http://127.0.0.1:4444}/
+  FECO_SERVER_URL=${FECO_SERVER_URL:-http://127.0.0.1:8080/}
+  FECO_AUDIENCE=vietcalendar
+  FECO_CLIENT_ID=$client
+  FECO_INTROSPECTION_URL=${HYDRA_ADMIN:-http://127.0.0.1:4445}/admin/oauth2/introspect
+Biến môi trường khi mở app desktop (nếu dùng máy chủ dev cổng 3191):
+  VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191
+  FSDK_SCOPES="openid offline_access profile email"
+ENVEOF
+}
+
 # Mentor (thay đổi mentor-integration): một app, hai target. Target `web` mở thẳng đăng nhập F-Eco
 # của gateway Mentor; target desktop (Windows) lấy từ gói `mentor-<phiên bản>-windows-x64.zip` do CI
 # của F-Eco dựng (đặt MENTOR_DESKTOP_ZIP). Mã Mentor không nằm trong gói web.
@@ -457,6 +503,7 @@ case "${1:-}" in
   thesisai) thesisai ;;
   binhai) binhai ;;
   vpdf) vpdf ;;
+  vietcalendar) vietcalendar ;;
   mentor) mentor ;;
   icons) icons ;;
   github) shift; github "$@" ;;

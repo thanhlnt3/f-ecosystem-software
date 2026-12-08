@@ -1,0 +1,7 @@
+# Phát hiện của feco-codescan trong VietCalendar đã được xem xét (xem SCAN.md).
+# Mỗi mục: rule (tên luật), path (glob theo đường dẫn trong repo), reason (bắt buộc).
+# Chỉ ghi phát hiện sai (không phải vấn đề thật). Lỗ hổng thư viện thật không được ghi vào đây.
+#
+# Lần quét 08/12/2026 (commit 97c2b8460117910604729d0338ac76deb97756d2):
+# 0 critical, 2 high (tinypool trong pnpm-lock.yaml — devDependency của vitest, không có trong gói desktop),
+# 14 medium. Không có phát hiện sai nào cần ghi ngoại lệ.
