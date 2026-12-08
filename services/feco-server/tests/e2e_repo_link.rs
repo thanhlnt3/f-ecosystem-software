@@ -2868,3 +2868,72 @@ async fn linux_package_is_submitted() {
     assert_eq!(checks["packages"][0]["problems"], json!([]), "{checks}");
     assert_ne!(status, "rejected", "kiểm tra tự động không từ chối gói Linux: {checks}");
 }
+
+/// developer-portal-start: trang bắt đầu của cổng nhà phát triển (scenario "Chưa có app", "Tạo app
+/// desktop không nhập địa chỉ chuyển hướng", "App có máy chủ riêng vẫn cần địa chỉ chuyển hướng",
+/// "Đã có app").
+#[tokio::test]
+async fn developer_portal_start() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let s = stamp();
+    let (c, _) = developer("start-dev", &format!("Start {s}")).await;
+    let page = get(&c, "/developer").await;
+    save_for_axe("developer-start.html", &page).await;
+    let doc = Html::parse_document(&page);
+    let one = |sel: &str| doc.select(&Selector::parse(sel).unwrap()).count();
+
+    // --- "Chưa có app": hai lựa chọn, hướng dẫn, không có trường đăng nhập hiện sẵn, không có f-dev.
+    assert_eq!(one("#start #start-repo #submit-app-open"), 1, "{page}");
+    assert_eq!(one("#start #start-upload #create-app-open"), 1);
+    assert_eq!(text_of(&page, "#start-repo-title"), "Từ repo Git Khuyên dùng");
+    assert_eq!(text_of(&page, "#start-upload-title"), "Tự tải lên");
+    assert_eq!(one(r#"#start a[href="/developer/docs"]"#), 1);
+    // Biểu mẫu tạo app nằm trong hộp thoại đóng; loại app và địa chỉ chuyển hướng trong phần gập.
+    assert_eq!(one("dialog#create-app:not([open]) form#app-form"), 1);
+    assert_eq!(one("details#signin-settings:not([open]) #redirects:not([required])"), 1);
+    assert_eq!(one("#apps, #new-app, #cli-tools, #token-form"), 0);
+
+    // --- "Tạo app desktop không nhập địa chỉ chuyển hướng".
+    let app_id = format!("start-{s}");
+    let csrf = csrf_of(&page);
+    let (status, body) = post(
+        &c,
+        "/developer/apps",
+        &csrf,
+        &[("app_id", &app_id), ("name", "Start App"), ("kind", "desktop"), ("redirects", "")],
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let app_page = get(&c, &format!("/developer/apps/{app_id}")).await;
+    assert_eq!(text_of(&app_page, "#redirects-form #redirects"), "http://127.0.0.1/callback");
+
+    // --- "App có máy chủ riêng vẫn cần địa chỉ chuyển hướng".
+    let server_id = format!("start-srv-{s}");
+    let (_, body) = post(
+        &c,
+        "/developer/apps",
+        &csrf,
+        &[("app_id", &server_id), ("name", "Server App"), ("kind", "server"), ("redirects", "")],
+    )
+    .await;
+    assert!(body.contains("Cần từ 1 đến 10 địa chỉ chuyển hướng."), "{body}");
+    let st = local_state();
+    assert_eq!(app_count(&st, &server_id).await, 0);
+
+    // --- "Đã có app": danh sách trước dòng "App mới"; f-dev trong phần gập.
+    let page = get(&c, "/developer").await;
+    save_for_axe("developer-apps.html", &page).await;
+    let doc = Html::parse_document(&page);
+    let one = |sel: &str| doc.select(&Selector::parse(sel).unwrap()).count();
+    assert_eq!(one("#start"), 0);
+    assert_eq!(one(&format!(r#"#apps a[href="/developer/apps/{app_id}"]"#)), 1);
+    assert_eq!(one("#new-app #submit-app-open"), 1);
+    assert_eq!(one("#new-app #create-app-open"), 1);
+    assert!(page.find(r#"id="apps""#).unwrap() < page.find(r#"id="new-app""#).unwrap());
+    assert_eq!(text_of(&page, "#new-app-title"), "App mới");
+    assert_eq!(one("details#cli-tools:not([open]) form#token-form"), 1);
+    assert_eq!(text_of(&page, "#cli-tools summary"), "Công cụ dòng lệnh (f-dev)");
+}

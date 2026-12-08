@@ -21,6 +21,12 @@ Thay đổi OpenSpec `repo-linked-submission`: nộp app từ repo, quản trị
 - **Tài liệu**: `/developer/docs#repo` hướng dẫn tạo token chỉ đọc, cài webhook cho từng nhà cung cấp, mẫu tên tệp release, và giữ dữ liệu tương thích ngược khi app có thể bị quay lại.
 - Câu hỏi mở: QUESTIONS.md 147–153.
 
+Thay đổi OpenSpec `developer-portal-start`: trang bắt đầu của cổng nhà phát triển.
+
+- Khi chưa có app, `/developer` cho chọn "Từ repo Git" (nút "Liên kết repo") hoặc "Tự tải lên" (nút "Tạo app"), kèm liên kết tới hướng dẫn. Khi đã có app, danh sách đứng đầu và dòng "App mới" có hai nút.
+- Hộp thoại tạo app chỉ cần mã và tên; loại app và địa chỉ chuyển hướng ở phần "Thiết lập đăng nhập (không bắt buộc)". App desktop không nhập địa chỉ chuyển hướng nhận `http://127.0.0.1/callback`.
+- Token cho `f-dev` ở phần gập "Công cụ dòng lệnh (f-dev)", chỉ hiện khi đã có app.
+
 Thay đổi OpenSpec `linux-app-packages`: nộp app cho Linux.
 
 - `f-app.toml` nhận `os = "linux"`; nền tảng `linux-x64`, `linux-arm64`. Hộp thoại "Nộp app", `f-dev publish` và repo liên kết nhận gói Linux.

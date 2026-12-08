@@ -552,9 +552,12 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
 2. Mở http://127.0.0.1:8080/developer, đăng ký **Cá nhân** hoặc **Tổ chức** và tích chấp nhận Thỏa
    thuận nhà phát triển. Tổ chức được cấp một bản ghi DNS TXT để xác minh tên miền; bản dev không
    có DNS thật nên bỏ qua bước này (app vẫn phát hành được, chỉ không có dấu "Đã xác minh").
-3. **Tạo app mới**: mã app, tên, loại (desktop: client công khai dùng PKCE; có máy chủ riêng: có
-   client secret, hiện một lần và xoay vòng được) và địa chỉ chuyển hướng. Trang app hiện client ID.
-4. **Tạo token** cho `f-dev` (hiện một lần), viết `f-app.toml` (mẫu ở
+3. **Tạo app**: khi chưa có app, `/developer` cho chọn **Từ repo Git** (nút **Liên kết repo**, xem
+   bước 6) hoặc **Tự tải lên** (nút **Tạo app**). Hộp thoại tạo app chỉ cần mã và tên; loại
+   (desktop: client công khai dùng PKCE; có máy chủ riêng: có client secret, hiện một lần và xoay
+   vòng được) và địa chỉ chuyển hướng nằm trong phần "Thiết lập đăng nhập (không bắt buộc)". App
+   desktop để trống địa chỉ chuyển hướng thì nhận `http://127.0.0.1/callback`. Trang app hiện client ID.
+4. **Tạo token** cho `f-dev` trong mục "Công cụ dòng lệnh (f-dev)" (hiện một lần), viết `f-app.toml` (mẫu ở
    http://127.0.0.1:8080/developer/docs), rồi nộp phiên bản:
 
    ```bash
@@ -613,7 +616,7 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    trước** (hoặc chọn một phiên bản), kèm lý do: các bản lớn hơn thành "Đã rút", launcher chuyển
    người dùng về bản đích ở lần kiểm tra cập nhật kế tiếp.
 
-   **Nộp app từ repo.** Trên `/developer`, bấm **Nộp app**, dán URL repo GitHub, GitLab hoặc Azure
+   **Nộp app từ repo.** Trên `/developer`, bấm **Liên kết repo**, dán URL repo GitHub, GitLab hoặc Azure
    DevOps, nhánh đích, mẫu tên tệp release (ví dụ `{app}-{version}-{platform}.zip`), token chỉ đọc
    nếu repo riêng tư, và gói cho bản đầu. Sau đó mỗi release có tên là phiên bản (ví dụ `v1.3.0`)
    thành một phiên bản mới, qua cùng luồng kiểm duyệt. Cách tạo token và cài webhook: xem

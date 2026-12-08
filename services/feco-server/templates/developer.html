@@ -113,10 +113,8 @@
 {% endif %}
 {% endif %}
 
-<h2>{{ i18n.t("dev.apps") }}</h2>
-{% if apps.is_empty() %}<p class="muted">{{ i18n.t("dev.no_apps") }}</p>{% endif %}
-<ul id="apps">{% for a in apps %}<li><a href="/developer/apps/{{ a.app_id }}">{{ a.name }}</a> <span class="muted">{{ a.app_id }}</span></li>{% endfor %}</ul>
-{% if can_submit %}
+<h2 id="apps-title">{{ i18n.t("dev.apps") }}</h2>
+{% if can_edit %}
 <style>
   .submit-dialog { width:min(40rem, calc(100vw - 2rem)); max-height:calc(100vh - 2rem); padding:0; border:1px solid var(--vs-border); border-radius:12px; background:var(--vs-card, var(--vs-bg)); color:var(--vs-fg); }
   .submit-dialog::backdrop { background:rgb(0 0 0 / .45); }
@@ -127,8 +125,53 @@
   .submit-dialog [aria-invalid="true"] { border-color:var(--vs-danger); }
   .submit-dialog fieldset { border:0; padding:0; margin:.75rem 0 0; }
   .submit-dialog .actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+  .start-lead { margin:.25rem 0 1rem; }
+  .start-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(17rem, 1fr)); gap:1rem; }
+  .start-card { display:flex; flex-direction:column; gap:.5rem; padding:1.25rem 1.25rem 1.5rem; border:1px solid var(--vs-border); border-radius:12px; background:var(--vs-card); }
+  .start-card h3 { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:0; font-size:1.1rem; color:var(--vs-heading); }
+  .start-card p { margin:0; flex:1; }
+  .start-card button { align-self:flex-start; width:auto; margin-top:.75rem; }
+  .rec { padding:.1rem .55rem; border-radius:999px; background:var(--vs-info-bg); color:var(--vs-info-fg); font-size:.78rem; font-weight:700; }
+  .start-guide { margin:1rem 0 0; }
+  .new-app { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin:1rem 0 1.5rem; }
+  .new-app h3 { margin:0; font-size:1rem; }
+  .new-app button { width:auto; margin:0; }
+  .submit-dialog details { margin-top:1rem; }
+  #cli-tools { margin:1.5rem 0; }
+  #cli-tools form button { width:auto; }
 </style>
-<button type="button" id="submit-app-open" aria-haspopup="dialog" aria-controls="submit-app">{{ i18n.t("dev.submit_app") }}</button>
+{% endif %}
+{% if apps.is_empty() %}
+{% if can_edit %}
+<section id="start" aria-labelledby="apps-title">
+  <p class="start-lead">{{ i18n.t("dev.no_apps") }} {{ i18n.t("dev.start_lead") }}</p>
+  <div class="start-grid">
+    <article class="start-card" id="start-repo" aria-labelledby="start-repo-title">
+      <h3 id="start-repo-title">{{ i18n.t("dev.start_repo_title") }} <span class="rec">{{ i18n.t("dev.recommended") }}</span></h3>
+      <p class="muted">{{ i18n.t("dev.start_repo_text") }}</p>
+      {% if can_submit %}<button type="button" id="submit-app-open" aria-haspopup="dialog" aria-controls="submit-app">{{ i18n.t("dev.link_repo") }}</button>
+      {% else %}<p class="muted" id="start-blocked">{{ i18n.t("dev.start_blocked") }}</p>{% endif %}
+    </article>
+    <article class="start-card" id="start-upload" aria-labelledby="start-upload-title">
+      <h3 id="start-upload-title">{{ i18n.t("dev.start_upload_title") }}</h3>
+      <p class="muted">{{ i18n.t("dev.start_upload_text") }}</p>
+      <button type="button" class="secondary" id="create-app-open" aria-haspopup="dialog" aria-controls="create-app">{{ i18n.t("dev.create_app") }}</button>
+    </article>
+  </div>
+  <p class="start-guide"><a href="/developer/docs">{{ i18n.t("dev.start_guide") }}</a></p>
+</section>
+{% else %}<p class="muted">{{ i18n.t("dev.no_apps") }}</p>{% endif %}
+{% else %}
+<ul id="apps">{% for a in apps %}<li><a href="/developer/apps/{{ a.app_id }}">{{ a.name }}</a> <span class="muted">{{ a.app_id }}</span></li>{% endfor %}</ul>
+{% if can_edit %}
+<div class="new-app" id="new-app" role="group" aria-labelledby="new-app-title">
+  <h3 id="new-app-title">{{ i18n.t("dev.new_app_heading") }}</h3>
+  {% if can_submit %}<button type="button" class="secondary" id="submit-app-open" aria-haspopup="dialog" aria-controls="submit-app">{{ i18n.t("dev.link_repo") }}</button>{% endif %}
+  <button type="button" class="secondary" id="create-app-open" aria-haspopup="dialog" aria-controls="create-app">{{ i18n.t("dev.create_app") }}</button>
+</div>
+{% endif %}
+{% endif %}
+{% if can_submit %}
 <dialog id="submit-app" class="submit-dialog" aria-labelledby="submit-app-title"{% if submit.open %} open data-reopen{% endif %}>
 <form method="post" action="/developer/submit-app" enctype="multipart/form-data" id="submit-app-form">
   <h2 id="submit-app-title">{{ i18n.t("dev.submit_app") }}</h2>
@@ -178,16 +221,48 @@
   </div>
 </form>
 </dialog>
+{% endif %}
+{% if can_edit %}
+<dialog id="create-app" class="submit-dialog" aria-labelledby="create-app-title">
+<form method="post" action="/developer/apps" id="app-form">
+  <h2 id="create-app-title">{{ i18n.t("dev.new_app") }}</h2>
+  <p class="muted">{{ i18n.t("dev.create_intro") }}</p>
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <label for="app_id">{{ i18n.t("dev.app_id") }}</label>
+  <input type="text" name="app_id" id="app_id" placeholder="soundlab" required autocomplete="off">
+  <label for="app_name">{{ i18n.t("dev.app_name") }}</label>
+  <input type="text" name="name" id="app_name" required>
+  <details id="signin-settings"><summary>{{ i18n.t("dev.signin_settings") }}</summary>
+    <p class="muted" id="signin-hint">{{ i18n.t("dev.signin_settings_hint") }}</p>
+    <label for="app_kind">{{ i18n.t("dev.app_kind") }}</label>
+    <select name="kind" id="app_kind">
+      <option value="desktop">{{ i18n.t("dev.app_kind_desktop") }}</option>
+      <option value="server">{{ i18n.t("dev.app_kind_server") }}</option>
+    </select>
+    <label for="redirects">{{ i18n.t("dev.redirects") }}</label>
+    <textarea name="redirects" id="redirects" placeholder="http://127.0.0.1/callback" aria-describedby="signin-hint"></textarea>
+  </details>
+  <div class="actions">
+    <button type="button" class="secondary" id="create-app-close">{{ i18n.t("dev.close") }}</button>
+    <button type="submit">{{ i18n.t("dev.create_app") }}</button>
+  </div>
+</form>
+</dialog>
 <script>
 (function () {
-  var dlg = document.getElementById('submit-app');
-  var opener = document.getElementById('submit-app-open');
-  if (!dlg || typeof dlg.showModal !== 'function') return;
-  opener.addEventListener('click', function () { dlg.showModal(); });
-  document.getElementById('submit-app-close').addEventListener('click', function () { dlg.close(); });
-  dlg.addEventListener('close', function () { opener.focus(); });
+  function wire(id, openId, closeId) {
+    var dlg = document.getElementById(id);
+    var opener = document.getElementById(openId);
+    if (!dlg || !opener || typeof dlg.showModal !== 'function') return null;
+    opener.addEventListener('click', function () { dlg.showModal(); });
+    document.getElementById(closeId).addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('close', function () { opener.focus(); });
+    return dlg;
+  }
+  wire('create-app', 'create-app-open', 'create-app-close');
+  var dlg = wire('submit-app', 'submit-app-open', 'submit-app-close');
   // Sau một lần nộp lỗi: mở lại dạng hộp thoại và đưa con trỏ tới ô bị lỗi.
-  if (dlg.hasAttribute('data-reopen')) {
+  if (dlg && dlg.hasAttribute('data-reopen')) {
     dlg.removeAttribute('open');
     dlg.showModal();
     var bad = dlg.querySelector('[aria-invalid="true"]') || dlg.querySelector('#submit-error');
@@ -195,27 +270,8 @@
   }
 })();
 </script>
-{% endif %}
-{% if can_edit %}
-<details{% if apps.is_empty() %} open{% endif %}><summary>{{ i18n.t("dev.new_app") }}</summary>
-<form method="post" action="/developer/apps" id="app-form">
-  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label for="app_id">{{ i18n.t("dev.app_id") }}</label>
-  <input type="text" name="app_id" id="app_id" placeholder="soundlab" required>
-  <label for="app_name">{{ i18n.t("dev.app_name") }}</label>
-  <input type="text" name="name" id="app_name" required>
-  <label for="app_kind">{{ i18n.t("dev.app_kind") }}</label>
-  <select name="kind" id="app_kind">
-    <option value="desktop">{{ i18n.t("dev.app_kind_desktop") }}</option>
-    <option value="server">{{ i18n.t("dev.app_kind_server") }}</option>
-  </select>
-  <label for="redirects">{{ i18n.t("dev.redirects") }}</label>
-  <textarea name="redirects" id="redirects" placeholder="http://127.0.0.1:9999/cb" required></textarea>
-  <button type="submit">{{ i18n.t("dev.create_app") }}</button>
-</form>
-</details>
-
-<h2>{{ i18n.t("dev.tokens") }}</h2>
+{% if !apps.is_empty() %}
+<details id="cli-tools"><summary>{{ i18n.t("dev.cli_tools") }}</summary>
 <p class="muted">{{ i18n.t("dev.tokens_note") }}</p>
 <form method="post" action="/developer/tokens" id="token-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
@@ -223,6 +279,8 @@
   <input type="text" name="name" id="token_name" value="f-dev" required>
   <button type="submit" class="secondary">{{ i18n.t("dev.create_token") }}</button>
 </form>
+</details>
+{% endif %}
 {% endif %}
 <div class="links"><a href="/developer/docs">{{ i18n.t("dev.docs") }}</a><a href="/store">Store</a></div>
 {% endif %}

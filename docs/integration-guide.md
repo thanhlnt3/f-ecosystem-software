@@ -74,13 +74,21 @@ f-app.toml + gói ──f-dev──▶ Cổng nhà phát triển
 
 ## 3. Tạo app và lấy client ID
 
-Trên `/developer`, tạo app với:
+Trên `/developer`, chọn một trong hai cách:
+
+- **Từ repo Git** (nút **Liên kết repo**): app được tạo từ `f-app.toml` trong repo, và mỗi release
+  mới thành một phiên bản (xem `/developer/docs#repo`).
+- **Tự tải lên** (nút **Tạo app**): nhập mã app và tên, rồi nộp phiên bản trên trang app hoặc bằng
+  `f-dev` (mục 8).
+
+Loại app và địa chỉ chuyển hướng nằm trong phần **Thiết lập đăng nhập (không bắt buộc)** của hộp
+thoại tạo app, sửa được sau trên trang app:
 
 | Trường | Ý nghĩa |
 |---|---|
 | Mã app (`app_id`) | Chữ thường, số, `.`, `_`, `-`; tối đa 63 ký tự. Trùng với `id` trong manifest. |
 | Loại | **Desktop**: client công khai, dùng PKCE, không có client secret (hầu hết app). **Có máy chủ riêng**: có client secret, xoay vòng được (hiện một lần). |
-| Địa chỉ chuyển hướng | Địa chỉ callback khi đăng nhập qua trình duyệt. V-SDK mặc định dùng `http://127.0.0.1:47280/callback`; khai đúng địa chỉ này nếu bạn không đổi. |
+| Địa chỉ chuyển hướng | Địa chỉ callback khi đăng nhập qua trình duyệt. App desktop để trống thì nhận `http://127.0.0.1/callback`; địa chỉ loopback khớp mọi cổng, nên dùng được với mặc định `http://127.0.0.1:47280/callback` của V-SDK. App có máy chủ riêng phải nhập địa chỉ `https`. |
 
 Trang app hiện **client ID**. Bạn cũng đặt địa chỉ webhook và nhận khóa ký webhook ở đây.
 

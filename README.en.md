@@ -553,9 +553,12 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<note>"  # r
 2. Open http://127.0.0.1:8080/developer, register as an **Individual** or an **Organization** and tick to accept the Developer
    Agreement. An organization is issued a DNS TXT record to verify its domain; the dev build has
    no real DNS, so this step is skipped (apps can still be released, they just lack the "Verified" badge).
-3. **Create a new app**: app ID, name, type (desktop: a public client using PKCE; with its own server: has a
-   client secret, shown once and rotatable) and redirect URIs. The app page shows the client ID.
-4. **Create a token** for `f-dev` (shown once), write `f-app.toml` (a template is at
+3. **Create the app**: with no apps yet, `/developer` offers **From a Git repo** (the **Link a repo** button, see
+   step 6) or **Upload yourself** (the **Create app** button). The create dialog only needs the ID and name; the type
+   (desktop: a public client using PKCE; with its own server: has a client secret, shown once and rotatable) and
+   redirect URIs are under "Sign-in settings (optional)". A desktop app with no redirect URI gets
+   `http://127.0.0.1/callback`. The app page shows the client ID.
+4. **Create a token** for `f-dev` under "Command-line tool (f-dev)" (shown once), write `f-app.toml` (a template is at
    http://127.0.0.1:8080/developer/docs), then submit a version:
 
    ```bash
@@ -615,7 +618,7 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<note>"  # r
    (or picks a version), with a reason: newer versions become "Withdrawn", and launchers move users
    to the target version at their next update check.
 
-   **Submit an app from a repository.** On `/developer`, click **Submit app**, paste a GitHub,
+   **Submit an app from a repository.** On `/developer`, click **Link a repo**, paste a GitHub,
    GitLab or Azure DevOps repository URL, the target branch, the release file name pattern (for
    example `{app}-{version}-{platform}.zip`), a read-only token if the repository is private, and
    the packages for the first version. After that, each release named after a version (for example

@@ -78,13 +78,21 @@ f-app.toml + package ──f-dev──▶ Developer portal
 
 ## 3. Create the app and get the client ID
 
-On `/developer`, create an app with:
+On `/developer`, choose one of two ways:
+
+- **From a Git repo** (the **Link a repo** button): the app is created from `f-app.toml` in the
+  repository, and each new release becomes a version (see `/developer/docs#repo`).
+- **Upload yourself** (the **Create app** button): enter the app ID and name, then submit versions on
+  the app page or with `f-dev` (section 8).
+
+The app type and redirect URIs are under **Sign-in settings (optional)** in the create dialog, and
+can be changed later on the app page:
 
 | Field | Meaning |
 |---|---|
 | App ID (`app_id`) | Lowercase letters, digits, `.`, `_`, `-`; at most 63 characters. Matches `id` in the manifest. |
 | Type | **Desktop**: public client, uses PKCE, no client secret (most apps). **Own server**: has a client secret that can be rotated (shown once). |
-| Redirect URI | The callback address for browser sign-in. V-SDK defaults to `http://127.0.0.1:47280/callback`; declare exactly this address if you do not change it. |
+| Redirect URI | The callback address for browser sign-in. A desktop app left empty gets `http://127.0.0.1/callback`; loopback addresses match any port, so this works with V-SDK's default `http://127.0.0.1:47280/callback`. An app with its own server must enter `https` addresses. |
 
 The app page shows the **client ID**. This is also where you set the webhook address and receive
 the webhook signing key.

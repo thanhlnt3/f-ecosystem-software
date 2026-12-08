@@ -858,13 +858,20 @@ pub async fn account_action(
             }
             "tokens" => Done::Secret(dev::create_token(&state.db, &m, form.get("name")).await?),
             "apps" => {
+                // App desktop không nhập địa chỉ chuyển hướng: dùng loopback mặc định như app tạo
+                // từ repo (developer-portal-start); app máy chủ vẫn phải nhập.
+                let server = form.get("kind") == "server";
+                let redirects = match form.get("redirects") {
+                    r if r.trim().is_empty() && !server => crate::repo_link::DEFAULT_REDIRECT,
+                    r => r,
+                };
                 let created = dev::create_app(
                     &state,
                     &m,
                     form.get("app_id"),
                     form.get("name"),
-                    form.get("kind") == "server",
-                    form.get("redirects"),
+                    server,
+                    redirects,
                 )
                 .await?;
                 Done::App(created.app.app_id, created.client_secret)
