@@ -27,6 +27,7 @@ Thay đổi OpenSpec `fcoin-payments-hardening`: rà soát thanh toán và ví F
 Bảo trì phụ thuộc và CI (chủ dự án duyệt ngày 07/12/2026):
 
 - `pin-project-lite` 0.2.17 bị gỡ khỏi crates.io (yank): nâng 0.2.19 ở Cargo.lock gốc và của F-Builder.
+- `serde_json` 1.0.154 → 1.0.157 (RUSTSEC-2026-0649, -0650: bỏ qua kiểm tra JSON và tràn ngăn xếp qua `RawValue`) ở Cargo.lock gốc và của F-Builder; chủ dự án duyệt ngày 08/12/2026.
 - F-Builder: wasmtime 49 → 51.0.1 (Apache-2.0 WITH LLVM-exception), vá 14 cảnh báo RUSTSEC-2026-0633…0648. wasmtime chỉ có trong bản dựng bật `wasm-plugins` (mặc định tắt); không phải sửa mã.
 - **Hạn mức lưu artifact**: repo riêng tư đã dùng hết hạn mức lưu artifact Actions của tháng 12 (240 artifact cũ, 4,3 GB, đã xóa), nên mọi bước `upload-artifact` hỏng.
   - `release.yml`: khi đẩy tag, mỗi job dựng đưa gói thẳng vào bản phát hành nháp (`scripts/release-upload.sh`); job cuối tải về để tính `SHA256SUMS.txt` và ghi chú phát hành. Tệp của bản phát hành không tính vào hạn mức Actions. Chạy tay không có tag thì vẫn giữ artifact 3 ngày.
