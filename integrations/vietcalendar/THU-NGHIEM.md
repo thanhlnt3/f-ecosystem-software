@@ -1,33 +1,46 @@
-# Thử nghiệm nhanh F-Eco + VietCalendar cục bộ
+# Thử nghiệm nhanh F-Eco + VietCalendar trên máy
 
-> Lưu ý: dựng VietCalendar từ nguồn (`integrations/vietcalendar/build.sh`) cần quyền đọc repo private `XyzHuy/vietcalendar`.
+Cần **3 cửa sổ terminal**. Terminal 1 và 2 chạy server và phải **để mở suốt** lúc thử; đóng chúng là server tắt.
 
-## 1. Khởi động hai hệ thống (nếu chưa chạy)
+Mọi lệnh đều chạy trong thư mục gốc repo F-Eco (nhánh `integrate/vietcalendar`):
 
 ```bash
-cd /home/huy_vu/orca/workspaces/f-ecosystem-software/cutlassfish   # thư mục gốc repo F-Eco (nhánh integrate/vietcalendar)
+cd <thư-mục-repo-F-Eco>
+```
 
-# F-Eco
-docker compose -f infra/docker-compose.yml up -d --wait
-scripts/dev-launcher.sh setup            # tạo .dev/launcher-client-id, kho TUF (chạy một lần)
-# Chạy feco-server ở một terminal riêng và để nó chạy (Ctrl+C để tắt):
+> Dựng VietCalendar từ mã nguồn cần quyền đọc repo private `XyzHuy/vietcalendar` (đăng nhập `gh auth login`).
+
+## Terminal 1 – Hạ tầng và máy chủ F-Eco (để chạy, không đóng)
+
+```bash
+cd <thư-mục-repo-F-Eco>
+docker compose -f infra/docker-compose.yml up -d --wait     # Postgres, Kratos, Hydra, Mailpit
+scripts/dev-launcher.sh setup                               # chỉ cần lần đầu: khóa, kho TUF, .dev/launcher-client-id
 FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)" cargo run -p feco-server
-# Mở terminal khác, cd lại thư mục trên, rồi:
-integrations/vietcalendar/build.sh
-scripts/dev-apps.sh vietcalendar
+```
 
-# VietCalendar server (cổng tách biệt 3191/8191/5591)
+Chờ tới dòng `feco-server đang chạy`. Để nguyên terminal này.
+
+## Terminal 2 – Dựng gói VietCalendar và chạy server VietCalendar
+
+```bash
+cd <thư-mục-repo-F-Eco>
+integrations/vietcalendar/build.sh          # dựng gói từ commit đã ghim (lần đầu mất vài phút)
+scripts/dev-apps.sh vietcalendar            # đưa VietCalendar vào kho app dev (Cửa hàng)
+
 APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
   PUBLIC_URL=http://127.0.0.1:3191 \
   docker compose -p vietcal-feco-e2e -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml up -d --build --wait
 ```
 
-- Địa chỉ đang mở: F-Eco `http://127.0.0.1:8080`, Mailpit F-Eco `http://127.0.0.1:8025`, VietCalendar `http://127.0.0.1:3191`, Mailpit VietCalendar `http://127.0.0.1:8191`.
+Server VietCalendar chạy nền trong Docker; terminal này dùng xong có thể đóng.
 
-## 2. Mở F-Launcher và thử VietCalendar
+Địa chỉ: F-Eco http://127.0.0.1:8080 · Mailpit F-Eco http://127.0.0.1:8025 · VietCalendar http://127.0.0.1:3191 (kiểm tra `/healthz`) · Mailpit VietCalendar http://127.0.0.1:8191
+
+## Terminal 3 – Mở F-Launcher (để chạy khi đang thử)
 
 ```bash
-cd /home/huy_vu/orca/workspaces/f-ecosystem-software/cutlassfish   # thư mục gốc repo F-Eco (nhánh integrate/vietcalendar)
+cd <thư-mục-repo-F-Eco>
 export FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)"
 export FECO_LAUNCHER_TUF="$PWD/.dev/tuf/repo"
 export FECO_LAUNCHER_SERVER=http://127.0.0.1:8080/
@@ -36,18 +49,23 @@ export VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191
 cargo run -p feco-launcher
 ```
 
-1. **Đăng nhập F-Launcher:** bấm **Đăng nhập** -> đăng nhập `admin@f-eco.local` với mật khẩu trong tệp `.dev/admin-password`.
-2. **Cài đặt:** vào **Cửa hàng** -> chọn **VietCalendar** -> bấm **Cài đặt**.
-3. **Mở & SSO:** vào **Thư viện** -> bấm **Mở** VietCalendar -> đồng ý cấp quyền ở lần đầu -> app tự đăng nhập SSO và tải **Lịch cá nhân**.
-4. **Dùng thử:** tạo sự kiện (`C`), bật/tắt lịch âm (`L`), chuyển xem Ngày/Tuần/Tháng/Năm.
-5. **Gỡ cài đặt:** quay lại **Thư viện** trong F-Launcher -> menu `...` của VietCalendar -> **Gỡ cài đặt**.
+Trong F-Launcher:
 
-## 3. Dừng và dọn dẹp
+1. **Đăng nhập:** bấm **Đăng nhập** ở góc dưới trái → trình duyệt mở trang F-Eco → `admin@f-eco.local`, mật khẩu trong tệp `.dev/admin-password`.
+2. **Cài:** **Cửa hàng** → **VietCalendar** → **Cài đặt** (đã cài bản cũ thì bấm **Cập nhật**).
+3. **Mở:** **Thư viện** → **Mở** VietCalendar → lần đầu đồng ý cấp quyền → app tự đăng nhập, hiện avatar và **Lịch cá nhân**.
+4. **Thử:** tạo sự kiện (phím `C`), bật/tắt âm lịch (phím `L`), đổi chế độ xem Ngày/Tuần/Tháng/Năm.
+5. **Gỡ:** **Thư viện** → menu `...` của VietCalendar → **Gỡ cài đặt**.
+
+Nếu bấm Đăng nhập báo "127.0.0.1 refused to connect": Terminal 1 chưa chạy `feco-server` (hoặc đã bị đóng).
+
+## Dừng và dọn dẹp
+
+1. Đóng F-Launcher; ở Terminal 1 bấm `Ctrl+C` để tắt `feco-server`.
+2. Tắt các container (thêm `-v` nếu muốn xóa luôn dữ liệu thử):
 
 ```bash
-cd /home/huy_vu/orca/workspaces/f-ecosystem-software/cutlassfish   # thư mục gốc repo F-Eco (nhánh integrate/vietcalendar)
-pkill -f "feco-server" || true
-pkill -f "vietcalendar-api" || true
-docker compose -f infra/docker-compose.yml down -v
-docker compose -p vietcal-feco-e2e -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml down -v
+cd <thư-mục-repo-F-Eco>
+docker compose -f infra/docker-compose.yml down
+docker compose -p vietcal-feco-e2e -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml down
 ```
