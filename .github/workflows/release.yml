@@ -36,11 +36,20 @@ jobs:
       - name: Đóng gói (chương trình, F-SDK, tài liệu, notices, SBOM)
         shell: bash
         run: bash scripts/package-release.sh ${{ matrix.target }} target
+      # Tag v*: gói đi thẳng vào bản phát hành nháp (không tính vào hạn mức artifact).
+      - name: Đưa gói lên bản phát hành nháp
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release-upload.sh dist/*.zip
+      # Chạy tay không có tag: giữ artifact để tải thử; hết hạn mức thì bỏ qua.
       - uses: actions/upload-artifact@v4
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        continue-on-error: true
         with:
           name: feco-${{ matrix.target }}
           path: dist/*.zip
-          # Gói đã nằm trong bản phát hành; giữ artifact ngắn để không chạm hạn mức lưu trữ.
           retention-days: 3
 
   mobile:
@@ -81,7 +90,17 @@ jobs:
           flutter build ios --simulator --debug
           mkdir -p ../../dist
           (cd build/ios/iphonesimulator && zip -qry "../../../../../dist/feco-mobile-${version}-ios-simulator.zip" Runner.app)
+      # Tag v*: gói đi thẳng vào bản phát hành nháp (không tính vào hạn mức artifact).
+      - name: Đưa gói lên bản phát hành nháp
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release-upload.sh $(ls dist/*.apk dist/*.zip 2>/dev/null)
+      # Chạy tay không có tag: giữ artifact để tải thử; hết hạn mức thì bỏ qua.
       - uses: actions/upload-artifact@v4
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        continue-on-error: true
         with:
           name: feco-mobile-${{ matrix.os }}
           path: |
@@ -101,7 +120,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Lấy và kiểm gói Mentor
         run: integrations/mentor/fetch-desktop.sh dist
+      # Tag v*: gói đi thẳng vào bản phát hành nháp (không tính vào hạn mức artifact).
+      - name: Đưa gói lên bản phát hành nháp
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release-upload.sh dist/*.zip
+      # Chạy tay không có tag: giữ artifact để tải thử; hết hạn mức thì bỏ qua.
       - uses: actions/upload-artifact@v4
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        continue-on-error: true
         with:
           name: mentor-desktop
           path: dist/*.zip
@@ -113,16 +142,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Tạo bản phát hành nháp
+      - name: Hoàn tất bản phát hành nháp (ghi chú, SHA256SUMS)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#v}"
           awk -v v="$version" '$0 ~ "^## "v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          # Các job dựng đã đưa gói lên bản nháp; tải về để tính mã băm.
+          gh release download "$GITHUB_REF_NAME" -D dist -p '*.zip' -p '*.apk'
           (cd dist && sha256sum *.zip *.apk > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.apk dist/SHA256SUMS.txt \
-            --draft --title "F-Eco $version" --notes-file notes.md
+          gh release upload "$GITHUB_REF_NAME" dist/SHA256SUMS.txt --clobber
+          gh release edit "$GITHUB_REF_NAME" --draft --title "F-Eco $version" --notes-file notes.md

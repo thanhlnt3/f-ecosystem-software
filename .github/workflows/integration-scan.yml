@@ -21,8 +21,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Quét Mentor và ThesisAI
         run: scripts/scan-integrations-all.sh
+      # Artifact chỉ để tiện xem; hết hạn mức lưu trữ thì không làm hỏng job.
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: integration-scan-weekly
           path: .dev/scans/*/scan-report.md

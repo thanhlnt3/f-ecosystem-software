@@ -64,6 +64,8 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Báo cáo nằm trong nhật ký job; không lưu artifact (hạn mức lưu trữ của repo riêng tư).
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
       # tasks.md 1.3, bước xác minh (production-readiness): một kho thử có khóa giả phải bị gitleaks
       # chặn. Khóa được sinh ngẫu nhiên lúc chạy, không nằm trong repo.
       - name: gitleaks phải bắt được khóa giả
@@ -305,8 +307,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Quét Mentor và ThesisAI
         run: scripts/scan-integrations-all.sh
+      # Artifact chỉ để tiện xem; hết hạn mức lưu trữ thì không làm hỏng job.
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
           name: integration-scan
           path: .dev/scans/*/scan-report.md
@@ -344,6 +348,7 @@ jobs:
             test -f "$RUNNER_TEMP/vpdf-pkg/$f" || { echo "gói thiếu $f" >&2; exit 1; }
           done
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: vpdf-windows-x64-ci
           path: ${{ runner.temp }}/vpdf-pkg
@@ -389,6 +394,7 @@ jobs:
       - name: Áp bản vá, test và dựng Mentor
         run: integrations/mentor/build-desktop.sh dist "0.0.0-ci"
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: mentor-desktop-ci
           path: dist/*.zip

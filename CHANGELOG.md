@@ -28,7 +28,9 @@ Bảo trì phụ thuộc và CI (chủ dự án duyệt ngày 07/12/2026):
 
 - `pin-project-lite` 0.2.17 bị gỡ khỏi crates.io (yank): nâng 0.2.19 ở Cargo.lock gốc và của F-Builder.
 - F-Builder: wasmtime 49 → 51.0.1 (Apache-2.0 WITH LLVM-exception), vá 14 cảnh báo RUSTSEC-2026-0633…0648. wasmtime chỉ có trong bản dựng bật `wasm-plugins` (mặc định tắt); không phải sửa mã.
-- `release.yml` giữ artifact 3 ngày (gói đã nằm trong bản phát hành). Kho đã chạm hạn mức lưu artifact; 240 artifact Actions cũ (09–27/11) đã được xóa.
+- **Hạn mức lưu artifact**: repo riêng tư đã dùng hết hạn mức lưu artifact Actions của tháng 12 (240 artifact cũ, 4,3 GB, đã xóa), nên mọi bước `upload-artifact` hỏng.
+  - `release.yml`: khi đẩy tag, mỗi job dựng đưa gói thẳng vào bản phát hành nháp (`scripts/release-upload.sh`); job cuối tải về để tính `SHA256SUMS.txt` và ghi chú phát hành. Tệp của bản phát hành không tính vào hạn mức Actions. Chạy tay không có tag thì vẫn giữ artifact 3 ngày.
+  - CI: artifact của VPdf, Mentor và quét tích hợp chỉ để tiện xem, hết hạn mức thì không làm hỏng job; gitleaks không lưu báo cáo thành artifact (kết quả vẫn trong nhật ký, job vẫn hỏng khi có rò rỉ).
 - Test `loadtest::tests::paces_requests` chạy nhiều luồng và không giới hạn yêu cầu đang bay dưới tổng số yêu cầu, để máy CI Windows chậm không làm test hỏng.
 
 ## 1.22.0 (27/11/2026)
