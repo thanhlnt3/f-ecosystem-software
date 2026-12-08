@@ -16,7 +16,10 @@ cd <thư-mục-repo-F-Eco>
 cd <thư-mục-repo-F-Eco>
 docker compose -f infra/docker-compose.yml up -d --wait     # Postgres, Kratos, Hydra, Mailpit
 scripts/dev-launcher.sh setup                               # chỉ cần lần đầu: khóa, kho TUF, .dev/launcher-client-id
-FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)" cargo run -p feco-server --bin feco-server
+FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)" \
+  FECO_TUF_REPO="$PWD/.dev/tuf/repo" \
+  FECO_TUF_SIGN_KEYS="$PWD/.dev/tuf/keys/targets.pk8,$PWD/.dev/tuf/keys/snapshot.pk8,$PWD/.dev/tuf/keys/timestamp.pk8" \
+  cargo run -p feco-server --bin feco-server
 ```
 
 Chờ tới dòng `feco-server đang chạy`. Để nguyên terminal này.
@@ -56,6 +59,8 @@ Trong F-Launcher:
 3. **Mở:** **Thư viện** → **Mở** VietCalendar → lần đầu đồng ý cấp quyền → app tự đăng nhập, hiện avatar và **Lịch cá nhân**.
 4. **Thử:** tạo sự kiện (phím `C`), bật/tắt âm lịch (phím `L`), đổi chế độ xem Ngày/Tuần/Tháng/Năm.
 5. **Gỡ:** **Thư viện** → menu `...` của VietCalendar → **Gỡ cài đặt**.
+
+Nếu F-Launcher báo "Dữ liệu phân phối của máy chủ đã hết hạn": metadata TUF chỉ có hạn 1 giờ. Với lệnh ở Terminal 1 (có `FECO_TUF_REPO`, `FECO_TUF_SIGN_KEYS`), máy chủ tự ký lại mỗi 5 phút; nếu vẫn báo, chạy `scripts/dev-launcher.sh refresh` rồi bấm **Đồng bộ**.
 
 Nếu bấm Đăng nhập báo "127.0.0.1 refused to connect": Terminal 1 chưa chạy `feco-server` (hoặc đã bị đóng).
 
