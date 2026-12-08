@@ -29,7 +29,7 @@ Chờ tới dòng `feco-server đang chạy`. Để nguyên terminal này.
 ```bash
 cd <thư-mục-repo-F-Eco>
 integrations/vietcalendar/build.sh          # dựng gói từ commit đã ghim (lần đầu mất vài phút)
-VIETCALENDAR_VERSION=0.1.1-dev.20261208235959 scripts/dev-apps.sh vietcalendar
+VIETCALENDAR_VERSION="0.1.1-dev.$(date +%Y%m%d%H%M%S)" scripts/dev-apps.sh vietcalendar   # số phiên bản luôn mới hơn lần trước
 
 APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
   PUBLIC_URL=http://127.0.0.1:3191 \
@@ -39,7 +39,7 @@ APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
     -f integrations/vietcalendar/compose.feco-linux.yml up -d --build --wait
 ```
 
-Bản dev có số phiên bản riêng để kho TUF phát hành gói mới. Nếu đổi commit ghim, đặt số phiên bản cao hơn phiên bản đã phát hành. Tệp Compose bổ sung bật xác thực F-Eco và cho API VietCalendar kết nối tới F-Eco và Hydra qua loopback của máy Linux.
+Bản dev lấy số phiên bản theo thời gian chạy, nên mỗi lần chạy lại đều mới hơn bản đã phát hành và F-Launcher sẽ hiện **Cập nhật**. Tệp Compose bổ sung bật xác thực F-Eco và cho API VietCalendar kết nối tới F-Eco và Hydra qua loopback của máy Linux.
 
 Server VietCalendar chạy nền trong Docker; terminal này dùng xong có thể đóng.
 
