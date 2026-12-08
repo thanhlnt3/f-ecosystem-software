@@ -75,7 +75,12 @@
   <input type="password" name="token" id="repo-token-input" autocomplete="off" required>
   <button type="submit" class="secondary">{{ i18n.t("dev.repo_set_token") }}</button>
 </form>
-<div class="actions">
+<style>
+  /* Các nút một dòng: mỗi nút là một form riêng, bỏ đường kẻ và khoảng cách của "form + form". */
+  .repo-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:24px; }
+  .repo-actions form { margin:0; padding:0; border:0; }
+</style>
+<div class="actions repo-actions" id="repo-actions">
   {% if r.token_saved %}
   <form method="post" action="/developer/apps/{{ app.app_id }}/repo-remove-token" id="repo-remove-token-form">
     <input type="hidden" name="feco_csrf" value="{{ csrf }}">
