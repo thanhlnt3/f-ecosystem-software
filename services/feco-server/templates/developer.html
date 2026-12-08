@@ -116,6 +116,86 @@
 <h2>{{ i18n.t("dev.apps") }}</h2>
 {% if apps.is_empty() %}<p class="muted">{{ i18n.t("dev.no_apps") }}</p>{% endif %}
 <ul id="apps">{% for a in apps %}<li><a href="/developer/apps/{{ a.app_id }}">{{ a.name }}</a> <span class="muted">{{ a.app_id }}</span></li>{% endfor %}</ul>
+{% if can_submit %}
+<style>
+  .submit-dialog { width:min(40rem, calc(100vw - 2rem)); max-height:calc(100vh - 2rem); padding:0; border:1px solid var(--vs-border); border-radius:12px; background:var(--vs-card, var(--vs-bg)); color:var(--vs-fg); }
+  .submit-dialog::backdrop { background:rgb(0 0 0 / .45); }
+  .submit-dialog form { padding:1.25rem 1.5rem 1.5rem; }
+  .submit-dialog h2 { margin-top:0; }
+  .submit-dialog .hint { display:block; margin:.15rem 0 .35rem; font-size:.85rem; }
+  .submit-dialog .field-error { margin:.25rem 0 .5rem; color:var(--vs-danger-fg, var(--vs-danger)); font-weight:600; white-space:pre-line; }
+  .submit-dialog [aria-invalid="true"] { border-color:var(--vs-danger); }
+  .submit-dialog fieldset { border:0; padding:0; margin:.75rem 0 0; }
+  .submit-dialog .actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+</style>
+<button type="button" id="submit-app-open" aria-haspopup="dialog" aria-controls="submit-app">{{ i18n.t("dev.submit_app") }}</button>
+<dialog id="submit-app" class="submit-dialog" aria-labelledby="submit-app-title"{% if submit.open %} open data-reopen{% endif %}>
+<form method="post" action="/developer/submit-app" enctype="multipart/form-data" id="submit-app-form">
+  <h2 id="submit-app-title">{{ i18n.t("dev.submit_app") }}</h2>
+  <p class="muted">{{ i18n.t("dev.submit_intro") }}</p>
+  {% if !submit.general_error().is_empty() %}<div class="msg error" role="alert" id="submit-error">{{ submit.general_error() }}</div>{% endif %}
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+
+  <label for="sub-repo-url">{{ i18n.t("dev.repo_url") }}</label>
+  <span class="hint muted" id="sub-repo-url-hint">{{ i18n.t("dev.repo_url_hint") }}</span>
+  <input type="url" name="repo_url" id="sub-repo-url" value="{{ submit.repo_url }}" required autocomplete="off" aria-describedby="sub-repo-url-hint{% if !submit.error_for("repo_url").is_empty() %} err-repo_url{% endif %}"{% if !submit.error_for("repo_url").is_empty() %} aria-invalid="true"{% endif %}>
+  {% if !submit.error_for("repo_url").is_empty() %}<p class="field-error" id="err-repo_url">{{ submit.error_for("repo_url") }}</p>{% endif %}
+
+  <label for="sub-token">{{ i18n.t("dev.repo_token") }}</label>
+  <span class="hint muted" id="sub-token-hint">{{ i18n.t("dev.repo_token_hint") }}</span>
+  <input type="password" name="token" id="sub-token" autocomplete="off" aria-describedby="sub-token-hint{% if !submit.error_for("token").is_empty() %} err-token{% endif %}"{% if !submit.error_for("token").is_empty() %} aria-invalid="true"{% endif %}>
+  {% if !submit.error_for("token").is_empty() %}<p class="field-error" id="err-token">{{ submit.error_for("token") }}</p>{% endif %}
+
+  <label for="sub-branch">{{ i18n.t("dev.branch") }}</label>
+  <input type="text" name="branch" id="sub-branch" value="{{ submit.branch }}" placeholder="releases" required autocomplete="off"{% if !submit.error_for("branch").is_empty() %} aria-invalid="true" aria-describedby="err-branch"{% endif %}>
+  {% if !submit.error_for("branch").is_empty() %}<p class="field-error" id="err-branch">{{ submit.error_for("branch") }}</p>{% endif %}
+
+  <label for="sub-pattern">{{ i18n.t("dev.asset_pattern") }}</label>
+  <span class="hint muted" id="sub-pattern-hint">{{ i18n.t("dev.asset_pattern_hint") }}</span>
+  <input type="text" name="asset_pattern" id="sub-pattern" value="{{ submit.asset_pattern }}" placeholder="{app}-{version}-{platform}.zip" autocomplete="off" aria-describedby="sub-pattern-hint{% if !submit.error_for("asset_pattern").is_empty() %} err-asset_pattern{% endif %}"{% if !submit.error_for("asset_pattern").is_empty() %} aria-invalid="true"{% endif %}>
+  {% if !submit.error_for("asset_pattern").is_empty() %}<p class="field-error" id="err-asset_pattern">{{ submit.error_for("asset_pattern") }}</p>{% endif %}
+
+  <label for="sub-name">{{ i18n.t("dev.store_name") }}</label>
+  <input type="text" name="name" id="sub-name" value="{{ submit.name }}" required maxlength="100"{% if !submit.error_for("name").is_empty() %} aria-invalid="true" aria-describedby="err-name"{% endif %}>
+  {% if !submit.error_for("name").is_empty() %}<p class="field-error" id="err-name">{{ submit.error_for("name") }}</p>{% endif %}
+
+  <label for="sub-description">{{ i18n.t("dev.store_description") }}</label>
+  <textarea name="description" id="sub-description" required maxlength="5000"{% if !submit.error_for("description").is_empty() %} aria-invalid="true" aria-describedby="err-description"{% endif %}>{{ submit.description }}</textarea>
+  {% if !submit.error_for("description").is_empty() %}<p class="field-error" id="err-description">{{ submit.error_for("description") }}</p>{% endif %}
+
+  <fieldset{% if !submit.error_for("packages").is_empty() %} aria-describedby="err-packages"{% endif %}>
+    <legend>{{ i18n.t("dev.packages") }}</legend>
+    {% if !submit.error_for("packages").is_empty() %}<p class="field-error" id="err-packages">{{ submit.error_for("packages") }}</p>{% endif %}
+    {% for p in platforms %}
+    <label for="sub-package-{{ p }}"><code>{{ p }}</code></label>
+    <input type="file" name="package_{{ p }}" id="sub-package-{{ p }}" accept=".zip,application/zip">
+    {% endfor %}
+  </fieldset>
+
+  <div class="actions">
+    <button type="button" class="secondary" id="submit-app-close">{{ i18n.t("dev.close") }}</button>
+    <button type="submit">{{ i18n.t("dev.submit") }}</button>
+  </div>
+</form>
+</dialog>
+<script>
+(function () {
+  var dlg = document.getElementById('submit-app');
+  var opener = document.getElementById('submit-app-open');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+  opener.addEventListener('click', function () { dlg.showModal(); });
+  document.getElementById('submit-app-close').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('close', function () { opener.focus(); });
+  // Sau một lần nộp lỗi: mở lại dạng hộp thoại và đưa con trỏ tới ô bị lỗi.
+  if (dlg.hasAttribute('data-reopen')) {
+    dlg.removeAttribute('open');
+    dlg.showModal();
+    var bad = dlg.querySelector('[aria-invalid="true"]') || dlg.querySelector('#submit-error');
+    if (bad) { if (!bad.hasAttribute('tabindex') && bad.id === 'submit-error') bad.setAttribute('tabindex', '-1'); bad.focus(); }
+  }
+})();
+</script>
+{% endif %}
 {% if can_edit %}
 <details{% if apps.is_empty() %} open{% endif %}><summary>{{ i18n.t("dev.new_app") }}</summary>
 <form method="post" action="/developer/apps" id="app-form">

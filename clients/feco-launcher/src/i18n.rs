@@ -200,6 +200,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("Đang cập nhật...", "Updating...", "Mise à jour..."),
     ("không có bản cập nhật", "no update available", "aucune mise à jour disponible"),
     ("Đã cập nhật {} lên {}", "Updated {} to {}", "{} mise à jour vers {}"),
+    ("{} đã được đưa về {} theo V-Eco", "V-Eco moved {} back to {}", "V-Eco a ramené {} à la version {}"),
     ("Đang cập nhật tất cả...", "Updating everything...", "Mise à jour de tout..."),
     ("Đang quay lại bản trước...", "Rolling back...", "Retour à la version précédente..."),
     ("Đã quay lại {} {}", "Rolled back to {} {}", "Retour à {} {}"),

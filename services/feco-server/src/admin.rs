@@ -292,6 +292,49 @@ pub struct ReviewView {
     pub source: Option<crate::source_scan::SourceView>,
 }
 
+/// Một phiên bản đã duyệt, chờ người duyệt phát hành (thay đổi repo-linked-submission, spec
+/// admin-console "Phát hành phiên bản").
+pub struct ReadyView {
+    pub version_id: String,
+    pub app: String,
+    pub name: String,
+    pub version: String,
+    pub developer: String,
+    /// "Nộp tay" hoặc "release v1.3.0 · commit abc1234".
+    pub origin: String,
+    pub waited: String,
+    /// Tóm tắt kiểm tra tự động.
+    pub checks: String,
+    /// Báo cáo quét mã nguồn (nếu có).
+    pub report: Option<crate::source_scan::SourceView>,
+    /// Đang ký vào kho phân phối (đã bấm Phát hành).
+    pub releasing: bool,
+}
+
+/// Trang app trong bảng quản trị: các phiên bản và việc quay lại phiên bản trước (thay đổi
+/// repo-linked-submission, spec admin-console "Quay lại phiên bản trước").
+pub struct AdminAppView {
+    pub app_id: String,
+    pub name: String,
+    /// Bản hiện hành (lớn nhất đang phát hành).
+    pub current: String,
+    /// Bản quay về được, mới trước: (phiên bản, nền tảng).
+    pub older: Vec<(String, String)>,
+    /// Mọi phiên bản: (phiên bản, nhãn trạng thái, mã trạng thái).
+    pub versions: Vec<(String, String, String)>,
+    /// Hộp xác nhận đang mở.
+    pub confirm: Option<RollbackConfirm>,
+    /// Liên kết repo của app (nếu có), cho nút "Kiểm tra repo ngay".
+    pub repo: Option<crate::repo_link::LinkView>,
+}
+
+pub struct RollbackConfirm {
+    pub target: String,
+    pub reason: String,
+    pub withdrawn: Vec<String>,
+    pub missing: Vec<String>,
+}
+
 /// Một cảnh báo kiểm duyệt trên trang Hàng chờ duyệt (thay đổi dependency-rescan, design R4).
 pub struct AlertRow {
     pub kind: String,
@@ -661,6 +704,10 @@ struct AdminPage {
     toolbar: Toolbar,
     /// Cảnh báo kiểm duyệt 30 ngày gần nhất (trang Hàng chờ duyệt).
     alerts: Vec<AlertRow>,
+    /// Hàng "Chờ phát hành" (thay đổi repo-linked-submission).
+    ready: Vec<ReadyView>,
+    /// Trang app (quay lại phiên bản trước).
+    app: Option<AdminAppView>,
 }
 
 /// Mục điều hướng của bảng quản trị theo vai trò con. Ví V-Coin cho Tài chính và Quản trị hệ
@@ -757,6 +804,8 @@ impl AdminPage {
             dev_no_passkey: false,
             toolbar: Default::default(),
             alerts: Vec::new(),
+            ready: Vec::new(),
+            app: None,
         }
     }
 }
@@ -875,6 +924,76 @@ pub fn manifest_diff(
         out.push(lang.t("admin.diff.none").to_owned());
     }
     out
+}
+
+type ReadyRow = (
+    Uuid,
+    String,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<Value>,
+    Option<OffsetDateTime>,
+    String,
+);
+
+/// Hàng "Chờ phát hành": phiên bản đã duyệt (hoặc đang ký) chưa phát hành, chờ lâu nhất trước.
+async fn ready_queue(
+    state: &AppState,
+    lang: Lang,
+    now: OffsetDateTime,
+) -> sqlx::Result<Vec<ReadyView>> {
+    let rows: Vec<ReadyRow> = sqlx::query_as(
+        "SELECT v.id, v.app_id, da.name, v.version, a.display_name, v.origin_ref, s.commit, v.checks,
+                v.reviewed_at, v.status
+         FROM app_versions v
+         JOIN developer_apps da ON da.app_id = v.app_id AND da.deleted_at IS NULL
+         JOIN developer_accounts a ON a.id = da.account_id
+         LEFT JOIN source_submissions s ON s.version_id = v.id
+         WHERE v.status IN ('approved', 'releasing')
+         ORDER BY v.reviewed_at NULLS FIRST, v.created_at",
+    )
+    .fetch_all(&state.db)
+    .await?;
+    let mut out = Vec::with_capacity(rows.len());
+    for (id, app, name, version, developer, origin, commit, checks, reviewed, status) in rows {
+        let report = crate::source_scan::view(&state.db, lang, id).await?;
+        out.push({
+            let source = match (origin.as_deref(), commit.as_deref()) {
+                (Some(tag), Some(c)) if tag != "upload" => {
+                    format!("release {tag} · commit {}", &c[..c.len().min(7)])
+                }
+                _ => lang.t("admin.ready.manual_upload").to_owned(),
+            };
+            let checks = checks.unwrap_or(Value::Null);
+            let packages = checks["packages"].as_array().map_or(0, Vec::len);
+            let source_check = if report.is_some() {
+                ""
+            } else {
+                lang.t("admin.ready.no_source")
+            };
+            let waited = reviewed.map(|r| now - r).unwrap_or_default();
+            ReadyView {
+                version_id: id.to_string(),
+                app,
+                name,
+                version,
+                developer,
+                origin: source,
+                waited: format!("{}h{:02}", waited.whole_hours(), waited.whole_minutes() % 60),
+                checks: if source_check.is_empty() {
+                    format!("{packages} {}", lang.t("admin.ready.packages"))
+                } else {
+                    format!("{packages} {} · {source_check}", lang.t("admin.ready.packages"))
+                },
+                report,
+                releasing: status == "releasing",
+            }
+        });
+    }
+    Ok(out)
 }
 
 async fn review_queue(
@@ -1036,6 +1155,9 @@ async fn render_reviews_q(
             kind_label: match a.kind.as_str() {
                 "new_vulnerability" => lang.t("alert.new_vulnerability").to_owned(),
                 "late_detection" => lang.t("alert.late_detection").to_owned(),
+                "ready_to_release" => lang.t("alert.ready_to_release").to_owned(),
+                "manual_review" => lang.t("alert.manual_review").to_owned(),
+                "rollback" => lang.t("alert.rollback").to_owned(),
                 other => other.to_owned(),
             },
             message: a.message,
@@ -1051,6 +1173,13 @@ async fn render_reviews_q(
             kind: a.kind,
         })
         .collect();
+    match ready_queue(state, lang, OffsetDateTime::now_utc()).await {
+        Ok(r) => page.ready = r,
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được hàng chờ phát hành");
+            page.messages.push(Msg::error(lang.t("error.unavailable")));
+        }
+    }
     match review_queue(state, lang, OffsetDateTime::now_utc(), query).await {
         Ok((r, total)) => {
             page.toolbar = Toolbar::new(
@@ -1128,7 +1257,228 @@ pub async fn reviews(
     .await
 }
 
-/// POST /admin/reviews/{version}/{approve|reject}: quyết định kèm lý do theo điều khoản.
+/// Dựng trang app quản trị; `confirm` là (đích, lý do) khi hộp xác nhận quay lại đang mở.
+async fn render_app(
+    state: &AppState,
+    lang: Lang,
+    headers: &HeaderMap,
+    admin: &Admin,
+    app_id: &str,
+    confirm: Option<(String, String)>,
+    messages: Vec<Msg>,
+    status: StatusCode,
+) -> Response {
+    let mut page = AdminPage::new(lang, admin, "reviews");
+    page.section = "app";
+    page.messages = messages;
+    let loaded = async {
+        let name: Option<String> = sqlx::query_scalar(
+            "SELECT name FROM developer_apps WHERE app_id = $1 AND deleted_at IS NULL",
+        )
+        .bind(app_id)
+        .fetch_optional(&state.db)
+        .await?;
+        let Some(name) = name else {
+            return Ok::<_, sqlx::Error>(None);
+        };
+        let choices = crate::review::rollback_choices(&state.db, app_id).await?;
+        let mut versions: Vec<(String, String)> =
+            sqlx::query_as("SELECT version, status FROM app_versions WHERE app_id = $1")
+                .bind(app_id)
+                .fetch_all(&state.db)
+                .await?;
+        versions.sort_by(|a, b| {
+            let v = |s: &str| semver::Version::parse(s).ok();
+            v(&b.0).cmp(&v(&a.0))
+        });
+        let repo = crate::repo_link::view(state, app_id).await?;
+        Ok(Some((name, choices, versions, repo)))
+    }
+    .await;
+    let (name, choices, versions, repo) = match loaded {
+        Ok(Some(x)) => x,
+        Ok(None) => return page_status(lang, StatusCode::NOT_FOUND, "error.not_found"),
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được app");
+            return page_status(lang, StatusCode::SERVICE_UNAVAILABLE, "error.unavailable");
+        }
+    };
+    let confirm = confirm.map(|(target, reason)| RollbackConfirm {
+        withdrawn: choices.withdrawn_by(&target),
+        missing: choices.missing_platforms(&target),
+        target,
+        reason,
+    });
+    page.app = Some(AdminAppView {
+        app_id: app_id.to_owned(),
+        name,
+        current: choices
+            .current
+            .as_ref()
+            .map(|c| c.version.clone())
+            .unwrap_or_default(),
+        older: choices
+            .older
+            .iter()
+            .map(|v| (v.version.clone(), v.platforms.join(", ")))
+            .collect(),
+        versions: versions
+            .into_iter()
+            .map(|(v, s)| (v, lang.t(&format!("dev.status.{s}")).to_owned(), s))
+            .collect(),
+        confirm,
+        repo,
+    });
+    render(state, headers, page, status)
+}
+
+/// GET /admin/apps/{app}: trang app cho người duyệt (thay đổi repo-linked-submission).
+pub async fn app_page(
+    State(state): State<Arc<AppState>>,
+    lang: Lang,
+    Path(app_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let path = format!("/admin/apps/{app_id}");
+    let admin = match gate(&state, lang, &headers, &path, Some(Role::Reviewer)).await {
+        Ok(a) => a,
+        Err(r) => return *r,
+    };
+    render_app(&state, lang, &headers, &admin, &app_id, None, Vec::new(), StatusCode::OK).await
+}
+
+/// POST /admin/apps/{app}/repo-check: hỏi repo của app ngay, không đợi lượt 15 phút (chỉ quản
+/// trị V-Eco, không phải nhà phát triển; QUESTIONS.md 154).
+pub async fn app_repo_check(
+    State(state): State<Arc<AppState>>,
+    lang: Lang,
+    Path(app_id): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let f = form(&body);
+    if !csrf::verify(&headers, Some(field(&f, csrf::FIELD))) {
+        return page_status(lang, StatusCode::FORBIDDEN, "error.csrf");
+    }
+    let path = format!("/admin/apps/{app_id}");
+    let admin = match gate(&state, lang, &headers, &path, Some(Role::Reviewer)).await {
+        Ok(a) => a,
+        Err(r) => return *r,
+    };
+    let (status, msg) = match crate::repo_link::check_by_admin(&state, &app_id).await {
+        Ok(checked) => {
+            audit::record(
+                &state.db,
+                admin.actor(),
+                "repo.check",
+                Some(&app_id),
+                None,
+                json!({ "ran": checked }),
+            )
+            .await;
+            let key = if checked { "admin.repo.checked" } else { "admin.repo.busy" };
+            (StatusCode::OK, Msg::success(lang.t(key)))
+        }
+        Err(crate::developer::DevError::Problem(p)) => (
+            p.status,
+            Msg::error(if lang == Lang::Vi { p.vi } else { p.en }),
+        ),
+        Err(e) => {
+            tracing::error!(error = %e, "kiểm tra repo thất bại");
+            (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Msg::error(lang.t("error.unavailable")),
+            )
+        }
+    };
+    render_app(&state, lang, &headers, &admin, &app_id, None, vec![msg], status).await
+}
+
+/// POST /admin/apps/{app}/rollback: `target` là phiên bản hoặc `previous` (bản trước), `reason`
+/// bắt buộc. Không có `confirm=1` thì mở hộp xác nhận (các bản sẽ bị rút, nền tảng đích không có
+/// gói); có thì quay lại (spec admin-console "Quay lại phiên bản trước").
+pub async fn app_rollback(
+    State(state): State<Arc<AppState>>,
+    lang: Lang,
+    Path(app_id): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let f = form(&body);
+    if !csrf::verify(&headers, Some(field(&f, csrf::FIELD))) {
+        return page_status(lang, StatusCode::FORBIDDEN, "error.csrf");
+    }
+    let path = format!("/admin/apps/{app_id}");
+    let admin = match gate(&state, lang, &headers, &path, Some(Role::Reviewer)).await {
+        Ok(a) => a,
+        Err(r) => return *r,
+    };
+    let reason = field(&f, "reason").trim().to_owned();
+    let mut target = field(&f, "target").trim().to_owned();
+    if target == "previous" {
+        match crate::review::rollback_choices(&state.db, &app_id).await {
+            Ok(c) => target = c.older.first().map(|v| v.version.clone()).unwrap_or_default(),
+            Err(e) => {
+                tracing::error!(error = %e, "không đọc được phiên bản của app");
+                return page_status(lang, StatusCode::SERVICE_UNAVAILABLE, "error.unavailable");
+            }
+        }
+    }
+    let error = |status: StatusCode, text: String| (status, vec![Msg::error(text)]);
+    if reason.is_empty() {
+        let (status, msgs) = error(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            lang.t("admin.rollback.reason_required").to_owned(),
+        );
+        return render_app(&state, lang, &headers, &admin, &app_id, None, msgs, status).await;
+    }
+    if field(&f, "confirm") != "1" {
+        let choices = crate::review::rollback_choices(&state.db, &app_id).await;
+        if !choices.is_ok_and(|c| c.older.iter().any(|v| v.version == target)) {
+            let (status, msgs) = error(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                lang.t("admin.rollback.no_target").to_owned(),
+            );
+            return render_app(&state, lang, &headers, &admin, &app_id, None, msgs, status).await;
+        }
+        return render_app(
+            &state,
+            lang,
+            &headers,
+            &admin,
+            &app_id,
+            Some((target, reason)),
+            Vec::new(),
+            StatusCode::OK,
+        )
+        .await;
+    }
+    let (status, msgs) = match crate::review::rollback(&state, &app_id, &target, &admin.email, &reason).await {
+        Ok(withdrawn) => (
+            StatusCode::OK,
+            vec![Msg::success(format!(
+                "{} {target}. {}: {}",
+                lang.t("admin.rollback.done"),
+                lang.t("admin.rollback.withdrawn"),
+                withdrawn.join(", ")
+            ))],
+        ),
+        Err(crate::developer::DevError::Problem(p)) => {
+            error(p.status, if lang == Lang::Vi { p.vi } else { p.en })
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "quay lại phiên bản thất bại");
+            error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                lang.t("error.unavailable").to_owned(),
+            )
+        }
+    };
+    render_app(&state, lang, &headers, &admin, &app_id, None, msgs, status).await
+}
+
+/// POST /admin/reviews/{version}/{approve|reject|release}: quyết định kèm lý do theo điều khoản;
+/// `release` phát hành phiên bản đã duyệt tới mọi người dùng (thay đổi repo-linked-submission).
 pub async fn review_action(
     State(state): State<Arc<AppState>>,
     lang: Lang,
@@ -1152,6 +1502,43 @@ pub async fn review_action(
         Ok(a) => a,
         Err(r) => return *r,
     };
+    if action == "release" {
+        let result = crate::developer::release(&state, version, &admin.email).await;
+        let (status, msg) = match result {
+            Ok(()) => {
+                let target: Option<(String, String)> =
+                    sqlx::query_as("SELECT app_id, version FROM app_versions WHERE id = $1")
+                        .bind(version)
+                        .fetch_optional(&state.db)
+                        .await
+                        .ok()
+                        .flatten();
+                let (app, number) = target.unwrap_or_default();
+                audit::record(
+                    &state.db,
+                    admin.actor(),
+                    "release",
+                    Some(&app),
+                    None,
+                    json!({"version": number, "version_id": version, "channel": "stable", "percent": 100}),
+                )
+                .await;
+                (StatusCode::OK, Msg::success(lang.t("admin.ready.released")))
+            }
+            Err(crate::developer::DevError::Problem(p)) => (
+                p.status,
+                Msg::error(if lang == Lang::Vi { p.vi } else { p.en }),
+            ),
+            Err(e) => {
+                tracing::error!(error = %e, "phát hành thất bại");
+                (
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    Msg::error(lang.t("error.unavailable")),
+                )
+            }
+        };
+        return render_reviews(&state, lang, &headers, &admin, vec![msg], status).await;
+    }
     let note = field(&f, "note").trim();
     if note.is_empty() {
         return render_reviews(

@@ -33,7 +33,7 @@ pub mod style;
 
 pub use catalog::{AppInfo, CatalogEntry};
 pub use config::{Config, TrustedRoot};
-pub use install::{AppStatus, LaunchPlan, Launcher, LauncherError, MyApp};
+pub use install::{AppStatus, Downgrade, LaunchPlan, Launcher, LauncherError, MyApp};
 pub use paths::Paths;
 
 /// Dòng công bố mức cô lập trên màn hình cài đặt (spec launcher, "Công bố mức cô lập").

@@ -248,7 +248,7 @@ Gọi bằng `Authorization: Bearer <access token>` của app.
 | `GET /v1/me` | `profile`, `email`, ... | Thông tin người dùng theo scope đã được cấp; `sub` là định danh pairwise của app. `?fields=name,email` để lấy bớt. |
 | `GET /v1/entitlements` | `purchases` | Quyền sử dụng của người dùng với app: `owner`, `license`, `subscription` (kèm nguồn, ngày cấp, hạn). |
 | `POST /v1/apps/crashes` | (bất kỳ) | Báo app gặp sự cố: `{"version": "1.2.0"}`. Chỉ đếm theo phiên bản, không gửi dữ liệu người dùng. V-SDK: `report_crash`. |
-| `GET /v1/catalog/{app}/update` | (công khai) | Phiên bản thiết bị này được nhận (phát hành dần). |
+| `GET /v1/catalog/{app}/update` | (công khai) | Phiên bản thiết bị này nên dùng; `installed=<phiên bản>` là bản đang cài, phản hồi có `rollback: true` khi bản đó đã bị quản trị rút. |
 
 **Lỗi** luôn là JSON:
 
@@ -330,10 +330,13 @@ Bạn cũng có thể tải gói và gửi duyệt trên trang app ở Cổng nh
    khác biệt scope và quyền so với bản trước.
 3. **Từ chối** luôn kèm điều khoản trong Chính sách nội dung (`/policy/content`) và cách sửa. Mỗi
    lần từ chối được kháng nghị một lần.
-4. **Phát hành** (vai trò Quản trị hoặc Chủ sở hữu): chọn kênh `stable` hoặc `beta` và phần trăm
-   phát hành dần; tăng dần tới 100% hoặc tạm dừng. Phát hành sẽ ký target TUF; V-Launcher của
-   người dùng nhận bản mới ở lần đồng bộ kế tiếp (tối đa 1 giờ) và người đã cài nhận thông báo
-   cập nhật (nếu họ bật).
+4. **Phát hành** do người duyệt V-Eco làm, không phải nhà phát triển: phiên bản đã duyệt vào hàng
+   "Chờ phát hành" và được phát hành tới mọi người dùng, bạn nhận email. Phát hành sẽ ký target
+   TUF; V-Launcher của người dùng nhận bản mới ở lần đồng bộ kế tiếp (tối đa 1 giờ) và người đã cài
+   nhận thông báo cập nhật (nếu họ bật). Bản lỗi thì người duyệt có thể quay app về một bản đã phát
+   hành trước: các bản lớn hơn bị rút, launcher chuyển người dùng về bản đó và giữ dữ liệu cục bộ.
+   Hãy giữ định dạng dữ liệu tương thích ngược ít nhất một phiên bản; sửa lỗi bằng một phiên bản
+   mới lớn hơn mọi phiên bản đã có.
 5. Mọi phiên bản đang phát hành được quét lại định kỳ 7 ngày, cả gói lẫn mã nguồn đã nộp. Lỗ hổng
    thư viện mới công bố thì bạn nhận email để nâng thư viện. Phát hiện mã độc thì quản trị viên
    nhận cảnh báo và có thể thu hồi khẩn cấp: gỡ khỏi Store, launcher chặn mở, bạn nhận email và

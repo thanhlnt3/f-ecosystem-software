@@ -645,3 +645,33 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      sổ tay cắt chuyển (task 6.2) bước `az storage container create -n <tên> --public-access off`
      cho `tuf` và `files` trước lệnh chuyển, chạy bằng chuỗi kết nối như `blob-sas`, hoặc để
      `blob-sas-refresh.sh` tạo container còn thiếu khi khởi động. Cần chủ dự án chọn.
+
+## Thay đổi repo-linked-submission
+
+147. **Token GitHub của máy chủ cho repo công khai (design Risks).** Không có token, API GitHub
+     chỉ cho 60 yêu cầu mỗi giờ mỗi IP. Mỗi lần hỏi một liên kết tốn 2–3 yêu cầu, nên hỏi mỗi 15 phút
+     chỉ đủ cho khoảng 8 liên kết công khai. Máy chủ đọc `FECO_GITHUB_TOKEN` (tùy chọn, token không
+     cần quyền gì) cho repo công khai. Chủ dự án có tạo token này cho staging và production không?
+148. **Azure DevOps không có release (design L5).** Hiện chọn: tag mới trên nhánh đích tạo phiên bản
+     nháp và báo nhà phát triển tải tệp app lên. Có cần lấy tệp từ Azure Artifacts (Universal Packages)
+     hoặc artifact của Azure Pipelines không?
+149. **App desktop mới có được tạo mà không liên kết repo không?** Hiện vẫn được: form tạo app cũ và
+     `f-dev publish` giữ nguyên, hộp thoại "Nộp app" là đường thứ hai.
+150. **Quản trị có cần tải gói về xem trước khi phát hành không?** Hiện hàng "Chờ phát hành" chỉ hiện
+     tóm tắt kiểm tra và báo cáo quét.
+151. **`f-app.toml` cố định ở gốc repo.** Monorepo có cần chọn thư mục không?
+152. **Tạo lại đúng tag cũ sau khi quay lại (spec admin-console "Bản mới sau khi quay lại").** Mỗi
+     tag chỉ xử lý một lần (`repo_links.processed_tags`), nên xóa rồi tạo lại tag `v1.3.0` (kể cả ở
+     commit khác) bị bỏ qua và nhà phát triển không được báo. Tag mới có tên khác cùng phiên bản (ví
+     dụ `1.3.0`, hay `v1.3.0-hotfix` mà manifest vẫn ghi 1.3.0) thì được báo "phiên bản phải lớn hơn
+     1.3.0" như spec; E2E kiểm theo cách này. Có cần nhớ cả commit của tag để báo khi tag bị tạo lại
+     không?
+153. **Trang app trong bảng quản trị (`/admin/apps/{app}`).** Spec chỉ nói "trang app trong bảng
+     quản trị" nhưng trước đây chưa có trang này. Hiện người duyệt mở nó từ tên app ở hàng "Chờ phát
+     hành" và từ đường dẫn trong cảnh báo `rollback`; chưa có ô tìm app. Có cần danh sách hay ô tìm
+     mọi app trong mục Kiểm duyệt không?
+154. **Nút "Kiểm tra repo ngay" (đã quyết).** Chủ dự án yêu cầu ngày 08/12/2026 một nút hỏi repo ngay,
+     chỉ cho quản trị. Hiện đặt ở trang app quản trị `/admin/apps/{app}`, dùng được với vai trò Người
+     duyệt app, giới hạn chung 30 giây với webhook; nhà phát triển không có nút này. Nếu "quản trị" là
+     vai trò khác (ví dụ Quản trị hệ thống) hay là vai trò Quản trị của tài khoản nhà phát triển thì
+     cần đổi lại.

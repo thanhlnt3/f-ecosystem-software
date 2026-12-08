@@ -594,7 +594,7 @@ async fn scenarios(env: Env) {
     review::approve(&env.state, id, "reviewer@vietsoft.test", "ok")
         .await
         .unwrap();
-    developer::release(&env.state, &m, id, "stable", 100)
+    developer::release(&env.state, id, "nguoi-duyet@vietsoft.test")
         .await
         .unwrap();
     env.sign_queue().await;

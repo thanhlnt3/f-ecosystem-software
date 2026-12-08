@@ -320,6 +320,57 @@ pub async fn scan_submission(
     let mut fetched: Option<crate::storage::TempFile> = None;
     let mut local = None;
     let zip = match origin.as_str() {
+        "repo_link" => {
+            // Liên kết repo của app (thay đổi repo-linked-submission): GitHub, GitLab hoặc Azure
+            // DevOps, kèm token của liên kết nếu có.
+            let (repository, commit) = (repository.unwrap_or_default(), commit.unwrap_or_default());
+            let app_id: String =
+                sqlx::query_scalar("SELECT app_id FROM app_versions WHERE id = $1")
+                    .bind(version_id)
+                    .fetch_one(&state.db)
+                    .await
+                    .map_err(db_err)?;
+            let dir = crate::storage::temp_dir(state);
+            tokio::fs::create_dir_all(&dir)
+                .await
+                .map_err(|e| e.to_string())?;
+            let dest = dir.join(format!("source-{}.zip", Uuid::new_v4()));
+            let guard = crate::storage::TempFile::new(dest.clone());
+            match crate::repo_link::download_source(
+                state,
+                &app_id,
+                &repository,
+                &commit,
+                &dest,
+                MAX_SOURCE_BYTES,
+            )
+            .await
+            {
+                Ok(_) => {}
+                Err(FetchError::Network(e)) => {
+                    return Ok(Scanned::Retry(format!(
+                        "không tải được mã nguồn {repository}@{commit}: {e}"
+                    )));
+                }
+                Err(FetchError::Status(code)) => {
+                    return Ok(Scanned::Failed(format!(
+                        "Không tải được mã nguồn từ {repository} tại commit {commit} (HTTP {code}): kiểm tra token của liên kết repo và commit."
+                    )));
+                }
+                Err(FetchError::TooLarge(_)) => {
+                    return Ok(Scanned::Failed(format!(
+                        "Mã nguồn {repository}@{commit} lớn hơn 200 MB."
+                    )));
+                }
+                Err(FetchError::Io(e) | FetchError::Blocked(e)) => {
+                    return Ok(Scanned::Failed(format!(
+                        "Không tải được mã nguồn từ {repository}: {e}"
+                    )));
+                }
+            }
+            fetched = Some(guard);
+            dest
+        }
         "git" => {
             let (repository, commit) = (repository.unwrap_or_default(), commit.unwrap_or_default());
             let Some((owner, repo)) = feco_manifest::github_repo(&repository) else {
@@ -367,6 +418,9 @@ pub async fn scan_submission(
                 }
                 Err(FetchError::Io(e)) => {
                     return Err(e);
+                }
+                Err(FetchError::Blocked(e)) => {
+                    return Ok(Scanned::Failed(format!("Không tải được mã nguồn: {e}")));
                 }
             }
             fetched = Some(guard);

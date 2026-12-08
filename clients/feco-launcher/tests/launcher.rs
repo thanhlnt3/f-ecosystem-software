@@ -934,3 +934,123 @@ async fn self_update_downloads_verifies_and_installs_on_restart() {
     l.sync(Timestamp::now()).await.unwrap();
     assert!(l.self_update("1.17.0").is_none());
 }
+
+// ---------- Thay đổi repo-linked-submission: quay về phiên bản do quản trị chỉ định ----------
+
+/// Scenario "Có sẵn bản trước trên máy": dùng lại 1.2.0 mà không tải, báo một lần, giữ dữ liệu.
+#[tokio::test]
+async fn admin_rollback_reuses_the_previous_version_on_disk() {
+    let f = Fixture::new().await;
+    f.publish_app("soundlab", "1.2.0").await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.install(&entry(&l, "soundlab", "1.2.0"), Timestamp::now())
+        .await
+        .unwrap();
+    f.publish_app("soundlab", "1.3.0").await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.update_all(Timestamp::now(), &Default::default()).await;
+    assert_eq!(l.prepare_launch("soundlab").unwrap().version, "1.3.0");
+    let data = f.paths().app_data("soundlab");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("ghi-am.json"), "{}").unwrap();
+
+    // Máy chủ: 1.3.0 đã rút, về 1.2.0. Không có mạng tới kho: vẫn chuyển được (không tải).
+    l.set_rollout("soundlab", Some("1.2.0".into())).unwrap();
+    l.set_rollback("soundlab", Some("1.2.0".into())).unwrap();
+    std::fs::remove_dir_all(f.repo.dir()).unwrap();
+    let results = l.downgrade_all(Timestamp::now(), &Default::default()).await;
+    assert_eq!(results.len(), 1);
+    let d = results[0].1.as_ref().expect("chuyển được");
+    assert_eq!((d.version.as_str(), d.reused, d.notify), ("1.2.0", true, true));
+    let plan = l.prepare_launch("soundlab").unwrap();
+    assert_eq!(plan.version, "1.2.0");
+    assert_eq!(std::fs::read_to_string(plan.program).unwrap(), "@echo soundlab 1.2.0");
+    assert!(data.join("ghi-am.json").is_file(), "dữ liệu cục bộ giữ nguyên");
+    assert!(kinds(l.events()).contains(&"downgraded".to_owned()));
+    // Không chuyển lần hai, không báo lần hai; bản đã rút không được đề nghị như bản cập nhật.
+    assert!(l.downgrade_all(Timestamp::now(), &Default::default()).await.is_empty());
+    assert!(l.update_for("soundlab").is_none());
+    assert!(l.state().rollback.is_empty());
+    assert!(l.state().downgrade_notices.contains("soundlab@1.2.0"));
+}
+
+/// Scenario "Cài mới ở bản đã rút": máy không có 1.2.0 thì tải và xác minh qua TUF; lỗi giữa
+/// chừng thì bản đang cài vẫn mở được và lần sau thử lại.
+#[tokio::test]
+async fn admin_rollback_downloads_the_target_when_not_on_disk() {
+    let f = Fixture::new().await;
+    let older = f.publish_app("soundlab", "1.2.0").await;
+    f.publish_app("soundlab", "1.3.0").await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.install(&entry(&l, "soundlab", "1.3.0"), Timestamp::now())
+        .await
+        .unwrap();
+    l.set_rollback("soundlab", Some("1.2.0".into())).unwrap();
+
+    // Gói 1.2.0 không tới được: giữ 1.3.0, còn chờ chuyển.
+    let target = entry(&l, "soundlab", "1.2.0");
+    let stored = f.stored_target(&older, &target.sha256);
+    let hidden = stored.with_extension("hidden");
+    std::fs::rename(&stored, &hidden).unwrap();
+    let results = l.downgrade_all(Timestamp::now(), &Default::default()).await;
+    assert!(results[0].1.is_err(), "{results:?}");
+    assert_eq!(l.prepare_launch("soundlab").unwrap().version, "1.3.0");
+    assert_eq!(l.state().rollback.get("soundlab").map(String::as_str), Some("1.2.0"));
+
+    std::fs::rename(&hidden, &stored).unwrap();
+    let results = l.downgrade_all(Timestamp::now(), &Default::default()).await;
+    let d = results[0].1.as_ref().expect("chuyển được");
+    assert_eq!((d.version.as_str(), d.reused, d.notify), ("1.2.0", false, true));
+    let plan = l.prepare_launch("soundlab").unwrap();
+    assert_eq!(plan.version, "1.2.0");
+    assert_eq!(std::fs::read_to_string(plan.program).unwrap(), "@echo soundlab 1.2.0");
+}
+
+/// Scenario "App đang chạy": 1.3.0 tiếp tục chạy, chuyển sau khi app đóng.
+#[tokio::test]
+async fn admin_rollback_waits_for_the_app_to_close() {
+    let f = Fixture::new().await;
+    f.publish_app("soundlab", "1.2.0").await;
+    f.publish_app("soundlab", "1.3.0").await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.install(&entry(&l, "soundlab", "1.3.0"), Timestamp::now())
+        .await
+        .unwrap();
+    l.set_rollback("soundlab", Some("1.2.0".into())).unwrap();
+    let running: std::collections::BTreeSet<String> = ["soundlab".to_owned()].into();
+    assert!(l.downgrade_all(Timestamp::now(), &running).await.is_empty());
+    let plan = l.prepare_launch("soundlab").unwrap();
+    assert_eq!(plan.version, "1.3.0");
+    assert!(plan.program.is_file(), "tệp của bản đang chạy còn nguyên");
+    // App đóng.
+    let results = l.downgrade_all(Timestamp::now(), &Default::default()).await;
+    assert_eq!(results.len(), 1);
+    assert_eq!(l.prepare_launch("soundlab").unwrap().version, "1.2.0");
+}
+
+/// Không có `rollback` thì không bao giờ hạ phiên bản, kể cả khi máy chủ trả bản nhỏ hơn.
+#[tokio::test]
+async fn no_downgrade_without_rollback() {
+    let f = Fixture::new().await;
+    f.publish_app("soundlab", "1.2.0").await;
+    f.publish_app("soundlab", "1.3.0").await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.install(&entry(&l, "soundlab", "1.3.0"), Timestamp::now())
+        .await
+        .unwrap();
+    l.set_rollout("soundlab", Some("1.2.0".into())).unwrap();
+    l.set_rollback("soundlab", None).unwrap();
+    assert!(l.downgrade_for("soundlab").is_none());
+    assert!(l.downgrade_all(Timestamp::now(), &Default::default()).await.is_empty());
+    assert!(l.update_all(Timestamp::now(), &Default::default()).await.is_empty());
+    assert_eq!(l.prepare_launch("soundlab").unwrap().version, "1.3.0");
+    // `rollback` trỏ tới bản không nhỏ hơn bản đang cài: bỏ qua và xóa.
+    l.set_rollback("soundlab", Some("1.3.0".into())).unwrap();
+    assert!(l.downgrade_all(Timestamp::now(), &Default::default()).await.is_empty());
+    assert!(l.state().rollback.is_empty());
+    assert_eq!(l.prepare_launch("soundlab").unwrap().version, "1.3.0");
+}

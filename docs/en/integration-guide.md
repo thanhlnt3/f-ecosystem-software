@@ -260,7 +260,7 @@ Call with the app's `Authorization: Bearer <access token>`.
 | `GET /v1/me` | `profile`, `email`, ... | User information according to the granted scopes; `sub` is the app's pairwise identifier. Use `?fields=name,email` to fetch fewer fields. |
 | `GET /v1/entitlements` | `purchases` | The user's entitlements for the app: `owner`, `license`, `subscription` (with source, grant date, expiry). |
 | `POST /v1/apps/crashes` | (any) | Report that the app crashed: `{"version": "1.2.0"}`. Counted per version only, no user data is sent. V-SDK: `report_crash`. |
-| `GET /v1/catalog/{app}/update` | (public) | The version this device is eligible to receive (staged rollout). |
+| `GET /v1/catalog/{app}/update` | (public) | The version this device should use; `installed=<version>` is the installed version, and the response has `rollback: true` when an admin withdrew it. |
 
 **Errors** are always JSON:
 
@@ -349,10 +349,14 @@ You can also upload the package and submit for review on the app page in the Dev
    with the previous version.
 3. **Rejections** always cite a clause of the Content Policy (`/policy/content`) and how to fix it.
    Each rejection can be appealed once.
-4. **Release** (Admin or Owner role): choose the `stable` or `beta` channel and the staged rollout
-   percentage; increase gradually up to 100% or pause. Releasing signs a TUF target; users'
-   V-Launcher receives the new version at its next sync (within 1 hour at most), and users who have
-   installed the app receive an update notification (if they enabled it).
+4. **Release** is done by a V-Eco reviewer, not by the developer: an approved version goes to the
+   "Ready to release" queue and is released to every user, and you get an email. Releasing signs a
+   TUF target; users' V-Launcher receives the new version at its next sync (within 1 hour at most),
+   and users who have installed the app receive an update notification (if they enabled it). If a
+   version is broken, a reviewer can roll the app back to an earlier released version: newer
+   versions are withdrawn, and launchers move users back to it, keeping local data. Keep your data
+   format backward compatible for at least one version; fix problems in a new version greater than
+   every existing version.
 5. Every released version is rescanned every 7 days, both the packages and the submitted source.
    If a newly published library vulnerability is found, you receive an email asking you to upgrade
    the library. If malware is found, admins are alerted and can revoke the version urgently: it is

@@ -216,6 +216,63 @@ pub async fn admin_alert(state: &AppState, kind: &str, message: &str, details: V
     }
 }
 
+/// Báo quản trị một phiên bản qua kiểm tra tự động (thay đổi repo-linked-submission, spec
+/// app-review "Báo quản trị phiên bản chờ phát hành"): `ready_to_release` (tự duyệt, chờ phát hành)
+/// hoặc `manual_review` (vào hàng chờ duyệt tay). Mỗi phiên bản chỉ báo một lần cho mỗi việc.
+async fn announce(state: &AppState, version_id: Uuid, kind: &str) -> sqlx::Result<()> {
+    type Row = (String, String, String, Option<String>, Option<String>, Option<String>);
+    let row: Option<Row> = sqlx::query_as(
+        "SELECT v.app_id, v.version, a.name, v.origin_ref, s.commit, v.manual_reason
+         FROM app_versions v JOIN developer_apps a ON a.app_id = v.app_id
+         LEFT JOIN source_submissions s ON s.version_id = v.id
+         WHERE v.id = $1",
+    )
+    .bind(version_id)
+    .fetch_optional(&state.db)
+    .await?;
+    let Some((app_id, version, name, origin, commit, reason)) = row else {
+        return Ok(());
+    };
+    let already: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM admin_alerts WHERE kind = $1 AND details->>'version_id' = $2)",
+    )
+    .bind(kind)
+    .bind(version_id.to_string())
+    .fetch_one(&state.db)
+    .await?;
+    if already {
+        return Ok(());
+    }
+    let source = match (origin.as_deref(), commit.as_deref()) {
+        (Some(tag), Some(c)) if tag != "upload" => {
+            format!("release {tag} (commit {})", &c[..c.len().min(7)])
+        }
+        _ => "nộp tay".to_owned(),
+    };
+    let (message, action) = match kind {
+        "manual_review" => (
+            format!("{name} {version} cần duyệt tay"),
+            format!("Duyệt tay: {}", reason.unwrap_or_default()),
+        ),
+        _ => (
+            format!("{name} {version} chờ phát hành"),
+            "Phát hành ở hàng \"Chờ phát hành\"".to_owned(),
+        ),
+    };
+    admin_alert(
+        state,
+        kind,
+        &message,
+        json!({
+            "app": app_id, "name": name, "version": version, "version_id": version_id,
+            "source": source, "action": action,
+            "link": format!("{}admin/reviews", state.public_url),
+        }),
+    )
+    .await;
+    Ok(())
+}
+
 /// Email của Chủ sở hữu và Quản trị của tài khoản sở hữu app.
 async fn developer_emails(db: &Db, app_id: &str) -> sqlx::Result<Vec<String>> {
     sqlx::query_scalar(
@@ -656,6 +713,9 @@ async fn run_submit(state: &AppState, version_id: Uuid) -> Result<JobResult, Str
             .execute(&state.db)
             .await
             .map_err(db_err)?;
+            announce(state, version_id, "manual_review")
+                .await
+                .map_err(db_err)?;
             Ok(JobResult {
                 outcome: format!("manual: {reason}"),
                 reports,
@@ -671,6 +731,9 @@ async fn run_submit(state: &AppState, version_id: Uuid) -> Result<JobResult, Str
             .execute(&state.db)
             .await
             .map_err(db_err)?;
+            announce(state, version_id, "ready_to_release")
+                .await
+                .map_err(db_err)?;
             Ok(JobResult {
                 outcome: "auto_approved".into(),
                 reports,
@@ -916,8 +979,8 @@ pub async fn approve(
         &app_id,
         &format!("{app_id} {version} đã được duyệt / was approved"),
         &format!(
-            "{app_id} {version} đã qua kiểm duyệt. Bạn có thể phát hành ở {url}\n\n---\n\
-             {app_id} {version} passed review. You can release it at {url}\n",
+            "{app_id} {version} đã qua kiểm duyệt và đang chờ quản trị V-Eco phát hành. Xem trạng thái ở {url}\n\n---\n\
+             {app_id} {version} passed review and is waiting for V-Eco to release it. See its status at {url}\n",
             url = format!("{}developer/apps/{app_id}", state.public_url)
         ),
     )
@@ -1286,6 +1349,210 @@ pub async fn revoke(
     Ok(revoked_versions.len())
 }
 
+/// Một phiên bản đã phát hành của app, nhìn từ trang app quản trị (thay đổi
+/// repo-linked-submission, L10).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleasedVersion {
+    pub version: String,
+    pub platforms: Vec<String>,
+}
+
+/// Các phiên bản liên quan tới việc quay lại: bản hiện hành, các bản quay về được (đang phát
+/// hành, nhỏ hơn bản hiện hành, mới trước). Bản đã thu hồi hay đã rút không có trong danh sách.
+#[derive(Debug, Clone, Default)]
+pub struct RollbackChoices {
+    pub current: Option<ReleasedVersion>,
+    pub older: Vec<ReleasedVersion>,
+}
+
+impl RollbackChoices {
+    /// Các bản sẽ bị rút khi quay về `target` (lớn hơn `target`), mới trước.
+    pub fn withdrawn_by(&self, target: &str) -> Vec<String> {
+        let Ok(t) = semver::Version::parse(target) else {
+            return Vec::new();
+        };
+        self.current
+            .iter()
+            .chain(self.older.iter())
+            .filter(|v| semver::Version::parse(&v.version).is_ok_and(|v| v > t))
+            .map(|v| v.version.clone())
+            .collect()
+    }
+
+    /// Nền tảng bản hiện hành có mà `target` không có gói: người dùng trên đó giữ bản đã rút.
+    pub fn missing_platforms(&self, target: &str) -> Vec<String> {
+        let (Some(current), Some(t)) = (
+            self.current.as_ref(),
+            self.older.iter().find(|v| v.version == target),
+        ) else {
+            return Vec::new();
+        };
+        current
+            .platforms
+            .iter()
+            .filter(|p| !t.platforms.contains(p))
+            .cloned()
+            .collect()
+    }
+}
+
+/// Phiên bản đang phát hành của app, kèm nền tảng có gói.
+pub async fn rollback_choices(db: &Db, app_id: &str) -> sqlx::Result<RollbackChoices> {
+    let rows: Vec<(String, Vec<String>)> = sqlx::query_as(
+        "SELECT v.version, COALESCE(array_agg(p.platform ORDER BY p.platform)
+                                    FILTER (WHERE p.platform IS NOT NULL), '{}')
+         FROM app_versions v LEFT JOIN app_packages p ON p.version_id = v.id
+         WHERE v.app_id = $1 AND v.status = 'released'
+         GROUP BY v.version",
+    )
+    .bind(app_id)
+    .fetch_all(db)
+    .await?;
+    let mut versions: Vec<(semver::Version, ReleasedVersion)> = rows
+        .into_iter()
+        .filter_map(|(version, platforms)| {
+            Some((
+                semver::Version::parse(&version).ok()?,
+                ReleasedVersion { version, platforms },
+            ))
+        })
+        .collect();
+    versions.sort_by(|a, b| b.0.cmp(&a.0));
+    let mut it = versions.into_iter().map(|(_, v)| v);
+    Ok(RollbackChoices {
+        current: it.next(),
+        older: it.collect(),
+    })
+}
+
+/// Quay app về phiên bản `target` đã phát hành trước đó (spec admin-console "Quay lại phiên bản
+/// trước", design L10): mọi bản đang phát hành lớn hơn `target` thành "Đã rút" (`withdrawn`), ẩn
+/// khỏi Store và không còn được đề xuất cho launcher. Không đụng TUF: gói của `target` vẫn là
+/// target đã ký, và bản đã rút không bị thu hồi. Trả về các bản đã rút, mới trước.
+pub async fn rollback(
+    state: &AppState,
+    app_id: &str,
+    target: &str,
+    reviewer: &str,
+    reason: &str,
+) -> DevResult<Vec<String>> {
+    let reason = reason.trim();
+    if reason.is_empty() {
+        return Err(problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_request",
+            "Quay lại phiên bản trước phải có lý do.",
+            "Rolling back needs a reason.",
+        ));
+    }
+    let members: Vec<String> = sqlx::query_scalar(
+        "SELECT m.email FROM developer_apps a
+         JOIN developer_members m ON m.account_id = a.account_id
+         WHERE a.app_id = $1",
+    )
+    .bind(app_id)
+    .fetch_all(&state.db)
+    .await?;
+    if reviewer.trim().is_empty() || reviewer_is_member(reviewer, &members) {
+        return Err(problem(
+            StatusCode::FORBIDDEN,
+            "reviewer_is_developer",
+            "Bạn là thành viên của nhà phát triển app này nên không được tự quay lại phiên bản. Hãy để người duyệt khác làm.",
+            "You are a member of this app's developer account, so you can't roll it back yourself. Let another reviewer do it.",
+        ));
+    }
+    let choices = rollback_choices(&state.db, app_id).await?;
+    let Some(current) = choices.current.clone() else {
+        return Err(problem(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "App không có phiên bản nào đang phát hành.",
+            "The app has no released version.",
+        ));
+    };
+    if !choices.older.iter().any(|v| v.version == target) {
+        return Err(problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_request",
+            format!(
+                "Chỉ quay về được phiên bản đã phát hành, chưa thu hồi và nhỏ hơn {}.",
+                current.version
+            ),
+            format!(
+                "You can only roll back to a released, unrevoked version older than {}.",
+                current.version
+            ),
+        ));
+    }
+    let withdrawn = choices.withdrawn_by(target);
+    let mut tx = state.db.begin().await?;
+    sqlx::query(
+        "UPDATE app_versions SET status = 'withdrawn', withdrawn_at = now()
+         WHERE app_id = $1 AND status = 'released' AND version = ANY($2)",
+    )
+    .bind(app_id)
+    .bind(&withdrawn)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE catalog_versions SET status = 'withdrawn'
+         WHERE app_id = $1 AND status = 'released' AND version = ANY($2)",
+    )
+    .bind(app_id)
+    .bind(&withdrawn)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    state.catalog.clear();
+    audit::record(
+        &state.db,
+        Actor::Admin(reviewer.trim().to_owned()),
+        "rollback",
+        Some(app_id),
+        None,
+        json!({ "from": current.version, "to": target, "withdrawn": withdrawn, "reason": reason }),
+    )
+    .await;
+    let name: String = sqlx::query_scalar("SELECT name FROM developer_apps WHERE app_id = $1")
+        .bind(app_id)
+        .fetch_optional(&state.db)
+        .await?
+        .unwrap_or_else(|| app_id.to_owned());
+    let list = withdrawn.join(", ");
+    notify_developer(
+        state,
+        app_id,
+        &format!("{name}: quay về {target} / rolled back to {target}"),
+        &format!(
+            "V-Eco đã quay {name} về phiên bản {target}. Các phiên bản đã rút: {list}.\nLý do: {reason}\n\n\
+             Store và V-Launcher chuyển người dùng về {target} trong vài phút. Phiên bản đã rút không phát hành lại được: \
+             hãy sửa lỗi bằng một phiên bản mới, lớn hơn {current}.\n{url}developer/apps/{app_id}\n\n---\n\
+             V-Eco rolled {name} back to version {target}. Withdrawn versions: {list}.\nReason: {reason}\n\n\
+             Store and V-Launcher move users to {target} within a few minutes. Withdrawn versions can't be released again: \
+             fix the problem in a new version greater than {current}.\n{url}developer/apps/{app_id}\n",
+            current = current.version,
+            url = state.public_url,
+        ),
+    )
+    .await;
+    admin_alert(
+        state,
+        "rollback",
+        &format!("{name} đã quay về {target}"),
+        json!({
+            "app": app_id,
+            "name": name,
+            "version": target,
+            "withdrawn": withdrawn,
+            "reason": reason,
+            "by": reviewer.trim(),
+            "link": format!("{}admin/apps/{app_id}", state.public_url),
+        }),
+    )
+    .await;
+    Ok(withdrawn)
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Alert {
     pub id: i64,
@@ -1340,6 +1607,25 @@ pub async fn open_alerts(db: &Db) -> sqlx::Result<Vec<Alert>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Hộp xác nhận quay lại: bản sẽ bị rút và nền tảng đích không có gói (design L10).
+    #[test]
+    fn rollback_confirmation_lists_withdrawn_versions_and_missing_platforms() {
+        let v = |version: &str, platforms: &[&str]| ReleasedVersion {
+            version: version.into(),
+            platforms: platforms.iter().map(|p| p.to_string()).collect(),
+        };
+        let choices = RollbackChoices {
+            current: Some(v("1.3.0", &["macos-arm64", "windows-x64"])),
+            older: vec![v("1.2.0", &["windows-x64"]), v("1.1.0", &["macos-arm64", "windows-x64"])],
+        };
+        assert_eq!(choices.withdrawn_by("1.2.0"), ["1.3.0"]);
+        assert_eq!(choices.withdrawn_by("1.1.0"), ["1.3.0", "1.2.0"]);
+        assert_eq!(choices.missing_platforms("1.2.0"), ["macos-arm64"]);
+        assert!(choices.missing_platforms("1.1.0").is_empty());
+        assert!(choices.withdrawn_by("không-phải-semver").is_empty());
+        assert!(choices.missing_platforms("0.9.0").is_empty(), "không phải bản chọn được");
+    }
 
     #[test]
     fn reviewer_cannot_approve_own_developer_app() {

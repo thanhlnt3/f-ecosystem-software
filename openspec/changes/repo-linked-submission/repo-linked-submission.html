@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>repo-linked-submission: nộp app qua liên kết repo</title>
+<style>
+:root { --bg:#f6f8fc; --card:#fff; --ink:#1b2430; --muted:#5b6675; --line:#dde3ec; --accent:#0f6b5c; --accent-soft:#e3f1ee; --code:#f1f4f8; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#11161d; --card:#18202a; --ink:#e6ebf1; --muted:#9aa6b5; --line:#2a3542; --accent:#4cc3a8; --accent-soft:#16312c; --code:#202a36; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif; }
+.layout { display:grid; grid-template-columns:240px minmax(0,1fr); gap:32px; max-width:1180px; margin:0 auto; padding:32px 24px; }
+nav { position:sticky; top:24px; align-self:start; }
+nav p { margin:0 0 8px; font-weight:600; }
+nav ul { list-style:none; margin:0; padding:0; }
+nav a { display:block; padding:6px 10px; border-radius:10px; color:var(--ink); text-decoration:none; }
+nav a:hover, nav a:focus-visible { background:var(--accent-soft); color:var(--accent); outline:none; }
+header.top { grid-column:1 / -1; }
+header.top h1 { margin:0; font-size:40px; line-height:1.2; }
+header.top p { margin:4px 0 0; color:var(--muted); }
+section { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 32px; margin-bottom:24px; }
+section > h1 { margin:0; font-size:32px; line-height:1.25; color:var(--accent); }
+.src { margin:2px 0 16px; color:var(--muted); font-size:13px; font-family:ui-monospace, Consolas, monospace; }
+h2 { font-size:25px; line-height:1.3; margin:28px 0 8px; }
+h3 { font-size:20px; margin:22px 0 6px; }
+h4 { font-size:16px; font-weight:700; margin:16px 0 4px; }
+h3.req, h4.req { border-left:4px solid var(--accent); padding-left:10px; }
+h4.scn, h5.scn { font-size:16px; color:var(--accent); margin:14px 0 2px; }
+code { background:var(--code); padding:1px 5px; border-radius:6px; font:14px ui-monospace, Consolas, monospace; }
+pre { background:var(--code); padding:14px 16px; border-radius:12px; overflow:auto; }
+pre code { padding:0; background:none; }
+.table { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:14px; margin:12px 0; }
+th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+th { background:var(--accent-soft); }
+ul, ol { padding-left:24px; }
+li > ul, li > ol { margin:4px 0; }
+input[type=checkbox] { margin-right:6px; }
+a { color:var(--accent); }
+@media (max-width:860px) { .layout { grid-template-columns:1fr; } nav { position:static; } section { padding:20px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<header class="top"><h1>Nộp app qua liên kết repo</h1><p>Thay đổi OpenSpec <code>repo-linked-submission</code>. Tạo từ các tệp Markdown trong <code>openspec/changes/repo-linked-submission/</code>.</p></header>
+<nav aria-label="Mục lục"><p>Mục lục</p><ul><li><a href="#proposal">Proposal</a></li><li><a href="#design">Design</a></li><li><a href="#spec-admin-console">Spec: admin-console</a></li><li><a href="#spec-app-review">Spec: app-review</a></li><li><a href="#spec-developer-portal">Spec: developer-portal</a></li><li><a href="#spec-launcher">Spec: launcher</a></li><li><a href="#spec-repo-linked-submission">Spec: repo-linked-submission</a></li><li><a href="#spec-source-scan">Spec: source-scan</a></li><li><a href="#tasks">Tasks</a></li></ul></nav>
+<main>
+<section id="proposal"><h1>Proposal</h1>
+<p class="src">proposal.md</p>
+<h2>Why</h2>
+<p>Nộp app hiện nay gồm nhiều bước rời trên trang <code>/developer/apps/{id}</code>:</p>
+<ol>
+<li>tạo app;
+</li>
+<li>dán <code>f-app.toml</code> để tạo phiên bản;
+</li>
+<li>tải gói cho từng nền tảng;
+</li>
+<li>(tùy chọn) tải zip mã nguồn, hoặc khai repo GitHub công khai kèm commit 40 ký tự;
+</li>
+<li>bấm "Gửi duyệt".
+</li></ol>
+<p>Mỗi bản cập nhật phải lặp lại từ bước 2. Hệ thống không biết repo của app có commit mới. Mã nguồn chỉ nhận repo GitHub công khai, nên repo GitLab, Azure DevOps hay repo riêng tư không quét được.</p>
+<p>Khi phiên bản qua kiểm tra tự động, nó được tự duyệt hoặc vào hàng chờ duyệt tay. Sau đó nhà phát triển tự bấm "Phát hành". Quản trị nền tảng không được báo khi có phiên bản mới đã qua kiểm tra.</p>
+<p>Chủ dự án muốn:</p>
+<ul>
+<li>nhà phát triển nộp app <strong>một lần</strong> qua một hộp thoại, rồi nền tảng <strong>tự theo dõi</strong> repo;
+</li>
+<li>nền tảng tự quét mỗi bản mới;
+</li>
+<li><strong>quản trị nền tảng</strong> là người bấm Phát hành.
+</li></ul>
+<p>Chủ dự án đã chọn (07/12/2026):</p>
+<ul>
+<li><strong>Quản trị nền tảng phát hành.</strong> Mọi phiên bản qua kiểm tra vào hàng "Chờ phát hành" ở <code>/admin</code>; quản trị được báo và bấm Phát hành. Nhà phát triển không tự phát hành được nữa.
+</li>
+<li><strong>Tệp app của bản mới lấy từ release của repo</strong> (GitHub Releases, GitLab Releases), theo mẫu tên tệp nhà phát triển khai trong hộp thoại.
+</li>
+<li><strong>Hỗ trợ cả repo công khai và riêng tư.</strong> Repo riêng tư cần token chỉ đọc; token được mã hóa khi lưu và không bao giờ hiện lại.
+</li>
+<li><strong>Phát hiện thay đổi bằng hỏi định kỳ 15 phút, cộng webhook tùy chọn</strong> để báo ngay.
+</li></ul>
+<h2>What Changes</h2>
+<ul>
+<li><strong>Hộp thoại "Nộp app"</strong> ở <code>/developer</code>:
+<ul>
+<li>các trường: URL repo (GitHub, GitLab kể cả tự cài, Azure DevOps), token chỉ đọc (tùy chọn), nhánh đích (ví dụ <code>releases</code>), mẫu tên tệp release, tệp app, tên app, mô tả;
+</li>
+<li>nền tảng đọc <code>f-app.toml</code> ở commit mới nhất của nhánh đích, tạo app và phiên bản đầu, lưu tệp app rồi gửi duyệt;
+</li>
+<li>toàn bộ trong một lần bấm.
+</li></ul>
+</li>
+<li><strong>Liên kết repo</strong> (<code>repo_links</code>), mỗi app một liên kết. Liên kết lưu:
+<ul>
+<li>nhà cung cấp, URL chuẩn hóa, nhánh đích, mẫu tên tệp;
+</li>
+<li>token đã mã hóa;
+</li>
+<li>commit và release đã xử lý gần nhất;
+</li>
+<li>khóa webhook.
+</li></ul>
+</li>
+<li><strong>Theo dõi nhánh đích</strong>:
+<ul>
+<li>worker nền hỏi API nhà cung cấp mỗi 15 phút;
+</li>
+<li>webhook <code>POST /v1/repo-hooks/{link}</code> (ký HMAC hoặc kèm khóa) chỉ kích hoạt việc hỏi ngay, không tin nội dung webhook.
+</li></ul>
+</li>
+<li><strong>Release mới trên nhánh đích</strong> (tag trỏ tới commit thuộc nhánh, phiên bản trong <code>f-app.toml</code> lớn hơn bản đã có):
+<ol>
+<li>tải mã nguồn tại commit của tag và tệp app khớp mẫu;
+</li>
+<li>tạo phiên bản mới, chạy đúng luồng kiểm tra hiện có (quét gói rồi quét mã nguồn).
+</li></ol>
+</li>
+<li><strong>Commit mới không kèm release</strong>: chỉ quét mã nguồn (kiểm tra sớm). Có phát hiện <code>critical</code> thì báo nhà phát triển; không tạo phiên bản, không báo quản trị.
+</li>
+<li><strong>Kết quả</strong>:
+<ul>
+<li>bị từ chối: báo nhà phát triển như hiện nay (email, thông báo), nói rõ đây là bản mới của app nào;
+</li>
+<li>qua kiểm tra: báo quản trị (thông báo trong <code>/admin</code> và email cho người có vai trò quản trị duyệt app). Phiên bản chờ quản trị duyệt tay (nếu cần) và phát hành.
+</li></ul>
+</li>
+<li><strong>Phát hành chuyển sang quản trị</strong>: nút Phát hành nằm ở hàng "Chờ phát hành" của <code>/admin/reviews</code>. Bấm là phát hành tới <strong>mọi người dùng</strong> nền tảng.
+</li>
+<li>**Bỏ kênh <code>beta</code>, phát hành dần theo phần trăm và tạm dừng** (chủ dự án quyết định 07/12/2026).
+</li>
+<li><strong>Quay lại phiên bản trước</strong>: bản mới phát hành bị lỗi thì quản trị bấm "Quay lại bản trước" hoặc chọn một phiên bản cụ thể đã phát hành. Các bản lớn hơn bị rút khỏi Store. Launcher tự chuyển về phiên bản đích ở lần kiểm tra cập nhật kế tiếp, kể cả khi phải hạ phiên bản; bản đã rút vẫn mở được tới lúc đó (chủ dự án chọn 07/12/2026). "Gỡ khẩn cấp" sẵn có vẫn dùng cho vấn đề bảo mật.
+</li>
+<li><strong>Quét mã nguồn từ GitLab và Azure DevOps</strong>, kể cả repo riêng tư, qua API tải archive của từng nhà cung cấp. Không chạy <code>git</code> trên máy chủ.
+</li>
+<li><strong>Luồng cũ</strong>: form "Phiên bản mới" và <code>f-dev publish</code> vẫn dùng được cho app không liên kết repo (web app, app nộp tay). Nộp tay cũng chuyển sang quản trị phát hành.
+</li></ul>
+<h2>Capabilities</h2>
+<h3>New Capabilities</h3>
+<ul>
+<li><code>repo-linked-submission</code>: hộp thoại nộp app, liên kết repo, theo dõi nhánh đích, tạo phiên bản từ release.
+</li></ul>
+<h3>Modified Capabilities</h3>
+<ul>
+<li><code>developer-portal</code>: phát hành chuyển cho quản trị nền tảng; bỏ kênh, phát hành dần và tạm dừng.
+</li>
+<li><code>source-scan</code>: lấy mã nguồn từ GitHub, GitLab, Azure DevOps, kể cả repo riêng tư.
+</li>
+<li><code>app-review</code>: phiên bản qua kiểm tra vào hàng chờ phát hành; quản trị được báo.
+</li>
+<li><code>admin-console</code>: hàng "Chờ phát hành", nút Phát hành, quay lại phiên bản trước.
+</li>
+<li><code>launcher</code>: tự chuyển về phiên bản đích khi bản đang cài bị rút.
+</li></ul>
+<h2>Impact</h2>
+<ul>
+<li><strong>Máy chủ</strong> (<code>services/feco-server</code>):
+<ul>
+<li>migration <code>0026_repo_links.sql</code>;
+</li>
+<li>module mới <code>repo_link.rs</code> (provider, poll, webhook);
+</li>
+<li>sửa <code>developer.rs</code> (<code>release</code> chuyển quyền), <code>dev_web.rs</code> (hộp thoại), <code>review.rs</code> (báo quản trị, trạng thái chờ phát hành), <code>source_scan.rs</code> (nguồn <code>repo_link</code>), <code>admin.rs</code> và <code>templates/admin.html</code> (hàng chờ phát hành), <code>i18n*.rs</code>.
+</li></ul>
+</li>
+<li><strong>V-Launcher máy tính</strong> (<code>clients/feco-launcher</code>): <code>install.rs</code>, <code>auth.rs</code> (<code>rollout_version</code>), <code>main.rs</code>: hạ phiên bản khi bản đang cài bị rút. V-Launcher di động không cài app desktop nên không đổi.
+</li>
+<li><strong>Crate</strong> <code>feco-codescan</code>: tải archive GitLab và Azure DevOps bên cạnh <code>download_github_zip</code>.
+</li>
+<li><strong>Thư viện</strong>: không thêm thư viện mới. Dùng <code>reqwest</code>, <code>hmac</code>, <code>sha2</code>, <code>aes-gcm</code> (qua <code>crypto::DataKey</code>) đã có.
+</li>
+<li><strong>Bảo mật</strong>:
+<ul>
+<li>token repo mã hóa AES-256-GCM với AAD <code>repo-token:&lt;link&gt;</code>;
+</li>
+<li>chỉ gửi tới đúng máy chủ của repo;
+</li>
+<li>URL GitLab tự cài phải là HTTPS và trỏ tới địa chỉ công cộng (chặn SSRF);
+</li>
+<li>không ghi token vào nhật ký.
+</li></ul>
+</li>
+<li><strong>Hành vi đổi với nhà phát triển hiện có</strong>:
+<ul>
+<li>nút Phát hành và Tạm dừng biến mất khỏi trang app;
+</li>
+<li>phiên bản đã duyệt nhưng chưa phát hành chuyển sang hàng chờ của quản trị;
+</li>
+<li>bản đang phát hành dần dưới 100% được nâng lên 100% <code>stable</code>.
+</li></ul>
+</li>
+<li><strong>Không thuộc phạm vi</strong>:
+<ul>
+<li>dựng app từ mã nguồn trên máy chủ (CI của nền tảng);
+</li>
+<li>Bitbucket, Gitea;
+</li>
+<li>SSH URL;
+</li>
+<li>đăng nhập OAuth với nhà cung cấp repo (chỉ dùng token dán tay).
+</li></ul>
+</li></ul></section><section id="design"><h1>Design</h1>
+<p class="src">design.md</p>
+<h2>Context</h2>
+<p>Luồng hiện có (<code>services/feco-server</code>):</p>
+<ul>
+<li><code>developer::create_app</code> → <code>save_manifest</code> → <code>store_package</code> (mỗi nền tảng) → <code>source_scan::set_git</code> hoặc <code>store_upload</code> → <code>developer::submit</code>.
+</li>
+<li><code>submit</code> đặt <code>pending_review/checks</code> và xếp job <code>submit</code>.
+</li>
+<li><code>review::run_submit</code> quét gói, rồi <code>source_scan::review</code>, rồi:
+<ul>
+<li>tự duyệt (<code>approved/done</code>), hoặc
+</li>
+<li>chuyển <code>review_stage = &#x27;manual&#x27;</code>.
+</li></ul>
+</li>
+<li><code>developer::release</code> (Chủ sở hữu, Quản trị của tài khoản nhà phát triển) phát hành phiên bản <code>approved</code>.
+</li>
+<li>Mã nguồn git hiện chỉ là GitHub công khai: <code>feco_codescan::download_github_zip</code> qua <code>state.source_fetch_url</code>.
+</li>
+<li><code>review::admin_alert</code> ghi <code>admin_alerts</code> và gửi email tới <code>state.admin_emails</code>. Trang <code>/admin/reviews</code> hiện các cảnh báo này.
+</li></ul>
+<p>Trạng thái <code>approved</code> đã đúng nghĩa "đã duyệt, chưa phát hành", nên không cần trạng thái mới.</p>
+<h2>Goals / Non-Goals</h2>
+<p><strong>Goals</strong></p>
+<ul>
+<li>Nộp app một lần qua hộp thoại; các bản sau tự đến từ release của repo.
+</li>
+<li>Dùng lại nguyên luồng <code>run_submit</code> cho phiên bản tạo từ repo.
+</li>
+<li>Quản trị nền tảng phát hành, tới mọi người dùng; bỏ kênh, phần trăm và tạm dừng.
+</li>
+<li>Quản trị quay app về một phiên bản đã phát hành trước; launcher tự theo.
+</li></ul>
+<p><strong>Non-Goals</strong></p>
+<ul>
+<li>Dựng app từ mã nguồn trên máy chủ.
+</li>
+<li>Bitbucket, Gitea, URL SSH, OAuth với nhà cung cấp repo.
+</li>
+<li>Đổi luồng quét gói hay luật của <code>feco-codescan</code>.
+</li></ul>
+<h2>Decisions</h2>
+<h3>L1. Không chạy <code>git</code>; dùng API HTTP của nhà cung cấp</h3>
+<p>Yêu cầu nói "clone", nhưng máy chủ chỉ cần ba thứ: đầu nhánh, danh sách tag/release, và archive zip tại một commit. Cả ba nhà cung cấp đều có API HTTP:</p>
+<div class="table"><table><thead><tr><th>Việc</th><th>GitHub</th><th>GitLab (<code>/api/v4</code>)</th><th>Azure DevOps (<code>_apis/git</code>, <code>api-version=7.1</code>)</th></tr></thead><tbody>
+<tr><td>Đầu nhánh</td><td><code>GET /repos/{o}/{r}/branches/{b}</code></td><td><code>GET /projects/{id}/repository/branches/{b}</code></td><td><code>GET .../refs?filter=heads/{b}</code></td></tr>
+<tr><td>Release/tag</td><td><code>GET /repos/{o}/{r}/releases</code></td><td><code>GET /projects/{id}/releases</code></td><td><code>GET .../refs?filter=tags/</code></td></tr>
+<tr><td>Commit thuộc nhánh</td><td><code>GET /repos/{o}/{r}/compare/{sha}...{b}</code> (<code>status</code> ∈ <code>behind</code>, <code>identical</code>)</td><td><code>GET /projects/{id}/repository/merge_base?refs[]=</code></td><td><code>GET .../commits?searchCriteria.itemVersion…</code></td></tr>
+<tr><td>Đọc <code>f-app.toml</code></td><td><code>GET /repos/{o}/{r}/contents/f-app.toml?ref=</code></td><td><code>GET /projects/{id}/repository/files/f-app.toml/raw?ref=</code></td><td><code>GET .../items?path=/f-app.toml&amp;versionDescriptor…</code></td></tr>
+<tr><td>Archive</td><td><code>GET /repos/{o}/{r}/zipball/{sha}</code> (đã có)</td><td><code>GET /projects/{id}/repository/archive.zip?sha=</code></td><td><code>GET .../items?path=/&amp;$format=zip&amp;versionDescriptor…</code></td></tr>
+<tr><td>Tệp release</td><td><code>browser_download_url</code> của asset</td><td><code>assets.links[].url</code></td><td>không có (xem L5)</td></tr>
+</tbody></table></div>
+<p>Token gửi bằng header:</p>
+<ul>
+<li>GitHub: <code>Authorization: Bearer</code>;
+</li>
+<li>GitLab: <code>PRIVATE-TOKEN</code>;
+</li>
+<li>Azure DevOps: Basic với mật khẩu là PAT.
+</li></ul>
+<p>Không thêm thư viện: dùng <code>reqwest</code>, cùng giới hạn 200 MB và tệp tạm như <code>download_github_zip</code>.</p>
+<p><code>feco-codescan</code> có thêm <code>download_gitlab_zip</code> và <code>download_azure_zip</code>. Phần còn lại nằm trong module mới <code>repo_link.rs</code> với trait nội bộ <code>Provider</code>, có ba cài đặt. Base URL của mỗi nhà cung cấp đọc được từ cấu hình để test dùng máy chủ giả (giống <code>source_fetch_url</code>).</p>
+<p>Phương án bị loại:</p>
+<ul>
+<li>chạy <code>git clone</code> (cần binary <code>git</code> trong image, khó giới hạn dung lượng, token lộ qua tham số tiến trình);
+</li>
+<li><code>gix</code> (thêm nhiều crate, không cần lịch sử đầy đủ).
+</li></ul>
+<h3>L2. Bảng <code>repo_links</code> (migration <code>0026_repo_links.sql</code>)</h3>
+<pre><code class="lang-sql">CREATE TABLE repo_links (
+  id              UUID PRIMARY KEY,
+  app_id          TEXT NOT NULL UNIQUE REFERENCES developer_apps (app_id) ON DELETE CASCADE,
+  provider        TEXT NOT NULL CHECK (provider IN (&#x27;github&#x27;,&#x27;gitlab&#x27;,&#x27;azure&#x27;)),
+  repository      TEXT NOT NULL,          -- URL chuẩn hóa
+  api_base        TEXT NOT NULL,          -- https://api.github.com, https://&lt;máy&gt;/api/v4, https://dev.azure.com/&lt;org&gt;
+  project_ref     TEXT NOT NULL,          -- owner/repo, id dự án GitLab, &lt;dự án&gt;/&lt;repo&gt; của Azure
+  branch          TEXT NOT NULL,
+  asset_pattern   TEXT,                   -- NULL với Azure
+  token_enc       TEXT,                   -- crypto::DataKey, AAD &quot;repo-token:&lt;id&gt;&quot;
+  webhook_secret_enc TEXT NOT NULL,       -- AAD &quot;repo-hook:&lt;id&gt;&quot;
+  state           TEXT NOT NULL DEFAULT &#x27;active&#x27; CHECK (state IN (&#x27;active&#x27;,&#x27;paused&#x27;,&#x27;token_invalid&#x27;)),
+  last_commit     TEXT,
+  last_release    TEXT,                   -- tên tag lớn nhất đã xử lý
+  last_checked_at TIMESTAMPTZ,
+  next_check_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_error      TEXT,
+  commit_scan     JSONB,                  -- tóm tắt lần quét sớm gần nhất (L6)
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE source_submissions DROP CONSTRAINT ...;  -- thêm origin &#x27;repo_link&#x27;</code></pre>
+<p><code>source_submissions</code> thêm <code>origin = &#x27;repo_link&#x27;</code> với <code>repository</code> = URL chuẩn hóa và <code>commit</code>. Khi quét, <code>scan_submission</code> tra <code>repo_links</code> theo app để lấy nhà cung cấp và token. <code>app_versions</code> thêm cột <code>origin_ref TEXT</code> (tag hoặc <code>upload</code>) để hiện nguồn trên trang quản trị.</p>
+<h3>L3. Hộp thoại "Nộp app"</h3>
+<ul>
+<li>Phần tử <code>&lt;dialog&gt;</code> trong <code>templates/developer.html</code>, form multipart <code>POST /developer/submit-app</code>. Không cần JavaScript để gửi; JavaScript chỉ để mở và đóng hộp thoại, theo hệ thống giao diện hiện có.
+</li>
+<li>Khi lỗi, trang được trả lại với hộp thoại mở sẵn, giá trị đã nhập (trừ token và tệp), và lỗi cạnh trường sai.
+</li>
+<li>Xử lý trong một hàm <code>repo_link::submit_new</code>:
+<ol>
+<li>Chuẩn hóa URL. Nhận diện nhà cung cấp theo host: <code>github.com</code>, <code>dev.azure.com</code>; host khác được coi là GitLab và thử <code>GET /api/v4/version</code>.
+</li>
+<li>Kiểm SSRF cho host lạ: dùng <code>dns.rs</code> phân giải, từ chối IP không công cộng. Client <code>reqwest</code> của liên kết dùng resolver cố định IP đã kiểm, để tránh DNS rebinding.
+</li>
+<li>Gọi provider:
+<ul>
+<li>đọc đầu nhánh;
+</li>
+<li>đọc <code>f-app.toml</code>, kiểm bằng <code>feco_manifest</code> như <code>save_manifest</code>;
+</li>
+<li>so tên trong manifest với tên trong hộp thoại.
+</li></ul>
+</li>
+<li>Một transaction:
+<ul>
+<li><code>create_app</code> (gồm client Hydra; client được xóa nếu transaction lỗi);
+</li>
+<li>chèn <code>repo_links</code>;
+</li>
+<li>tạo phiên bản với <code>origin_ref = &#x27;upload&#x27;</code>.
+</li></ul>
+</li>
+<li>Lưu gói bằng <code>store_package</code> cho từng nền tảng, <code>source_submissions</code> với <code>origin = &#x27;repo_link&#x27;</code> và commit đầu nhánh, rồi <code>submit</code>.
+</li>
+<li>Đặt <code>last_commit</code> = đầu nhánh. Đặt <code>last_release</code> = tag lớn nhất hiện có, để release cũ không tạo phiên bản.
+</li></ol>
+<p>Có lỗi sau bước 4 thì xóa app vừa tạo (<code>delete_app</code>), để không còn app dở dang.</p>
+</li>
+<li>Mô tả trong hộp thoại ghi vào listing (<code>catalog</code>) như form tạo app hiện có.
+</li></ul>
+<h3>L4. Theo dõi (<code>repo_link::poll_due</code>)</h3>
+<ul>
+<li>Vòng lặp nền mới trong <code>main.rs</code>, mỗi 60 giây.
+</li>
+<li>Lấy tối đa 20 liên kết <code>state = &#x27;active&#x27; AND next_check_at &lt;= now()</code> bằng <code>FOR UPDATE SKIP LOCKED</code>, nên nhiều bản máy chủ chạy được.
+</li>
+<li>Đặt <code>next_check_at = now() + 15 phút</code> trước khi gọi mạng.
+</li>
+<li>Với mỗi liên kết:
+<ol>
+<li>Đọc danh sách release/tag. Lấy các tag có SemVer lớn hơn <code>last_release</code>, xử lý theo thứ tự tăng dần (L5).
+</li>
+<li>Đọc đầu nhánh. Nếu khác <code>last_commit</code> và không phải commit của một release vừa xử lý: quét sớm (L6).
+</li>
+<li>Cập nhật <code>last_commit</code>, <code>last_release</code>, <code>last_checked_at</code>.
+</li></ol>
+</li>
+<li>Lỗi:
+<ul>
+<li>401/403: <code>state = token_invalid</code>, báo nhà phát triển một lần;
+</li>
+<li>lỗi mạng hoặc 5xx: ghi <code>last_error</code>, để lần sau thử lại;
+</li>
+<li>404 repo hoặc nhánh: <code>state = paused</code>, báo nhà phát triển.
+</li></ul>
+</li>
+<li>Mỗi <code>(link, tag)</code> chỉ được xử lý một lần nhờ ràng buộc <code>UNIQUE (app_id, version)</code> sẵn có của <code>app_versions</code>. Commit đã quét sớm được ghi trong <code>commit_scan.commit</code>.
+</li></ul>
+<h3>L5. Release thành phiên bản</h3>
+<ol>
+<li>Kiểm tag: tên <code>v?&lt;semver&gt;</code>, commit của tag thuộc nhánh đích (API "commit thuộc nhánh" ở L1).
+</li>
+<li>Đọc <code>f-app.toml</code> tại commit, kiểm hợp lệ. Phiên bản trong manifest phải bằng tag và lớn hơn mọi phiên bản của app; nếu không, báo nhà phát triển và bỏ qua tag.
+</li>
+<li>Tạo phiên bản nháp bằng đường của <code>save_manifest</code> (cùng kiểm tra), <code>origin_ref</code> = tên tag.
+</li>
+<li>Với mỗi nền tảng:
+<ul>
+<li>thay <code>{app}</code>, <code>{version}</code>, <code>{platform}</code> trong mẫu tên tệp;
+</li>
+<li>tìm asset trùng tên đúng;
+</li>
+<li>tải về tệp tạm (giới hạn 2 GB như gói nộp tay);
+</li>
+<li>gọi <code>store_package</code>, vốn đã kiểm gói (<code>inspect_package</code>).
+</li></ul>
+</li>
+<li>Ghi <code>source_submissions</code> (<code>repo_link</code>, commit của tag), gọi <code>submit</code>. Từ đây luồng như nộp tay.
+</li></ol>
+<p>Tải asset GitHub riêng tư dùng <code>GET /repos/{o}/{r}/releases/assets/{id}</code> với <code>Accept: application/octet-stream</code>. Chuyển hướng tới máy chủ lưu tệp phải <strong>bỏ header token</strong>: <code>reqwest</code> bỏ <code>Authorization</code> khi đổi host, nhưng không bỏ <code>PRIVATE-TOKEN</code>, nên chính sách chuyển hướng được viết tay.</p>
+<p>Azure DevOps không có release: phiên bản nháp được tạo ở bước 3, nhà phát triển nhận thông báo "Tải tệp app cho {version}". Nhà phát triển tải lên ở trang app hiện có rồi bấm Gửi duyệt.</p>
+<h3>L6. Quét sớm commit</h3>
+<ul>
+<li>Tải archive tại commit, chạy <code>feco_codescan::scan</code> với <code>manifest_license</code> từ <code>f-app.toml</code> (nếu đọc được).
+</li>
+<li>Ghi tóm tắt vào <code>repo_links.commit_scan</code>.
+</li>
+<li>Có <code>critical</code> thì <code>notify_developer</code> với <code>source_scan::rejection_note</code> (đã che bí mật).
+</li>
+<li>Không tạo <code>app_versions</code>, không ghi <code>admin_alerts</code>.
+</li>
+<li>Giới hạn: tối đa một lần quét sớm mỗi liên kết mỗi 15 phút. Nhiều commit dồn lại thì chỉ quét đầu nhánh.
+</li></ul>
+<h3>L7. Webhook</h3>
+<p><code>POST /v1/repo-hooks/{link_id}</code>, không cần đăng nhập, có giới hạn tần suất theo IP như các API công khai khác. Xác thực theo nhà cung cấp:</p>
+<ul>
+<li><strong>GitHub</strong>: <code>X-Hub-Signature-256</code> = HMAC-SHA256 của thân yêu cầu với khóa, so sánh thời gian hằng (<code>hmac::Mac::verify_slice</code>).
+</li>
+<li><strong>GitLab</strong>: <code>X-Gitlab-Token</code> bằng khóa, so sánh thời gian hằng.
+</li>
+<li><strong>Azure DevOps</strong> (service hook "Web Hooks"): Basic auth với tên <code>veco</code> và mật khẩu là khóa.
+</li></ul>
+<p>Hợp lệ thì đặt <code>next_check_at = now()</code> và trả 202. Thân yêu cầu không được đọc ngoài việc tính chữ ký. Tối đa 1 lần kích hoạt mỗi 30 giây cho mỗi liên kết. Khóa webhook có 32 byte ngẫu nhiên, chỉ hiện một lần khi tạo hoặc tạo lại.</p>
+<h3>L8. Phát hành chuyển cho quản trị</h3>
+<ul>
+<li><code>developer::release</code> đổi tham số từ <code>&amp;Membership</code> sang người duyệt (<code>Actor::Admin</code>).
+<ul>
+<li>Kiểm vai trò Người duyệt app và <code>reviewer_is_member</code>, như <code>review::approve</code>.
+</li>
+<li>Bỏ tham số <code>channel</code> và <code>percent</code>: luôn ghi <code>channel = &#x27;stable&#x27;</code>, <code>rollout_percent = 100</code> vào <code>app_versions</code> và <code>catalog_versions</code>. Phần TUF giữ nguyên.
+</li>
+<li>Giữ hai cột trong CSDL để không phải đổi launcher và <code>update_for</code>. Với 100%, <code>rollout_bucket</code> luôn cho mọi máy nhận bản mới.
+</li></ul>
+</li>
+<li>Route <code>/developer/versions/{id}/release</code> và <code>/developer/versions/{id}/pause</code> trả 403 với <code>code = release_by_admin</code>.
+</li>
+<li>Route mới <code>/admin/reviews/{version}/release</code> (không có tham số form).
+</li>
+<li>Gỡ <code>developer::pause</code> và trạng thái chọn kênh, phần trăm trên giao diện. Trạng thái <code>paused</code> vẫn còn trong CSDL cho các bản đang tạm dừng sẵn có; quản trị phát hành lại được từ hàng chờ.
+</li>
+<li>Dừng một bản có vấn đề: dùng <code>review::revoke</code> ("Gỡ khẩn cấp") sẵn có.
+</li>
+<li><code>f-dev</code> không có lệnh phát hành; kiểm lại và gỡ nếu có.
+</li></ul>
+<h3>L9. Báo quản trị</h3>
+<p>Trong <code>review::run_submit</code>:</p>
+<ul>
+<li>nhánh tự duyệt gọi <code>admin_alert(&quot;ready_to_release&quot;, &quot;{app} {version} chờ phát hành&quot;, {app, version, origin_ref, commit})</code>;
+</li>
+<li>nhánh chuyển duyệt tay gọi <code>admin_alert(&quot;manual_review&quot;, ...)</code>;
+</li>
+<li><code>review::approve</code> không gửi cảnh báo nữa, vì spec chỉ cho mỗi việc một thông báo.
+</li></ul>
+<p>Trang <code>/admin/reviews</code> có bảng "Chờ phát hành": <code>status = &#x27;approved&#x27;</code>, sắp theo <code>reviewed_at</code>.</p>
+<h3>L10. Quay lại phiên bản trước</h3>
+<p>**Trạng thái mới <code>withdrawn</code>** cho <code>app_versions.status</code> và <code>catalog_versions.status</code> (migration <code>0026</code> sửa hai ràng buộc CHECK). Nghĩa là: đã phát hành, bị quản trị rút, không thu hồi trong TUF.</p>
+<p>**<code>review::rollback(state, app_id, target_version, reviewer, reason)</code>**:</p>
+<ol>
+<li>Kiểm vai trò Người duyệt app, <code>reviewer_is_member</code>, và lý do không rỗng.
+</li>
+<li>Phiên bản đích phải đang <code>released</code> và nhỏ hơn bản hiện hành. Bản <code>revoked</code> và <code>withdrawn</code> không chọn được, vì spec cấm phát hành lại bản đã rút.
+</li>
+<li>Trong một transaction, mọi phiên bản <code>released</code> lớn hơn đích thành <code>withdrawn</code>, ở cả <code>app_versions</code> và <code>catalog_versions</code>.
+</li>
+<li><code>state.catalog.clear()</code>; <code>audit::record(... &quot;review.rollback&quot; ...)</code>; <code>notify_developer</code> kèm lý do; <code>admin_alert(&quot;rollback&quot;, ...)</code> để quản trị khác thấy.
+</li></ol>
+<p><strong>Không đụng TUF.</strong> Target của mọi bản đã phát hành vẫn nằm trong <code>targets.json</code>: <code>publish</code> không xóa target cũ, chỉ <code>revoke</code> và <code>remove_app</code> mới gỡ. Bản đích tải và xác minh được như thường. Task 7.1 kiểm lại điều này trong <code>feco-tuf</code>.</p>
+<p><strong>Danh sách chọn</strong> ở trang app quản trị: các bản <code>released</code> nhỏ hơn bản hiện hành, mới trước. Hộp xác nhận liệt kê các bản sẽ thành <code>withdrawn</code> và các nền tảng mà bản đích không có gói. Người dùng trên những nền tảng đó giữ bản đã rút, vì không có bản nào để chuyển về.</p>
+<p><strong>Máy chủ báo launcher.</strong> <code>GET /v1/catalog/{id}/update</code> nhận thêm tham số <code>installed=&lt;phiên bản&gt;</code>. <code>update_for</code> bỏ qua bản <code>withdrawn</code> khi chọn bản lớn nhất (đã đúng vì chỉ lấy <code>released</code>). Phản hồi thêm <code>&quot;rollback&quot;: true</code> khi <code>installed</code> là một bản <code>withdrawn</code> của app này và bản trả về nhỏ hơn <code>installed</code>. Launcher cũ bỏ qua trường lạ, không hạ phiên bản: chúng giữ bản đã rút, vẫn chạy được.</p>
+<p><strong>Launcher</strong> (<code>clients/feco-launcher</code>):</p>
+<ul>
+<li><code>rollout_version</code> gửi <code>installed</code> và đọc <code>rollback</code>.
+</li>
+<li>Khi <code>rollback</code> là <code>true</code>, kiểm cập nhật đưa app vào danh sách cần cài dù phiên bản nhỏ hơn, kể cả khi tự động cập nhật đang tắt.
+</li>
+<li>Cài: nếu <code>previous.version</code> trùng đích và tệp còn, dùng lại như <code>Launcher::rollback</code>; nếu không thì tải qua TUF như cài mới (đã nguyên tử).
+</li>
+<li>App đang chạy thì đợi tiến trình thoát, như cập nhật thường.
+</li>
+<li>Một thông báo trong launcher mỗi lần hạ phiên bản; khóa theo <code>(app, đích)</code> để không báo lại.
+</li>
+<li>Không đổi <code>compare_versions</code>: hạ phiên bản chỉ xảy ra khi máy chủ nói <code>rollback</code>.
+</li></ul>
+<p><strong>Repo theo dõi:</strong> điều kiện "lớn hơn mọi phiên bản đã có" (L5) tính cả bản <code>withdrawn</code>, nên release lại cùng số phiên bản bị bỏ qua.</p>
+<p><strong>Rủi ro dữ liệu:</strong> bản cũ có thể không đọc được dữ liệu mà bản mới đã chuyển đổi. Nền tảng không xử lý được việc này; tài liệu nhà phát triển (task 9.1) khuyên giữ định dạng dữ liệu tương thích ngược ít nhất một phiên bản.</p>
+<h2>Risks / Trade-offs</h2>
+<ul>
+<li><strong>Giới hạn tần suất API nhà cung cấp.</strong> Repo công khai không có token: GitHub cho 60 yêu cầu/giờ mỗi IP. Mỗi lần hỏi tốn 2–3 yêu cầu, nên khoảng 8 liên kết công khai đã chạm trần.
+<p>→ Cấu hình <code>FECO_GITHUB_TOKEN</code> tùy chọn (token của nền tảng, không quyền gì) dùng cho repo công khai; dùng <code>ETag</code>/<code>If-None-Match</code> (304 không tính hạn mức). Ghi vào QUESTIONS.md.</p>
+</li>
+<li><strong>Token của nhà phát triển là bí mật mạnh.</strong> → Mã hóa với AAD theo liên kết; không ghi vào <code>tracing</code>; chỉ gửi tới <code>api_base</code> của liên kết; hướng dẫn dùng token chỉ đọc, phạm vi một repo (fine-grained PAT, GitLab project access token <code>read_repository</code> + <code>read_api</code>, Azure PAT <code>Code (Read)</code>).
+</li>
+<li><strong>SSRF qua GitLab tự cài.</strong> → Kiểm IP khi nộp và mỗi lần gọi, chặn chuyển hướng sang host khác, chỉ HTTPS.
+</li>
+<li><strong>Nhà phát triển mất quyền phát hành.</strong> Đây là thay đổi hành vi cho người đang dùng. → Ghi CHANGELOG, email thông báo cho các tài khoản có app; phiên bản <code>approved</code> hiện có tự xuất hiện ở hàng chờ quản trị.
+</li>
+<li><strong>Release tag trỏ ngoài nhánh đích</strong> có thể chứa mã chưa qua nhánh <code>releases</code>. → Kiểm "commit thuộc nhánh" (L5.1).
+</li>
+<li><strong>Tải asset lớn chiếm đĩa.</strong> → Tệp tạm xóa khi bỏ giá trị (<code>TempFile</code>). Xử lý một liên kết mỗi lúc trên một máy chủ.
+</li></ul>
+<h2>Migration Plan</h2>
+<ol>
+<li>Migration <code>0026</code> thêm bảng và cột. Nó cũng nâng bản đang phát hành dần lên 100% <code>stable</code> (<code>app_versions</code> và <code>catalog_versions</code> có <code>status = &#x27;released&#x27; AND rollout_percent &lt; 100</code>), rồi xếp lại job TUF cho các app đó.
+</li>
+<li>Triển khai máy chủ. Route phát hành cũ trả 403 ngay; hàng "Chờ phát hành" hiện các bản <code>approved</code> sẵn có.
+</li>
+<li>Rollback: bản máy chủ cũ bỏ qua <code>repo_links</code> và giá trị <code>origin = &#x27;repo_link&#x27;</code>. Trước khi rollback phải chạy <code>UPDATE source_submissions SET origin=&#x27;git&#x27; WHERE origin=&#x27;repo_link&#x27; AND repository LIKE &#x27;https://github.com/%&#x27;</code>, và xóa các dòng <code>repo_link</code> khác (vi phạm CHECK cũ).
+</li></ol>
+<h2>Open Questions</h2>
+<p>Ghi vào <code>QUESTIONS.md</code> khi bắt đầu làm:</p>
+<ol>
+<li><code>FECO_GITHUB_TOKEN</code> cho repo công khai: chủ dự án có tạo token máy chủ không? Nếu không, hỏi mỗi 15 phút chỉ đủ cho khoảng 8 liên kết công khai trên một IP.
+</li>
+<li>Azure DevOps: chấp nhận "tag + nhà phát triển tải tệp" (L5), hay lấy tệp từ Azure Artifacts (Universal Packages) hoặc artifact của Azure Pipelines?
+</li>
+<li>App nộp tay (không liên kết repo) có còn được tạo mới không, hay hộp thoại là đường duy nhất cho app desktop?
+</li>
+<li>Quản trị có cần xem trước tệp app (tải về) trước khi phát hành không?
+</li>
+<li>Đường dẫn <code>f-app.toml</code> cố định ở gốc repo. Có cần cho chọn thư mục (monorepo) không?
+</li></ol></section><section id="spec-admin-console"><h1>Spec: admin-console</h1>
+<p class="src">specs/admin-console/spec.md</p>
+<h2>Purpose</h2>
+<p>Bảng quản trị có hàng "Chờ phát hành" để người duyệt phát hành phiên bản đã duyệt tới mọi người dùng.</p>
+<h2>ADDED Requirements</h2>
+<h3 class="req">Requirement: Phát hành phiên bản</h3>
+<p>Trang <code>/admin/reviews</code> SHALL có hàng "Chờ phát hành" liệt kê phiên bản đã duyệt nhưng chưa phát hành, sắp theo thời gian chờ. Mỗi dòng hiện:</p>
+<ul>
+<li>app, phiên bản, nhà phát triển;
+</li>
+<li>nguồn (nộp tay, hay release kèm commit);
+</li>
+<li>tóm tắt kiểm tra tự động và đường dẫn tới báo cáo quét.
+</li></ul>
+<p>Người duyệt app SHALL phát hành một phiên bản từ hàng này bằng một nút, không chọn kênh hay phần trăm. Phiên bản được phát hành MUST hiện với mọi người dùng nền tảng: trên Store, và là bản cập nhật cho mọi launcher đang cài app, trong thời gian lan truyền của danh mục (5 phút).</p>
+<p>Người duyệt MUST không phát hành được app của tài khoản nhà phát triển mà mình là thành viên. Mỗi lần phát hành MUST ghi nhật ký kiểm toán (người làm, phiên bản). Nhà phát triển SHALL nhận email khi phiên bản được phát hành.</p>
+<p>Các vai trò quản trị khác MUST không thấy nút Phát hành, và lời gọi trực tiếp MUST bị từ chối với mã 403.</p>
+<h4 class="scn">Scenario: Phát hành từ hàng chờ</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.2.0 đang phát hành và 1.3.0 ở hàng "Chờ phát hành"
+</li>
+<li><strong>WHEN</strong> người duyệt bấm Phát hành SoundLab 1.3.0
+</li>
+<li><strong>THEN</strong> 1.3.0 rời khỏi hàng chờ, nhật ký kiểm toán có dòng <code>release</code> của người duyệt, và nhà phát triển nhận email
+</li>
+<li><strong>AND</strong> trang Store hiện 1.3.0 với mọi người dùng, và mọi launcher đang có SoundLab đều nhận bản cập nhật 1.3.0
+</li></ul>
+<h4 class="scn">Scenario: Tự phát hành app của mình</h4>
+<ul>
+<li><strong>GIVEN</strong> người duyệt là thành viên tài khoản nhà phát triển của SoundLab
+</li>
+<li><strong>WHEN</strong> người đó bấm Phát hành SoundLab 1.3.0
+</li>
+<li><strong>THEN</strong> nền tảng từ chối và báo cần người duyệt khác
+</li></ul>
+<h4 class="scn">Scenario: Vai trò Hỗ trợ</h4>
+<ul>
+<li><strong>WHEN</strong> tài khoản có vai trò Hỗ trợ gọi API phát hành
+</li>
+<li><strong>THEN</strong> lời gọi bị từ chối với mã 403
+</li></ul>
+<h3 class="req">Requirement: Quay lại phiên bản trước</h3>
+<p>Khi một phiên bản đã phát hành có lỗi, người duyệt app SHALL quay app về một phiên bản đã phát hành trước đó. Trang app trong bảng quản trị có:</p>
+<ul>
+<li>nút "Quay lại bản trước";
+</li>
+<li>nút "Quay lại phiên bản…" để chọn một phiên bản cụ thể.
+</li></ul>
+<p>Chỉ chọn được phiên bản đã từng phát hành, chưa bị thu hồi, và nhỏ hơn bản hiện tại. Quyết định MUST kèm lý do. Hộp xác nhận SHALL nêu các phiên bản sẽ bị rút, và các nền tảng mà phiên bản đích không có gói.</p>
+<p>Sau khi quay lại:</p>
+<ul>
+<li>mọi phiên bản lớn hơn phiên bản đích MUST chuyển sang trạng thái "Đã rút": ẩn khỏi Store và không còn được đề xuất cho launcher;
+</li>
+<li>phiên bản đích SHALL là bản hiện hành trên Store và là bản launcher nhận, trong thời gian lan truyền của danh mục (5 phút);
+</li>
+<li>gói của phiên bản đích SHALL được dùng lại từ kho phân phối, không cần nộp hay ký lại;
+</li>
+<li>phiên bản đã rút MUST không bị thu hồi: người dùng vẫn mở được cho tới khi launcher chuyển về phiên bản đích.
+</li></ul>
+<p>Người duyệt MUST không quay lại được app của tài khoản nhà phát triển mà mình là thành viên. Mỗi lần quay lại MUST ghi nhật ký kiểm toán (người làm, từ phiên bản, về phiên bản, lý do). Nhà phát triển SHALL nhận email nêu lý do. Phiên bản đã rút MUST không phát hành lại được; nhà phát triển sửa lỗi bằng một phiên bản mới, lớn hơn mọi phiên bản đã có, kể cả bản đã rút.</p>
+<h4 class="scn">Scenario: Quay lại bản trước</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.2.0 rồi 1.3.0 đã phát hành, và 1.3.0 lỗi khi mở
+</li>
+<li><strong>WHEN</strong> người duyệt bấm "Quay lại bản trước", nhập lý do "1.3.0 lỗi khi mở" và xác nhận
+</li>
+<li><strong>THEN</strong> 1.3.0 ở trạng thái "Đã rút", Store hiện 1.2.0, <code>/v1/catalog/soundlab/update</code> trả 1.2.0
+</li>
+<li><strong>AND</strong> nhà phát triển nhận email kèm lý do, nhật ký kiểm toán có dòng <code>rollback</code>
+</li></ul>
+<h4 class="scn">Scenario: Quay lại một phiên bản cụ thể</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.1.0, 1.2.0, 1.3.0 đã phát hành
+</li>
+<li><strong>WHEN</strong> người duyệt chọn "Quay lại phiên bản…" 1.1.0 và xác nhận
+</li>
+<li><strong>THEN</strong> cả 1.2.0 lẫn 1.3.0 ở trạng thái "Đã rút", và 1.1.0 là bản hiện hành
+</li></ul>
+<h4 class="scn">Scenario: Không chọn được bản đã thu hồi</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.2.0 đã bị thu hồi khẩn cấp
+</li>
+<li><strong>WHEN</strong> người duyệt mở "Quay lại phiên bản…"
+</li>
+<li><strong>THEN</strong> 1.2.0 không có trong danh sách chọn
+</li></ul>
+<h4 class="scn">Scenario: Bản mới sau khi quay lại</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.3.0 đã rút, 1.2.0 là bản hiện hành
+</li>
+<li><strong>WHEN</strong> nhà phát triển tạo release <code>v1.3.0</code> lần nữa
+</li>
+<li><strong>THEN</strong> không có phiên bản nào được tạo, và nhà phát triển được báo phiên bản phải lớn hơn 1.3.0
+</li></ul></section><section id="spec-app-review"><h1>Spec: app-review</h1>
+<p class="src">specs/app-review/spec.md</p>
+<h2>Purpose</h2>
+<p>Phiên bản qua kiểm duyệt không còn tự lên Store: nó chờ quản trị nền tảng phát hành, và quản trị được báo.</p>
+<h2>MODIFIED Requirements</h2>
+<h3 class="req">Requirement: Duyệt thủ công</h3>
+<p>Phiên bản đầu tiên của mỗi app, và mọi phiên bản xin thêm scope dữ liệu hoặc thêm quyền hệ thống, SHALL qua duyệt thủ công. Người duyệt kiểm tra việc dùng dữ liệu đúng mục đích đã khai báo, mô tả đúng sự thật, và tuân thủ chính sách nội dung. Các phiên bản khác MUST được tự động duyệt nếu qua kiểm tra tự động. Phiên bản đã duyệt, tự động hay thủ công, SHALL ở trạng thái "Chờ phát hành" cho tới khi quản trị nền tảng phát hành; nó MUST không tự tới tay người dùng.</p>
+<h4 class="scn">Scenario: Bản cập nhật không đổi quyền</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.2.0 đã được duyệt
+</li>
+<li><strong>WHEN</strong> nhà phát triển nộp 1.2.1 với cùng scope và quyền, và gói qua kiểm tra tự động
+</li>
+<li><strong>THEN</strong> 1.2.1 được duyệt tự động và ở trạng thái "Chờ phát hành"
+</li></ul>
+<h4 class="scn">Scenario: Thêm scope</h4>
+<ul>
+<li><strong>WHEN</strong> SoundLab 1.3.0 thêm scope <code>phone</code>
+</li>
+<li><strong>THEN</strong> 1.3.0 vào hàng chờ duyệt thủ công
+</li></ul>
+<h2>ADDED Requirements</h2>
+<h3 class="req">Requirement: Báo quản trị phiên bản chờ phát hành</h3>
+<p>Khi một phiên bản qua kiểm tra tự động (được tự duyệt, hoặc vào hàng chờ duyệt tay), nền tảng SHALL báo cho người có vai trò Người duyệt app:</p>
+<ul>
+<li>thông báo trong bảng quản trị (mục "Cảnh báo kiểm duyệt");
+</li>
+<li>email tới các địa chỉ kiểm duyệt đã cấu hình, như cảnh báo quản trị hiện có.
+</li></ul>
+<p>Thông báo nêu app, phiên bản, nguồn (nộp tay hay release từ repo) và việc cần làm (duyệt tay hay phát hành), kèm đường dẫn tới <code>/admin/reviews</code>. Mỗi phiên bản MUST chỉ được báo một lần cho mỗi việc. Phiên bản bị từ chối MUST không được báo cho quản trị, trừ cảnh báo mã độc hiện có.</p>
+<h4 class="scn">Scenario: Bản mới qua kiểm tra</h4>
+<ul>
+<li><strong>WHEN</strong> SoundLab 1.3.0 tạo từ release qua kiểm tra tự động và được tự duyệt
+</li>
+<li><strong>THEN</strong> người duyệt nhận thông báo "SoundLab 1.3.0 chờ phát hành" kèm đường dẫn tới hàng chờ
+</li></ul>
+<h4 class="scn">Scenario: Bản mới cần duyệt tay</h4>
+<ul>
+<li><strong>WHEN</strong> SoundLab 1.3.0 qua kiểm tra tự động nhưng thêm scope <code>phone</code>
+</li>
+<li><strong>THEN</strong> người duyệt nhận thông báo "SoundLab 1.3.0 cần duyệt tay"
+</li>
+<li><strong>AND</strong> sau khi duyệt, phiên bản chuyển sang hàng "Chờ phát hành" mà không có thông báo thứ hai
+</li></ul></section><section id="spec-developer-portal"><h1>Spec: developer-portal</h1>
+<p class="src">specs/developer-portal/spec.md</p>
+<h2>Purpose</h2>
+<p>Cổng nhà phát triển: phát hành chuyển cho quản trị nền tảng. Không còn kênh, phát hành dần hay tạm dừng; bản được phát hành tới mọi người dùng.</p>
+<h2>MODIFIED Requirements</h2>
+<h3 class="req">Requirement: Nhóm và vai trò</h3>
+<p>Tài khoản tổ chức SHALL mời được thành viên với vai trò Chủ sở hữu, Quản trị, Phát triển hoặc Chỉ xem. Chỉ Chủ sở hữu và Quản trị MUST sửa được liên kết repo, và chỉ Chủ sở hữu MUST xóa được app. Không vai trò nào của tài khoản nhà phát triển MUST phát hành được phiên bản; việc phát hành do quản trị nền tảng làm (<code>admin-console</code>, "Phát hành phiên bản"). Nhà phát triển SHALL thấy trạng thái và thời điểm phát hành của từng phiên bản trên trang app.</p>
+<h4 class="scn">Scenario: Nhà phát triển gọi API phát hành</h4>
+<ul>
+<li><strong>WHEN</strong> Chủ sở hữu gửi <code>POST /developer/versions/{id}/release</code>
+</li>
+<li><strong>THEN</strong> nền tảng trả 403 và báo việc phát hành do quản trị V-Eco thực hiện
+</li></ul>
+<h2>REMOVED Requirements</h2>
+<h3 class="req">Requirement: Kênh phát hành và phát hành dần</h3>
+<p><strong>Reason</strong>: Chủ sở hữu dự án quyết định (07/12/2026) bỏ kênh <code>beta</code>, phát hành dần theo phần trăm và tạm dừng. Khi quản trị nền tảng phát hành, mọi người dùng đều thấy phiên bản mới.</p>
+<p><strong>Migration</strong>:</p>
+<ul>
+<li>Phiên bản đang phát hành dần dưới 100% được nâng lên 100% kênh <code>stable</code> khi triển khai.
+</li>
+<li>Phiên bản đang tạm dừng giữ nguyên cho tới khi quản trị phát hành lại hoặc gỡ.
+</li>
+<li>Muốn dừng một bản có vấn đề thì dùng "Gỡ khẩn cấp" (<code>app-review</code>).
+</li></ul></section><section id="spec-launcher"><h1>Spec: launcher</h1>
+<p class="src">specs/launcher/spec.md</p>
+<h2>Purpose</h2>
+<p>V-Launcher theo khi quản trị quay app về phiên bản trước: tự chuyển về phiên bản đích, kể cả khi nó nhỏ hơn bản đang cài.</p>
+<h2>ADDED Requirements</h2>
+<h3 class="req">Requirement: Quay về phiên bản do quản trị chỉ định</h3>
+<p>Khi bản đang cài của một app đã bị rút (<code>admin-console</code>, "Quay lại phiên bản trước"), V-Launcher SHALL chuyển app về phiên bản hiện hành mà máy chủ trả, kể cả khi phiên bản đó nhỏ hơn bản đang cài. Việc chuyển SHALL diễn ra ở lần kiểm tra cập nhật kế tiếp (khi khởi động hoặc mỗi 6 giờ), không cần người dùng làm gì, kể cả khi tự động cập nhật đang tắt.</p>
+<p>Launcher MUST:</p>
+<ul>
+<li>dùng bản trên máy nếu phiên bản đích còn ở đó; nếu không thì tải và xác minh qua TUF như cài đặt thường;
+</li>
+<li>cài kiểu nguyên tử: lỗi giữa chừng thì bản đang cài vẫn mở được, và launcher thử lại ở lần kiểm tra sau;
+</li>
+<li>không chuyển nếu app đang chạy, mà chuyển sau khi app đóng;
+</li>
+<li>báo người dùng một lần: "{app} đã được đưa về {phiên bản} theo V-Eco".
+</li></ul>
+<p>Launcher MUST không hạ phiên bản trong các trường hợp khác. Ví dụ, một bản nhỏ hơn chỉ vì phát hành muộn hơn thì không làm launcher hạ phiên bản. Dữ liệu cục bộ của app MUST được giữ nguyên.</p>
+<h4 class="scn">Scenario: Có sẵn bản trước trên máy</h4>
+<ul>
+<li><strong>GIVEN</strong> người dùng đã cập nhật SoundLab từ 1.2.0 lên 1.3.0, và 1.2.0 còn trên máy
+</li>
+<li><strong>WHEN</strong> quản trị quay SoundLab về 1.2.0 và launcher kiểm tra cập nhật
+</li>
+<li><strong>THEN</strong> SoundLab 1.2.0 được dùng lại mà không tải, và người dùng thấy thông báo một lần
+</li></ul>
+<h4 class="scn">Scenario: Cài mới ở bản đã rút</h4>
+<ul>
+<li><strong>GIVEN</strong> người dùng cài SoundLab lần đầu ở 1.3.0, máy không có 1.2.0
+</li>
+<li><strong>WHEN</strong> quản trị quay SoundLab về 1.2.0 và launcher kiểm tra cập nhật
+</li>
+<li><strong>THEN</strong> launcher tải 1.2.0, xác minh qua TUF và chuyển sang 1.2.0
+</li></ul>
+<h4 class="scn">Scenario: App đang chạy</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.3.0 đang mở
+</li>
+<li><strong>WHEN</strong> launcher thấy 1.3.0 đã rút
+</li>
+<li><strong>THEN</strong> 1.3.0 tiếp tục chạy, và launcher chuyển sang 1.2.0 sau khi SoundLab đóng
+</li></ul></section><section id="spec-repo-linked-submission"><h1>Spec: repo-linked-submission</h1>
+<p class="src">specs/repo-linked-submission/spec.md</p>
+<h2>Purpose</h2>
+<p>Nhà phát triển nộp app một lần qua hộp thoại có liên kết repo. Nền tảng tự theo dõi nhánh đích, tự lấy mã nguồn và tệp app của bản mới, rồi chạy lại luồng kiểm tra.</p>
+<h2>ADDED Requirements</h2>
+<h3 class="req">Requirement: Hộp thoại nộp app</h3>
+<p>Trang <code>/developer</code> SHALL có nút "Nộp app" mở hộp thoại gồm các trường:</p>
+<ul>
+<li>URL repo (bắt buộc);
+</li>
+<li>token chỉ đọc (tùy chọn);
+</li>
+<li>nhánh đích (bắt buộc, ví dụ <code>releases</code>);
+</li>
+<li>mẫu tên tệp release (bắt buộc với GitHub và GitLab);
+</li>
+<li>tệp app cho mỗi nền tảng khai trong manifest (bắt buộc);
+</li>
+<li>tên app và mô tả (bắt buộc).
+</li></ul>
+<p>Khi nộp, nền tảng SHALL:</p>
+<ol>
+<li>kiểm tra repo và nhánh đọc được;
+</li>
+<li>đọc <code>f-app.toml</code> ở gốc repo tại commit mới nhất của nhánh đích;
+</li>
+<li>tạo app, liên kết repo và phiên bản đầu;
+</li>
+<li>lưu tệp app và gửi phiên bản đi kiểm duyệt.
+</li></ol>
+<p>Mọi lỗi MUST được báo ngay trong hộp thoại, nêu rõ trường sai, và MUST không để lại app hay phiên bản dở dang. Tên và mô tả trong hộp thoại SHALL là tên và mô tả hiện trên Store; tên trong manifest MUST trùng tên trong hộp thoại, nếu không việc nộp bị từ chối.</p>
+<p>Hộp thoại MUST chỉ mở được với người có vai trò Chủ sở hữu, Quản trị hoặc Phát triển của tài khoản nhà phát triển đã chấp nhận thỏa thuận.</p>
+<h4 class="scn">Scenario: Nộp lần đầu thành công</h4>
+<ul>
+<li><strong>GIVEN</strong> repo GitHub công khai có nhánh <code>releases</code> chứa <code>f-app.toml</code> hợp lệ, phiên bản 1.0.0, nền tảng <code>windows-x64</code>
+</li>
+<li><strong>WHEN</strong> nhà phát triển điền hộp thoại, đính kèm gói <code>windows-x64</code> và bấm Nộp
+</li>
+<li><strong>THEN</strong> app và phiên bản 1.0.0 được tạo ở trạng thái "Chờ duyệt"
+</li>
+<li><strong>AND</strong> liên kết repo lưu commit đầu nhánh <code>releases</code> làm commit đã xử lý
+</li></ul>
+<h4 class="scn">Scenario: Nhánh không tồn tại</h4>
+<ul>
+<li><strong>WHEN</strong> nhà phát triển nhập nhánh đích <code>release</code> mà repo chỉ có <code>releases</code>
+</li>
+<li><strong>THEN</strong> hộp thoại báo "Không tìm thấy nhánh release trong repo" và không có app nào được tạo
+</li></ul>
+<h4 class="scn">Scenario: Thiếu manifest</h4>
+<ul>
+<li><strong>WHEN</strong> nhánh đích không có <code>f-app.toml</code> ở gốc
+</li>
+<li><strong>THEN</strong> hộp thoại báo "Không tìm thấy f-app.toml ở gốc nhánh releases" và không có app nào được tạo
+</li></ul>
+<h4 class="scn">Scenario: Thiếu gói cho một nền tảng</h4>
+<ul>
+<li><strong>GIVEN</strong> manifest khai <code>windows-x64</code> và <code>linux-x64</code>
+</li>
+<li><strong>WHEN</strong> nhà phát triển chỉ đính kèm gói <code>windows-x64</code>
+</li>
+<li><strong>THEN</strong> hộp thoại báo thiếu gói <code>linux-x64</code>
+</li></ul>
+<h3 class="req">Requirement: Nhà cung cấp repo</h3>
+<p>Nền tảng SHALL nhận URL repo HTTPS của:</p>
+<ul>
+<li>GitHub (<code>https://github.com/&lt;chủ&gt;/&lt;repo&gt;</code>);
+</li>
+<li>GitLab, gồm <code>gitlab.com</code> và máy chủ GitLab tự cài (<code>https://&lt;máy&gt;/&lt;nhóm&gt;/.../&lt;repo&gt;</code>);
+</li>
+<li>Azure DevOps (<code>https://dev.azure.com/&lt;tổ chức&gt;/&lt;dự án&gt;/_git/&lt;repo&gt;</code>).
+</li></ul>
+<p>URL khác, URL SSH và URL <code>http://</code> MUST bị từ chối. Máy chủ GitLab tự cài MUST phân giải tới địa chỉ IP công cộng; địa chỉ nội bộ, loopback và link-local MUST bị từ chối khi nộp và mỗi lần truy cập.</p>
+<h4 class="scn">Scenario: URL nội bộ bị chặn</h4>
+<ul>
+<li><strong>WHEN</strong> nhà phát triển nhập <code>https://gitlab.internal.local/a/b</code> phân giải tới <code>10.0.0.5</code>
+</li>
+<li><strong>THEN</strong> hộp thoại báo URL repo phải trỏ tới máy chủ công cộng
+</li></ul>
+<h4 class="scn">Scenario: URL SSH</h4>
+<ul>
+<li><strong>WHEN</strong> nhà phát triển nhập <code>git@github.com:acme/app.git</code>
+</li>
+<li><strong>THEN</strong> hộp thoại báo chỉ nhận URL HTTPS
+</li></ul>
+<h3 class="req">Requirement: Token repo riêng tư</h3>
+<p>Token chỉ đọc SHALL được mã hóa khi lưu và MUST không bao giờ hiện lại trên giao diện, trong API, email, nhật ký hay báo cáo. Token MUST chỉ được gửi tới máy chủ của chính repo đó. Nhà phát triển SHALL thay hoặc xóa được token. Khi nhà cung cấp trả 401 hoặc 403, nền tảng SHALL tạm dừng theo dõi liên kết và báo nhà phát triển cập nhật token.</p>
+<h4 class="scn">Scenario: Repo riêng tư</h4>
+<ul>
+<li><strong>GIVEN</strong> repo GitLab riêng tư và token có quyền <code>read_repository</code>
+</li>
+<li><strong>WHEN</strong> nhà phát triển nộp app kèm token
+</li>
+<li><strong>THEN</strong> việc nộp thành công và trang app hiện "Token: đã lưu", không hiện token
+</li></ul>
+<h4 class="scn">Scenario: Token hết hạn</h4>
+<ul>
+<li><strong>GIVEN</strong> token của liên kết bị thu hồi
+</li>
+<li><strong>WHEN</strong> lần hỏi định kỳ nhận HTTP 401
+</li>
+<li><strong>THEN</strong> liên kết chuyển "Cần cập nhật token", nhà phát triển nhận thông báo, và không có lần hỏi nào nữa cho tới khi token được thay
+</li></ul>
+<h3 class="req">Requirement: Theo dõi nhánh đích</h3>
+<p>Nền tảng SHALL hỏi nhà cung cấp về đầu nhánh đích và danh sách release ít nhất 15 phút một lần cho mỗi liên kết đang hoạt động. Mỗi liên kết SHALL có địa chỉ webhook và khóa riêng. Webhook hợp lệ SHALL kích hoạt việc hỏi trong vòng 1 phút. Nền tảng MUST không tin nội dung webhook: nó chỉ kích hoạt việc hỏi lại qua API. Webhook sai chữ ký MUST bị từ chối với HTTP 401.</p>
+<p>Hai lần xử lý cùng một liên kết MUST không chạy đồng thời. Một commit hoặc release MUST chỉ được xử lý một lần.</p>
+<h4 class="scn">Scenario: Hỏi định kỳ phát hiện commit mới</h4>
+<ul>
+<li><strong>GIVEN</strong> liên kết đã xử lý commit <code>a1…</code>
+</li>
+<li><strong>WHEN</strong> nhánh đích có commit <code>b2…</code> và tới lần hỏi định kỳ
+</li>
+<li><strong>THEN</strong> commit <code>b2…</code> được xử lý đúng một lần
+</li></ul>
+<h4 class="scn">Scenario: Webhook kích hoạt ngay</h4>
+<ul>
+<li><strong>WHEN</strong> GitHub gửi sự kiện <code>push</code> có <code>X-Hub-Signature-256</code> đúng
+</li>
+<li><strong>THEN</strong> liên kết được hỏi lại trong vòng 1 phút
+</li></ul>
+<h4 class="scn">Scenario: Webhook giả</h4>
+<ul>
+<li><strong>WHEN</strong> có yêu cầu tới địa chỉ webhook với chữ ký sai
+</li>
+<li><strong>THEN</strong> máy chủ trả 401 và không hỏi lại repo
+</li></ul>
+<h3 class="req">Requirement: Bản mới từ release</h3>
+<p>Release mới SHALL tạo một phiên bản mới khi đủ các điều kiện:</p>
+<ul>
+<li>tag trỏ tới commit thuộc lịch sử nhánh đích;
+</li>
+<li><code>f-app.toml</code> tại commit đó có phiên bản lớn hơn mọi phiên bản đã có của app;
+</li>
+<li>tên tag là phiên bản đó, có thể kèm tiền tố <code>v</code>.
+</li></ul>
+<p>Với mỗi nền tảng trong manifest, nền tảng SHALL tải tệp đính kèm release khớp mẫu tên tệp (<code>{app}</code>, <code>{version}</code>, <code>{platform}</code> được thay). Mã nguồn SHALL được lấy tại commit của tag. Phiên bản SHALL qua đúng luồng kiểm tra tự động như phiên bản nộp tay.</p>
+<p>Release không đủ điều kiện, hoặc thiếu tệp cho một nền tảng, MUST không tạo phiên bản; nhà phát triển SHALL được báo lý do.</p>
+<p>Với Azure DevOps (không có release), tag mới trên nhánh đích SHALL tạo phiên bản nháp và báo nhà phát triển tải tệp app lên. Phiên bản chỉ được gửi duyệt khi đủ tệp.</p>
+<h4 class="scn">Scenario: Release mới qua kiểm tra</h4>
+<ul>
+<li><strong>GIVEN</strong> SoundLab 1.2.0 đã phát hành, liên kết theo dõi nhánh <code>releases</code>, mẫu <code>{app}-{version}-{platform}.zip</code>
+</li>
+<li><strong>WHEN</strong> nhà phát triển tạo release <code>v1.3.0</code> trên commit đầu <code>releases</code>, đính kèm <code>soundlab-1.3.0-windows-x64.zip</code>
+</li>
+<li><strong>THEN</strong> phiên bản 1.3.0 được tạo và gửi duyệt mà nhà phát triển không phải làm gì thêm
+</li></ul>
+<h4 class="scn">Scenario: Phiên bản không tăng</h4>
+<ul>
+<li><strong>GIVEN</strong> đã có 1.3.0
+</li>
+<li><strong>WHEN</strong> release <code>v1.2.9</code> được tạo
+</li>
+<li><strong>THEN</strong> không có phiên bản nào được tạo, và nhà phát triển được báo phiên bản phải lớn hơn 1.3.0
+</li></ul>
+<h4 class="scn">Scenario: Thiếu tệp release</h4>
+<ul>
+<li><strong>WHEN</strong> release <code>v1.4.0</code> không có tệp khớp <code>soundlab-1.4.0-windows-x64.zip</code>
+</li>
+<li><strong>THEN</strong> không có phiên bản nào được tạo, và nhà phát triển được báo tên tệp còn thiếu
+</li></ul>
+<h3 class="req">Requirement: Quét sớm commit mới</h3>
+<p>Commit mới trên nhánh đích không kèm release SHALL được quét mã nguồn (như <code>source-scan</code>). Nền tảng MUST không tạo phiên bản và MUST không báo quản trị. Có phát hiện <code>critical</code> thì nhà phát triển SHALL được báo, kèm commit và luật vi phạm, không chép bí mật. Kết quả quét gần nhất SHALL hiện ở trang app của nhà phát triển.</p>
+<h4 class="scn">Scenario: Bí mật lộ trong commit</h4>
+<ul>
+<li><strong>WHEN</strong> commit mới trên <code>releases</code> chứa khóa AWS và không có release
+</li>
+<li><strong>THEN</strong> nhà phát triển nhận thông báo "Commit c3d4e5f trên releases có phát hiện nghiêm trọng" và không có phiên bản nào được tạo
+</li></ul>
+<h3 class="req">Requirement: Báo kết quả của bản mới</h3>
+<p>Phiên bản từ liên kết repo bị từ chối SHALL được báo cho nhà phát triển (email và thông báo trong ứng dụng), nêu app, phiên bản, điều khoản và cách sửa, như phiên bản nộp tay. Phiên bản qua kiểm tra tự động SHALL được báo cho quản trị nền tảng theo <code>app-review</code> "Báo quản trị phiên bản chờ phát hành".</p>
+<h4 class="scn">Scenario: Bản mới bị từ chối</h4>
+<ul>
+<li><strong>WHEN</strong> phiên bản 1.3.0 tạo từ release bị từ chối vì mã nguồn có token GitHub thật
+</li>
+<li><strong>THEN</strong> nhà phát triển nhận email "SoundLab 1.3.0 bị từ chối" nêu luật và tệp
+</li>
+<li><strong>AND</strong> quản trị không nhận thông báo chờ phát hành
+</li></ul>
+<h3 class="req">Requirement: Quản lý liên kết repo</h3>
+<p>Trang app của nhà phát triển SHALL hiện:</p>
+<ul>
+<li>liên kết repo, nhánh đích, mẫu tên tệp;
+</li>
+<li>trạng thái (đang theo dõi, tạm dừng, cần cập nhật token);
+</li>
+<li>commit và release đã xử lý gần nhất, thời điểm hỏi gần nhất;
+</li>
+<li>địa chỉ webhook.
+</li></ul>
+<p>Chủ sở hữu và Quản trị SHALL sửa được nhánh, mẫu, token, tạm dừng hoặc tiếp tục theo dõi, và tạo lại khóa webhook. Khóa webhook MUST chỉ hiện một lần khi tạo. Đổi URL repo MUST không được phép; muốn đổi thì tạo liên kết mới.</p>
+<h4 class="scn">Scenario: Tạm dừng theo dõi</h4>
+<ul>
+<li><strong>WHEN</strong> Chủ sở hữu bấm "Tạm dừng theo dõi"
+</li>
+<li><strong>THEN</strong> các lần hỏi định kỳ bỏ qua liên kết, và webhook trả 202 mà không hỏi repo
+</li></ul></section><section id="spec-source-scan"><h1>Spec: source-scan</h1>
+<p class="src">specs/source-scan/spec.md</p>
+<h2>Purpose</h2>
+<p>Quét mã nguồn lấy được từ GitHub, GitLab và Azure DevOps, kể cả repo riêng tư.</p>
+<h2>MODIFIED Requirements</h2>
+<h3 class="req">Requirement: Quét mã nguồn khi duyệt app</h3>
+<p>Nhà phát triển SHALL kèm được mã nguồn khi nộp phiên bản theo một trong ba cách:</p>
+<ul>
+<li>tải tệp zip;
+</li>
+<li>khai repo GitHub và commit;
+</li>
+<li>dùng liên kết repo của app (<code>repo-linked-submission</code>). Mã nguồn khi đó lấy tại commit của phiên bản từ GitHub, GitLab hoặc Azure DevOps, kèm token nếu repo riêng tư.
+</li></ul>
+<p>Duyệt tự động SHALL quét mã nguồn sau khi gói sạch:</p>
+<ul>
+<li>có phát hiện <code>critical</code> thì phiên bản MUST bị từ chối với <code>reject_code</code> <code>source_scan</code>;
+</li>
+<li>có phát hiện <code>high</code>, hoặc không tra được OSV, thì phiên bản SHALL chuyển duyệt tay;
+</li>
+<li>báo cáo SHALL hiện ở trang phiên bản cho nhà phát triển và trang duyệt cho người duyệt.
+</li></ul>
+<p>Mã nguồn tải về MUST có giới hạn 200 MB và được xóa khỏi máy chủ khi quét xong.</p>
+<h4 class="scn">Scenario: Bí mật lộ bị từ chối</h4>
+<ul>
+<li><strong>GIVEN</strong> nhà phát triển nộp phiên bản có gói sạch và mã nguồn chứa token GitHub thật
+</li>
+<li><strong>WHEN</strong> duyệt tự động chạy
+</li>
+<li><strong>THEN</strong> phiên bản bị từ chối với <code>reject_code</code> <code>source_scan</code>, và email cho nhà phát triển ghi luật và tệp mà không chép token
+</li></ul>
+<h4 class="scn">Scenario: Lỗ hổng cần người duyệt</h4>
+<ul>
+<li><strong>GIVEN</strong> bản cập nhật vốn được tự duyệt, mã nguồn có thư viện lỗ hổng mức HIGH
+</li>
+<li><strong>WHEN</strong> duyệt tự động chạy
+</li>
+<li><strong>THEN</strong> phiên bản chuyển duyệt tay với lý do "Quét mã nguồn: 1 phát hiện cần xem"
+</li></ul>
+<h4 class="scn">Scenario: Không kèm mã nguồn</h4>
+<ul>
+<li><strong>WHEN</strong> nhà phát triển nộp phiên bản không kèm mã nguồn
+</li>
+<li><strong>THEN</strong> báo cáo kiểm tra ghi "Không có mã nguồn", và cách duyệt không đổi
+</li></ul>
+<h4 class="scn">Scenario: Repo GitLab riêng tư</h4>
+<ul>
+<li><strong>GIVEN</strong> phiên bản tạo từ liên kết repo GitLab riêng tư có token hợp lệ
+</li>
+<li><strong>WHEN</strong> duyệt tự động chạy
+</li>
+<li><strong>THEN</strong> mã nguồn được tải tại đúng commit bằng token, được quét, và báo cáo không chứa token
+</li></ul>
+<h4 class="scn">Scenario: Azure DevOps</h4>
+<ul>
+<li><strong>GIVEN</strong> phiên bản tạo từ liên kết repo Azure DevOps
+</li>
+<li><strong>WHEN</strong> duyệt tự động chạy
+</li>
+<li><strong>THEN</strong> mã nguồn được tải tại đúng commit và được quét như repo GitHub
+</li></ul></section><section id="tasks"><h1>Tasks</h1>
+<p class="src">tasks.md</p>
+<h2>0. Chuẩn bị</h2>
+<ul>
+<li><input type="checkbox" disabled> 0.1 Ghi năm câu hỏi mở của design vào <code>QUESTIONS.md</code>; xác minh bằng số thứ tự mới trong QUESTIONS.md
+</li></ul>
+<h2>1. Nhà cung cấp repo</h2>
+<ul>
+<li><input type="checkbox" disabled> 1.1 <code>feco-codescan</code>: <code>download_gitlab_zip</code>, <code>download_azure_zip</code> (giới hạn 200 MB, token qua header, chính sách chuyển hướng bỏ token khi đổi host); xác minh bằng unit test với máy chủ giả, gồm chuyển hướng sang host khác không mang token
+</li>
+<li><input type="checkbox" disabled> 1.2 <code>repo_link.rs</code>:
+<ul>
+<li>nhận diện nhà cung cấp và chuẩn hóa URL;
+</li>
+<li>từ chối SSH, <code>http://</code>, IP không công cộng (dùng <code>dns.rs</code>), resolver cố định IP;
+</li></ul>
+<p>Xác minh bằng unit test cho scenario "URL nội bộ bị chặn", "URL SSH"</p>
+</li>
+<li><input type="checkbox" disabled> 1.3 Trait <code>Provider</code> với ba cài đặt (đầu nhánh, release/tag, commit thuộc nhánh, đọc <code>f-app.toml</code>, archive, tải asset). Base URL đọc từ cấu hình; xác minh bằng test với máy chủ giả cho từng nhà cung cấp, cả repo công khai lẫn repo cần token
+</li></ul>
+<h2>2. Dữ liệu</h2>
+<ul>
+<li><input type="checkbox" disabled> 2.1 Migration <code>0026_repo_links.sql</code>:
+<ul>
+<li>bảng <code>repo_links</code>;
+</li>
+<li><code>source_submissions.origin</code> thêm <code>repo_link</code>;
+</li>
+<li><code>app_versions.origin_ref</code>;
+</li></ul>
+<p>Xác minh bằng <code>sqlx migrate run</code> trên CSDL trống và trên bản sao CSDL dev</p>
+</li>
+<li><input type="checkbox" disabled> 2.2 Mã hóa token và khóa webhook bằng <code>crypto::DataKey</code> (AAD <code>repo-token:&lt;id&gt;</code>, <code>repo-hook:&lt;id&gt;</code>); xác minh bằng unit test: bản mã không chép được sang liên kết khác, <code>Debug</code> không in token
+</li></ul>
+<h2>3. Hộp thoại nộp app</h2>
+<ul>
+<li><input type="checkbox" disabled> 3.1 <code>repo_link::submit_new</code> và route <code>POST /developer/submit-app</code>. Lỗi không để lại app hay client Hydra; xác minh bằng E2E scenario "Nộp lần đầu thành công", "Nhánh không tồn tại", "Thiếu manifest", "Thiếu gói cho một nền tảng"
+</li>
+<li><input type="checkbox" disabled> 3.2 <code>&lt;dialog&gt;</code> trong <code>templates/developer.html</code>:
+<ul>
+<li>giữ giá trị đã nhập khi lỗi, trừ token và tệp;
+</li>
+<li>lỗi cạnh trường sai;
+</li>
+<li>i18n vi/en/fr/ja;
+</li></ul>
+<p>Xác minh bằng E2E mở hộp thoại, gửi sai rồi sửa, và kiểm tra <code>axe</code> không có lỗi mức nghiêm trọng</p>
+</li>
+<li><input type="checkbox" disabled> 3.3 Repo riêng tư; xác minh bằng E2E scenario "Repo riêng tư" (GitLab giả cần <code>PRIVATE-TOKEN</code>): trang app hiện "Token: đã lưu" và HTML, nhật ký không chứa token
+</li></ul>
+<h2>4. Theo dõi nhánh đích</h2>
+<ul>
+<li><input type="checkbox" disabled> 4.1 <code>repo_link::poll_due</code>:
+<ul>
+<li>vòng lặp 60 giây trong <code>main.rs</code>;
+</li>
+<li><code>FOR UPDATE SKIP LOCKED</code>, <code>next_check_at</code> 15 phút;
+</li></ul>
+<p>Xác minh bằng E2E scenario "Hỏi định kỳ phát hiện commit mới", và test chạy song song hai <code>poll_due</code> chỉ xử lý commit một lần</p>
+</li>
+<li><input type="checkbox" disabled> 4.2 Xử lý 401/403/404 (<code>token_invalid</code>, <code>paused</code>), báo nhà phát triển một lần; xác minh bằng E2E scenario "Token hết hạn"
+</li>
+<li><input type="checkbox" disabled> 4.3 Webhook <code>POST /v1/repo-hooks/{link}</code> (GitHub HMAC, GitLab token, Azure Basic), giới hạn 30 giây; xác minh bằng E2E scenario "Webhook kích hoạt ngay", "Webhook giả", "Tạm dừng theo dõi"
+</li></ul>
+<h2>5. Bản mới từ release</h2>
+<ul>
+<li><input type="checkbox" disabled> 5.1 Release → phiên bản (L5):
+<ul>
+<li>kiểm tag, commit thuộc nhánh, phiên bản tăng;
+</li>
+<li>tải asset theo mẫu, <code>store_package</code>;
+</li>
+<li><code>source_submissions</code> <code>repo_link</code>, <code>submit</code>;
+</li></ul>
+<p>Xác minh bằng E2E scenario "Release mới qua kiểm tra", "Phiên bản không tăng", "Thiếu tệp release"</p>
+</li>
+<li><input type="checkbox" disabled> 5.2 <code>source_scan::scan_submission</code> đọc <code>origin = &#x27;repo_link&#x27;</code> (nhà cung cấp, token); xác minh bằng E2E scenario "Repo GitLab riêng tư", "Azure DevOps"; các E2E <code>source_scan_end_to_end</code> cũ vẫn qua
+</li>
+<li><input type="checkbox" disabled> 5.3 Azure DevOps: tag tạo phiên bản nháp và báo tải tệp; xác minh bằng E2E với Azure giả: nháp được tạo, gửi duyệt được sau khi tải gói
+</li>
+<li><input type="checkbox" disabled> 5.4 Quét sớm commit (L6); xác minh bằng E2E scenario "Bí mật lộ trong commit": không có <code>app_versions</code> mới, không có <code>admin_alerts</code>
+</li>
+<li><input type="checkbox" disabled> 5.5 Báo kết quả; xác minh bằng E2E scenario "Bản mới bị từ chối"
+</li></ul>
+<h2>6. Phát hành bởi quản trị</h2>
+<ul>
+<li><input type="checkbox" disabled> 6.1 <code>review::run_submit</code> gọi <code>admin_alert</code> <code>ready_to_release</code> và <code>manual_review</code>; <code>approve</code> không báo thêm; xác minh bằng E2E scenario "Bản mới qua kiểm tra", "Bản mới cần duyệt tay"
+</li>
+<li><input type="checkbox" disabled> 6.2 <code>developer::release</code> nhận người duyệt, luôn <code>stable</code> 100%; route <code>/admin/reviews/{version}/release</code>; hàng "Chờ phát hành" trong <code>templates/admin.html</code>; xác minh bằng E2E scenario "Phát hành từ hàng chờ" (mọi thiết bị thử nhận bản mới qua <code>/v1/catalog/{id}/update</code>), "Tự phát hành app của mình", "Vai trò Hỗ trợ"
+</li>
+<li><input type="checkbox" disabled> 6.3 Gỡ nút Phát hành, Tạm dừng và ô chọn kênh, phần trăm ở <code>developer_app.html</code>; route phát hành và tạm dừng cũ trả 403 <code>release_by_admin</code>. Xác minh bằng E2E scenario "Nhà phát triển gọi API phát hành"
+</li>
+<li><input type="checkbox" disabled> 6.4 Migration nâng bản đang phát hành dần lên 100% <code>stable</code>; xác minh bằng test migration: bản 10% thành 100%, bản <code>paused</code> giữ nguyên
+</li>
+<li><input type="checkbox" disabled> 6.5 Sửa các E2E và test hiện có đang để nhà phát triển phát hành (dùng người duyệt); xác minh bằng toàn bộ <code>cargo test -p feco-server</code> và E2E xanh
+</li></ul>
+<h2>7. Quay lại phiên bản trước</h2>
+<ul>
+<li><input type="checkbox" disabled> 7.1 Kiểm <code>feco-tuf</code>: phát hành bản mới không gỡ target của bản cũ; xác minh bằng unit test: phát hành 1.2.0 rồi 1.3.0, launcher thử vẫn tải và xác minh được 1.2.0
+</li>
+<li><input type="checkbox" disabled> 7.2 Trạng thái <code>withdrawn</code> (migration <code>0026</code>), <code>review::rollback</code>, route <code>/admin/apps/{app}/rollback</code>, nút và hộp xác nhận ở trang app quản trị; xác minh bằng E2E scenario "Quay lại bản trước", "Quay lại một phiên bản cụ thể", "Không chọn được bản đã thu hồi"
+</li>
+<li><input type="checkbox" disabled> 7.3 Repo theo dõi tính cả bản <code>withdrawn</code> khi so phiên bản; xác minh bằng E2E scenario "Bản mới sau khi quay lại"
+</li>
+<li><input type="checkbox" disabled> 7.4 <code>/v1/catalog/{id}/update</code> nhận <code>installed</code>, trả <code>rollback</code>; xác minh bằng test API: bản <code>withdrawn</code> thì có <code>rollback: true</code>, bản thường thì không có
+</li>
+<li><input type="checkbox" disabled> 7.5 Launcher hạ phiên bản khi <code>rollback</code>:
+<ul>
+<li>dùng lại bản trên máy hoặc tải qua TUF;
+</li>
+<li>đợi app đóng;
+</li>
+<li>báo một lần;
+</li></ul>
+<p>Xác minh bằng test của launcher cho scenario "Có sẵn bản trước trên máy", "Cài mới ở bản đã rút", "App đang chạy", và test không hạ phiên bản khi không có <code>rollback</code></p>
+</li></ul>
+<h2>8. Quản lý liên kết</h2>
+<ul>
+<li><input type="checkbox" disabled> 8.1 Mục "Repo" trên trang app:
+<ul>
+<li>trạng thái, commit và release gần nhất, kết quả quét sớm;
+</li>
+<li>sửa nhánh, mẫu, token; tạm dừng, tiếp tục; tạo lại khóa webhook (hiện một lần);
+</li></ul>
+<p>Xác minh bằng E2E: Phát triển viên không sửa được, Chủ sở hữu sửa được, khóa không hiện lần hai</p>
+</li></ul>
+<h2>9. Tài liệu</h2>
+<ul>
+<li><input type="checkbox" disabled> 9.1 <code>/developer/docs</code>: cách tạo token chỉ đọc cho từng nhà cung cấp, cách cài webhook, mẫu tên tệp, việc quản trị có thể quay app về bản trước (giữ định dạng dữ liệu tương thích ngược)
+</li>
+<li><input type="checkbox" disabled> 9.2 README hai thứ tiếng, CHANGELOG (ghi rõ nhà phát triển không còn tự phát hành); xác minh bằng <code>scripts/check-docs-i18n.py</code>
+</li></ul></section>
+</main>
+</div>
+</body>
+</html>

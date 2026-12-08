@@ -313,6 +313,7 @@ on_both_stores!(
     publish_with_known_digest,
     publish_from_package_store,
     signing_keys_never_reach_the_store,
+    older_version_stays_available_after_a_new_release,
 );
 
 const SOUNDLAB: &str = "soundlab-1.2.0-windows-x64.zip";
@@ -1746,4 +1747,48 @@ async fn signing_keys_never_reach_the_store(backend: Backend) {
             );
         }
     }
+}
+
+/// Thay đổi repo-linked-submission, task 7.1: phát hành bản mới (cả `publish` lẫn `apply` mà
+/// hàng đợi ký của máy chủ dùng) không gỡ target của bản cũ, nên quản trị quay app về bản trước
+/// mà không cần ký lại: launcher vẫn tải và xác minh được 1.2.0.
+async fn older_version_stays_available_after_a_new_release(backend: Backend) {
+    use feco_tuf::{Change, Outcome};
+    let fixture = Fixture::new(backend).await;
+    fixture
+        .publish(SOUNDLAB, "soundlab", "1.2.0", b"SoundLab 1.2.0")
+        .await;
+    let v130 = "soundlab-1.3.0-windows-x64.zip";
+    fixture
+        .publish(v130, "soundlab", "1.3.0", b"SoundLab 1.3.0")
+        .await;
+    let v140 = "soundlab-1.4.0-windows-x64.zip";
+    let file = fixture.package(v140, b"SoundLab 1.4.0").await;
+    let outcomes = fixture
+        .repo
+        .apply(
+            &[vec![Change::Publish {
+                file,
+                name: v140.into(),
+                meta: meta("soundlab", "1.4.0"),
+                length: None,
+                sha256: None,
+                source: None,
+            }]],
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(outcomes, [Outcome::Applied]);
+
+    let client = fixture.client("launcher").await;
+    let state = client.sync().await.expect("đồng bộ");
+    for (name, version) in [(SOUNDLAB, "1.2.0"), (v130, "1.3.0"), (v140, "1.4.0")] {
+        assert_eq!(state.targets[name].meta, Some(meta("soundlab", version)), "{name}");
+    }
+    assert!(state.revocations.is_empty());
+    assert_eq!(client.download(SOUNDLAB).await.unwrap(), b"SoundLab 1.2.0");
+    assert_eq!(client.download(v130).await.unwrap(), b"SoundLab 1.3.0");
 }

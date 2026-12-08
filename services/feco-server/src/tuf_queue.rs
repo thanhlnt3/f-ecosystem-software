@@ -361,7 +361,7 @@ fn recovered(state: &AppState) {
 /// Yêu cầu xong: làm phần CSDL đi kèm và đánh dấu `done` trong cùng một giao dịch.
 async fn finish_done(state: &AppState, job: &Job) -> Result<(), sqlx::Error> {
     let mut tx = state.db.begin().await?;
-    let mut released = None;
+    let mut released: Option<(String, String)> = None;
     if let Some(hook) = &job.payload.release {
         // Khóa dòng phiên bản: thu hồi đồng thời chờ giao dịch này. Phiên bản không còn
         // `releasing` (đã xong ở lần chạy trước, bị thu hồi hay hủy) thì không đụng tới danh mục.
@@ -402,7 +402,7 @@ async fn finish_done(state: &AppState, job: &Job) -> Result<(), sqlx::Error> {
             .bind(hook.version_id)
             .execute(&mut *tx)
             .await?;
-            released = Some(hook.app_id.clone());
+            released = Some((hook.app_id.clone(), hook.version.clone()));
         }
     }
     sqlx::query(
@@ -412,12 +412,14 @@ async fn finish_done(state: &AppState, job: &Job) -> Result<(), sqlx::Error> {
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
-    if let Some(app) = released {
+    if let Some((app, version)) = released {
         state.catalog.clear();
         // Báo người đang cài bản cũ (thay đổi app-update-notices, design U1).
         if let Err(e) = crate::notifications::announce_updates(state, Some(&app)).await {
             tracing::error!(error = %e, app = %app, "không gửi được thông báo cập nhật");
         }
+        // Báo nhà phát triển (thay đổi repo-linked-submission).
+        crate::developer::notify_released(state, &app, &version).await;
     }
     Ok(())
 }

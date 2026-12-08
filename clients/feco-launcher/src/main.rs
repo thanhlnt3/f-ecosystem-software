@@ -402,6 +402,11 @@ struct Shared {
     /// Phiên bản người dùng đã "Bỏ qua bản này" (bản sao của `prefs.skipped_updates` cho việc chạy
     /// nền: cập nhật tất cả, tự cập nhật; thay đổi app-update-notices design U4).
     skipped: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
+    /// App đang chạy (số tiến trình mở từ launcher): không chuyển phiên bản khi app đang chạy
+    /// (thay đổi repo-linked-submission, scenario "App đang chạy").
+    running: std::sync::Mutex<std::collections::BTreeMap<String, usize>>,
+    /// Một app vừa đóng: kiểm tra lại việc chuyển phiên bản đang chờ.
+    app_exited: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Clone, Default)]
@@ -791,6 +796,8 @@ impl LauncherApp {
             broker,
             broker_url: format!("http://{addr}/"),
             skipped: std::sync::Mutex::new(prefs.skipped_updates.clone()),
+            running: Default::default(),
+            app_exited: Default::default(),
         });
         let view = rt.block_on(snapshot(&shared));
         register_icons(&view.catalog);
@@ -1375,6 +1382,17 @@ impl eframe::App for LauncherApp {
         if self.busy.is_none() && Instant::now() >= self.next_sync {
             self.next_sync = Instant::now() + SYNC_OFFLINE;
             self.run(t("Đang đồng bộ..."), true, sync);
+        } else if self.busy.is_none()
+            && self
+                .shared
+                .app_exited
+                .swap(false, std::sync::atomic::Ordering::SeqCst)
+        {
+            // App vừa đóng: chuyển về bản quản trị chỉ định nếu đang chờ.
+            self.run("", false, |s| async move {
+                let notices = apply_downgrades(&s).await;
+                Ok(notices.join("\n"))
+            });
         }
         let wake = self.chat_tick().unwrap_or(Duration::MAX);
         ctx.request_repaint_after(wake.min(Duration::from_secs(30)));
@@ -4471,17 +4489,22 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             *s.wallet.lock().expect("khóa") = None;
         }
     }
-    // Phát hành dần: hỏi máy chủ thiết bị này được nhận bản nào của từng app đã cài.
+    // Hỏi máy chủ thiết bị này nhận bản nào của từng app đã cài, và bản đang cài có bị quản trị
+    // rút không (`rollback`, thay đổi repo-linked-submission).
     if let Ok(device) = l.device_id() {
-        for (app, _) in l.installed() {
+        for (app, installed) in l.installed() {
             match s
                 .identity
                 .auth
-                .rollout_version(&app, &s.config.platform, &device)
+                .rollout_version(&app, &s.config.platform, &device, Some(&installed))
                 .await
             {
-                Ok(version) => {
-                    let _ = l.set_rollout(&app, version);
+                Ok(rollout) => {
+                    let _ = l.set_rollout(&app, rollout.as_ref().map(|r| r.version.clone()));
+                    let _ = l.set_rollback(
+                        &app,
+                        rollout.filter(|r| r.rollback).map(|r| r.version),
+                    );
                 }
                 // Không hỏi được thì giữ câu trả lời lần trước.
                 Err(e) => eprintln!("không hỏi được bản phát hành của {app}: {e}"),
@@ -4498,6 +4521,10 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             }
         }
     }
+    // Quay về bản quản trị chỉ định: kể cả khi tự động cập nhật đang tắt.
+    drop(l);
+    let notices = apply_downgrades(&s).await;
+    let mut l = s.launcher.lock().await;
     if l.state().auto_update && l.due_for_update_check(now) {
         let skipped = s.skipped.lock().expect("khóa").clone();
         let results = l.update_all(now, &skipped).await;
@@ -4508,7 +4535,40 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             return summarize(&results);
         }
     }
-    Ok(String::new())
+    Ok(notices.join("\n"))
+}
+
+/// Chuyển các app có bản đang cài bị quản trị rút về bản đích (trừ app đang chạy), báo Store
+/// phiên bản mới, trả thông báo cho người dùng (mỗi lần hạ phiên bản chỉ báo một lần).
+async fn apply_downgrades(s: &Shared) -> Vec<String> {
+    let running: std::collections::BTreeSet<String> = s
+        .running
+        .lock()
+        .expect("khóa")
+        .iter()
+        .filter(|(_, n)| **n > 0)
+        .map(|(app, _)| app.clone())
+        .collect();
+    let results = s
+        .launcher
+        .lock()
+        .await
+        .downgrade_all(Timestamp::now(), &running)
+        .await;
+    let mut notices = Vec::new();
+    for (app, result) in results {
+        match result {
+            Ok(d) => {
+                report_install(s, &d.app, &d.version).await;
+                if d.notify {
+                    notices.push(tf("{} đã được đưa về {} theo V-Eco", &[&d.title, &d.version]));
+                }
+            }
+            // Bản đang cài vẫn mở được; lần kiểm tra sau thử lại.
+            Err(e) => eprintln!("không chuyển được {app} về bản quản trị chỉ định: {e}"),
+        }
+    }
+    notices
 }
 
 /// Báo máy chủ phiên bản mới của các app vừa cập nhật thành công (thay đổi app-update-notices U3).
@@ -4548,7 +4608,7 @@ async fn report_install(s: &Shared, app: &str, version: &str) {
     }
 }
 
-async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
+async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
     let plan = s
         .launcher
         .lock()
@@ -4600,11 +4660,27 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
     };
     // Hủy bí mật của lần chạy khi app thoát. App terminal được mở qua `cmd /C start` hay
     // `open -a Terminal` (thoát ngay sau khi mở cửa sổ), nên giữ bí mật tới khi launcher đóng.
-    if let Some(secret) = secret.filter(|_| !plan.terminal) {
+    // Ghi app đang chạy để không đổi phiên bản dưới chân nó (thay đổi repo-linked-submission).
+    if !plan.terminal {
+        *s.running
+            .lock()
+            .expect("khóa")
+            .entry(app.to_owned())
+            .or_default() += 1;
         let broker = s.broker.clone();
+        let shared = s.clone();
+        let app = app.to_owned();
         std::thread::spawn(move || {
             let _ = child.wait();
-            broker.unregister(&secret);
+            if let Some(secret) = &secret {
+                broker.unregister(secret);
+            }
+            if let Some(n) = shared.running.lock().expect("khóa").get_mut(&app) {
+                *n = n.saturating_sub(1);
+            }
+            shared
+                .app_exited
+                .store(true, std::sync::atomic::Ordering::SeqCst);
         });
     }
     if let Err(e) = s.launcher.lock().await.mark_opened(app, Timestamp::now()) {

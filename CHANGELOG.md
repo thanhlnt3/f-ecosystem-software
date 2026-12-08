@@ -1,5 +1,26 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+Thay đổi OpenSpec `repo-linked-submission`: nộp app từ repo, quản trị phát hành và quay lại phiên bản.
+
+- **Nhà phát triển không còn tự phát hành.** Nút Phát hành, Tạm dừng, ô chọn kênh và phần trăm đã gỡ khỏi trang app. `POST /developer/versions/{id}/release` và `/pause` trả 403 `release_by_admin`.
+- **Hàng "Chờ phát hành"** ở `/admin/reviews`: người duyệt phát hành bằng một nút, luôn kênh `stable` 100%, tới mọi người dùng.
+  - Người duyệt là thành viên tài khoản nhà phát triển của app thì bị từ chối.
+  - Mỗi lần phát hành ghi nhật ký kiểm toán `release`, và nhà phát triển nhận email.
+  - Người duyệt nhận cảnh báo "… chờ phát hành" khi bản qua kiểm tra tự động, hoặc "… cần duyệt tay"; duyệt xong không báo lần hai.
+- **Bỏ phát hành dần.** Migration `0026` nâng bản đang phát hành dưới 100% (hay kênh beta) lên 100% `stable`. Bản đang tạm dừng giữ nguyên.
+- **Nộp app từ repo**: hộp thoại "Nộp app" trên `/developer`, cho GitHub, GitLab và Azure DevOps.
+  - Mỗi release có tên là phiên bản SemVer thành một phiên bản và qua cùng luồng kiểm duyệt. Commit mới trên nhánh đích được quét sớm.
+  - Token chỉ đọc được mã hóa và không bao giờ hiện lại. Webhook ký bằng khóa riêng của liên kết, khóa chỉ hiện một lần.
+  - Trang app có mục "Repo": Chủ sở hữu và Quản trị sửa nhánh, mẫu tên tệp, token; tạm dừng hoặc tiếp tục; tạo lại khóa webhook.
+- **Quay lại phiên bản trước**: trang app quản trị `/admin/apps/{app}` có "Quay lại bản trước" và "Quay lại phiên bản…", kèm hộp xác nhận và lý do.
+  - Các bản lớn hơn thành "Đã rút" (`withdrawn`): ẩn khỏi Store, không thu hồi trong TUF, không phát hành lại được.
+  - `GET /v1/catalog/{app}/update` nhận `installed` và trả `rollback: true` khi bản đang cài đã rút.
+  - V-Launcher chuyển về bản đích ở lần kiểm tra kế tiếp, kể cả khi tắt tự cập nhật. Nó dùng lại bản trên máy nếu còn, đợi app đóng, giữ dữ liệu cục bộ và báo một lần.
+- **Tài liệu**: `/developer/docs#repo` hướng dẫn tạo token chỉ đọc, cài webhook cho từng nhà cung cấp, mẫu tên tệp release, và giữ dữ liệu tương thích ngược khi app có thể bị quay lại.
+- Câu hỏi mở: QUESTIONS.md 147–153.
+
 ## 1.22.0 (27/11/2026)
 
 Thay đổi OpenSpec `f-builder-feco-look`: V-Builder theo giao diện V-Launcher, chữ tiếng Việt hiện đủ dấu.

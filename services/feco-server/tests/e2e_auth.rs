@@ -2512,6 +2512,14 @@ async fn rollout_version(app_id: &str, device: &str) -> String {
     body["version"].as_str().unwrap_or_default().to_owned()
 }
 
+/// Người duyệt V-Eco phát hành phiên bản đã duyệt tới mọi người dùng (thay đổi
+/// repo-linked-submission: nhà phát triển không còn tự phát hành).
+async fn reviewer_release(st: &AppState, version: uuid::Uuid) {
+    feco_server::developer::release(st, version, "nguoi-duyet@vietsoft.test")
+        .await
+        .unwrap();
+}
+
 /// Spec developer-portal: đăng ký (email đã xác minh, 2FA, thỏa thuận), xác minh tên miền bằng
 /// DNS TXT, client ID và địa chỉ chuyển hướng, nhóm và vai trò, manifest, nộp gói bằng `f-dev`
 /// (đã ký và chưa ký), phát hành dần 10%, số liệu tổng hợp, xóa app.
@@ -2790,26 +2798,28 @@ async fn developer_portal_end_to_end() {
     assert!(version_id.parse::<uuid::Uuid>().is_ok(), "{out}");
 
     // Chưa duyệt thì chưa phát hành được; bản đầu tiên qua kiểm tra tự động rồi duyệt thủ công.
-    let release_path = format!("/developer/versions/{version_id}/release");
-    let full: [(&str, &str); 2] = [("channel", "stable"), ("percent", "100")];
-    let (status, _) = post(&adm_c, &release_path, &csrf_adm, &full).await;
-    assert_eq!(status, 409, "chưa qua kiểm duyệt");
+    let id: uuid::Uuid = version_id.parse().unwrap();
+    let err = feco_server::developer::release(&st, id, "nguoi-duyet@vietsoft.test")
+        .await
+        .expect_err("chưa qua kiểm duyệt");
+    assert!(format!("{err:?}").contains("409"), "{err:?}");
     feco_server::review::process_due(&st).await.unwrap();
-    let id = version_id.parse().unwrap();
     feco_server::review::approve(&st, id, "e2e", "Đạt")
         .await
         .unwrap();
 
-    // Scenario "Phát triển viên phát hành".
-    let (status, body) = post(&dev_c, &release_path, &csrf_dev, &full).await;
-    assert_eq!(status, 403, "{body}");
-    assert!(
-        body.contains("Cần vai trò Quản trị hoặc Chủ sở hữu"),
-        "{body}"
-    );
+    // Scenario "Nhà phát triển gọi API phát hành" (thay đổi repo-linked-submission): mọi vai trò
+    // của tài khoản nhà phát triển, kể cả Quản trị, bị từ chối.
+    let release_path = format!("/developer/versions/{version_id}/release");
+    for (c, csrf) in [(&dev_c, &csrf_dev), (&adm_c, &csrf_adm)] {
+        let (status, body) = post(c, &release_path, csrf, &[]).await;
+        assert_eq!(status, 403, "{body}");
+        assert!(body.contains("quản trị V-Eco"), "{body}");
+    }
     // Scenario "Phát hành chờ ký" (thay đổi blob-storage-for-distribution): phiên bản hiện "Đang
     // phát hành" tới khi hàng đợi ký xong, rồi "Đã phát hành".
-    let (_, page) = post(&adm_c, &release_path, &csrf_adm, &full).await;
+    reviewer_release(&st, id).await;
+    let page = get(&adm_c, &format!("/developer/apps/{app_id}")).await;
     assert!(page.contains("Đang phát hành"), "{page}");
     assert!(
         page.contains(r#"http-equiv="refresh""#),
@@ -2897,68 +2907,36 @@ async fn developer_portal_end_to_end() {
         "{body}"
     );
 
-    // --- 8.5 Scenario "Phát hành 10%".
+    // --- Bản cập nhật 1.3.0: người duyệt phát hành tới mọi người dùng (thay đổi
+    // repo-linked-submission bỏ phát hành dần).
     std::fs::write(&manifest_file, app_manifest(&app_id, "1.3.0")).unwrap();
     let out = f_dev_publish(&manifest_file, &dist(work.path(), true), &token)
         .await
         .unwrap();
-    let next_id = out
+    let next_id: uuid::Uuid = out
         .rsplit("mã phiên bản: ")
         .next()
         .unwrap()
         .trim()
-        .to_owned();
+        .parse()
+        .unwrap();
     // Không đổi scope hay quyền: duyệt tự động.
     feco_server::review::process_due(&st).await.unwrap();
-    let next_release = format!("/developer/versions/{next_id}/release");
     // app-update-notices: chủ app cài 1.2.0 qua V-Launcher, theo dõi thông báo cập nhật và
-    // "Ứng dụng của tôi" qua các bước phát hành dần, tạm dừng, phát hành cho mọi người.
+    // "Ứng dụng của tôi" khi bản mới được phát hành.
     let owner_token = launcher_token_for(&owner).await;
     record_install_as(&owner_token, &app_id, "1.2.0").await;
     let owner_subject = subject_of(&email).await;
     assert_eq!(app_update_notes(owner_subject, &app_id).await, 0);
-    let (_, page) = post(
-        &adm_c,
-        &next_release,
-        &csrf_adm,
-        &[("channel", "stable"), ("percent", "10")],
-    )
-    .await;
-    assert!(page.contains("stable 10%"), "{page}");
+    for i in 0..20 {
+        assert_eq!(
+            rollout_version(&app_id, &format!("thiet-bi-{stamp}-{i}")).await,
+            "1.2.0"
+        );
+    }
+    assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
+    reviewer_release(&st, next_id).await;
     sign_queue(&st).await;
-    let mut updated = Vec::new();
-    for i in 0..200 {
-        let device = format!("thiet-bi-{stamp}-{i}");
-        match rollout_version(&app_id, &device).await.as_str() {
-            "1.3.0" => updated.push(device),
-            "1.2.0" => {}
-            other => panic!("phiên bản lạ: {other:?}"),
-        }
-    }
-    assert!(
-        (8..=36).contains(&updated.len()),
-        "{} / 200 thiết bị nhận 1.3.0",
-        updated.len()
-    );
-    // Scenario "Phát hành dần chưa báo" và "Bản đang phát hành dần".
-    assert_eq!(app_update_notes(owner_subject, &app_id).await, 0);
-    assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
-    // Hỏi lại vẫn cùng kết quả; dừng phát hành dần thì không thiết bị nào nhận bản mới nữa.
-    assert_eq!(rollout_version(&app_id, &updated[0]).await, "1.3.0");
-    let (_, page) = post(
-        &adm_c,
-        &format!("/developer/versions/{next_id}/pause"),
-        &csrf_adm,
-        &[],
-    )
-    .await;
-    assert!(page.contains("Đã dừng phát hành"), "{page}");
-    for device in updated.iter().take(5) {
-        assert_eq!(rollout_version(&app_id, device).await, "1.2.0");
-    }
-    assert_eq!(app_update_notes(owner_subject, &app_id).await, 0);
-    assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
-    post(&adm_c, &next_release, &csrf_adm, &full).await;
     for i in 0..20 {
         assert_eq!(
             rollout_version(&app_id, &format!("thiet-bi-{stamp}-{i}")).await,
@@ -2978,7 +2956,6 @@ async fn developer_portal_end_to_end() {
     assert!(title.ends_with("có bản cập nhật 1.3.0"), "{title}");
     assert_eq!(library_update(&owner_token, &app_id).await, Some(true));
     // Scenario "Không báo hai lần".
-    post(&adm_c, &next_release, &csrf_adm, &full).await;
     feco_server::notifications::announce_updates(&st, None)
         .await
         .unwrap();
@@ -3379,15 +3356,7 @@ async fn app_review_end_to_end() {
     let page = get(&c, &format!("/developer/apps/{app}")).await;
     assert!(page.contains("Chờ duyệt thủ công"), "{page}");
     review::approve(&st, v120, "e2e", "Đạt").await.unwrap();
-    let csrf = csrf_of(&page);
-    let (_, page) = post(
-        &c,
-        &format!("/developer/versions/{v120}/release"),
-        &csrf,
-        &[("channel", "stable"), ("percent", "100")],
-    )
-    .await;
-    assert!(page.contains("Đang phát hành"), "{page}");
+    reviewer_release(&st, v120).await;
     sign_queue(&st).await;
 
     // --- Scenario "Bản cập nhật không đổi quyền": 1.2.1 được duyệt tự động.
@@ -6752,14 +6721,8 @@ purpose = "Kiểm tra bản quyền"
     feco_server::review::approve(&st, version, "e2e", "Đạt")
         .await
         .unwrap();
+    reviewer_release(&st, version).await;
     let page = get(&dev_c, &format!("/developer/apps/{app_id}")).await;
-    let (_, page) = post(
-        &dev_c,
-        &format!("/developer/versions/{version}/release"),
-        &csrf_of(&page),
-        &[("channel", "stable"), ("percent", "100")],
-    )
-    .await;
     assert!(page.contains("Đang phát hành"), "{page}");
     sign_queue(&st).await;
     let detail = reqwest::Client::new()

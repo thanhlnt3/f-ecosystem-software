@@ -201,6 +201,14 @@ impl Default for Pkce {
     }
 }
 
+/// Trả lời của `GET /v1/catalog/{app}/update`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rollout {
+    pub version: String,
+    /// Bản đang cài đã bị quản trị rút: chuyển về `version` dù nhỏ hơn.
+    pub rollback: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct Session {
     pub access_token: String,
@@ -390,14 +398,16 @@ impl Auth {
         Ok(body["name"].as_str().map(str::to_owned))
     }
 
-    /// Phiên bản máy chủ cho phép thiết bị này nhận (phát hành dần; spec developer-portal).
+    /// Phiên bản máy chủ cho thiết bị này nhận. `installed` là bản đang cài: máy chủ trả
+    /// `rollback: true` khi bản đó đã bị quản trị rút (thay đổi repo-linked-submission).
     /// `Ok(None)`: app không có trong danh mục của máy chủ.
     pub async fn rollout_version(
         &self,
         app_id: &str,
         platform: &str,
         device: &str,
-    ) -> Result<Option<String>, AuthError> {
+        installed: Option<&str>,
+    ) -> Result<Option<Rollout>, AuthError> {
         let mut url = self
             .server
             .join(&format!("v1/catalog/{app_id}/update"))
@@ -405,6 +415,9 @@ impl Auth {
         url.query_pairs_mut()
             .append_pair("platform", platform)
             .append_pair("device", device);
+        if let Some(installed) = installed {
+            url.query_pairs_mut().append_pair("installed", installed);
+        }
         let res = self
             .http
             .get(url)
@@ -421,7 +434,10 @@ impl Auth {
             .json()
             .await
             .map_err(|e| AuthError::Failed(e.to_string()))?;
-        Ok(body["version"].as_str().map(str::to_owned))
+        Ok(body["version"].as_str().map(|v| Rollout {
+            version: v.to_owned(),
+            rollback: body["rollback"].as_bool() == Some(true),
+        }))
     }
 
     /// Trung tâm thông báo của người dùng (spec notifications: báo giá, đơn hàng, cập nhật app...).

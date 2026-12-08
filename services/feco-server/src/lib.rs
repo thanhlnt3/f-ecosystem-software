@@ -49,6 +49,7 @@ pub mod profile;
 pub mod projects;
 pub mod projects_web;
 pub mod ratelimit;
+pub mod repo_link;
 pub mod status;
 pub mod storage;
 pub mod ui_prefs;
@@ -141,6 +142,10 @@ pub struct AppState {
     pub osv_url: Option<Url>,
     /// Nơi tải mã nguồn GitHub tại một commit (codeload.github.com).
     pub source_fetch_url: Url,
+    /// Liên kết repo (thay đổi repo-linked-submission).
+    pub repo: feco_config::RepoConfig,
+    /// Client gọi máy repo: DNS và URL chỉ trỏ tới địa chỉ công cộng (repo_link::fetcher).
+    pub repo_fetcher: feco_codescan::fetch::Fetcher,
     /// Bảng quản trị không bắt buộc passkey (chỉ dev; feco-config đã kiểm).
     pub admin_passkey_optional: bool,
     /// Số người dùng đếm gần nhất cho dashboard quản trị (QUESTIONS 80): (lúc đếm, số).
@@ -190,6 +195,8 @@ pub enum StartError {
     DataKey(#[from] crypto::CryptoError),
     #[error("Blob Storage: {0}")]
     Storage(#[from] feco_storage::Error),
+    #[error("client repo: {0}")]
+    Repo(String),
 }
 
 impl AppState {
@@ -253,6 +260,8 @@ impl AppState {
             admin_emails: config.developer.admin_emails.clone(),
             osv_url: config.developer.osv_url.clone(),
             source_fetch_url: config.developer.source_fetch_url.clone(),
+            repo: config.developer.repo.clone(),
+            repo_fetcher: repo_link::fetcher(&config.developer.repo).map_err(StartError::Repo)?,
             admin_passkey_optional: config.security.admin_passkey_optional,
             user_count: std::sync::Mutex::new(None),
             zalopay: config.payments.zalopay.as_ref().map(zalopay::ZaloPay::new),
@@ -358,9 +367,14 @@ pub fn router(state: Arc<AppState>) -> Router {
             axum::routing::put(dev_web::api_source),
         )
         .route("/v1/dev/versions/{id}/submit", post(dev_web::api_submit))
+        .route("/v1/repo-hooks/{id}", post(repo_link::webhook))
         .route("/developer", get(dev_web::home))
         .route("/developer/docs", get(dev_web::docs))
         .route("/policy/content", get(dev_web::content_policy))
+        .route(
+            "/developer/submit-app",
+            post(dev_web::submit_app).layer(axum::extract::DefaultBodyLimit::disable()),
+        )
         .route("/developer/register", post(dev_web::register))
         .route("/developer/role-request", post(dev_web::request_role))
         .route("/developer/apps/{id}", get(dev_web::app_page))
@@ -397,6 +411,9 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/policy/custom-build", get(orders_web::terms))
         .route("/admin", get(admin::home))
         .route("/admin/reviews", get(admin::reviews))
+        .route("/admin/apps/{app}", get(admin::app_page))
+        .route("/admin/apps/{app}/rollback", post(admin::app_rollback))
+        .route("/admin/apps/{app}/repo-check", post(admin::app_repo_check))
         .route(
             "/admin/reviews/{version}/{action}",
             post(admin::review_action),
@@ -613,6 +630,14 @@ mod tests {
             admin_emails: Vec::new(),
             osv_url: None,
             source_fetch_url: url("http://127.0.0.1:9/"),
+            repo: feco_config::RepoConfig {
+                github_api_url: url("http://127.0.0.1:9/"),
+                azure_devops_url: url("http://127.0.0.1:9/"),
+                github_token: None,
+                allow_loopback: true,
+            },
+            repo_fetcher: feco_codescan::fetch::http_client(std::time::Duration::from_secs(5))
+                .unwrap(),
             admin_passkey_optional: false,
             user_count: std::sync::Mutex::new(None),
             zalopay: None,

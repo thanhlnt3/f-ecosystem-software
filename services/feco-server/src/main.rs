@@ -139,6 +139,18 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             }
         }
     });
+    // Liên kết repo: hỏi các liên kết đến hạn (15 phút một lần, hoặc ngay sau webhook) mỗi 30 giây
+    // (thay đổi repo-linked-submission, design L4, L7).
+    let s = state.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(30));
+        loop {
+            tick.tick().await;
+            if let Err(e) = feco_server::repo_link::poll_due(&s).await {
+                tracing::error!(error = %e, "không hỏi được liên kết repo");
+            }
+        }
+    });
     // Chat: nghe `LISTEN feco_chat` để phát sự kiện tin mới; mỗi phút quét lại tệp đính kèm chưa
     // quét xong (thay đổi chat-and-source-scan).
     feco_server::chat::start_listener(&state);

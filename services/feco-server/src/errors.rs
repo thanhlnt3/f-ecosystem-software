@@ -62,6 +62,8 @@ pub const CODES: &[(&str, u16, &str, &str)] = &[
     ("already_appealed", 409, "Mỗi lần từ chối chỉ được kháng nghị một lần.", "Each rejection can be appealed once."),
     ("no_open_appeal", 409, "Không có kháng nghị đang mở.", "There is no open appeal."),
     ("not_in_manual_review", 409, "Phiên bản không ở hàng chờ duyệt thủ công.", "The version is not in the manual review queue."),
+    ("repo_link_inactive", 409, "Liên kết repo đang tạm dừng hoặc cần token mới nên không kiểm tra được; tiếp tục theo dõi hoặc thay token ở trang app.", "The repository link is paused or needs a new token, so it can't be checked; resume watching or replace the token on the app page."),
+    ("release_by_admin", 403, "Nhà phát triển không tự phát hành; người duyệt V-Eco phát hành phiên bản đã duyệt từ hàng \"Chờ phát hành\".", "Developers no longer release versions; a V-Eco reviewer releases approved versions from the ready-to-release queue."),
     ("reviewer_is_developer", 403, "Người duyệt là thành viên của nhà phát triển app nên không được tự duyệt.", "The reviewer is a member of the app's developer account and can't approve it."),
     ("csrf", 403, "Biểu mẫu hết hạn; tải lại trang.", "The form expired; reload the page."),
     // Chat (thay đổi chat-and-source-scan, design C2, C4).

@@ -80,23 +80,65 @@ struct HomePage {
     txt_record: String,
     members: Vec<MemberView>,
     apps: Vec<DevApp>,
+    /// Hộp thoại "Nộp app" (thay đổi repo-linked-submission): mở được khi có quyền sửa và đã
+    /// chấp nhận thỏa thuận hiện hành.
+    can_submit: bool,
+    submit: SubmitForm,
+    platforms: &'static [&'static str],
+}
+
+/// Nền tảng có ô tệp trong hộp thoại "Nộp app" (mọi tổ hợp `os`-`arch` của manifest).
+pub const SUBMIT_PLATFORMS: &[&str] = &["windows-x64", "windows-arm64", "macos-x64", "macos-arm64"];
+
+/// Giá trị đã nhập của hộp thoại "Nộp app", giữ lại khi báo lỗi (trừ token và tệp).
+#[derive(Default)]
+pub struct SubmitForm {
+    /// Mở sẵn hộp thoại khi dựng trang (sau một lần nộp lỗi).
+    pub open: bool,
+    pub repo_url: String,
+    pub branch: String,
+    pub asset_pattern: String,
+    pub name: String,
+    pub description: String,
+    /// Trường bị lỗi (`repo_link::field_of`), rỗng nếu lỗi chung.
+    pub field: String,
+    pub error: String,
+}
+
+impl SubmitForm {
+    /// Lỗi của `field`, nếu có (để hiện cạnh trường).
+    pub fn error_for(&self, field: &str) -> &str {
+        if self.field == field {
+            &self.error
+        } else {
+            ""
+        }
+    }
+
+    /// Lỗi không gắn với ô nhập nào (manifest, lỗi hệ thống): hiện đầu hộp thoại.
+    pub fn general_error(&self) -> &str {
+        match self.field.as_str() {
+            "" | "manifest" => &self.error,
+            _ => "",
+        }
+    }
 }
 
 pub struct VersionView {
     pub id: String,
     pub version: String,
     pub status: String,
-    pub channel: String,
-    pub percent: i32,
     pub platforms: String,
     pub missing: Vec<String>,
     pub draft: bool,
-    pub releasable: bool,
-    pub released: bool,
     pub note: String,
     pub appealable: bool,
     /// Đang chờ hàng đợi ký (thay đổi blob-storage-for-distribution, B3.1).
     pub releasing: bool,
+    /// Đã duyệt, chờ quản trị V-Eco phát hành (thay đổi repo-linked-submission).
+    pub awaiting_release: bool,
+    /// Thời điểm phát hành (UTC), rỗng nếu chưa.
+    pub released_at: String,
     /// Báo cáo quét mã nguồn (thay đổi chat-and-source-scan).
     pub source: Option<crate::source_scan::SourceView>,
 }
@@ -125,6 +167,8 @@ struct AppPage {
     distribution: Vec<(String, i64)>,
     /// Giá trên Store (V-Coin), nhà phát triển đặt (thay đổi fcoin-wallet-and-marketplace).
     price_coin: i64,
+    /// Liên kết repo (thay đổi repo-linked-submission), không có token hay khóa webhook.
+    repo: Option<crate::repo_link::LinkView>,
 }
 
 fn html(
@@ -193,7 +237,8 @@ fn status_label(lang: Lang, status: &str) -> String {
 }
 
 fn ok_message(lang: Lang, key: Option<&str>) -> Vec<Msg> {
-    const KEYS: [&str; 14] = [
+    const KEYS: [&str; 15] = [
+        "repo",
         "source",
         "price",
         "role_requested",
@@ -227,6 +272,30 @@ async fn render_home(
     messages: Vec<Msg>,
     secret: Option<String>,
     status: StatusCode,
+) -> Response {
+    render_home_with(
+        state,
+        lang,
+        headers,
+        subject,
+        messages,
+        secret,
+        status,
+        SubmitForm::default(),
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)] // render_home kèm trạng thái hộp thoại "Nộp app"
+async fn render_home_with(
+    state: &AppState,
+    lang: Lang,
+    headers: &HeaderMap,
+    subject: Uuid,
+    messages: Vec<Msg>,
+    secret: Option<String>,
+    status: StatusCode,
+    submit: SubmitForm,
 ) -> Response {
     let result: DevResult<HomePage> = async {
         let identity = state
@@ -262,6 +331,9 @@ async fn render_home(
             txt_record: String::new(),
             members: Vec::new(),
             apps: Vec::new(),
+            can_submit: false,
+            submit,
+            platforms: SUBMIT_PLATFORMS,
         };
         let role = crate::roles::role_of(&state.db, subject).await?;
         page.platform_role = role.label(lang).to_owned();
@@ -305,6 +377,8 @@ async fn render_home(
                 page.role = role_label(lang, m.role);
                 page.can_manage = m.role.can_release();
                 page.can_edit = m.role.can_edit();
+                page.can_submit =
+                    page.can_edit && page.agreement_current && !page.suspended;
                 page.domain = m.account.domain.clone().unwrap_or_default();
                 page.domain_verified = m.account.domain_verified;
                 page.txt_record = m.account.txt_record();
@@ -358,8 +432,6 @@ async fn render_app(
             .map(|v| VersionView {
                 id: v.id.to_string(),
                 draft: v.status == "draft",
-                releasable: ["approved", "released", "paused"].contains(&v.status.as_str()),
-                released: v.status == "released",
                 status: match (v.status.as_str(), v.review_stage.as_deref()) {
                     ("pending_review", Some("manual")) => format!(
                         "{} ({})",
@@ -375,9 +447,17 @@ async fn render_app(
                     _ => status_label(lang, &v.status),
                 },
                 releasing: v.status == "releasing",
+                awaiting_release: v.status == "approved",
+                released_at: v
+                    .released_at
+                    .and_then(|t| {
+                        t.format(time::macros::format_description!(
+                            "[year]-[month]-[day] [hour]:[minute] UTC"
+                        ))
+                        .ok()
+                    })
+                    .unwrap_or_default(),
                 appealable: v.appealable,
-                channel: v.channel.unwrap_or_default(),
-                percent: v.rollout_percent,
                 missing: v
                     .platforms
                     .iter()
@@ -428,6 +508,7 @@ async fn render_app(
             .fetch_optional(&state.db)
             .await?
             .unwrap_or(0),
+            repo: crate::repo_link::view(state, app_id).await?,
         })
     }
     .await;
@@ -863,6 +944,22 @@ pub async fn app_action(
                 dev::delete_app(&state, &m, &app).await?;
                 Ok("deleted")
             }
+            a if a.starts_with("repo-") => {
+                let secret = crate::repo_link::manage(
+                    &state,
+                    &m,
+                    &app,
+                    &a["repo-".len()..],
+                    form.get("branch"),
+                    form.get("asset_pattern"),
+                    form.get("token"),
+                )
+                .await?;
+                match secret {
+                    Some(s) => Err(s),
+                    None => Ok("repo"),
+                }
+            }
             "price" => {
                 if !m.role.can_edit() {
                     return Err(DevError::Problem(Problem {
@@ -955,15 +1052,8 @@ pub async fn version_action(
                 dev::submit(&state.db, &m, id).await?;
                 "submitted"
             }
-            "release" => {
-                let percent = form.get("percent").parse().unwrap_or(0);
-                dev::release(&state, &m, id, form.get("channel"), percent).await?;
-                "released"
-            }
-            "pause" => {
-                dev::pause(&state, &m, id).await?;
-                "released"
-            }
+            // Phát hành và tạm dừng do quản trị nền tảng làm (thay đổi repo-linked-submission).
+            "release" | "pause" => return Err(dev::release_by_admin()),
             "appeal" => {
                 crate::review::appeal(&state.db, &m, id, form.get("message")).await?;
                 "appealed"
@@ -1147,6 +1237,160 @@ pub async fn upload_package(
         Err(e) => {
             let (status, msg) = explain(lang, e);
             render_app(&state, lang, &headers, &m, &app_id, vec![msg], None, status).await
+        }
+    }
+}
+
+/// Đọc một trường chữ của biểu mẫu nhiều phần, tối đa `max` byte (route không giới hạn thân
+/// yêu cầu vì có gói tới 2 GB).
+async fn small_text(
+    field: &mut axum::extract::multipart::Field<'_>,
+    max: usize,
+) -> DevResult<String> {
+    let bad = |e: axum::extract::multipart::MultipartError| DevError::Upstream(e.to_string());
+    let mut buf = Vec::new();
+    while let Some(chunk) = field.chunk().await.map_err(bad)? {
+        if buf.len() + chunk.len() > max {
+            return Err(DevError::Problem(Problem {
+                status: StatusCode::PAYLOAD_TOO_LARGE,
+                code: "invalid_request",
+                vi: "Trường nhập quá dài.".into(),
+                en: "A field is too long.".into(),
+            }));
+        }
+        buf.extend_from_slice(&chunk);
+    }
+    String::from_utf8(buf).map_err(|_| {
+        DevError::Problem(Problem {
+            status: StatusCode::BAD_REQUEST,
+            code: "invalid_request",
+            vi: "Dữ liệu không phải UTF-8.".into(),
+            en: "The data is not UTF-8.".into(),
+        })
+    })
+}
+
+/// POST /developer/submit-app (multipart: feco_csrf, repo_url, token, branch, asset_pattern,
+/// name, description, rồi `package_<nền tảng>` cho mỗi nền tảng): hộp thoại "Nộp app" (thay đổi
+/// repo-linked-submission). Lỗi thì dựng lại `/developer` với hộp thoại mở, giữ giá trị đã nhập
+/// (trừ token và tệp) và báo lỗi cạnh trường sai.
+pub async fn submit_app(
+    State(state): State<Arc<AppState>>,
+    lang: Lang,
+    headers: HeaderMap,
+    mut multipart: Multipart,
+) -> Response {
+    let (subject, m) = match member(&state, lang, &headers, "/developer").await {
+        Ok(x) => x,
+        Err(r) => return *r,
+    };
+    let mut form = SubmitForm {
+        open: true,
+        ..SubmitForm::default()
+    };
+    let mut token = String::new();
+    let mut files: Vec<(String, crate::storage::TempFile, String, u64)> = Vec::new();
+    let read: DevResult<bool> = async {
+        let bad = |e: axum::extract::multipart::MultipartError| DevError::Upstream(e.to_string());
+        let mut csrf_ok = false;
+        while let Some(mut field) = multipart.next_field().await.map_err(bad)? {
+            let name = field.name().unwrap_or_default().to_owned();
+            let slot = match name.as_str() {
+                csrf::FIELD => {
+                    csrf_ok = csrf::verify(&headers, Some(&small_text(&mut field, 256).await?));
+                    continue;
+                }
+                "repo_url" => &mut form.repo_url,
+                "token" => &mut token,
+                "branch" => &mut form.branch,
+                "asset_pattern" => &mut form.asset_pattern,
+                "name" => &mut form.name,
+                "description" => &mut form.description,
+                _ => {
+                    let Some(platform) = name.strip_prefix("package_") else {
+                        continue;
+                    };
+                    // Biểu mẫu đặt token CSRF trước tệp: chưa hợp lệ thì không nhận dữ liệu.
+                    if !csrf_ok {
+                        return Ok(false);
+                    }
+                    if !SUBMIT_PLATFORMS.contains(&platform) {
+                        continue;
+                    }
+                    let mut incoming = Incoming::create(&state).await?;
+                    while let Some(chunk) = field.chunk().await.map_err(bad)? {
+                        incoming.push(&chunk).await?;
+                    }
+                    let (path, sha, size) = incoming.finish().await?;
+                    // Ô tệp để trống vẫn được gửi (tệp rỗng, không tên).
+                    if size > 0 {
+                        files.push((platform.to_owned(), path, sha, size));
+                    }
+                    continue;
+                }
+            };
+            *slot = small_text(&mut field, 16 * 1024).await?;
+        }
+        Ok(csrf_ok)
+    }
+    .await;
+    let result = match read {
+        Ok(false) => return csrf_failed(lang),
+        Ok(true) => {
+            let input = crate::repo_link::NewApp {
+                repo_url: form.repo_url.clone(),
+                token: std::mem::take(&mut token),
+                branch: form.branch.clone(),
+                asset_pattern: form.asset_pattern.clone(),
+                name: form.name.clone(),
+                description: form.description.clone(),
+                packages: files
+                    .iter()
+                    .map(|(platform, path, sha, size)| crate::repo_link::NewPackage {
+                        platform: platform.clone(),
+                        path,
+                        sha256: sha.clone(),
+                        size: *size,
+                    })
+                    .collect(),
+            };
+            crate::repo_link::submit_new(&state, &m, input).await
+        }
+        Err(e) => Err(e),
+    };
+    match result {
+        Ok(s) => {
+            let messages = vec![
+                Msg::success(lang.t("dev.ok.submitted_app")),
+                Msg::info(format!("{} {}", lang.t("dev.webhook_url"), s.webhook_url)),
+                Msg::info(lang.t("dev.webhook_secret_once")),
+            ];
+            render_app(
+                &state,
+                lang,
+                &headers,
+                &m,
+                &s.app_id,
+                messages,
+                Some(s.webhook_secret),
+                StatusCode::OK,
+            )
+            .await
+        }
+        Err(e) => {
+            let (status, msg) = match e {
+                DevError::Problem(p) => {
+                    form.field = crate::repo_link::field_of(p.code).to_owned();
+                    (p.status, text(lang, &p))
+                }
+                other => {
+                    let (status, msg) = explain(lang, other);
+                    (status, msg.text)
+                }
+            };
+            form.error = msg;
+            render_home_with(&state, lang, &headers, subject, Vec::new(), None, status, form)
+                .await
         }
     }
 }
@@ -1454,11 +1698,15 @@ pub struct UpdateQuery {
     pub device: String,
     #[serde(default)]
     pub channel: Option<String>,
+    /// Phiên bản đang cài trên máy (thay đổi repo-linked-submission): là bản đã rút thì phản hồi
+    /// có `rollback: true`.
+    #[serde(default)]
+    pub installed: Option<String>,
 }
 
-/// GET /v1/catalog/{id}/update?platform=&device=&channel=
+/// GET /v1/catalog/{id}/update?platform=&device=&channel=&installed=
 ///
-/// Phiên bản launcher này nên dùng, theo kênh và phần trăm phát hành dần.
+/// Phiên bản launcher này nên dùng; `rollback: true` khi bản đang cài đã bị quản trị rút.
 pub async fn api_update(
     State(state): State<Arc<AppState>>,
     Path(app_id): Path<String>,
@@ -1473,7 +1721,16 @@ pub async fn api_update(
             "Mã thiết bị không hợp lệ.",
         );
     }
-    match dev::update_for(&state.db, &app_id, &q.platform, channel, &q.device).await {
+    match dev::update_for_installed(
+        &state.db,
+        &app_id,
+        &q.platform,
+        channel,
+        &q.device,
+        q.installed.as_deref(),
+    )
+    .await
+    {
         Ok(Some(u)) => Json(u).into_response(),
         Ok(None) => api_error(
             StatusCode::NOT_FOUND,

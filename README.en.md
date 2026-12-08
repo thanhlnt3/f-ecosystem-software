@@ -25,7 +25,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 >     install, open and uninstall buttons), switching to the previous or next app with a button or the arrow keys.
 > - Store (`/store`): catalog of approved apps, search that ignores Vietnamese diacritics, filter by category, operating system, price, verified developer; the detail page shows data scopes with their purpose, license, privacy policy, change history; reviews only from people who installed the app, developer replies, abuse reports.
 >
-> - Developer Portal (`/developer`): individual or organization registration (requires a verified email and TOTP), Developer Agreement, domain verification via DNS TXT, teams and roles, client ID and redirect URIs, the `f-app.toml` manifest, package submission via the web or the `f-dev` CLI, code-signature checks, stable/beta channels and percentage-based gradual rollout, aggregate metrics.
+> - Developer Portal (`/developer`): individual or organization registration (requires a verified email and TOTP), Developer Agreement, domain verification via DNS TXT, teams and roles, client ID and redirect URIs, the `f-app.toml` manifest, package submission via the web or the `f-dev` CLI, code-signature checks, app submission from a GitHub, GitLab or Azure DevOps repository (each release becomes a version), aggregate metrics. V-Eco reviewers release versions to every user and roll an app back to an earlier version when needed.
 > - Moderation: automated check queue (malware scanning with the V-Eco signature engine and ClamAV, code signature, architecture, packer), manual or automatic review rules, content policy (`/policy/content`), rejections that cite the clause and how to fix it, appeals, emergency takedown, 7-day rescan (both packages and library vulnerabilities in the submitted source; new vulnerabilities are reported to the developer and listed under "Review alerts" on the review queue page).
 > - V-SDK for Rust, C (stable ABI), Python and TypeScript/Node.js: sign-in with the launcher's launch code or through the browser (PKCE), automatic token refresh, `/v1/me`, entitlement checks (`/v1/entitlements`), runtime error reporting, webhook signature verification. Apps that use a standard OIDC library do not need V-SDK. Unified error codes, listed at `/developer/docs`.
 >
@@ -605,9 +605,21 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<note>"  # r
 
    `f-dev` leaves out `.git`, `target`, `node_modules` and real `.env` files when it packs the source.
 
-6. On the app page, choose the `stable` or `beta` channel and a percentage (10%, 50%, 100%), then click **Release**
-   (requires the Admin or Owner role). The app appears in Store; the scopes and purposes on the
-   consent screen come from the manifest. **Stop gradual rollout** so machines that have not yet received it no longer receive it.
+6. Developers don't release versions themselves. A version that passes review goes to the
+   **Ready to release** queue on `/admin/reviews`, and a reviewer (App reviewer role, not a member
+   of the app's developer account) clicks **Release**. The version reaches every user: Store shows
+   it, every launcher with the app installed gets the update, and the developer gets an email. The
+   scopes and purposes on the consent screen come from the manifest. If a version is broken, the
+   reviewer opens the app page `/admin/apps/<app>` and clicks **Roll back to the previous version**
+   (or picks a version), with a reason: newer versions become "Withdrawn", and launchers move users
+   to the target version at their next update check.
+
+   **Submit an app from a repository.** On `/developer`, click **Submit app**, paste a GitHub,
+   GitLab or Azure DevOps repository URL, the target branch, the release file name pattern (for
+   example `{app}-{version}-{platform}.zip`), a read-only token if the repository is private, and
+   the packages for the first version. After that, each release named after a version (for example
+   `v1.3.0`) becomes a new version and goes through the same review. How to create the token and set
+   up the webhook: see http://127.0.0.1:8080/developer/docs#repo.
 7. For the launcher to be able to install the version you just released, run `feco-server` with the dev TUF repository so that the server signs the package
    on release (the path is created by `scripts/dev-launcher.sh setup`):
 
@@ -787,7 +799,7 @@ V-Coin is a payment unit used only inside V-Eco. The initial rate is 1 V-Coin = 
    ```
 
 6. **My apps**: http://127.0.0.1:8080/library lists apps installed through V-Launcher and apps you bought, with an "Update available" label. V-Launcher suggests updates after every sync.
-   - "Update available" only counts versions released on the stable channel to every device. Staged, beta and paused versions do not count.
+   - "Update available" only counts released versions. Paused versions (from before staged rollout was removed) and withdrawn versions do not count.
    - V-Launcher tells the server after updating, rolling back or uninstalling an app. The web and the phone then stop showing "Update available" once you have updated on the computer.
    - The "update available" notification goes out once per version, when it reaches everyone, and only to people on an older version. Versions released with `feco-catalog release` are announced within 10 minutes.
    - On the phone, the "My apps" tab shows a badge with the number of apps that have an update, plus a line "Open V-Launcher on your computer to update". The app reloads the list when you come back to it.
@@ -832,7 +844,7 @@ The main `feco-server` APIs:
 | `GET /v1/catalog`, `GET /v1/catalog/{id}` | The catalog as JSON (same search parameters); the detail includes scopes, purposes, versions, reviews |
 | `POST /v1/catalog/installs` | V-Launcher tokens only: `{"app_id", "version"}` records an install, update or rollback (a prerequisite for reviewing) |
 | `DELETE /v1/catalog/installs/{app}` | V-Launcher tokens only: the app was uninstalled; it leaves "My apps" (unless bought) and no longer gets update notifications |
-| `GET /v1/catalog/{id}/update?platform=&device=&channel=` | The version a launcher should use, by channel and gradual rollout percentage |
+| `GET /v1/catalog/{id}/update?platform=&device=&installed=` | The version a launcher should use; includes `rollback: true` when the `installed` version was withdrawn by an admin |
 | `/developer`, `/developer/apps/{id}`, `/developer/docs` | The Developer Portal and its documentation |
 | `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API for the `f-dev` CLI (token `fdev_...`): submit `f-app.toml`, upload a package (header `X-Feco-Sha256`, up to 2 GB), submit for review |
 | `/policy/content` | Content policy (the clauses cited when rejecting a version) |

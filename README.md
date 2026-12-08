@@ -25,7 +25,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 >     cài, mở, gỡ), chuyển sang app trước hoặc sau bằng nút hay phím mũi tên.
 > - Store (`/store`): danh mục app đã duyệt, tìm không phân biệt dấu tiếng Việt, lọc theo danh mục, hệ điều hành, giá, nhà phát triển đã xác minh; trang chi tiết có scope dữ liệu kèm mục đích, license, chính sách quyền riêng tư, lịch sử thay đổi; đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi phạm.
 >
-> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `f-dev`, kiểm tra chữ ký mã, kênh stable/beta và phát hành dần theo phần trăm, số liệu tổng hợp.
+> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `f-dev`, kiểm tra chữ ký mã, nộp app từ repo GitHub, GitLab hoặc Azure DevOps (mỗi release thành một phiên bản), số liệu tổng hợp. Người duyệt V-Eco phát hành phiên bản tới mọi người dùng và quay app về bản trước khi cần.
 > - Kiểm duyệt: hàng đợi kiểm tra tự động (quét mã độc bằng engine chữ ký của V-Eco và ClamAV, chữ ký mã, kiến trúc, packer), quy tắc duyệt thủ công hay tự động, chính sách nội dung (`/policy/content`), từ chối kèm điều khoản và cách sửa, kháng nghị, gỡ khẩn cấp, quét lại 7 ngày (cả gói lẫn lỗ hổng thư viện trong mã nguồn đã nộp; lỗ hổng mới được báo cho nhà phát triển và hiện ở mục "Cảnh báo kiểm duyệt" của trang Hàng chờ duyệt).
 > - V-SDK cho Rust, C (ABI ổn định), Python và TypeScript/Node.js: đăng nhập bằng mã khởi chạy của launcher hoặc qua trình duyệt (PKCE), tự làm mới token, `/v1/me`, kiểm tra quyền sử dụng (`/v1/entitlements`), báo lỗi khi chạy, kiểm chữ ký webhook. App dùng thư viện OIDC chuẩn không cần V-SDK. Mã lỗi thống nhất, liệt kê ở `/developer/docs`.
 >
@@ -604,9 +604,19 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
 
    `f-dev` bỏ `.git`, `target`, `node_modules` và tệp `.env` thật khi đóng gói mã nguồn.
 
-6. Trên trang app, chọn kênh `stable` hoặc `beta` và phần trăm (10%, 50%, 100%) rồi bấm **Phát
-   hành** (cần vai trò Quản trị hoặc Chủ sở hữu). App xuất hiện ở Store; scope và mục đích trên
-   màn hình đồng ý lấy từ manifest. **Dừng phát hành dần** để các máy chưa nhận không nhận nữa.
+6. Nhà phát triển không tự phát hành. Phiên bản qua kiểm duyệt vào hàng **Chờ phát hành** ở
+   `/admin/reviews`, và người duyệt (vai trò Người duyệt app, không thuộc tài khoản nhà phát triển
+   của app) bấm **Phát hành**. Phiên bản tới mọi người dùng: Store hiện bản mới, mọi launcher đang
+   cài app nhận bản cập nhật, nhà phát triển nhận email. Scope và mục đích trên màn hình đồng ý lấy
+   từ manifest. Bản lỗi thì người duyệt mở trang app `/admin/apps/<app>` và bấm **Quay lại bản
+   trước** (hoặc chọn một phiên bản), kèm lý do: các bản lớn hơn thành "Đã rút", launcher chuyển
+   người dùng về bản đích ở lần kiểm tra cập nhật kế tiếp.
+
+   **Nộp app từ repo.** Trên `/developer`, bấm **Nộp app**, dán URL repo GitHub, GitLab hoặc Azure
+   DevOps, nhánh đích, mẫu tên tệp release (ví dụ `{app}-{version}-{platform}.zip`), token chỉ đọc
+   nếu repo riêng tư, và gói cho bản đầu. Sau đó mỗi release có tên là phiên bản (ví dụ `v1.3.0`)
+   thành một phiên bản mới, qua cùng luồng kiểm duyệt. Cách tạo token và cài webhook: xem
+   http://127.0.0.1:8080/developer/docs#repo.
 7. Muốn launcher cài được bản vừa phát hành, chạy `feco-server` với kho TUF dev để máy chủ ký gói
    khi phát hành (đường dẫn do `scripts/dev-launcher.sh setup` tạo):
 
@@ -786,7 +796,7 @@ V-Coin là đơn vị thanh toán chỉ dùng trong V-Eco. Tỷ giá ban đầu 
    ```
 
 6. **Ứng dụng của tôi**: http://127.0.0.1:8080/library hiện app đã cài qua V-Launcher và app đã mua, kèm nhãn "Có bản mới". V-Launcher tự gợi ý cập nhật sau mỗi lần đồng bộ.
-   - "Có bản mới" chỉ tính bản phát hành trên kênh ổn định cho mọi thiết bị. Bản đang phát hành dần, bản beta và bản tạm dừng không tính.
+   - "Có bản mới" chỉ tính bản đang phát hành. Bản tạm dừng (từ trước khi bỏ phát hành dần) và bản đã rút không tính.
    - V-Launcher báo máy chủ sau khi cập nhật, quay lại bản trước hoặc gỡ app. Nhờ vậy, web và điện thoại thôi hiện "Có bản mới" sau khi bạn cập nhật trên máy tính.
    - Thông báo "có bản cập nhật" gửi một lần cho mỗi phiên bản, khi bản đó tới tay mọi người, và chỉ gửi cho người đang cài bản cũ hơn. Bản phát hành bằng `feco-catalog release` được báo trong vòng 10 phút.
    - Trên điện thoại: tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Mở V-Launcher trên máy tính để cập nhật". App tải lại danh sách khi bạn quay lại từ nền.
@@ -831,7 +841,7 @@ Các API chính của `feco-server`:
 | `GET /v1/catalog`, `GET /v1/catalog/{id}` | Danh mục dạng JSON (cùng tham số tìm kiếm); chi tiết kèm scope, mục đích, phiên bản, nhận xét |
 | `POST /v1/catalog/installs` | Chỉ token của V-Launcher: `{"app_id", "version"}` ghi nhận đã cài, cập nhật hoặc quay lại một bản (điều kiện để đánh giá) |
 | `DELETE /v1/catalog/installs/{app}` | Chỉ token của V-Launcher: đã gỡ app; app rời "Ứng dụng của tôi" (trừ app đã mua) và không còn nhận thông báo cập nhật |
-| `GET /v1/catalog/{id}/update?platform=&device=&channel=` | Phiên bản một launcher nên dùng, theo kênh và phần trăm phát hành dần |
+| `GET /v1/catalog/{id}/update?platform=&device=&installed=` | Phiên bản một launcher nên dùng; có `rollback: true` khi bản `installed` đã bị quản trị rút |
 | `/developer`, `/developer/apps/{id}`, `/developer/docs` | Cổng nhà phát triển và tài liệu |
 | `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API cho CLI `f-dev` (token `fdev_...`): nộp `f-app.toml`, tải gói (header `X-Feco-Sha256`, tối đa 2 GB), gửi duyệt |
 | `/policy/content` | Chính sách nội dung (các điều khoản dùng khi từ chối phiên bản) |

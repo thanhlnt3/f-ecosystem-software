@@ -18,6 +18,7 @@
 
 pub mod allow;
 pub mod archive;
+pub mod fetch;
 pub mod license;
 pub mod lockfiles;
 pub mod markdown;
@@ -33,6 +34,7 @@ use serde::{Deserialize, Serialize};
 
 pub use allow::AllowList;
 pub use archive::{download_github_zip, FetchError};
+pub use fetch::RepoAuth;
 pub use osv::{check_vulnerabilities, OsvClient};
 
 /// Tổng dung lượng nội dung được quét (200 MB).

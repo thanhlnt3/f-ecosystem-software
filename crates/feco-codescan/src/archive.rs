@@ -118,6 +118,9 @@ pub enum FetchError {
     TooLarge(u64),
     #[error("{0}")]
     Io(String),
+    /// Địa chỉ bị chặn (ví dụ trỏ vào mạng nội bộ).
+    #[error("địa chỉ bị chặn: {0}")]
+    Blocked(String),
 }
 
 /// Tên chủ repo hoặc repo GitHub hợp lệ.

@@ -327,6 +327,34 @@ pub struct DeveloperConfig {
     /// Nơi tải mã nguồn GitHub tại một commit (`FECO_SOURCE_FETCH_URL`, mặc định
     /// `https://codeload.github.com`; kiểm thử dùng máy chủ giả).
     pub source_fetch_url: Url,
+    /// Liên kết repo (thay đổi repo-linked-submission).
+    pub repo: RepoConfig,
+}
+
+/// Liên kết repo của app (thay đổi repo-linked-submission, design L1, L3).
+#[derive(Clone, PartialEq, Eq)]
+pub struct RepoConfig {
+    /// API GitHub (`FECO_GITHUB_API_URL`, mặc định `https://api.github.com`).
+    pub github_api_url: Url,
+    /// Gốc Azure DevOps (`FECO_AZURE_DEVOPS_URL`, mặc định `https://dev.azure.com`).
+    pub azure_devops_url: Url,
+    /// Token GitHub của nền tảng cho repo công khai (`FECO_GITHUB_TOKEN`, tùy chọn): tăng hạn mức
+    /// API từ 60 lên 5000 yêu cầu mỗi giờ (QUESTIONS.md 147).
+    pub github_token: Option<String>,
+    /// Cho phép repo GitLab trên `http://127.0.0.1` (`FECO_REPO_ALLOW_LOOPBACK`, chỉ dev; kiểm
+    /// thử dùng GitLab giả). Mặc định mọi máy repo phải là địa chỉ công cộng.
+    pub allow_loopback: bool,
+}
+
+impl std::fmt::Debug for RepoConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RepoConfig")
+            .field("github_api_url", &self.github_api_url.as_str())
+            .field("azure_devops_url", &self.azure_devops_url.as_str())
+            .field("github_token", &self.github_token.as_ref().map(|_| "***"))
+            .field("allow_loopback", &self.allow_loopback)
+            .finish()
+    }
 }
 
 /// Tài khoản quản trị viên mặc định, luôn hoạt động (thay đổi production-readiness).
@@ -911,6 +939,38 @@ fn developer_config<'a>(
         "FECO_SOURCE_FETCH_URL",
         get("FECO_SOURCE_FETCH_URL").unwrap_or("https://codeload.github.com"),
     )?;
+    let allow_loopback = match get("FECO_REPO_ALLOW_LOOPBACK").map(str::trim) {
+        None | Some("" | "false" | "0") => false,
+        Some("true" | "1") if environment == Environment::Dev => true,
+        Some("true" | "1") => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_REPO_ALLOW_LOOPBACK",
+                reason: format!("chỉ được bật khi FECO_ENV=dev, không phải {environment}"),
+            })
+        }
+        Some(v) => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_REPO_ALLOW_LOOPBACK",
+                reason: format!("{v:?} không phải true hoặc false"),
+            })
+        }
+    };
+    let repo = RepoConfig {
+        github_api_url: gateway_url(
+            environment,
+            "FECO_GITHUB_API_URL",
+            get("FECO_GITHUB_API_URL").unwrap_or("https://api.github.com"),
+        )?,
+        azure_devops_url: gateway_url(
+            environment,
+            "FECO_AZURE_DEVOPS_URL",
+            get("FECO_AZURE_DEVOPS_URL").unwrap_or("https://dev.azure.com"),
+        )?,
+        github_token: get("FECO_GITHUB_TOKEN")
+            .map(|t| t.trim().to_owned())
+            .filter(|t| !t.is_empty()),
+        allow_loopback,
+    };
     Ok(DeveloperConfig {
         dns_servers,
         package_dir,
@@ -920,6 +980,7 @@ fn developer_config<'a>(
         admin_emails,
         osv_url,
         source_fetch_url,
+        repo,
     })
 }
 
@@ -1279,6 +1340,40 @@ mod tests {
         assert!(
             Config::from_vars(&with_env("dev", &[("FECO_OSV_URL", "http://osv.example")])).is_err()
         );
+    }
+
+    /// Liên kết repo (thay đổi repo-linked-submission).
+    #[test]
+    fn repo_link_config() {
+        let c = Config::from_vars(&with_env("dev", &[])).unwrap();
+        assert_eq!(c.developer.repo.github_api_url.as_str(), "https://api.github.com/");
+        assert_eq!(c.developer.repo.azure_devops_url.as_str(), "https://dev.azure.com/");
+        assert_eq!(c.developer.repo.github_token, None);
+        assert!(!c.developer.repo.allow_loopback);
+        let c = Config::from_vars(&with_env(
+            "dev",
+            &[
+                ("FECO_GITHUB_API_URL", "http://127.0.0.1:9300"),
+                ("FECO_GITHUB_TOKEN", " ghp_platform "),
+                ("FECO_REPO_ALLOW_LOOPBACK", "true"),
+            ],
+        ))
+        .unwrap();
+        assert_eq!(c.developer.repo.github_api_url.as_str(), "http://127.0.0.1:9300/");
+        assert_eq!(c.developer.repo.github_token.as_deref(), Some("ghp_platform"));
+        assert!(c.developer.repo.allow_loopback);
+        assert!(!format!("{:?}", c.developer.repo).contains("ghp_platform"));
+        // Ngoài dev: không cho loopback, không cho API giả qua HTTP.
+        let err = Config::from_vars(&with_env("staging", &[("FECO_REPO_ALLOW_LOOPBACK", "true")]));
+        assert!(
+            matches!(err, Err(ConfigError::Invalid { var: "FECO_REPO_ALLOW_LOOPBACK", .. })),
+            "{err:?}"
+        );
+        assert!(Config::from_vars(&with_env(
+            "staging",
+            &[("FECO_GITHUB_API_URL", "http://127.0.0.1:9300")]
+        ))
+        .is_err());
     }
 
     #[test]

@@ -883,6 +883,8 @@ pub struct VersionInfo {
     pub release_error: Option<String>,
     /// Đang phát hành và yêu cầu ký đang được thử lại sau lỗi (design B3.1).
     pub release_retrying: bool,
+    /// Thời điểm phát hành (thay đổi repo-linked-submission: nhà phát triển thấy trên trang app).
+    pub released_at: Option<OffsetDateTime>,
 }
 
 type VersionRow = (
@@ -899,13 +901,14 @@ type VersionRow = (
     bool,
     Option<String>,
     bool,
+    Option<OffsetDateTime>,
 );
 
 const VERSION_COLUMNS: &str =
     "v.id, v.app_id, v.version, v.status, v.channel, v.rollout_percent, v.manifest, v.review_note, \
      v.review_stage, v.manual_reason, \
      v.status = 'rejected' AND NOT EXISTS (SELECT 1 FROM review_appeals ra \
-         WHERE ra.version_id = v.id AND ra.reject_no = v.reject_count), \n     v.release_error, \n     EXISTS (SELECT 1 FROM tuf_jobs j WHERE j.status IN ('queued', 'running') AND j.attempts > 0 \n         AND j.payload->'release'->>'version_id' = v.id::text)";
+         WHERE ra.version_id = v.id AND ra.reject_no = v.reject_count), \n     v.release_error, \n     EXISTS (SELECT 1 FROM tuf_jobs j WHERE j.status IN ('queued', 'running') AND j.attempts > 0 \n         AND j.payload->'release'->>'version_id' = v.id::text), v.released_at";
 
 async fn version_info(db: &Db, r: VersionRow) -> DevResult<VersionInfo> {
     let uploaded: Vec<String> = sqlx::query_scalar(
@@ -931,6 +934,7 @@ async fn version_info(db: &Db, r: VersionRow) -> DevResult<VersionInfo> {
         appealable: r.10,
         release_error: r.11,
         release_retrying: r.12,
+        released_at: r.13,
     })
 }
 
@@ -998,7 +1002,8 @@ pub async fn save_manifest(
         ));
     }
     let released: Vec<String> = sqlx::query_scalar(
-        "SELECT version FROM app_versions WHERE app_id = $1 AND status IN ('released', 'paused')",
+        "SELECT version FROM app_versions WHERE app_id = $1
+         AND status IN ('released', 'paused', 'withdrawn')",
     )
     .bind(&app.app_id)
     .fetch_all(db)
@@ -1281,21 +1286,94 @@ pub async fn submit(db: &Db, m: &Membership, version_id: Uuid) -> DevResult<Vers
 
 /// Phát hành một phiên bản đã duyệt lên kênh `stable` hoặc `beta` cho `percent`% người dùng, hoặc
 /// đổi phần trăm của bản đang phát hành. Chỉ Quản trị và Chủ sở hữu.
-pub async fn release(
-    state: &AppState,
-    m: &Membership,
-    version_id: Uuid,
-    channel: &str,
-    percent: i32,
-) -> DevResult<()> {
-    need_release(m.role)?;
-    m.need_agreement()?;
-    if !["stable", "beta"].contains(&channel) || !(1..=100).contains(&percent) {
-        return Err(invalid(
-            "Kênh phải là stable hoặc beta, phần trăm từ 1 đến 100.",
-            "The channel must be stable or beta, and the percentage between 1 and 100.",
+/// Nhà phát triển không phát hành được phiên bản (thay đổi repo-linked-submission, spec
+/// developer-portal "Nhà phát triển gọi API phát hành").
+pub fn release_by_admin() -> DevError {
+    problem(
+        StatusCode::FORBIDDEN,
+        "release_by_admin",
+        "Việc phát hành do quản trị V-Eco thực hiện sau khi phiên bản qua kiểm duyệt.",
+        "Releases are done by V-Eco administrators after the version passes review.",
+    )
+}
+
+/// Tài khoản nhà phát triển sở hữu phiên bản, nhìn với quyền Chủ sở hữu (để dùng chung các hàm
+/// tra cứu theo tài khoản), cùng email mọi thành viên (kể cả đang được mời).
+async fn owning_account(db: &Db, version_id: Uuid) -> DevResult<(Membership, Vec<String>)> {
+    let account: Option<AccountRow> = sqlx::query_as(&format!(
+        "SELECT {ACCOUNT_COLUMNS} FROM developer_accounts a
+         JOIN developer_apps d ON d.account_id = a.id
+         JOIN app_versions v ON v.app_id = d.app_id
+         WHERE v.id = $1 AND d.deleted_at IS NULL"
+    ))
+    .bind(version_id)
+    .fetch_optional(db)
+    .await?;
+    let account = account_from(account.ok_or_else(not_found)?);
+    let members: Vec<String> =
+        sqlx::query_scalar("SELECT email FROM developer_members WHERE account_id = $1")
+            .bind(account.id)
+            .fetch_all(db)
+            .await?;
+    let owner = owner_subject(db, account.id).await?.unwrap_or_default();
+    Ok((
+        Membership {
+            account,
+            role: Role::Owner,
+            subject: owner,
+            email: String::new(),
+        },
+        members,
+    ))
+}
+
+/// Email báo nhà phát triển phiên bản đã phát hành tới mọi người dùng.
+pub async fn notify_released(state: &AppState, app_id: &str, version: &str) {
+    let rows: sqlx::Result<Vec<(String, String)>> = sqlx::query_as(
+        "SELECT m.email, a.name FROM developer_members m JOIN developer_apps a ON a.account_id = m.account_id
+         WHERE a.app_id = $1 AND m.status = 'active' AND m.role IN ('owner', 'admin')",
+    )
+    .bind(app_id)
+    .fetch_all(&state.db)
+    .await;
+    let url = format!("{}developer/apps/{app_id}", state.public_url);
+    match rows {
+        Ok(rows) => {
+            for (to, name) in rows {
+                let subject = format!("{name} {version} đã được phát hành / was released");
+                let body = format!(
+                    "{name} {version} đã được quản trị V-Eco phát hành tới mọi người dùng: Store và bản cập nhật cho các launcher đang cài app.\n{url}\n\n---\n\
+                     {name} {version} was released by V-Eco to all users: on the Store and as an update for every launcher that has the app.\n{url}\n"
+                );
+                if let Err(e) = state.mailer.send(&to, &subject, &body).await {
+                    tracing::warn!(error = %e, "không gửi được email phát hành");
+                }
+            }
+        }
+        Err(e) => tracing::error!(error = %e, "không đọc được email nhà phát triển"),
+    }
+}
+
+/// Người duyệt app của nền tảng phát hành một phiên bản đã duyệt tới mọi người dùng: kênh
+/// `stable`, 100% (thay đổi repo-linked-submission, spec admin-console "Phát hành phiên bản").
+/// Người duyệt là thành viên tài khoản nhà phát triển của app thì bị từ chối.
+pub async fn release(state: &AppState, version_id: Uuid, reviewer: &str) -> DevResult<()> {
+    let (channel, percent) = ("stable", 100);
+    let (owner, members) = owning_account(&state.db, version_id).await?;
+    let reviewer = reviewer.trim();
+    if reviewer.is_empty()
+        || members
+            .iter()
+            .any(|e| e.trim().eq_ignore_ascii_case(reviewer))
+    {
+        return Err(problem(
+            StatusCode::FORBIDDEN,
+            "reviewer_is_developer",
+            "Bạn là thành viên của nhà phát triển app này nên không được tự phát hành. Hãy để người duyệt khác phát hành.",
+            "You are a member of this app's developer account, so you can't release it yourself. Let another reviewer release it.",
         ));
     }
+    let m = &owner;
     let (info, manifest) = version(&state.db, m, version_id).await?;
     if info.status == "releasing" {
         return Err(problem(
@@ -1417,6 +1495,7 @@ pub async fn release(
         if let Err(e) = crate::notifications::announce_updates(state, Some(&info.app_id)).await {
             tracing::error!(error = %e, app = %info.app_id, "không gửi được thông báo cập nhật");
         }
+        notify_released(state, &info.app_id, &info.version).await;
         return Ok(());
     }
 
@@ -1482,7 +1561,7 @@ pub async fn release(
         &mut *tx,
         crate::tuf_queue::PUBLISH,
         &payload,
-        &format!("developer:{}", m.account.id),
+        &format!("reviewer:{reviewer}"),
     )
     .await?;
     tx.commit().await?;
@@ -1561,33 +1640,6 @@ async fn target_meta(
     Ok(meta)
 }
 
-/// Dừng phát hành dần: launcher chưa nhận bản này sẽ không nhận nữa.
-pub async fn pause(state: &AppState, m: &Membership, version_id: Uuid) -> DevResult<()> {
-    need_release(m.role)?;
-    let (info, _) = version(&state.db, m, version_id).await?;
-    if info.status != "released" {
-        return Err(problem(
-            StatusCode::CONFLICT,
-            "not_released",
-            "Phiên bản này chưa được phát hành.",
-            "This version has not been released.",
-        ));
-    }
-    sqlx::query("UPDATE app_versions SET status = 'paused', rollout_percent = 0 WHERE id = $1")
-        .bind(version_id)
-        .execute(&state.db)
-        .await?;
-    sqlx::query(
-        "UPDATE catalog_versions SET rollout_percent = 0 WHERE app_id = $1 AND version = $2",
-    )
-    .bind(&info.app_id)
-    .bind(&info.version)
-    .execute(&state.db)
-    .await?;
-    state.catalog.clear();
-    Ok(())
-}
-
 /// Ký lại metadata TUF trước khi hết hạn (thay đổi distribution-upkeep-and-real-email, design D2):
 /// thêm một yêu cầu `maintain` vào hàng đợi ký (thay đổi blob-storage-for-distribution, B3).
 pub async fn maintain_tuf(state: &AppState) -> sqlx::Result<()> {
@@ -1605,6 +1657,10 @@ pub fn rollout_bucket(app_id: &str, version: &str, device: &str) -> u32 {
 pub struct Update {
     pub version: String,
     pub tuf_target: String,
+    /// Bản `installed` đã bị quản trị rút và bản trả về nhỏ hơn nó: launcher hạ phiên bản (thay
+    /// đổi repo-linked-submission, design L10). Không có trường này thì không hạ.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub rollback: bool,
 }
 
 /// Phiên bản mà một launcher nên dùng: bản mới nhất trên kênh mà thiết bị nằm trong phần trăm
@@ -1639,7 +1695,39 @@ pub async fn update_for(
         .map(|(_, version, tuf_target)| Update {
             version,
             tuf_target,
+            rollback: false,
         }))
+}
+
+/// Như [`update_for`], kèm `rollback: true` khi `installed` là một bản đã rút của app và bản trả
+/// về nhỏ hơn nó (spec admin-console "Quay lại phiên bản trước", design L10).
+pub async fn update_for_installed(
+    db: &Db,
+    app_id: &str,
+    platform: &str,
+    channel: &str,
+    device: &str,
+    installed: Option<&str>,
+) -> DevResult<Option<Update>> {
+    let Some(mut update) = update_for(db, app_id, platform, channel, device).await? else {
+        return Ok(None);
+    };
+    let installed_v = installed.and_then(|i| semver::Version::parse(i.trim()).ok());
+    let offered = semver::Version::parse(&update.version).ok();
+    if let (Some(installed_v), Some(offered)) = (installed_v, offered) {
+        if offered < installed_v {
+            let withdrawn: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM app_versions
+                                WHERE app_id = $1 AND version = $2 AND status = 'withdrawn')",
+            )
+            .bind(app_id)
+            .bind(installed.unwrap_or_default().trim())
+            .fetch_one(db)
+            .await?;
+            update.rollback = withdrawn;
+        }
+    }
+    Ok(Some(update))
 }
 
 /// Ghi nhận một người dùng đã mở app hôm nay (để đếm người dùng hoạt động).
