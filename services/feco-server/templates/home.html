@@ -10,7 +10,7 @@
       <p class="muted hello">{{ i18n.t("home.hello") }}</p>
       <h1>{% if u.name.is_empty() %}{{ u.email }}{% else %}{{ u.name }}{% endif %}</h1>
       <p class="line"><strong id="email">{{ u.email }}</strong>
-        {% if u.verified %}<span class="badge ok">{{ i18n.t("profile.verified") }}</span>{% endif %}</p>
+        {% if u.verified %}<span class="badge ok" id="verified-badge">{{ i18n.t("profile.verified") }}</span>{% endif %}</p>
       <p class="line"><span class="badge brand" id="platform-role" data-role="{{ u.role_code }}">{{ u.role }}</span> <a href="/account/role" id="link-role">{{ i18n.t("role.page") }}</a>
         {% if !u.member_since.is_empty() %}<span class="muted">{{ i18n.t("profile.member_since") }} {{ u.member_since }}</span>{% endif %}</p>
     </div>
@@ -19,9 +19,7 @@
       <a class="btn secondary" href="/logout">{{ i18n.t("home.logout") }}</a>
     </div>
   </section>
-  {% if u.verified %}
-  <div class="msg success" id="verify-status">{{ i18n.t("home.verified") }}</div>
-  {% else %}
+  {% if !u.verified %}
   <div class="msg info" id="verify-status">{{ i18n.t("home.unverified") }} <a href="/verification">{{ i18n.t("home.resend") }}</a></div>
   {% endif %}
 

@@ -2307,7 +2307,7 @@ async fn render_profile(
     let email = identity["traits"]["email"].as_str().unwrap_or_default();
     let sessions = state
         .kratos
-        .identity_sessions(&id.to_string())
+        .active_identity_sessions(&id.to_string())
         .await
         .map(|s| s.len())
         .unwrap_or(0);

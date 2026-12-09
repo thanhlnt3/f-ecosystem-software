@@ -297,6 +297,19 @@
   .bar { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; }
   .bar span { display:block; width:100%; min-height:2px; border-radius:6px 6px 0 0; background:var(--vs-primary-strong); }
   .bar small { color:var(--vs-muted-fg); font-size:.7rem; }
+  .bar { min-width:0; }
+  .bar small { white-space:nowrap; overflow:visible; }
+  .pair-cols { display:flex; gap:1px; align-items:flex-end; width:100%; flex:1; min-height:0; }
+  .pair-cols span { flex:1; min-width:0; }
+  .bars.pair { gap:3px; }
+  .legend-dot { display:inline-block; flex:none; width:10px; height:10px; border-radius:3px; margin-right:6px; background:var(--vs-primary-strong); }
+  .legend-dot.in, .pair-cols span.in { background:var(--ok); }
+  .chart-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px 32px; margin-bottom:16px; }
+  .chart-totals { display:flex; flex-wrap:wrap; gap:12px 32px; margin:0; }
+  .chart-totals dt { display:flex; align-items:center; color:var(--vs-muted-fg); font-size:.85rem; font-weight:500; }
+  .chart-totals dd { margin:0; font:700 1.15rem/1.3 var(--font-heading); color:var(--vs-heading); font-variant-numeric:tabular-nums; }
+  .chart-totals dd.muted { font:400 .85rem/1.3 var(--font-body, inherit); color:var(--vs-muted-fg); }
+  .chart-empty { display:grid; place-items:center; height:140px; margin:0; border:1px dashed var(--vs-border); border-radius:var(--r-lg); text-align:center; padding:0 16px; }
 
   /* ---------- bảng quản trị ---------- */
   .admin-shell { display:grid; grid-template-columns:260px minmax(0, 1fr); gap:32px; width:min(calc(100% - 32px), 1280px); margin:32px auto 64px; flex:1 0 auto; }

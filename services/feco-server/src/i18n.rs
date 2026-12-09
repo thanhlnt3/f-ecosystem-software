@@ -113,7 +113,6 @@ pub fn t(lang: Lang, key: &str) -> &'static str {
 
         "home.title" => ("Trang chủ", "Home"),
         "home.hello" => ("Xin chào", "Hello"),
-        "home.verified" => ("Email đã xác minh.", "Email verified."),
         "home.unverified" => (
             "Email chưa xác minh. Bạn cần xác minh email trước khi mua hàng, đặt đơn xây app hay đăng ký nhà phát triển.",
             "Your email is not verified yet. You need to verify it before buying, ordering a custom app or registering as a developer.",
@@ -1176,6 +1175,7 @@ pub fn t(lang: Lang, key: &str) -> &'static str {
         "aw.fees" => ("Phí đã thu", "Fees collected"),
         "aw.topup30" => ("Nạp 30 ngày", "Top-ups, 30 days"),
         "aw.withdraw30" => ("Rút 30 ngày", "Withdrawals, 30 days"),
+        "aw.chart_empty" => ("Chưa có lượt nạp hay rút nào trong 30 ngày qua.", "No top-ups or withdrawals in the last 30 days."),
         "aw.chart" => ("Nạp và rút theo ngày (V-Coin)", "Daily top-ups and withdrawals (V-Coin)"),
         "aw.queue" => ("Lệnh rút cần xử lý", "Withdrawals to process"),
         "aw.queue_empty" => ("Không có lệnh rút nào chờ xử lý.", "No withdrawals waiting."),

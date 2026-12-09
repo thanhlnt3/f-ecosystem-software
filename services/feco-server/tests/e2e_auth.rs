@@ -573,7 +573,9 @@ async fn registration_verification_login_and_throttling() {
         "{verified}"
     );
     let home = get(&lan, "/").await;
-    assert!(home.contains("Email đã xác minh"), "{home}");
+    // Hồ sơ chỉ hiện nhãn "Đã xác minh" cạnh email, không thêm thông báo riêng.
+    assert_eq!(text_of(&home, "#verified-badge"), "Đã xác minh", "{home}");
+    assert!(!home.contains(r#"id="verify-status""#), "{home}");
 
     // --- Scenario "Sai nhiều lần" (từ một trình duyệt khác).
     let bot = browser();
@@ -7267,6 +7269,12 @@ async fn profile_page_and_french() {
     let a = answer_consent(&user, a, "accept", &[]).await;
     let _ = exchange(&app, &a).await;
 
+    let other = browser();
+    login(&other, &email, &password).await;
+    let sessions_page = get(&user, "/sessions").await;
+    let form = parse_form_where(&sessions_page, "form[action=\"/sessions/revoke-others\"]");
+    submit(&user, &form, &[]).await;
+
     let page = get(&user, "/").await;
     let doc = Html::parse_document(&page);
     let text = |sel: &str| -> String {
@@ -7283,7 +7291,13 @@ async fn profile_page_and_french() {
     assert_eq!(text("#platform-role"), "Người dùng phổ thông");
     assert_eq!(text("#stat-apps .stat-value"), "1");
     assert_eq!(text("#stat-orders .stat-value"), "0");
-    assert!(text("#stat-sessions .stat-value").parse::<u32>().unwrap() >= 1);
+    // Số thiết bị trên hồ sơ khớp trang "Thiết bị đang đăng nhập": phiên đã đăng xuất (ở đây:
+    // phiên trên máy khác vừa bị thu hồi) không được đếm.
+    let sessions_page = get(&user, "/sessions").await;
+    let rows = Html::parse_document(&sessions_page)
+        .select(&Selector::parse("#sessions tr[data-session]").unwrap())
+        .count();
+    assert_eq!(text("#stat-sessions .stat-value"), rows.to_string(), "{sessions_page}");
     assert!(page.contains("Đã xác minh"), "{page}");
     assert!(text("#two-factor").contains("Chưa bật"));
     assert!(!page.contains("link-admin") && !page.contains("link-developer"));
@@ -7784,6 +7798,20 @@ async fn fcoin_wallet_end_to_end() {
     .await
     .unwrap();
     let admin_page = get(&finance, "/admin/wallet").await;
+    // Đã có lượt nạp trong 30 ngày: biểu đồ có 30 cột, không hiện thông báo trống.
+    assert_eq!(
+        Html::parse_document(&admin_page)
+            .select(&Selector::parse("#wallet-chart .bar").unwrap())
+            .count(),
+        30
+    );
+    assert!(!admin_page.contains("wallet-chart-empty"));
+    assert_eq!(
+        Html::parse_document(&admin_page)
+            .select(&Selector::parse("#wallet-kpis .kpi").unwrap())
+            .count(),
+        4
+    );
     let (status, page) = post(
         &finance,
         &format!("/admin/wallet/withdrawals/{wd}/approve"),

@@ -444,6 +444,22 @@ impl KratosClient {
         Ok(r.body.as_array().cloned().unwrap_or_default())
     }
 
+    /// Phiên còn hiệu lực của một danh tính (bỏ phiên đã đăng xuất hay hết hạn), khớp với trang
+    /// "Thiết bị đang đăng nhập".
+    pub async fn active_identity_sessions(&self, id: &str) -> Result<Vec<Value>, KratosError> {
+        let mut url = self.identity_url(id, "/sessions");
+        url.query_pairs_mut().append_pair("active", "true");
+        let res = self.http.get(url).send().await?;
+        let r = Self::into_response(res).await?;
+        Ok(r.body
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|s| s["active"] == true)
+            .cloned()
+            .collect())
+    }
+
     /// Gửi lại email xác minh cho một địa chỉ (luồng xác minh kiểu API, phương thức link).
     pub async fn send_verification(&self, email: &str) -> Result<bool, KratosError> {
         let res = self
