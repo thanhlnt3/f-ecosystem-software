@@ -209,21 +209,19 @@ Pipeline từ `azure-pipelines-desktop.yml` (stage **Build** và **Publish** ở
 `ci/desktop-stages.yml`). Chạy khi: nhánh `releases`, tag `v*`, hoặc bấm **Run pipeline** (ví dụ
 trên `dev`).
 
-**Dev hay prod.** Stage **Detect** (`scripts/desktop-env.sh`) chọn môi trường trước khi dựng, vì
-launcher mang sẵn địa chỉ máy chủ, client ID và root TUF bên trong:
+**Dev rồi prod.** Mọi lần chạy dựng và tải lên **dev** trước. Lần chạy từ tag đi tiếp tới **prod**:
 
-| Lần chạy | Môi trường |
-| --- | --- |
-| nhánh `releases` | prod |
-| tag trên commit đã có trên `releases` (kể cả khi cũng có trên `dev`) | prod |
-| tag khác (commit chỉ có trên `dev`), nhánh `dev`, **Run pipeline** trên nhánh khác | dev |
+```
+Build (dev) → Publish (dev) → Approve (prod) → Build (prod) → Publish (prod)
+```
 
-Tag chỉ trỏ tới commit, nên pipeline xem commit đó đã có trên `releases` chưa. **Đẩy `releases`
-trước rồi mới đẩy tag**; đẩy tag trước thì lần chạy thành dev. Mỗi tên tag chỉ có một, nên cùng một
-phiên bản không lên được cả hai: phát hành số kế tiếp lên prod. Prod dùng group `vietsoft-prod`,
-secure file `vietsoft-prod-1.root.json` và môi trường `vietsoft-prod`, nơi người duyệt phải duyệt
-trước khi tải lên. Lần chạy trên `dev` không nhắc tới tài nguyên của prod, nên vẫn chạy được khi
-chúng chưa có.
+- **Approve (prod)** chỉ bắt đầu khi dev đã tải lên thành công, và chờ người duyệt của môi trường
+  `vietsoft-prod` (Pipelines > Environments > vietsoft-prod > Approvals and checks; 24 giờ, quá hạn
+  thì các stage prod bị hủy, bản dev vẫn đã tải lên).
+- Prod được dựng lại, vì launcher mang sẵn địa chỉ máy chủ, client ID và root TUF bên trong. Một tag
+  phát hành cùng phiên bản cho cả hai.
+- Lần chạy không từ tag (nhánh `releases`, **Run pipeline** trên `dev`) dừng sau dev và không nhắc tới
+  tài nguyên của prod.
 
 Stage **Build** (9 job trên agent của Microsoft):
 
@@ -283,9 +281,9 @@ lâu nhất chỉ khoảng 35 phút.
 
 ### Thiết lập Library (Pipelines > Library)
 
-Pipeline đọc cấu hình từ một variable group, một secure file và một môi trường cho mỗi môi trường
-(`<env>` là `dev` hoặc `prod`). Tạo bộ của prod **trước** lần chạy tag hay `releases` đầu tiên, nếu
-không Azure từ chối khởi động lần chạy đó.
+Pipeline đọc cấu hình từ một variable group và một secure file cho mỗi môi trường (`<env>` là `dev`
+hoặc `prod`), cộng môi trường `vietsoft-prod` để duyệt. Tạo bộ của prod **trước** lần chạy tag đầu
+tiên, nếu không Azure từ chối khởi động lần chạy đó.
 
 1. **Variable group:** Pipelines > Library > **+ Variable group**, tên `vietsoft-dev` (và
    `vietsoft-prod`), thêm:
@@ -322,10 +320,9 @@ az storage container generate-sas --account-name vietsoftstoragedev --account-ke
 5. **Client ID của launcher** cho `LAUNCHER_CLIENT_ID`: đăng ký launcher trong Hydra trên máy ảo (lệnh
    bên dưới) và chép `client_id` in ra; đặt cùng giá trị cho máy chủ là `FECO_LAUNCHER_CLIENT_ID`.
    Hydra của mỗi môi trường có client riêng, nên ID của dev và prod khác nhau.
-6. **Môi trường:** Pipelines > **Environments** > **New environment**, tên `vietsoft-dev` và
-   `vietsoft-prod` (resource *None*). Trên `vietsoft-prod`: **Approvals and checks** > **Approvals**,
-   thêm người duyệt phát hành (nhóm duyệt `releases` trong Jenkins). Cấp quyền cho pipeline như bước
-   2. Stage Publish chờ ở đây cho tới khi được duyệt rồi mới tải bản prod lên.
+6. **Duyệt:** Pipelines > **Environments** > **New environment**, tên `vietsoft-prod` (resource
+   *None*). **Approvals and checks** > **Approvals**: thêm người duyệt phát hành, thời hạn 24 giờ. Cấp
+   quyền cho pipeline như bước 2. Stage **Approve (prod)** chờ ở đây trước khi dựng bản prod.
 
 | Lỗi trong pipeline | Cách sửa |
 | --- | --- |
@@ -333,7 +330,7 @@ az storage container generate-sas --account-name vietsoftstoragedev --account-ke
 | `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-<env>" | Thiếu biến hoặc sai tên trong group (bước 1) |
 | `Secure file … could not be found` | Chưa tải tệp, hoặc tên khác `vietsoft-<env>-1.root.json` (bước 3) |
 | Lần chạy không khởi động: "Variable group vietsoft-prod could not be found" | Chưa có group của prod; tạo nó (bước 1) |
-| Tag định cho prod lại dựng thành dev | Tag được đẩy trước `releases`; đẩy `releases`, rồi tag phiên bản kế tiếp |
+| Lần chạy dừng ở **Approve (prod)** | Đang chờ người duyệt; mở lần chạy > **Review** > **Approve** |
 | `AuthenticationFailed` khi tải lên | SAS token hết hạn hoặc sai (bước 4) |
 | `AuthorizationPermissionMismatch` khi tải lên | Token thiếu quyền read; tạo lại với `racw` (bước 4) |
 

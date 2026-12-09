@@ -42,9 +42,8 @@ Thay đổi OpenSpec `disable-azure-devops-repos`: tạm tắt repo Azure DevOps
 
 Thay đổi OpenSpec `desktop-release-environments`: bản dựng desktop cho dev và prod.
 
-- Pipeline desktop chọn môi trường trước khi dựng: nhánh `releases`, hoặc tag trên commit đã có trên `releases`, là prod; còn lại là dev (`scripts/desktop-env.sh`).
-- Prod dùng variable group `vietsoft-prod`, secure file `vietsoft-prod-1.root.json` và môi trường `vietsoft-prod` có người duyệt; tải lên Blob của prod chờ duyệt.
-- Lần chạy trên `dev` không nhắc tới tài nguyên của prod, nên vẫn chạy khi prod chưa được thiết lập.
+- Pipeline desktop dựng và tải lên dev trước. Lần chạy từ tag đi tiếp tới prod sau khi dev thành công và người duyệt của môi trường `vietsoft-prod` đồng ý: dựng lại với cấu hình của prod (variable group `vietsoft-prod`, secure file `vietsoft-prod-1.root.json`) và tải lên Blob của prod.
+- Một tag phát hành cùng phiên bản cho cả hai môi trường. Lần chạy không từ tag chỉ có dev.
 
 ## 1.22.0 (27/11/2026)
 

@@ -4,17 +4,15 @@
 
 Pipeline dựng ứng dụng desktop (`azure-pipelines-desktop.yml`) chỉ biết cấu hình của dev: variable group `vietsoft-dev`, secure file `vietsoft-dev-1.root.json`, Blob `vietsoftstoragedev`. Mọi tag, kể cả tag phát hành, đều dựng launcher trỏ tới máy chủ dev. Máy ảo prod đã chạy và đã có client V-Launcher trong Hydra của prod (09/12/2026), nên cần dựng và phát hành launcher cho prod.
 
-Chủ dự án chọn (09/12/2026): tag từ nhánh `dev` dựng bản dev, tag từ nhánh `releases` dựng bản prod, giống Jenkins (`dev` → máy ảo dev, `releases` → máy ảo prod).
+Chủ dự án chọn (09/12/2026): mỗi tag dựng và tải lên dev trước; dev thành công thì chờ người duyệt, rồi dựng và tải lên prod. Không phân biệt tag theo nhánh. (Bản đầu của thay đổi này chọn môi trường theo nhánh chứa commit của tag; đã bỏ vì một tag không đi được cả dev lẫn prod và phải nhớ thứ tự đẩy nhánh.)
 
 ## What Changes
 
-- Stage mới **Detect** chạy `scripts/desktop-env.sh` để chọn môi trường:
-  - nhánh `releases` là prod; nhánh khác là dev;
-  - tag là prod khi commit của nó đã có trên `releases` (kể cả khi cũng có trên `dev`), còn lại là dev.
-- Stage Build và Publish chuyển sang mẫu `ci/desktop-stages.yml`, chèn một lần cho mỗi môi trường. Chỉ bộ của môi trường được chọn chạy. Tên tài nguyên lấy theo môi trường: `vietsoft-<env>`, `vietsoft-<env>-1.root.json`.
-- Publish là deployment job trên môi trường Azure DevOps `vietsoft-<env>`; người duyệt đặt trên `vietsoft-prod` phải duyệt trước khi tải bản prod lên Blob.
-- Chỉ lần chạy từ tag hoặc nhánh `releases` mới chèn bộ của prod, để lần chạy trên `dev` vẫn chạy khi tài nguyên của prod chưa có.
-- Hướng dẫn triển khai (vi, en): bảng môi trường, cột giá trị prod trong Library, bước tạo môi trường và người duyệt, lỗi thường gặp.
+- Stage Build và Publish chuyển sang mẫu `ci/desktop-stages.yml`, chèn một lần cho mỗi môi trường; tên tài nguyên theo môi trường: `vietsoft-<env>`, `vietsoft-<env>-1.root.json`.
+- Mọi lần chạy: Build (dev) → Publish (dev).
+- Lần chạy từ tag đi tiếp: Approve (prod) → Build (prod) → Publish (prod). Approve (prod) chỉ bắt đầu khi Publish (dev) thành công, và chờ người duyệt của môi trường Azure DevOps `vietsoft-prod`.
+- Lần chạy không từ tag không nhắc tới tài nguyên của prod.
+- Hướng dẫn triển khai (vi, en): luồng dev rồi prod, cột giá trị prod trong Library, bước tạo môi trường và người duyệt, lỗi thường gặp.
 
 ## Capabilities
 
@@ -23,6 +21,6 @@ Chủ dự án chọn (09/12/2026): tag từ nhánh `dev` dựng bản dev, tag 
 
 ## Impact
 
-- `azure-pipelines-desktop.yml`, `ci/desktop-stages.yml` (mới), `scripts/desktop-env.sh` và `scripts/desktop-env-test.sh` (mới), `docs/ops/deployment.md`, `docs/en/ops/deployment.md`, CHANGELOG.
-- Cần làm tay trong Azure DevOps trước lần phát hành prod đầu tiên: variable group `vietsoft-prod`, secure file `vietsoft-prod-1.root.json`, môi trường `vietsoft-dev` và `vietsoft-prod` (người duyệt).
-- Thứ tự đẩy: nhánh `releases` trước, tag sau. Một tên tag chỉ có một, nên cùng một phiên bản không phát hành được cho cả hai môi trường.
+- `azure-pipelines-desktop.yml`, `ci/desktop-stages.yml` (mới), `docs/ops/deployment.md`, `docs/en/ops/deployment.md`, CHANGELOG.
+- Thiết lập trong Azure DevOps: variable group `vietsoft-prod`, secure file `vietsoft-prod-1.root.json`, môi trường `vietsoft-prod` có người duyệt.
+- Một lần chạy từ tag dựng hai lần (dev và prod), nên lâu gấp đôi khi có người duyệt.

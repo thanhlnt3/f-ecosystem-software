@@ -212,21 +212,20 @@ Pipeline from `azure-pipelines-desktop.yml` (stages **Build** and **Publish** in
 `ci/desktop-stages.yml`). Triggers: branch `releases`, tags `v*`, or **Run pipeline** by hand (for
 example on `dev`).
 
-**Dev or prod.** Stage **Detect** (`scripts/desktop-env.sh`) picks the environment before anything
-is built, because the launcher carries its server address, client ID and TUF root inside:
+**Dev, then prod.** Every run builds and publishes **dev** first. A run from a tag then continues
+to **prod**:
 
-| Run | Environment |
-| --- | --- |
-| branch `releases` | prod |
-| tag on a commit that is already on `releases` (also when it is on `dev` too) | prod |
-| any other tag (commit only on `dev`), branch `dev`, **Run pipeline** on another branch | dev |
+```
+Build (dev) → Publish (dev) → Approve (prod) → Build (prod) → Publish (prod)
+```
 
-A tag only points at a commit, so the pipeline checks whether that commit is on `releases`. **Push
-`releases` first, then the tag**; a tag pushed first runs as dev. A tag name exists once, so the
-same version cannot go to both: release the next number to prod. Prod uses the `vietsoft-prod`
-group, the `vietsoft-prod-1.root.json` secure file and the `vietsoft-prod` environment, whose
-approvers must approve before anything is uploaded. Runs on `dev` never mention the prod resources,
-so they keep working before those exist.
+- **Approve (prod)** starts only after the dev upload succeeded, and waits for an approver of the
+  `vietsoft-prod` environment (Pipelines > Environments > vietsoft-prod > Approvals and checks;
+  24 h, otherwise the prod stages are cancelled and dev stays published).
+- Prod is built again, because the launcher carries its server address, client ID and TUF root
+  inside. One tag releases the same version to both.
+- Runs that are not from a tag (branch `releases`, **Run pipeline** on `dev`) stop after dev and
+  never mention the prod resources.
 
 Stage **Build** (9 jobs on Microsoft-hosted agents):
 
@@ -287,9 +286,9 @@ after another: a full run took 1 h 50 min although its longest job took about 35
 
 ### Library setup (Pipelines > Library)
 
-The pipeline reads its settings from one variable group, one secure file and one environment per
-environment (`<env>` is `dev` or `prod`). Create the prod ones **before** the first tag or
-`releases` run, otherwise Azure refuses to start that run.
+The pipeline reads its settings from one variable group and one secure file per environment
+(`<env>` is `dev` or `prod`), plus the `vietsoft-prod` environment for the approval. Create the prod
+ones **before** the first tag run, otherwise Azure refuses to start that run.
 
 1. **Variable group:** Pipelines > Library > **+ Variable group**, name `vietsoft-dev` (and
    `vietsoft-prod`), add:
@@ -327,10 +326,9 @@ az storage container generate-sas --account-name vietsoftstoragedev --account-ke
    below) and copy the printed `client_id`; set the same value on the server as
    `FECO_LAUNCHER_CLIENT_ID`. Each environment's Hydra has its own clients, so dev and prod IDs
    differ.
-6. **Environments:** Pipelines > **Environments** > **New environment**, names `vietsoft-dev` and
-   `vietsoft-prod` (resource *None*). On `vietsoft-prod`: **Approvals and checks** > **Approvals**,
-   add the release approvers (the group that approves `releases` in Jenkins). Give the pipeline
-   permission as in step 2. The Publish stage waits there for approval before uploading a prod build.
+6. **Approval:** Pipelines > **Environments** > **New environment**, name `vietsoft-prod` (resource
+   *None*). **Approvals and checks** > **Approvals**: add the release approvers, timeout 24 h. Give
+   the pipeline permission as in step 2. Stage **Approve (prod)** waits here before prod is built.
 
 | Error in the pipeline | Fix |
 | --- | --- |
@@ -338,7 +336,7 @@ az storage container generate-sas --account-name vietsoftstoragedev --account-ke
 | `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-<env>" | Variable missing or misspelt in the group (step 1) |
 | `Secure file … could not be found` | File not uploaded, or its name differs from `vietsoft-<env>-1.root.json` (step 3) |
 | Run does not start: "Variable group vietsoft-prod could not be found" | Prod group missing; create it (step 1) |
-| A tag meant for prod built as dev | The tag was pushed before `releases`; push `releases`, then tag the next version |
+| Run stops at **Approve (prod)** | Waiting for an approver; open the run > **Review** > **Approve** |
 | `AuthenticationFailed` on upload | SAS token expired or wrong (step 4) |
 | `AuthorizationPermissionMismatch` on upload | Token without read; create it with `racw` (step 4) |
 

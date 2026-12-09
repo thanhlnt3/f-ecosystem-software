@@ -1,14 +1,17 @@
 # Stage Build và Publish của azure-pipelines-desktop.yml cho một môi trường (thay đổi
-# desktop-release-environments). Tệp chính chèn mẫu này hai lần (dev, prod); stage Detect chọn
-# môi trường nên chỉ một bộ chạy. Mỗi môi trường có trong Pipelines > Library:
+# desktop-release-environments). Tệp chính chèn mẫu này cho dev, và cho prod khi chạy từ tag (sau
+# stage duyệt). Mỗi môi trường có trong Pipelines > Library:
 #   variable group vietsoft-<env>     LAUNCHER_SERVER_URL, LAUNCHER_CLIENT_ID, STORAGE_ACCOUNT,
 #                                     DOWNLOADS_SAS (bí mật)
 #   secure file vietsoft-<env>-1.root.json   root.json của kho TUF của môi trường đó
-# và môi trường vietsoft-<env> trong Pipelines > Environments (người duyệt cho prod).
 parameters:
   - name: env
     type: string
     values: [dev, prod]
+  # Stage phải xong trước (dev: không có; prod: stage duyệt).
+  - name: dependsOn
+    type: object
+    default: []
   - name: buildDevkit
     type: boolean
   - name: buildBuilder
@@ -17,8 +20,7 @@ parameters:
 stages:
   - stage: Build_${{ parameters.env }}
     displayName: Build (${{ parameters.env }})
-    dependsOn: Detect
-    condition: and(succeeded(), eq(dependencies.Detect.outputs['detect.pick.FECO_DESKTOP_ENV'], '${{ parameters.env }}'))
+    dependsOn: ${{ parameters.dependsOn }}
     variables:
       # LAUNCHER_SERVER_URL, LAUNCHER_CLIENT_ID (đóng gói vào F-Launcher).
       - group: vietsoft-${{ parameters.env }}
@@ -514,12 +516,9 @@ stages:
   # Chỉ chạy khi mọi job dựng đều thành công.
   - stage: Publish_${{ parameters.env }}
     displayName: Publish (${{ parameters.env }})
-    dependsOn:
-      - Detect
-      - Build_${{ parameters.env }}
+    dependsOn: Build_${{ parameters.env }}
     condition: >-
       and(succeeded(),
-          eq(dependencies.Detect.outputs['detect.pick.FECO_DESKTOP_ENV'], '${{ parameters.env }}'),
           or(eq(variables['Build.SourceBranch'], 'refs/heads/dev'),
              eq(variables['Build.SourceBranch'], 'refs/heads/releases'),
              startsWith(variables['Build.SourceBranch'], 'refs/tags/v')))
@@ -527,32 +526,26 @@ stages:
       # Library > vietsoft-${{ parameters.env }}: STORAGE_ACCOUNT, DOWNLOADS_SAS (bí mật, SAS của container downloads).
       - group: vietsoft-${{ parameters.env }}
     jobs:
-      # Deployment job: môi trường Azure DevOps vietsoft-<env> (Pipelines > Environments). Duyệt
-      # (Approvals and checks) đặt trên vietsoft-prod thì lần tải lên prod chờ người duyệt.
-      - deployment: upload_downloads
+      - job: upload_downloads
         displayName: Upload to Blob Storage
         pool: { vmImage: ubuntu-latest }
         timeoutInMinutes: 30
-        environment: vietsoft-${{ parameters.env }}
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - checkout: self
-                  fetchDepth: 1
-                - download: current
-                  displayName: Download build artifacts
-                - bash: bash scripts/version-from-tag.sh
-                  displayName: Version from tag
-                - bash: |
-                    set -euo pipefail
-                    version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-                    case "$BUILD_SOURCEBRANCH" in
-                      refs/tags/v*) label="$version" ;;
-                      *) label="$version-$BUILD_SOURCEBRANCHNAME.$BUILD_BUILDID" ;;
-                    esac
-                    bash scripts/upload-desktop-builds.sh "$PIPELINE_WORKSPACE" "$label"
-                  displayName: Upload to downloads container
-                  env:
-                    STORAGE_ACCOUNT: $(STORAGE_ACCOUNT)
-                    DOWNLOADS_SAS: $(DOWNLOADS_SAS)
+        steps:
+          - checkout: self
+            fetchDepth: 1
+          - download: current
+            displayName: Download build artifacts
+          - bash: bash scripts/version-from-tag.sh
+            displayName: Version from tag
+          - bash: |
+              set -euo pipefail
+              version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+              case "$BUILD_SOURCEBRANCH" in
+                refs/tags/v*) label="$version" ;;
+                *) label="$version-$BUILD_SOURCEBRANCHNAME.$BUILD_BUILDID" ;;
+              esac
+              bash scripts/upload-desktop-builds.sh "$PIPELINE_WORKSPACE" "$label"
+            displayName: Upload to downloads container
+            env:
+              STORAGE_ACCOUNT: $(STORAGE_ACCOUNT)
+              DOWNLOADS_SAS: $(DOWNLOADS_SAS)
