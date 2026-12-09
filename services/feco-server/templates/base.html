@@ -381,8 +381,9 @@
   .rq-counts a { display:inline-flex; align-items:baseline; gap:6px; min-height:36px; padding:7px 14px; border-radius:999px; background:var(--vs-muted); color:var(--vs-fg); font-size:.9rem; text-decoration:none; }
   .rq-counts a:hover { background:var(--vs-border); color:var(--vs-heading); }
   .rq-counts strong { color:var(--vs-heading); font-variant-numeric:tabular-nums; }
-  .rq-section { margin-top:36px; padding-top:28px; border-top:1px solid var(--vs-border); }
-  .rq-section > h3 { margin:0 0 4px; font-size:1.25rem; }
+  .rq-section, .admin-section { margin-top:36px; padding-top:28px; border-top:1px solid var(--vs-border); }
+  .rq-section > h3, .admin-section > h3 { margin:0 0 4px; font-size:1.25rem; }
+  .admin-section > h3 + table, .admin-section > h3 + form { margin-top:16px; }
   .rq-filter .list-tools { margin:16px 0 8px; }
   .rq-note { margin:12px 0 0; font-size:.9rem; }
   .rq-section .review { padding:24px 0; border-top:0; }
