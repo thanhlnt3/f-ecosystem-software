@@ -2,6 +2,14 @@
 
 ## Chưa phát hành
 
+Trang `/admin/reviews` (hàng chờ duyệt) dễ đọc hơn:
+
+- Mỗi phiên bản có tên app, mã app, và một dải thông tin tách ô: nhà phát triển, nguồn, release, nhánh, commit (liên kết tới trang commit trên GitHub, GitLab hoặc Azure DevOps), thời gian chờ, repo. Trước đây tất cả nằm trên một dòng.
+- Hàng "Cần duyệt tay" hiện tên app như hàng "Chờ phát hành", không chỉ mã app.
+- Kết quả kiểm tra gói thành bảng: nền tảng, số tệp, kết quả (Sạch, Không đạt, Chưa kết luận) kèm mã độc hoặc lỗi; trước đây là JSON thô.
+- Quét mã nguồn hiện số phát hiện theo mức thành nhãn riêng, mức có phát hiện được tô màu. Repo liên kết hiện `repo @ commit` thay vì `source.zip (0 B)`.
+- Nút phát hành ngắn lại ("Phát hành 1.3.0"); tên đầy đủ vẫn có cho trình đọc màn hình.
+
 Thay đổi OpenSpec `launcher-store-sync`: Store trong V-Launcher hiện như Store trên web.
 
 - **Xóa app trên cổng nhà phát triển gỡ app khỏi launcher.** Việc xóa giờ xếp thêm `REMOVE_APP` vào hàng đợi TUF, nên app biến khỏi metadata đã ký và khỏi Store của launcher ở lần đồng bộ kế tiếp.

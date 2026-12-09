@@ -1,0 +1,11 @@
+{# Kết quả kiểm tra từng gói (admin /admin/reviews); cần `r.packages`. #}
+{% if !r.packages.is_empty() %}
+<div class="table-scroll rq-packages-wrap">
+<table class="rq-packages">
+  <thead><tr><th scope="col">{{ i18n.t("admin.pkg.platform") }}</th><th scope="col" class="num">{{ i18n.t("admin.pkg.files") }}</th><th scope="col">{{ i18n.t("admin.pkg.result") }}</th></tr></thead>
+  <tbody>{% for p in r.packages %}
+    <tr><td><code>{{ p.platform }}</code></td><td class="num">{{ p.files }}</td><td><span class="badge {{ p.tone }}">{{ p.status }}</span>{% if !p.notes.is_empty() %}<ul class="rq-pkg-notes">{% for n in p.notes %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
