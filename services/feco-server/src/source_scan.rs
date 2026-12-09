@@ -578,12 +578,22 @@ pub struct FindingRow {
     pub excerpt: String,
 }
 
+/// Số phát hiện của một mức nghiêm trọng.
+pub struct SevCount {
+    pub level: &'static str,
+    pub n: usize,
+}
+
 /// Báo cáo quét mã nguồn trên trang phiên bản (nhà phát triển) và trang duyệt (người duyệt).
 pub struct SourceView {
     /// Nguồn: `source.zip (12 KB)` hoặc `https://github.com/o/r @ abcdef0`.
     pub origin: String,
     /// "critical 0 · high 1 · medium 0 · info 0 · OSV: đã tra", hoặc trạng thái.
     pub summary: String,
+    /// Số phát hiện theo mức, từ cao tới thấp (rỗng khi chưa quét xong).
+    pub counts: Vec<SevCount>,
+    /// Trạng thái tra OSV.dev, đã dịch.
+    pub osv: String,
     pub findings: Vec<FindingRow>,
     pub scanned: bool,
 }
@@ -615,11 +625,13 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
         return Ok(none.then(|| SourceView {
             origin: String::new(),
             summary: lang.t("source.none").to_owned(),
+            counts: Vec::new(),
+            osv: String::new(),
             findings: Vec::new(),
             scanned: false,
         }));
     };
-    let origin = if origin == "git" {
+    let origin = if origin == "git" || origin == "repo_link" {
         let commit = commit.unwrap_or_default();
         format!(
             "{} @ {}",
@@ -636,10 +648,20 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
     let parsed: Option<Report> = report
         .as_ref()
         .and_then(|r| serde_json::from_value(r.clone()).ok());
+    let mut levels = Vec::new();
+    let mut osv_status = String::new();
     let (summary, findings, scanned) = match (status.as_str(), parsed) {
         ("scanned", Some(r)) => {
             let counts = r.counts();
             let osv = lang.t(&format!("source.osv.{}", r.osv.as_str()));
+            levels = ["critical", "high", "medium", "info"]
+                .into_iter()
+                .map(|level| SevCount {
+                    level,
+                    n: counts.get(level).copied().unwrap_or(0),
+                })
+                .collect();
+            osv_status = osv.to_owned();
             let summary = format!(
                 "critical {} · high {} · medium {} · info {} · {}: {osv}",
                 counts["critical"],
@@ -681,6 +703,8 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
     Ok(Some(SourceView {
         origin,
         summary,
+        counts: levels,
+        osv: osv_status,
         findings,
         scanned,
     }))

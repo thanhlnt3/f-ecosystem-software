@@ -2092,7 +2092,9 @@ async fn reviewers_release_from_the_queue() {
     let row = format!("#ready-queue .ready-item[data-app=\"{app_id}\"][data-version=\"1.3.0\"]");
     let text = text_of(&page, &row);
     assert!(text.contains(&format!("Pub {s}")), "{text}");
-    assert!(text.contains(&format!("release v1.3.0 · commit {}", &h1[..7])), "{text}");
+    assert_eq!(text_of(&page, &format!("{row} .rq-release")), "v1.3.0");
+    assert_eq!(text_of(&page, &format!("{row} .rq-commit")), &h1[..7]);
+    assert_eq!(text_of(&page, &format!("{row} .rq-branch")), "releases");
     assert!(text.contains("1 gói đã kiểm tra"), "{text}");
     assert!(
         select_text(&page, &format!("{row} details.source-report")).is_some(),

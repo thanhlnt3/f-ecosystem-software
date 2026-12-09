@@ -52,16 +52,19 @@
 <div class="review ready-item" data-app="{{ r.app }}" data-version="{{ r.version }}">
   <div class="rq-item">
     <div class="rq-evidence">
-      <p class="rq-title"><strong>{{ r.name }}</strong> <span class="rq-ver">{{ r.version }}</span></p>
-      <p class="rq-meta muted"><a href="/admin/apps/{{ r.app }}">{{ r.app }}</a>{% if !r.developer.is_empty() %} · <span class="queue-developer">{{ r.developer }}</span>{% endif %} · <span class="ready-source">{{ r.origin }}</span> · {{ i18n.t("admin.waited") }} {{ r.waited }}</p>
+      <p class="rq-title"><a href="/admin/apps/{{ r.app }}">{{ r.name }}</a> <span class="rq-ver">{{ r.version }}</span></p>
+      <p class="rq-appid"><code>{{ r.app }}</code></p>
+      {% include "review_facts.html" %}
+      <h4>{{ i18n.t("admin.checks") }}</h4>
       <p class="ready-checks">{{ r.checks }}</p>
+      {% include "review_packages.html" %}
       {% if let Some(s) = r.report %}{% include "source_report.html" %}{% endif %}
     </div>
     <div class="rq-decide">
     {% if r.releasing %}<p class="muted">{{ i18n.t("dev.status.releasing") }}</p>{% else %}
     <form method="post" action="/admin/reviews/{{ r.version_id }}/release" class="release">
       <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-      <button type="submit">{{ i18n.t("admin.ready.release") }} {{ r.name }} {{ r.version }}</button>
+      <button type="submit" aria-label="{{ i18n.t("admin.ready.release") }} {{ r.name }} {{ r.version }}">{{ i18n.t("admin.ready.release") }} {{ r.version }}</button>
     </form>
     {% endif %}
     </div>
@@ -78,12 +81,15 @@
 <div class="review queue-item" data-app="{{ r.app }}" data-version="{{ r.version }}">
   <div class="rq-item">
     <div class="rq-evidence">
-      <p class="rq-title"><a href="/admin/apps/{{ r.app }}"><strong>{{ r.app }}</strong></a> <span class="rq-ver">{{ r.version }}</span></p>
-      <p class="rq-meta muted">{% if !r.developer.is_empty() %}<span class="queue-developer">{{ r.developer }}</span> · {% endif %}{{ i18n.t("admin.waited") }} {{ r.waited }}</p>
+      <p class="rq-title"><a href="/admin/apps/{{ r.app }}">{% if r.name.is_empty() %}{{ r.app }}{% else %}{{ r.name }}{% endif %}</a> <span class="rq-ver">{{ r.version }}</span></p>
+      <p class="rq-appid"><code>{{ r.app }}</code></p>
       <p class="rq-reason"><span class="badge warn">{{ r.reason }}</span></p>
+      {% include "review_facts.html" %}
       <h4>{{ i18n.t("admin.diff") }}</h4>
       <ul class="diff">{% for d in r.diff %}<li>{{ d }}</li>{% endfor %}</ul>
-      {% if !r.checks.is_empty() %}<details class="rq-checks"><summary>{{ i18n.t("admin.checks") }}</summary><ul>{% for c in r.checks %}<li><code>{{ c }}</code></li>{% endfor %}</ul></details>{% endif %}
+      {% if !r.packages.is_empty() || !r.checks.is_empty() %}<h4>{{ i18n.t("admin.checks") }}</h4>{% endif %}
+      {% include "review_packages.html" %}
+      {% if !r.checks.is_empty() %}<ul class="rq-checks">{% for c in r.checks %}<li><code>{{ c }}</code></li>{% endfor %}</ul>{% endif %}
       {% if let Some(s) = r.source %}{% include "source_report.html" %}{% endif %}
     </div>
     <div class="rq-decide" role="group" aria-label="{{ i18n.t("admin.decision") }} {{ r.app }} {{ r.version }}">

@@ -281,11 +281,18 @@ pub struct NavItem {
 pub struct ReviewView {
     pub version_id: String,
     pub app: String,
+    /// Tên hiển thị của app (cổng nhà phát triển); rỗng thì dùng mã app.
+    pub name: String,
     /// Tên tài khoản nhà phát triển (người gửi, thay đổi admin-list-tools).
     pub developer: String,
     pub version: String,
     pub waited: String,
     pub reason: String,
+    /// Nguồn của phiên bản: repo, nhánh, release, commit.
+    pub prov: Provenance,
+    /// Kết quả kiểm tra từng gói.
+    pub packages: Vec<PackageRow>,
+    /// Kết quả kiểm tra dạng khác (dữ liệu cũ), mỗi dòng một mục.
     pub checks: Vec<String>,
     pub diff: Vec<String>,
     /// Báo cáo quét mã nguồn (thay đổi chat-and-source-scan).
@@ -300,15 +307,195 @@ pub struct ReadyView {
     pub name: String,
     pub version: String,
     pub developer: String,
-    /// "Nộp tay" hoặc "release v1.3.0 · commit abc1234".
-    pub origin: String,
+    /// Nguồn của phiên bản: repo, nhánh, release, commit.
+    pub prov: Provenance,
     pub waited: String,
     /// Tóm tắt kiểm tra tự động.
     pub checks: String,
+    /// Kết quả kiểm tra từng gói.
+    pub packages: Vec<PackageRow>,
     /// Báo cáo quét mã nguồn (nếu có).
     pub report: Option<crate::source_scan::SourceView>,
     /// Đang ký vào kho phân phối (đã bấm Phát hành).
     pub releasing: bool,
+}
+
+/// Nguồn của một phiên bản trong hàng duyệt: nộp tay, repo công khai hay repo liên kết.
+#[derive(Default)]
+pub struct Provenance {
+    /// "Nộp tay", "Repo GitHub công khai", "Repo liên kết (GitLab)".
+    pub kind: String,
+    /// URL repo (https), rỗng khi nộp tay.
+    pub repository: String,
+    /// Nhánh mà liên kết repo theo dõi.
+    pub branch: String,
+    /// Tag release, ví dụ `v1.3.0`.
+    pub release: String,
+    /// Commit rút gọn 7 ký tự.
+    pub commit: String,
+    /// Commit đầy đủ, cho thuộc tính `title`.
+    pub commit_full: String,
+    /// Trang commit trên nhà cung cấp; rỗng khi không dựng được.
+    pub commit_url: String,
+}
+
+/// Một gói trong kết quả kiểm tra tự động.
+pub struct PackageRow {
+    pub platform: String,
+    pub files: u64,
+    /// `ok`, `warn` hoặc `error` (lớp CSS của nhãn).
+    pub tone: &'static str,
+    pub status: String,
+    /// Mã độc, lỗi gói, engine không chạy được.
+    pub notes: Vec<String>,
+}
+
+type ProvenanceRow = (
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
+/// Nguồn của phiên bản `version_id`: `source_submissions` (repo, commit), `origin_ref` (tag
+/// release) và liên kết repo của app (nhà cung cấp, nhánh).
+async fn provenance(state: &AppState, lang: Lang, version_id: Uuid) -> sqlx::Result<Provenance> {
+    let row: Option<ProvenanceRow> = sqlx::query_as(
+        "SELECT v.origin_ref, s.origin, s.repository, s.commit, r.provider, r.branch
+         FROM app_versions v
+         LEFT JOIN source_submissions s ON s.version_id = v.id
+         LEFT JOIN repo_links r ON r.app_id = v.app_id
+         WHERE v.id = $1",
+    )
+    .bind(version_id)
+    .fetch_optional(&state.db)
+    .await?;
+    let Some((tag, origin, repository, commit, provider, branch)) = row else {
+        return Ok(Provenance::default());
+    };
+    Ok(build_provenance(
+        lang,
+        tag.as_deref(),
+        origin.as_deref(),
+        repository.as_deref(),
+        commit.as_deref(),
+        provider.as_deref(),
+        branch.as_deref(),
+    ))
+}
+
+fn build_provenance(
+    lang: Lang,
+    tag: Option<&str>,
+    origin: Option<&str>,
+    repository: Option<&str>,
+    commit: Option<&str>,
+    provider: Option<&str>,
+    branch: Option<&str>,
+) -> Provenance {
+    let provider_name = |p: &str| match p {
+        "github" => "GitHub",
+        "gitlab" => "GitLab",
+        "azure" => "Azure DevOps",
+        _ => "",
+    };
+    let (kind, provider) = match origin {
+        Some("repo_link") => {
+            let p = provider.unwrap_or_default();
+            (
+                format!("{} ({})", lang.t("admin.src.repo_link"), provider_name(p)),
+                p,
+            )
+        }
+        Some("git") => (lang.t("admin.src.git").to_owned(), "github"),
+        _ => (lang.t("admin.ready.manual_upload").to_owned(), ""),
+    };
+    // Chỉ dựng liên kết tới repo https; mọi thứ khác hiện dạng chữ.
+    let repository = repository
+        .filter(|r| r.starts_with("https://"))
+        .map(|r| r.trim_end_matches('/').to_owned())
+        .unwrap_or_default();
+    let commit_full = commit
+        .filter(|c| c.len() >= 7 && c.bytes().all(|b| b.is_ascii_hexdigit()))
+        .unwrap_or_default()
+        .to_owned();
+    let commit_url = if repository.is_empty() || commit_full.is_empty() {
+        String::new()
+    } else if provider == "gitlab" {
+        format!("{repository}/-/commit/{commit_full}")
+    } else {
+        format!("{repository}/commit/{commit_full}")
+    };
+    Provenance {
+        kind,
+        repository,
+        branch: if origin == Some("repo_link") {
+            branch.unwrap_or_default().to_owned()
+        } else {
+            String::new()
+        },
+        release: tag
+            .filter(|t| *t != "upload")
+            .unwrap_or_default()
+            .to_owned(),
+        commit: commit_full.get(..7).unwrap_or_default().to_owned(),
+        commit_url,
+        commit_full,
+    }
+}
+
+/// `checks.packages` (danh sách `scan::Report`) thành các dòng bảng.
+fn package_rows(lang: Lang, checks: &Value) -> Vec<PackageRow> {
+    let strings = |v: &Value| -> Vec<String> {
+        v.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|s| s.as_str().map(str::to_owned))
+            .collect()
+    };
+    checks["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|p| {
+            let mut notes = Vec::new();
+            let malware = p["malware"].as_array().filter(|m| m.len() == 3);
+            if let Some(m) = malware {
+                let s = |i: usize| m[i].as_str().unwrap_or_default();
+                notes.push(format!(
+                    "{}: {} ({}) · {}",
+                    lang.t("admin.pkg.malware"),
+                    s(1),
+                    s(0),
+                    s(2)
+                ));
+            }
+            let problems = strings(&p["problems"]);
+            let engine_errors = strings(&p["engine_errors"]);
+            notes.extend(problems.iter().cloned());
+            notes.extend(
+                engine_errors
+                    .iter()
+                    .map(|e| format!("{}: {e}", lang.t("admin.pkg.engine_error"))),
+            );
+            let (tone, status) = if malware.is_some() || !problems.is_empty() {
+                ("error", lang.t("admin.pkg.failed"))
+            } else if !engine_errors.is_empty() {
+                ("warn", lang.t("admin.pkg.incomplete"))
+            } else {
+                ("ok", lang.t("admin.pkg.clean"))
+            };
+            PackageRow {
+                platform: p["platform"].as_str().unwrap_or_default().to_owned(),
+                files: p["files"].as_u64().unwrap_or(0),
+                tone,
+                status: status.to_owned(),
+                notes,
+            }
+        })
+        .collect()
 }
 
 /// Trang app trong bảng quản trị: các phiên bản và việc quay lại phiên bản trước (thay đổi
@@ -940,8 +1127,6 @@ type ReadyRow = (
     String,
     String,
     String,
-    Option<String>,
-    Option<String>,
     Option<Value>,
     Option<OffsetDateTime>,
     String,
@@ -954,27 +1139,20 @@ async fn ready_queue(
     now: OffsetDateTime,
 ) -> sqlx::Result<Vec<ReadyView>> {
     let rows: Vec<ReadyRow> = sqlx::query_as(
-        "SELECT v.id, v.app_id, da.name, v.version, a.display_name, v.origin_ref, s.commit, v.checks,
-                v.reviewed_at, v.status
+        "SELECT v.id, v.app_id, da.name, v.version, a.display_name, v.checks, v.reviewed_at, v.status
          FROM app_versions v
          JOIN developer_apps da ON da.app_id = v.app_id AND da.deleted_at IS NULL
          JOIN developer_accounts a ON a.id = da.account_id
-         LEFT JOIN source_submissions s ON s.version_id = v.id
          WHERE v.status IN ('approved', 'releasing')
          ORDER BY v.reviewed_at NULLS FIRST, v.created_at",
     )
     .fetch_all(&state.db)
     .await?;
     let mut out = Vec::with_capacity(rows.len());
-    for (id, app, name, version, developer, origin, commit, checks, reviewed, status) in rows {
+    for (id, app, name, version, developer, checks, reviewed, status) in rows {
         let report = crate::source_scan::view(&state.db, lang, id).await?;
+        let prov = provenance(state, lang, id).await?;
         out.push({
-            let source = match (origin.as_deref(), commit.as_deref()) {
-                (Some(tag), Some(c)) if tag != "upload" => {
-                    format!("release {tag} · commit {}", &c[..c.len().min(7)])
-                }
-                _ => lang.t("admin.ready.manual_upload").to_owned(),
-            };
             let checks = checks.unwrap_or(Value::Null);
             let packages = checks["packages"].as_array().map_or(0, Vec::len);
             let source_check = if report.is_some() {
@@ -989,12 +1167,20 @@ async fn ready_queue(
                 name,
                 version,
                 developer,
-                origin: source,
-                waited: format!("{}h{:02}", waited.whole_hours(), waited.whole_minutes() % 60),
+                prov,
+                packages: package_rows(lang, &checks),
+                waited: format!(
+                    "{}h{:02}",
+                    waited.whole_hours(),
+                    waited.whole_minutes() % 60
+                ),
                 checks: if source_check.is_empty() {
                     format!("{packages} {}", lang.t("admin.ready.packages"))
                 } else {
-                    format!("{packages} {} · {source_check}", lang.t("admin.ready.packages"))
+                    format!(
+                        "{packages} {} · {source_check}",
+                        lang.t("admin.ready.packages")
+                    )
                 },
                 report,
                 releasing: status == "releasing",
@@ -1014,16 +1200,29 @@ async fn review_queue(
     let total = queue.len();
     // Người gửi: tên tài khoản nhà phát triển của app.
     let apps: Vec<String> = queue.iter().map(|q| q.app_id.clone()).collect();
-    let developers: std::collections::HashMap<String, String> = sqlx::query_as(
-        "SELECT da.app_id, a.display_name FROM developer_apps da
+    let owners: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT da.app_id, a.display_name, da.name FROM developer_apps da
          JOIN developer_accounts a ON a.id = da.account_id WHERE da.app_id = ANY($1)",
     )
     .bind(&apps)
     .fetch_all(&state.db)
-    .await?
-    .into_iter()
-    .collect();
-    let developer = |app: &str| developers.get(app).cloned().unwrap_or_default();
+    .await?;
+    let developers: HashMap<&str, (&str, &str)> = owners
+        .iter()
+        .map(|(app, dev, name)| (app.as_str(), (dev.as_str(), name.as_str())))
+        .collect();
+    let developer = |app: &str| {
+        developers
+            .get(app)
+            .map(|d| d.0.to_owned())
+            .unwrap_or_default()
+    };
+    let app_name = |app: &str| {
+        developers
+            .get(app)
+            .map(|d| d.1.to_owned())
+            .unwrap_or_default()
+    };
     let queue = listing::apply(queue, query, &[], |q| Item {
         at: q.submitted_at,
         sender: developer(&q.app_id),
@@ -1055,14 +1254,13 @@ async fn review_queue(
             .as_ref()
             .map(|c| manifest_diff(lang, prev.as_ref(), c))
             .unwrap_or_default();
+        let packages = checks
+            .as_ref()
+            .map(|c| package_rows(lang, c))
+            .unwrap_or_default();
         let checks = match checks {
-            // `{"packages": [...], "source": {...}}`: mỗi gói một dòng; mã nguồn hiện ở bảng riêng.
-            Some(Value::Object(m)) if m.contains_key("packages") => m["packages"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|v| v.to_string())
-                .collect(),
+            // `{"packages": [...], "source": {...}}`: gói ở bảng `packages`, mã nguồn ở bảng riêng.
+            Some(Value::Object(m)) if m.contains_key("packages") => Vec::new(),
             Some(Value::Object(m)) => m
                 .iter()
                 .map(|(k, v)| {
@@ -1088,6 +1286,9 @@ async fn review_queue(
         out.push(ReviewView {
             version_id: q.version_id.to_string(),
             developer: developer(&q.app_id),
+            name: app_name(&q.app_id),
+            prov: provenance(state, lang, q.version_id).await?,
+            packages,
             app: q.app_id,
             version: q.version,
             waited: format!(
@@ -2875,6 +3076,87 @@ pub async fn decide_role_request(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Hàng duyệt: nguồn của phiên bản thành các ô riêng (repo, nhánh, release, commit).
+    #[test]
+    fn provenance_of_a_version() {
+        let c = "0f79df2a1b2c3d4e5f60718293a4b5c6d7e8f901";
+        let p = build_provenance(
+            Lang::En,
+            Some("v1.2.0"),
+            Some("repo_link"),
+            Some("https://gitlab.example/acme/app/"),
+            Some(c),
+            Some("gitlab"),
+            Some("releases"),
+        );
+        assert_eq!(p.kind, "Linked repository (GitLab)");
+        assert_eq!(p.repository, "https://gitlab.example/acme/app");
+        assert_eq!(
+            (p.branch.as_str(), p.release.as_str(), p.commit.as_str()),
+            ("releases", "v1.2.0", "0f79df2")
+        );
+        assert_eq!(
+            p.commit_url,
+            format!("https://gitlab.example/acme/app/-/commit/{c}")
+        );
+
+        let p = build_provenance(
+            Lang::En,
+            Some("upload"),
+            Some("upload"),
+            None,
+            None,
+            Some("github"),
+            Some("main"),
+        );
+        assert_eq!(p.kind, "Manual upload");
+        assert!(
+            p.release.is_empty()
+                && p.branch.is_empty()
+                && p.commit.is_empty()
+                && p.commit_url.is_empty()
+        );
+
+        // Repo không phải https hay commit lạ: không dựng liên kết.
+        let p = build_provenance(
+            Lang::En,
+            None,
+            Some("git"),
+            Some("javascript:alert(1)"),
+            Some("zz<script>"),
+            None,
+            None,
+        );
+        assert_eq!(p.kind, "Public GitHub repository");
+        assert!(p.repository.is_empty() && p.commit.is_empty() && p.commit_url.is_empty());
+    }
+
+    #[test]
+    fn package_checks_as_rows() {
+        let checks = json!({ "packages": [
+            { "platform": "windows-x64", "files": 12, "malware": null, "problems": [], "engine_errors": [] },
+            { "platform": "linux-x64", "files": 3, "malware": ["clamav", "Eicar-Test", "bin/app"], "problems": [], "engine_errors": [] },
+            { "platform": "macos-arm64", "files": 5, "malware": null, "problems": [], "engine_errors": ["yara: timeout"] }
+        ]});
+        let rows = package_rows(Lang::En, &checks);
+        let tones: Vec<_> = rows
+            .iter()
+            .map(|r| (r.platform.as_str(), r.files, r.tone))
+            .collect();
+        assert_eq!(
+            tones,
+            [
+                ("windows-x64", 12, "ok"),
+                ("linux-x64", 3, "error"),
+                ("macos-arm64", 5, "warn")
+            ]
+        );
+        assert_eq!(rows[0].status, "Clean");
+        assert_eq!(rows[1].notes, ["Malware: Eicar-Test (clamav) · bin/app"]);
+        assert_eq!(rows[2].notes, ["Engine error: yara: timeout"]);
+        assert!(package_rows(Lang::En, &json!({})).is_empty());
+    }
 
     #[test]
     fn role_grant_by_email_requires_verified_address() {
