@@ -435,7 +435,9 @@
   .rq-decide button { width:auto; min-height:42px; margin:4px 0 0; justify-self:start; }
   .rq-decide form.reject { padding-top:18px; border-top:1px solid var(--vs-border); }
   .rq-decide form.release button { margin:0; }
-  .ready-item .rq-decide { background:transparent; border:0; padding:0; }
+  .ready-item .rq-item { grid-template-columns:minmax(0, 1fr); gap:20px; }
+  .ready-item .rq-decide { max-width:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px 24px; }
+  .ready-item .rq-decide form.release { flex:none; }
   button.danger-outline { background:transparent; color:var(--vs-danger-fg); border-color:currentColor; }
   button.danger-outline:hover { background:var(--vs-danger); border-color:var(--vs-danger); color:#fff; }
   #admin-alerts { margin-top:16px; }
