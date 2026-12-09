@@ -40,6 +40,12 @@ Thay đổi OpenSpec `disable-azure-devops-repos`: tạm tắt repo Azure DevOps
 - Liên kết Azure DevOps có sẵn chuyển "Tạm dừng" ở lần hỏi kế tiếp, nhà phát triển nhận một thông báo; "Tiếp tục theo dõi" bị từ chối (`repo_provider_disabled`).
 - Biến mới `FECO_REPO_AZURE_DEVOPS` (mặc định tắt) bật lại Azure DevOps.
 
+Thay đổi OpenSpec `desktop-release-environments`: bản dựng desktop cho dev và prod.
+
+- Pipeline desktop chọn môi trường trước khi dựng: nhánh `releases`, hoặc tag trên commit đã có trên `releases`, là prod; còn lại là dev (`scripts/desktop-env.sh`).
+- Prod dùng variable group `vietsoft-prod`, secure file `vietsoft-prod-1.root.json` và môi trường `vietsoft-prod` có người duyệt; tải lên Blob của prod chờ duyệt.
+- Lần chạy trên `dev` không nhắc tới tài nguyên của prod, nên vẫn chạy khi prod chưa được thiết lập.
+
 ## 1.22.0 (27/11/2026)
 
 Thay đổi OpenSpec `f-builder-feco-look`: V-Builder theo giao diện V-Launcher, chữ tiếng Việt hiện đủ dấu.

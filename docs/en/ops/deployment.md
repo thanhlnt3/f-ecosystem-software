@@ -208,8 +208,27 @@ Binding, SSH Agent, Timestamper. The agent needs Docker with `buildx`.
 
 ## 8. Desktop builds with Azure Pipelines
 
-Pipeline from `azure-pipelines-desktop.yml`. Triggers: branch `releases`, tags `v*`, or **Run
-pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-hosted agents):
+Pipeline from `azure-pipelines-desktop.yml` (stages **Build** and **Publish** in
+`ci/desktop-stages.yml`). Triggers: branch `releases`, tags `v*`, or **Run pipeline** by hand (for
+example on `dev`).
+
+**Dev or prod.** Stage **Detect** (`scripts/desktop-env.sh`) picks the environment before anything
+is built, because the launcher carries its server address, client ID and TUF root inside:
+
+| Run | Environment |
+| --- | --- |
+| branch `releases` | prod |
+| tag on a commit that is already on `releases` (also when it is on `dev` too) | prod |
+| any other tag (commit only on `dev`), branch `dev`, **Run pipeline** on another branch | dev |
+
+A tag only points at a commit, so the pipeline checks whether that commit is on `releases`. **Push
+`releases` first, then the tag**; a tag pushed first runs as dev. A tag name exists once, so the
+same version cannot go to both: release the next number to prod. Prod uses the `vietsoft-prod`
+group, the `vietsoft-prod-1.root.json` secure file and the `vietsoft-prod` environment, whose
+approvers must approve before anything is uploaded. Runs on `dev` never mention the prod resources,
+so they keep working before those exist.
+
+Stage **Build** (9 jobs on Microsoft-hosted agents):
 
 | Product | Windows x64 | macOS | Linux x64 |
 | --- | --- | --- | --- |
@@ -231,8 +250,9 @@ pipeline** by hand (for example on `dev`). Stage **Build** (9 jobs on Microsoft-
   `v1.2.3.app`, `v1.2.3-rc.1`) stops the run. Checkboxes still add products on a tag run. F-Builder
   keeps its own version in its file names (`f-builder-0.6.0-…`); its Blob folder uses the tag's.
 - The launcher is built with its configuration inside (task 6.6): server address
-  `LAUNCHER_SERVER_URL` and Hydra client ID `LAUNCHER_CLIENT_ID` from the `vietsoft-dev` group, and
-  the TUF `1.root.json` from the secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra
+  `LAUNCHER_SERVER_URL` and Hydra client ID `LAUNCHER_CLIENT_ID` from the `vietsoft-<env>` group,
+  and the TUF `1.root.json` from the secure file `vietsoft-<env>-1.root.json` (Library > Secure
+  files). Hydra
   uses the server address and TUF `<server>/tuf/`. `FECO_LAUNCHER_*` environment variables still
   override them; a missing value shows an error window instead of exiting silently.
 - F-Builder is built with the same server address (`LAUNCHER_SERVER_URL` → `F_BUILDER_FECO_SERVER`
@@ -267,18 +287,19 @@ after another: a full run took 1 h 50 min although its longest job took about 35
 
 ### Library setup (Pipelines > Library)
 
-The pipeline reads its settings from one variable group and one secure file, created once per
-environment. The YAML uses the dev names (`vietsoft-dev`, `vietsoft-dev-1.root.json`); production
-will need its own group and file, and the YAML updated to choose them.
+The pipeline reads its settings from one variable group, one secure file and one environment per
+environment (`<env>` is `dev` or `prod`). Create the prod ones **before** the first tag or
+`releases` run, otherwise Azure refuses to start that run.
 
-1. **Variable group:** Pipelines > Library > **+ Variable group**, name `vietsoft-dev`, add:
+1. **Variable group:** Pipelines > Library > **+ Variable group**, name `vietsoft-dev` (and
+   `vietsoft-prod`), add:
 
-   | Variable | Dev value | Secret | Used by |
-   | --- | --- | --- | --- |
-   | `STORAGE_ACCOUNT` | `vietsoftstoragedev` | no | Publish stage |
-   | `DOWNLOADS_SAS` | SAS token of the `downloads` container (step 4) | **yes** (lock icon) | Publish stage |
-   | `LAUNCHER_SERVER_URL` | `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/` | no | launcher build |
-   | `LAUNCHER_CLIENT_ID` | the launcher's Hydra client ID (step 5) | no | launcher build |
+   | Variable | Dev value | Prod value | Secret | Used by |
+   | --- | --- | --- | --- | --- |
+   | `STORAGE_ACCOUNT` | `vietsoftstoragedev` | `vietsoftstorageprod` | no | Publish stage |
+   | `DOWNLOADS_SAS` | SAS token of the `downloads` container (step 4) | same, for the prod account | **yes** (lock icon) | Publish stage |
+   | `LAUNCHER_SERVER_URL` | `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/` | `https://vietsoft-vm-prod.australiaeast.cloudapp.azure.com/` | no | launcher build |
+   | `LAUNCHER_CLIENT_ID` | the launcher's Hydra client ID on dev (step 5) | the one on prod (step 5) | no | launcher build |
 
    Click **Save**. After locking, the secret shows as `********`; never paste it into YAML, a commit or
    a chat.
@@ -286,8 +307,9 @@ will need its own group and file, and the YAML updated to choose them.
    click **View > Permit** when the first run asks). Do not use *Open access*. Optional: **Approvals and
    checks > Branch control** limited to `refs/heads/dev`, `refs/heads/releases`, `refs/tags/v*`.
 3. **Secure file:** Library > **Secure files** > **+ Secure file**, upload the TUF `1.root.json` kept
-   from the key ceremony, named exactly `vietsoft-dev-1.root.json` (the YAML looks for this name).
-   Give the pipeline permission the same way as in step 2.
+   from the key ceremony, named exactly `vietsoft-dev-1.root.json` (prod: `vietsoft-prod-1.root.json`,
+   from the prod ceremony; only the public `1.root.json`, never a key). Give the pipeline permission
+   the same way as in step 2.
 4. **SAS token** for `DOWNLOADS_SAS` (rights read, add, create, write; only the `downloads` container;
    HTTPS only). Create the container once, then the token; put the output into the variable:
 
@@ -303,13 +325,20 @@ az storage container generate-sas --account-name vietsoftstoragedev --account-ke
    value of `DOWNLOADS_SAS` (keep it locked) and **Save**.
 5. **Launcher client ID** for `LAUNCHER_CLIENT_ID`: register the launcher in Hydra on the VM (command
    below) and copy the printed `client_id`; set the same value on the server as
-   `FECO_LAUNCHER_CLIENT_ID`.
+   `FECO_LAUNCHER_CLIENT_ID`. Each environment's Hydra has its own clients, so dev and prod IDs
+   differ.
+6. **Environments:** Pipelines > **Environments** > **New environment**, names `vietsoft-dev` and
+   `vietsoft-prod` (resource *None*). On `vietsoft-prod`: **Approvals and checks** > **Approvals**,
+   add the release approvers (the group that approves `releases` in Jenkins). Give the pipeline
+   permission as in step 2. The Publish stage waits there for approval before uploading a prod build.
 
 | Error in the pipeline | Fix |
 | --- | --- |
 | Run waits with "needs permission to access a resource" | **View > Permit** (step 2) |
-| `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-dev" | Variable missing or misspelt in the group (step 1) |
-| `Secure file … could not be found` | File not uploaded, or its name differs from `vietsoft-dev-1.root.json` (step 3) |
+| `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-<env>" | Variable missing or misspelt in the group (step 1) |
+| `Secure file … could not be found` | File not uploaded, or its name differs from `vietsoft-<env>-1.root.json` (step 3) |
+| Run does not start: "Variable group vietsoft-prod could not be found" | Prod group missing; create it (step 1) |
+| A tag meant for prod built as dev | The tag was pushed before `releases`; push `releases`, then tag the next version |
 | `AuthenticationFailed` on upload | SAS token expired or wrong (step 4) |
 | `AuthorizationPermissionMismatch` on upload | Token without read; create it with `racw` (step 4) |
 

@@ -205,8 +205,27 @@ SSH Agent, Timestamper. Agent cần Docker có `buildx`.
 
 ## 8. Dựng ứng dụng desktop bằng Azure Pipelines
 
-Pipeline từ `azure-pipelines-desktop.yml`. Chạy khi: nhánh `releases`, tag `v*`, hoặc bấm **Run
-pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Microsoft):
+Pipeline từ `azure-pipelines-desktop.yml` (stage **Build** và **Publish** ở
+`ci/desktop-stages.yml`). Chạy khi: nhánh `releases`, tag `v*`, hoặc bấm **Run pipeline** (ví dụ
+trên `dev`).
+
+**Dev hay prod.** Stage **Detect** (`scripts/desktop-env.sh`) chọn môi trường trước khi dựng, vì
+launcher mang sẵn địa chỉ máy chủ, client ID và root TUF bên trong:
+
+| Lần chạy | Môi trường |
+| --- | --- |
+| nhánh `releases` | prod |
+| tag trên commit đã có trên `releases` (kể cả khi cũng có trên `dev`) | prod |
+| tag khác (commit chỉ có trên `dev`), nhánh `dev`, **Run pipeline** trên nhánh khác | dev |
+
+Tag chỉ trỏ tới commit, nên pipeline xem commit đó đã có trên `releases` chưa. **Đẩy `releases`
+trước rồi mới đẩy tag**; đẩy tag trước thì lần chạy thành dev. Mỗi tên tag chỉ có một, nên cùng một
+phiên bản không lên được cả hai: phát hành số kế tiếp lên prod. Prod dùng group `vietsoft-prod`,
+secure file `vietsoft-prod-1.root.json` và môi trường `vietsoft-prod`, nơi người duyệt phải duyệt
+trước khi tải lên. Lần chạy trên `dev` không nhắc tới tài nguyên của prod, nên vẫn chạy được khi
+chúng chưa có.
+
+Stage **Build** (9 job trên agent của Microsoft):
 
 | Sản phẩm | Windows x64 | macOS | Linux x64 |
 | --- | --- | --- | --- |
@@ -228,8 +247,8 @@ pipeline** (ví dụ trên `dev`). Stage **Build** (9 job trên agent của Micr
   `v1.2.3-rc.1`) làm lần chạy dừng. Ô đánh dấu vẫn thêm sản phẩm khi chạy từ tag. F-Builder giữ phiên
   bản riêng trong tên tệp (`f-builder-0.6.0-…`); thư mục trên Blob dùng phiên bản của tag.
 - Launcher được dựng kèm cấu hình bên trong (task 6.6): địa chỉ máy chủ `LAUNCHER_SERVER_URL` và
-  client ID Hydra `LAUNCHER_CLIENT_ID` lấy từ group `vietsoft-dev`, `1.root.json` của TUF lấy từ
-  secure file `vietsoft-dev-1.root.json` (Library > Secure files). Hydra dùng địa chỉ máy chủ, TUF ở
+  client ID Hydra `LAUNCHER_CLIENT_ID` lấy từ group `vietsoft-<env>`, `1.root.json` của TUF lấy từ
+  secure file `vietsoft-<env>-1.root.json` (Library > Secure files). Hydra dùng địa chỉ máy chủ, TUF ở
   `<máy chủ>/tuf/`. Biến môi trường `FECO_LAUNCHER_*` vẫn ghi đè được; thiếu giá trị thì hiện cửa sổ
   báo lỗi thay vì thoát im lặng.
 - F-Builder được dựng kèm cùng địa chỉ máy chủ (`LAUNCHER_SERVER_URL` → `F_BUILDER_FECO_SERVER` lúc
@@ -264,18 +283,19 @@ lâu nhất chỉ khoảng 35 phút.
 
 ### Thiết lập Library (Pipelines > Library)
 
-Pipeline đọc cấu hình từ một variable group và một secure file, tạo một lần cho mỗi môi trường.
-YAML đang dùng tên của dev (`vietsoft-dev`, `vietsoft-dev-1.root.json`); production sẽ cần group và
-tệp riêng, và sửa YAML để chọn chúng.
+Pipeline đọc cấu hình từ một variable group, một secure file và một môi trường cho mỗi môi trường
+(`<env>` là `dev` hoặc `prod`). Tạo bộ của prod **trước** lần chạy tag hay `releases` đầu tiên, nếu
+không Azure từ chối khởi động lần chạy đó.
 
-1. **Variable group:** Pipelines > Library > **+ Variable group**, tên `vietsoft-dev`, thêm:
+1. **Variable group:** Pipelines > Library > **+ Variable group**, tên `vietsoft-dev` (và
+   `vietsoft-prod`), thêm:
 
-   | Biến | Giá trị cho dev | Bí mật | Dùng ở |
-   | --- | --- | --- | --- |
-   | `STORAGE_ACCOUNT` | `vietsoftstoragedev` | không | stage Publish |
-   | `DOWNLOADS_SAS` | SAS token của container `downloads` (bước 4) | **có** (biểu tượng ổ khóa) | stage Publish |
-   | `LAUNCHER_SERVER_URL` | `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/` | không | dựng launcher |
-   | `LAUNCHER_CLIENT_ID` | client ID của launcher trong Hydra (bước 5) | không | dựng launcher |
+   | Biến | Giá trị cho dev | Giá trị cho prod | Bí mật | Dùng ở |
+   | --- | --- | --- | --- | --- |
+   | `STORAGE_ACCOUNT` | `vietsoftstoragedev` | `vietsoftstorageprod` | không | stage Publish |
+   | `DOWNLOADS_SAS` | SAS token của container `downloads` (bước 4) | như vậy, cho tài khoản prod | **có** (biểu tượng ổ khóa) | stage Publish |
+   | `LAUNCHER_SERVER_URL` | `https://vietsoft-vm-dev.malaysiawest.cloudapp.azure.com/` | `https://vietsoft-vm-prod.australiaeast.cloudapp.azure.com/` | không | dựng launcher |
+   | `LAUNCHER_CLIENT_ID` | client ID của launcher trong Hydra của dev (bước 5) | của prod (bước 5) | không | dựng launcher |
 
    Bấm **Save**. Sau khi khóa, giá trị bí mật hiện thành `********`; không bao giờ dán vào YAML, commit
    hay chat.
@@ -283,8 +303,9 @@ tệp riêng, và sửa YAML để chọn chúng.
    **View > Permit** khi lần chạy đầu hỏi). Không dùng *Open access*. Tùy chọn: **Approvals and checks
    > Branch control** chỉ cho `refs/heads/dev`, `refs/heads/releases`, `refs/tags/v*`.
 3. **Secure file:** Library > **Secure files** > **+ Secure file**, tải lên `1.root.json` của TUF giữ từ
-   buổi tạo khóa, đặt tên đúng `vietsoft-dev-1.root.json` (YAML tìm đúng tên này). Cấp quyền cho
-   pipeline như bước 2.
+   buổi tạo khóa, đặt tên đúng `vietsoft-dev-1.root.json` (prod: `vietsoft-prod-1.root.json`, từ buổi
+   tạo khóa của prod; chỉ `1.root.json` công khai, không bao giờ là khóa). Cấp quyền cho pipeline
+   như bước 2.
 4. **SAS token** cho `DOWNLOADS_SAS` (quyền read, add, create, write; chỉ container `downloads`; chỉ
    HTTPS). Tạo container một lần, rồi tạo token; dán kết quả vào biến:
 
@@ -300,12 +321,19 @@ az storage container generate-sas --account-name vietsoftstoragedev --account-ke
    `DOWNLOADS_SAS` (giữ khóa) và **Save**.
 5. **Client ID của launcher** cho `LAUNCHER_CLIENT_ID`: đăng ký launcher trong Hydra trên máy ảo (lệnh
    bên dưới) và chép `client_id` in ra; đặt cùng giá trị cho máy chủ là `FECO_LAUNCHER_CLIENT_ID`.
+   Hydra của mỗi môi trường có client riêng, nên ID của dev và prod khác nhau.
+6. **Môi trường:** Pipelines > **Environments** > **New environment**, tên `vietsoft-dev` và
+   `vietsoft-prod` (resource *None*). Trên `vietsoft-prod`: **Approvals and checks** > **Approvals**,
+   thêm người duyệt phát hành (nhóm duyệt `releases` trong Jenkins). Cấp quyền cho pipeline như bước
+   2. Stage Publish chờ ở đây cho tới khi được duyệt rồi mới tải bản prod lên.
 
 | Lỗi trong pipeline | Cách sửa |
 | --- | --- |
 | Lần chạy chờ với "needs permission to access a resource" | **View > Permit** (bước 2) |
-| `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-dev" | Thiếu biến hoặc sai tên trong group (bước 1) |
-| `Secure file … could not be found` | Chưa tải tệp, hoặc tên khác `vietsoft-dev-1.root.json` (bước 3) |
+| `LAUNCHER_SERVER_URL` / `LAUNCHER_CLIENT_ID` "chưa đặt trong vietsoft-<env>" | Thiếu biến hoặc sai tên trong group (bước 1) |
+| `Secure file … could not be found` | Chưa tải tệp, hoặc tên khác `vietsoft-<env>-1.root.json` (bước 3) |
+| Lần chạy không khởi động: "Variable group vietsoft-prod could not be found" | Chưa có group của prod; tạo nó (bước 1) |
+| Tag định cho prod lại dựng thành dev | Tag được đẩy trước `releases`; đẩy `releases`, rồi tag phiên bản kế tiếp |
 | `AuthenticationFailed` khi tải lên | SAS token hết hạn hoặc sai (bước 4) |
 | `AuthorizationPermissionMismatch` khi tải lên | Token thiếu quyền read; tạo lại với `racw` (bước 4) |
 
