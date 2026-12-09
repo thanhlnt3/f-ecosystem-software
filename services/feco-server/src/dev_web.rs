@@ -80,6 +80,8 @@ struct HomePage {
     txt_record: String,
     members: Vec<MemberView>,
     apps: Vec<DevApp>,
+    /// Danh sách app kèm phiên bản mới nhất và nguồn (trang bắt đầu khi đã có app).
+    app_rows: Vec<AppRow>,
     /// Hộp thoại "Nộp app" (thay đổi repo-linked-submission): mở được khi có quyền sửa và đã
     /// chấp nhận thỏa thuận hiện hành.
     can_submit: bool,
@@ -239,6 +241,71 @@ fn role_label(lang: Lang, role: Role) -> String {
     }
 }
 
+/// Một dòng trong danh sách app của cổng nhà phát triển.
+struct AppRow {
+    app_id: String,
+    name: String,
+    /// Chữ cái đầu của tên, cho ô biểu tượng.
+    initial: String,
+    /// Phiên bản mới nhất; rỗng khi chưa có phiên bản.
+    version: String,
+    status: String,
+    /// Lớp màu của nhãn trạng thái: `ok`, `warn`, `info`, `error` hoặc rỗng.
+    tone: &'static str,
+    /// "GitHub", "GitLab"… khi liên kết repo; rỗng khi tải lên tay.
+    repo: String,
+}
+
+async fn app_rows(state: &AppState, lang: Lang, apps: &[DevApp]) -> DevResult<Vec<AppRow>> {
+    let ids: Vec<&str> = apps.iter().map(|a| a.app_id.as_str()).collect();
+    let latest: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT DISTINCT ON (app_id) app_id, version, status FROM app_versions
+         WHERE app_id = ANY($1) ORDER BY app_id, created_at DESC",
+    )
+    .bind(&ids)
+    .fetch_all(&state.db)
+    .await?;
+    let repos: Vec<(String, String)> =
+        sqlx::query_as("SELECT app_id, provider FROM repo_links WHERE app_id = ANY($1)")
+            .bind(&ids)
+            .fetch_all(&state.db)
+            .await?;
+    Ok(apps
+        .iter()
+        .map(|a| {
+            let (version, status) = latest
+                .iter()
+                .find(|l| l.0 == a.app_id)
+                .map(|l| (l.1.clone(), l.2.as_str()))
+                .unwrap_or_default();
+            AppRow {
+                app_id: a.app_id.clone(),
+                name: a.name.clone(),
+                initial: a.name.chars().next().map(|c| c.to_uppercase().collect()).unwrap_or_default(),
+                status: if version.is_empty() {
+                    lang.t("dev.no_version_badge").to_owned()
+                } else {
+                    status_label(lang, status)
+                },
+                tone: match status {
+                    "released" => "ok",
+                    "approved" => "info",
+                    "pending_review" => "warn",
+                    "rejected" => "error",
+                    _ => "",
+                },
+                version,
+                repo: repos
+                    .iter()
+                    .find(|r| r.0 == a.app_id)
+                    .and_then(|r| crate::repo_link::Provider::parse(&r.1))
+                    .map(|p| p.label().to_owned())
+                    .unwrap_or_default(),
+            }
+        })
+        .collect())
+}
+
 fn status_label(lang: Lang, status: &str) -> String {
     lang.t(&format!("dev.status.{status}")).to_owned()
 }
@@ -338,6 +405,7 @@ async fn render_home_with(
             txt_record: String::new(),
             members: Vec::new(),
             apps: Vec::new(),
+            app_rows: Vec::new(),
             can_submit: false,
             submit,
             platforms: SUBMIT_PLATFORMS,
@@ -399,6 +467,7 @@ async fn render_home_with(
                     })
                     .collect();
                 page.apps = dev::apps(&state.db, m.account.id).await?;
+                page.app_rows = app_rows(state, lang, &page.apps).await?;
             }
         }
         page.messages = messages;

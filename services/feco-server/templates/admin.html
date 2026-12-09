@@ -40,54 +40,77 @@
 {% else %}
 <div class="card">
 {% if section == "reviews" %}
-<h2>{{ i18n.t("admin.nav.reviews") }}</h2>
-<section id="ready-queue" aria-labelledby="ready-title">
+<div class="rq-head">
+  <h2>{{ i18n.t("admin.nav.reviews") }}</h2>
+  <p class="rq-counts" id="rq-counts"><a href="#ready-queue"><strong>{{ ready.len() }}</strong> {{ i18n.t("admin.ready.title") }}</a><a href="#manual-queue"><strong>{{ reviews.len() }}</strong> {{ i18n.t("admin.ready.manual_title") }}</a><a href="#admin-alerts-title"><strong>{{ alerts.len() }}</strong> {{ i18n.t("admin.alerts") }}</a></p>
+</div>
+<section id="ready-queue" class="rq-section" aria-labelledby="ready-title">
 <h3 id="ready-title">{{ i18n.t("admin.ready.title") }}</h3>
 {% if ready.is_empty() %}<p class="muted" id="ready-empty">{{ i18n.t("admin.ready.empty") }}</p>{% endif %}
 {% for r in ready %}
 <div class="review ready-item" data-app="{{ r.app }}" data-version="{{ r.version }}">
-  <strong>{{ r.name }} {{ r.version }}</strong> <a class="muted" href="/admin/apps/{{ r.app }}">{{ r.app }}</a>{% if !r.developer.is_empty() %} · <span class="queue-developer">{{ r.developer }}</span>{% endif %}
-  <div class="muted"><span class="ready-source">{{ r.origin }}</span> · {{ i18n.t("admin.waited") }} {{ r.waited }}</div>
-  <div class="ready-checks">{{ r.checks }}</div>
-  {% if let Some(s) = r.report %}{% include "source_report.html" %}{% endif %}
-  {% if r.releasing %}<p class="muted">{{ i18n.t("dev.status.releasing") }}</p>{% else %}
-  <form method="post" action="/admin/reviews/{{ r.version_id }}/release" class="release">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <button type="submit">{{ i18n.t("admin.ready.release") }} {{ r.name }} {{ r.version }}</button>
-  </form>
-  {% endif %}
+  <div class="rq-item">
+    <div class="rq-evidence">
+      <p class="rq-title"><strong>{{ r.name }}</strong> <span class="rq-ver">{{ r.version }}</span></p>
+      <p class="rq-meta muted"><a href="/admin/apps/{{ r.app }}">{{ r.app }}</a>{% if !r.developer.is_empty() %} · <span class="queue-developer">{{ r.developer }}</span>{% endif %} · <span class="ready-source">{{ r.origin }}</span> · {{ i18n.t("admin.waited") }} {{ r.waited }}</p>
+      <p class="ready-checks">{{ r.checks }}</p>
+      {% if let Some(s) = r.report %}{% include "source_report.html" %}{% endif %}
+    </div>
+    <div class="rq-decide">
+    {% if r.releasing %}<p class="muted">{{ i18n.t("dev.status.releasing") }}</p>{% else %}
+    <form method="post" action="/admin/reviews/{{ r.version_id }}/release" class="release">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <button type="submit">{{ i18n.t("admin.ready.release") }} {{ r.name }} {{ r.version }}</button>
+    </form>
+    {% endif %}
+    </div>
+  </div>
 </div>
 {% endfor %}
 </section>
-<h3>{{ i18n.t("admin.ready.manual_title") }}</h3>
-{% include "admin_toolbar.html" %}
+<section id="manual-queue" class="rq-section" aria-labelledby="manual-title">
+<h3 id="manual-title">{{ i18n.t("admin.ready.manual_title") }}</h3>
+<div class="rq-filter">{% include "admin_toolbar.html" %}</div>
 {% if reviews.is_empty() && !toolbar.active %}<p class="muted">{{ i18n.t("admin.queue_empty") }}</p>{% endif %}
+{% if !reviews.is_empty() %}<p class="rq-note muted">{{ i18n.t("admin.vm_note") }}</p>{% endif %}
 {% for r in reviews %}
 <div class="review queue-item" data-app="{{ r.app }}" data-version="{{ r.version }}">
-  <strong>{{ r.app }} {{ r.version }}</strong>{% if !r.developer.is_empty() %} · <span class="queue-developer">{{ r.developer }}</span>{% endif %} · <span class="muted">{{ i18n.t("admin.waited") }} {{ r.waited }} · {{ r.reason }}</span>
-  <h3>{{ i18n.t("admin.diff") }}</h3>
-  <ul class="diff">{% for d in r.diff %}<li>{{ d }}</li>{% endfor %}</ul>
-  {% if !r.checks.is_empty() %}<details><summary>{{ i18n.t("admin.checks") }}</summary><ul>{% for c in r.checks %}<li><code>{{ c }}</code></li>{% endfor %}</ul></details>{% endif %}
-  {% if let Some(s) = r.source %}{% include "source_report.html" %}{% endif %}
-  <p class="muted">{{ i18n.t("admin.vm_note") }}</p>
-  <form method="post" action="/admin/reviews/{{ r.version_id }}/approve" class="approve">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <input type="text" name="note" placeholder="{{ i18n.t("admin.note") }}" required>
-    <button type="submit">{{ i18n.t("admin.approve") }}</button>
-  </form>
-  <form method="post" action="/admin/reviews/{{ r.version_id }}/reject" class="reject">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <select name="clause" aria-label="{{ i18n.t("policy.clause") }}">{% for (code, label) in clauses %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
-    <input type="text" name="note" placeholder="{{ i18n.t("admin.note") }}" required>
-    <button type="submit" class="danger">{{ i18n.t("admin.reject") }}</button>
-  </form>
+  <div class="rq-item">
+    <div class="rq-evidence">
+      <p class="rq-title"><a href="/admin/apps/{{ r.app }}"><strong>{{ r.app }}</strong></a> <span class="rq-ver">{{ r.version }}</span></p>
+      <p class="rq-meta muted">{% if !r.developer.is_empty() %}<span class="queue-developer">{{ r.developer }}</span> · {% endif %}{{ i18n.t("admin.waited") }} {{ r.waited }}</p>
+      <p class="rq-reason"><span class="badge warn">{{ r.reason }}</span></p>
+      <h4>{{ i18n.t("admin.diff") }}</h4>
+      <ul class="diff">{% for d in r.diff %}<li>{{ d }}</li>{% endfor %}</ul>
+      {% if !r.checks.is_empty() %}<details class="rq-checks"><summary>{{ i18n.t("admin.checks") }}</summary><ul>{% for c in r.checks %}<li><code>{{ c }}</code></li>{% endfor %}</ul></details>{% endif %}
+      {% if let Some(s) = r.source %}{% include "source_report.html" %}{% endif %}
+    </div>
+    <div class="rq-decide" role="group" aria-label="{{ i18n.t("admin.decision") }} {{ r.app }} {{ r.version }}">
+      <form method="post" action="/admin/reviews/{{ r.version_id }}/approve" class="approve">
+        <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+        <label for="approve-{{ r.version_id }}">{{ i18n.t("admin.approve_note") }}</label>
+        <input type="text" name="note" id="approve-{{ r.version_id }}" placeholder="{{ i18n.t("admin.note") }}" required>
+        <button type="submit">{{ i18n.t("admin.approve") }}</button>
+      </form>
+      <form method="post" action="/admin/reviews/{{ r.version_id }}/reject" class="reject">
+        <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+        <label for="clause-{{ r.version_id }}">{{ i18n.t("admin.reject_note") }}</label>
+        <select name="clause" id="clause-{{ r.version_id }}" aria-label="{{ i18n.t("policy.clause") }}">{% for (code, label) in clauses %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
+        <input type="text" name="note" placeholder="{{ i18n.t("admin.note") }}" aria-label="{{ i18n.t("admin.note") }}" required>
+        <button type="submit" class="danger-outline">{{ i18n.t("admin.reject") }}</button>
+      </form>
+    </div>
+  </div>
 </div>
 {% endfor %}
+</section>
+<section class="rq-section" aria-labelledby="admin-alerts-title">
 <h3 id="admin-alerts-title">{{ i18n.t("admin.alerts") }}</h3>
 {% if alerts.is_empty() %}<p class="muted" id="admin-alerts-empty">{{ i18n.t("admin.alerts_none") }}</p>{% endif %}
 <table id="admin-alerts">
-{% for a in alerts %}<tr class="admin-alert" data-kind="{{ a.kind }}" data-app="{{ a.app }}" data-version="{{ a.version }}"><td><span class="badge warn"{% if a.kind == "late_detection" %} style="color:var(--err)"{% endif %}>{{ a.kind_label }}</span> {{ a.message }}<br><span class="muted">{{ a.at }}</span>{% if !a.lines.is_empty() %}<ul class="alert-lines">{% for l in a.lines %}<li><code>{{ l }}</code></li>{% endfor %}</ul>{% endif %}</td></tr>{% endfor %}
+{% for a in alerts %}<tr class="admin-alert" data-kind="{{ a.kind }}" data-app="{{ a.app }}" data-version="{{ a.version }}"><td class="al-kind"><span class="badge {% if a.kind == "late_detection" %}error{% else %}warn{% endif %}">{{ a.kind_label }}</span></td><td class="al-msg">{{ a.message }}{% if !a.lines.is_empty() %}<ul class="alert-lines">{% for l in a.lines %}<li><code>{{ l }}</code></li>{% endfor %}</ul>{% endif %}</td><td class="al-at muted">{{ a.at }}</td></tr>{% endfor %}
 </table>
+</section>
 {% endif %}
 
 {% if section == "app" %}{% if let Some(a) = app %}

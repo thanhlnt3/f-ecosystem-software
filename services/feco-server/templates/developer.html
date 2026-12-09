@@ -133,9 +133,10 @@
   .start-card button { align-self:flex-start; width:auto; margin-top:.75rem; }
   .rec { padding:.1rem .55rem; border-radius:999px; background:var(--vs-info-bg); color:var(--vs-info-fg); font-size:.78rem; font-weight:700; }
   .start-guide { margin:1rem 0 0; }
-  .new-app { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin:1rem 0 1.5rem; }
-  .new-app h3 { margin:0; font-size:1rem; }
-  .new-app button { width:auto; margin:0; }
+  .new-app { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin:0 0 1.5rem; padding:1rem 1.25rem; border:1px dashed var(--vs-border); border-top:0; border-radius:0 0 12px 12px; }
+  .new-app h3 { margin:0 auto 0 0; font-size:1rem; }
+  .new-app button { width:auto; margin:0; min-height:42px; }
+  @media (max-width:640px) { .new-app h3 { flex-basis:100%; } .new-app button { flex:1 1 auto; } }
   .submit-dialog details { margin-top:1rem; }
   #cli-tools { margin:1.5rem 0; }
   #cli-tools form button { width:auto; }
@@ -162,11 +163,18 @@
 </section>
 {% else %}<p class="muted">{{ i18n.t("dev.no_apps") }}</p>{% endif %}
 {% else %}
-<ul id="apps">{% for a in apps %}<li><a href="/developer/apps/{{ a.app_id }}">{{ a.name }}</a> <span class="muted">{{ a.app_id }}</span></li>{% endfor %}</ul>
+<ul id="apps" class="app-rows">{% for a in app_rows %}
+  <li class="app-row">
+    <span class="app-row__mark" aria-hidden="true">{{ a.initial }}</span>
+    <span class="app-row__name"><a href="/developer/apps/{{ a.app_id }}">{{ a.name }}</a><span class="muted">{{ a.app_id }}</span></span>
+    <span class="app-row__ver">{% if !a.version.is_empty() %}<span class="rq-ver">{{ a.version }}</span>{% endif %}<span class="badge {{ a.tone }}">{{ a.status }}</span></span>
+    <span class="app-row__src muted">{% if a.repo.is_empty() %}{{ i18n.t("dev.source_upload") }}{% else %}{{ i18n.t("dev.source_repo") }} {{ a.repo }}{% endif %}</span>
+  </li>{% endfor %}
+</ul>
 {% if can_edit %}
 <div class="new-app" id="new-app" role="group" aria-labelledby="new-app-title">
   <h3 id="new-app-title">{{ i18n.t("dev.new_app_heading") }}</h3>
-  {% if can_submit %}<button type="button" class="secondary" id="submit-app-open" aria-haspopup="dialog" aria-controls="submit-app">{{ i18n.t("dev.link_repo") }}</button>{% endif %}
+  {% if can_submit %}<button type="button" id="submit-app-open" aria-haspopup="dialog" aria-controls="submit-app">{{ i18n.t("dev.link_repo") }}</button>{% endif %}
   <button type="button" class="secondary" id="create-app-open" aria-haspopup="dialog" aria-controls="create-app">{{ i18n.t("dev.create_app") }}</button>
 </div>
 {% endif %}

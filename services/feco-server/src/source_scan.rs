@@ -627,7 +627,10 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
             commit.get(..10).unwrap_or(&commit)
         )
     } else {
-        format!("source.zip ({} KB)", size.unwrap_or(0) / 1024)
+        match size.unwrap_or(0) {
+            n if n < 1024 => format!("source.zip ({n} B)"),
+            n => format!("source.zip ({} KB)", n / 1024),
+        }
     };
     let status = status.unwrap_or_default();
     let parsed: Option<Report> = report

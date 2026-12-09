@@ -1158,6 +1158,8 @@ async fn render_reviews_q(
                 "ready_to_release" => lang.t("alert.ready_to_release").to_owned(),
                 "manual_review" => lang.t("alert.manual_review").to_owned(),
                 "rollback" => lang.t("alert.rollback").to_owned(),
+                crate::storage::SAS_ALERT => lang.t("alert.blob_sas_expiring").to_owned(),
+                "role_request" => lang.t("alert.role_request").to_owned(),
                 other => other.to_owned(),
             },
             message: a.message,
