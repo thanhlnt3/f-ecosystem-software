@@ -392,10 +392,34 @@
   .filters input[type=search], .filters input[type=text] { flex:1 1 240px; width:auto; }
   .filters select { width:auto; min-width:150px; }
   .filters label { margin:0; }
-  .list-tools { margin:8px 0 16px; padding:14px; border:1px solid var(--vs-border); border-radius:var(--r); background:var(--vs-card); }
-  .list-tools .list-date { display:inline-flex; gap:6px; align-items:center; font-weight:500; margin:0; }
-  .list-tools input[type=date] { width:auto; }
-  @media (max-width:800px) { .admin-main table { display:block; overflow-x:auto; } .list-tools input[type=search] { flex-basis:100%; } .list-tools .list-date { flex:1 1 45%; } }
+  /* Thanh lọc danh sách quản trị: hàng tìm kiếm, rồi hàng tinh chỉnh (trạng thái, thứ tự, khoảng ngày, số dòng). */
+  .list-tools { display:grid; gap:10px; margin:12px 0 20px; }
+  .list-tools .lt-main { display:flex; gap:10px; }
+  /* Ô tìm kiếm có biểu tượng, dùng chung cho mọi biểu mẫu lọc. */
+  .search-field { position:relative; flex:1 1 260px; min-width:0; }
+  .search-field svg { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--vs-muted-fg); pointer-events:none; }
+  .filters .search-field input, .search-field input { width:100%; padding-left:42px; }
+  form.filters > button { min-width:96px; }
+  form.filters:not(.list-tools) { margin:12px 0 20px; flex-wrap:nowrap; }
+  .list-tools .lt-search { flex:1 1 auto; }
+  .list-tools #list-apply { flex:none; min-width:96px; }
+  .list-tools .lt-refine { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  .list-tools .lt-refine select { width:auto; min-width:0; min-height:40px; padding-left:12px; font-size:.9rem; }
+  .list-tools .lt-dates { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 4px 0 12px; border:1px solid var(--vs-border); border-radius:var(--r-sm); background:var(--vs-bg); }
+  .list-tools .lt-dates:focus-within { border-color:var(--vs-ring); box-shadow:0 0 0 3px color-mix(in srgb, var(--vs-ring) 25%, transparent); }
+  .list-tools .list-date { margin:0; font-size:.85rem; font-weight:500; color:var(--vs-muted-fg); }
+  .list-tools .lt-dates input[type=date] { width:auto; min-height:36px; padding:0 6px; border:0; background:transparent; font-size:.9rem; box-shadow:none; }
+  .list-tools .lt-dash { color:var(--vs-muted-fg); }
+  .list-tools .lt-dates input[type=date]:focus { outline:none; box-shadow:none; border:0; }
+  .list-tools .lt-meta { display:inline-flex; align-items:center; gap:12px; margin-left:auto; font-size:.9rem; }
+  .list-tools #list-clear { font-weight:700; }
+  @media (max-width:800px) {
+    .admin-main table { display:block; overflow-x:auto; }
+    .list-tools .lt-refine select { flex:1 1 40%; }
+    .list-tools .lt-dates { flex:1 1 100%; display:grid; grid-template-columns:auto minmax(0, 1fr); padding:4px 4px 4px 12px; }
+    .list-tools .lt-dates .lt-dash { display:none; }
+    .list-tools .lt-meta { margin-left:0; }
+  }
 
   /* ---------- thẻ app (lưới cũ) ---------- */
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:20px; margin-top:var(--gap); padding:0; list-style:none; }
@@ -1080,6 +1104,7 @@
     <symbol id="h-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16" cy="13.5" r="1.4" fill="currentColor"/></g></symbol>
     <symbol id="h-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></g></symbol>
     <symbol id="h-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></g></symbol>
+    <symbol id="h-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
     <symbol id="h-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="h-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="h-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>

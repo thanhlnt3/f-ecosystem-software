@@ -254,7 +254,7 @@
 {% if section == "users" %}
 <h2>{{ i18n.t("admin.nav.users") }}</h2>
 <form method="get" action="/admin/users" class="filters">
-  <input type="search" name="q" value="{{ query }}" placeholder="{{ i18n.t("admin.user_search") }}">
+  <span class="search-field"><svg width="18" height="18" aria-hidden="true"><use href="#h-search"/></svg><input type="search" name="q" value="{{ query }}" placeholder="{{ i18n.t("admin.user_search") }}" aria-label="{{ i18n.t("admin.user_search") }}"></span>
   <button type="submit">{{ i18n.t("admin.search") }}</button>
 </form>
 {% for u in users %}

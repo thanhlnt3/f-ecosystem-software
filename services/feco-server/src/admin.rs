@@ -1213,15 +1213,12 @@ async fn render_reviews_q(
         .map(|c| {
             (
                 c.code.to_owned(),
-                format!(
-                    "{} {}",
-                    c.number,
-                    if lang == Lang::Vi {
-                        c.title_vi
-                    } else {
-                        c.title_en
-                    }
-                ),
+                if lang == Lang::Vi {
+                    c.title_vi
+                } else {
+                    c.title_en
+                }
+                .to_owned(),
             )
         })
         .collect();
