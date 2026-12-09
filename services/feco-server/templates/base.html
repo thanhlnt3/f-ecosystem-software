@@ -432,7 +432,7 @@
   .rq-decide { display:grid; gap:18px; padding:18px; border-radius:var(--r); background:var(--vs-bg); border:1px solid var(--vs-border); }
   .rq-decide form { display:grid; gap:8px; margin:0; }
   .rq-decide label { margin:0; font-size:.85rem; }
-  .rq-decide input[type=text], .rq-decide select { min-height:42px; background:var(--vs-card); }
+  .rq-decide input[type=text], .rq-decide select { min-height:42px; background-color:var(--vs-card); }
   .rq-decide button { width:auto; min-height:42px; margin:4px 0 0; justify-self:start; }
   .rq-decide form.reject { padding-top:18px; border-top:1px solid var(--vs-border); }
   .rq-decide form.release button { margin:0; }
@@ -442,6 +442,9 @@
   button.danger-outline { background:transparent; color:var(--vs-danger-fg); border-color:currentColor; }
   button.danger-outline:hover { background:var(--vs-danger); border-color:var(--vs-danger); color:#fff; }
   #admin-alerts { margin-top:16px; }
+  #tuf-jobs .nowrap { white-space:nowrap; }
+  #tuf-jobs .nowrap code { word-break:normal; }
+  #tuf-jobs .num { font-variant-numeric:tabular-nums; }
   #admin-alerts td { padding:14px 16px; }
   #admin-alerts .al-kind { width:1%; white-space:nowrap; }
   #admin-alerts .al-kind .badge { margin-left:0; }

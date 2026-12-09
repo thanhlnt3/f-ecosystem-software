@@ -18,6 +18,7 @@
 <h1>{{ i18n.t("admin.nav.tuf_jobs") }}</h1>
 <p class="muted">{{ i18n.t("tuf.intro") }}</p>
 {% if jobs.is_empty() %}<p class="muted" id="tuf-jobs-empty">{{ i18n.t("tuf.empty") }}</p>{% else %}
+<div class="table-scroll">
 <table id="tuf-jobs">
   <thead><tr>
     <th>#</th><th>{{ i18n.t("tuf.kind") }}</th><th>{{ i18n.t("tuf.requested_by") }}</th>
@@ -27,8 +28,8 @@
   <tbody>
   {% for j in jobs %}
   <tr data-id="{{ j.id }}" data-status="{{ j.status }}">
-    <td>{{ j.id }}</td><td><code>{{ j.kind }}</code></td><td>{{ j.requested_by }}</td>
-    <td>{{ j.status_label }}</td><td>{{ j.attempts }}</td><td>{{ j.created }}</td><td>{{ j.next }}</td>
+    <td class="num">{{ j.id }}</td><td class="nowrap"><code>{{ j.kind }}</code></td><td>{{ j.requested_by }}</td>
+    <td class="nowrap">{{ j.status_label }}</td><td class="num">{{ j.attempts }}</td><td class="nowrap">{{ j.created }}</td><td class="nowrap">{{ j.next }}</td>
     <td style="white-space:pre-line">{{ j.error }}</td>
     <td>{% if j.cancellable %}<form method="post" action="/admin/tuf-jobs/{{ j.id }}/cancel">
       <input type="hidden" name="feco_csrf" value="{{ csrf }}">
@@ -38,6 +39,7 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% endif %}
   </main>
 </div>
