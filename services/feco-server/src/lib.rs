@@ -349,6 +349,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/me", get(api::me))
         .route("/v1/entitlements", get(entitlements::api_list))
         .route("/v1/catalog", get(store_web::api_list))
+        .route("/v1/upcoming", get(upcoming::api_list))
         .route("/v1/catalog/installs", post(store_web::api_install))
         .route(
             "/v1/catalog/installs/{app}",

@@ -2157,8 +2157,13 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
         .text()
         .await
         .unwrap();
-    assert!(list.contains(r#"<option value="linux" selected>Linux</option>"#), "{list}");
-    assert!(get(&user, &format!("/store/{builder}")).await.contains("Linux (x64)"));
+    assert!(
+        list.contains(r#"<option value="linux" selected>Linux</option>"#),
+        "{list}"
+    );
+    assert!(get(&user, &format!("/store/{builder}"))
+        .await
+        .contains("Linux (x64)"));
     assert_eq!(
         catalog_ids(&format!("q={stamp}&verified=1")).await,
         vec![paid.clone()]
@@ -3155,6 +3160,21 @@ async fn developer_portal_end_to_end() {
         .await
         .unwrap();
     assert_eq!(res.status(), 404);
+    // launcher-store-sync, scenario "App bị xóa trên web": target của app bị gỡ khỏi kho TUF nên
+    // V-Launcher không còn thấy app sau lần đồng bộ kế tiếp. Máy chủ kiểm thử có thể đã tự xử lý
+    // yêu cầu ký; xử lý thêm ở đây cho chắc rồi chờ tối đa 30 giây.
+    let prefix = format!("{app_id}-");
+    let mut gone = false;
+    for _ in 0..30 {
+        feco_server::tuf_queue::process(&st).await.unwrap();
+        let synced = tuf.sync().await.unwrap();
+        if !synced.targets.keys().any(|t| t.starts_with(&prefix)) {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    assert!(gone, "app đã xóa vẫn còn trong kho TUF");
 }
 
 // ---------- Nhóm 9: kiểm duyệt (spec app-review) ----------
@@ -6227,7 +6247,10 @@ async fn admin_console_end_to_end() {
     let refunds = get(&pm, "/admin/refunds").await;
     // Biểu mẫu hoàn tiền có nhãn cho từng ô.
     for id in ["refund-tx", "refund-amount", "refund-reason"] {
-        assert!(refunds.contains(&format!(r#"for="{id}""#)), "thiếu nhãn {id}");
+        assert!(
+            refunds.contains(&format!(r#"for="{id}""#)),
+            "thiếu nhãn {id}"
+        );
     }
     let (status, page) = post(
         &pm,
@@ -6469,7 +6492,12 @@ async fn admin_console_end_to_end() {
     // Dòng người giữ vai trò có nút "Sửa" mang sẵn email và mã vai trò để điền biểu mẫu.
     let doc = Html::parse_document(&page);
     let edit = doc
-        .select(&Selector::parse(&format!(r#"#members tr[data-subject="{customer}"] .member-edit"#)).unwrap())
+        .select(
+            &Selector::parse(&format!(
+                r#"#members tr[data-subject="{customer}"] .member-edit"#
+            ))
+            .unwrap(),
+        )
         .next()
         .expect("dòng vừa cấp quyền có nút Sửa");
     assert_eq!(edit.value().attr("data-email"), Some(cust_email.as_str()));
@@ -7312,7 +7340,11 @@ async fn profile_page_and_french() {
     let rows = Html::parse_document(&sessions_page)
         .select(&Selector::parse("#sessions tr[data-session]").unwrap())
         .count();
-    assert_eq!(text("#stat-sessions .stat-value"), rows.to_string(), "{sessions_page}");
+    assert_eq!(
+        text("#stat-sessions .stat-value"),
+        rows.to_string(),
+        "{sessions_page}"
+    );
     assert!(page.contains("Đã xác minh"), "{page}");
     assert!(text("#two-factor").contains("Chưa bật"));
     assert!(!page.contains("link-admin") && !page.contains("link-developer"));

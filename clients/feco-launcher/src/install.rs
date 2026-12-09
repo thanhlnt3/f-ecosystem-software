@@ -369,6 +369,18 @@ impl Launcher {
         self.save()
     }
 
+    /// Phần mềm sắp ra mắt máy chủ đang giới thiệu (thay đổi launcher-store-sync).
+    pub fn set_upcoming(
+        &mut self,
+        apps: Vec<crate::auth::UpcomingApp>,
+    ) -> Result<(), LauncherError> {
+        if self.state.upcoming == apps {
+            return Ok(());
+        }
+        self.state.upcoming = apps;
+        self.save()
+    }
+
     pub fn revocation(&self, target: &str) -> Option<&Revocation> {
         self.state
             .revocations
@@ -443,7 +455,11 @@ impl Launcher {
     /// Chuyển `app` về bản đích quản trị chỉ định: dùng lại bản trước trên máy nếu đúng bản đó và
     /// còn tệp, nếu không thì tải và xác minh qua TUF như cài thường (nguyên tử: lỗi thì bản đang
     /// cài vẫn mở được, lần kiểm tra sau thử lại). Dữ liệu cục bộ của app giữ nguyên.
-    pub async fn downgrade(&mut self, app: &str, now: Timestamp) -> Result<Downgrade, LauncherError> {
+    pub async fn downgrade(
+        &mut self,
+        app: &str,
+        now: Timestamp,
+    ) -> Result<Downgrade, LauncherError> {
         let entry = self
             .downgrade_for(app)
             .cloned()

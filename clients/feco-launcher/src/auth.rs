@@ -490,6 +490,29 @@ impl Auth {
         Ok(AccountRole::from_json(&body))
     }
 
+    /// Phần mềm sắp ra mắt (`GET /v1/upcoming`), cùng danh sách với trang chủ và `/upcoming` trên
+    /// web (thay đổi launcher-store-sync).
+    pub async fn upcoming(&self) -> Result<Vec<UpcomingApp>, AuthError> {
+        let url = self.server.join("v1/upcoming").expect("URL máy chủ hợp lệ");
+        let res = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        if !res.status().is_success() {
+            return Err(AuthError::Failed(format!(
+                "/v1/upcoming trả {}",
+                res.status()
+            )));
+        }
+        let body: Value = res
+            .json()
+            .await
+            .map_err(|e| AuthError::Failed(e.to_string()))?;
+        Ok(parse_upcoming(&body, &self.server))
+    }
+
     /// Giá V-Coin của các app có giá, từ danh mục công khai (`GET /v1/catalog`), để hiện giá cả
     /// khi chưa đăng nhập.
     pub async fn catalog_prices(&self) -> Result<HashMap<String, i64>, AuthError> {
@@ -967,6 +990,71 @@ impl AccountRole {
     }
 }
 
+/// Phần mềm sắp ra mắt hiện trong Cửa hàng của launcher (thay đổi launcher-store-sync). Chưa cài
+/// được; bấm vào thì mở trang giới thiệu trên web.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct UpcomingApp {
+    pub slug: String,
+    pub name: String,
+    #[serde(default)]
+    pub developer: String,
+    #[serde(default)]
+    pub tagline: String,
+    /// Màu nền logo `#RRGGBB`.
+    #[serde(default)]
+    pub tint: String,
+    /// Trang giới thiệu trên web (chỉ https, hoặc máy dev).
+    #[serde(default)]
+    pub url: Option<String>,
+    /// Logo PNG mã hóa base64.
+    #[serde(default)]
+    pub icon: Option<String>,
+}
+
+impl UpcomingApp {
+    /// Màu nền logo (RGB); sai dạng thì màu xám đậm.
+    pub fn tint_rgb(&self) -> [u8; 3] {
+        let h = self.tint.trim_start_matches('#');
+        let byte = |i: usize| u8::from_str_radix(h.get(i..i + 2)?, 16).ok();
+        match (h.len(), byte(0), byte(2), byte(4)) {
+            (6, Some(r), Some(g), Some(b)) => [r, g, b],
+            _ => [0x47, 0x55, 0x69],
+        }
+    }
+}
+
+/// Danh sách trong `GET /v1/upcoming`, giữ thứ tự của máy chủ. Mục thiếu mã hay tên bị bỏ; liên
+/// kết không phải https (trừ máy dev) bị bỏ để launcher không mở địa chỉ lạ.
+pub fn parse_upcoming(body: &Value, server: &Url) -> Vec<UpcomingApp> {
+    body["apps"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            let text = |k: &str| a[k].as_str().unwrap_or_default().trim().to_owned();
+            let slug = text("slug");
+            let name = text("name");
+            if slug.is_empty() || name.is_empty() {
+                return None;
+            }
+            Some(UpcomingApp {
+                slug,
+                name,
+                developer: text("developer"),
+                tagline: text("tagline"),
+                tint: text("tint"),
+                // Chỉ mở trang giới thiệu trên chính nền tảng.
+                url: a["url"]
+                    .as_str()
+                    .filter(|u| web_link(u))
+                    .filter(|u| Url::parse(u).is_ok_and(|u| u.origin() == server.origin()))
+                    .map(str::to_owned),
+                icon: a["icon"].as_str().map(str::to_owned),
+            })
+        })
+        .collect()
+}
+
 /// Giá V-Coin (> 0) theo app từ `GET /v1/catalog`.
 pub fn parse_catalog_prices(body: &Value) -> HashMap<String, i64> {
     body["apps"]
@@ -1121,6 +1209,41 @@ mod notification_tests {
     }
 
     /// Liên kết được phân tích và so đúng host, không so tiền tố chuỗi.
+    /// launcher-store-sync: phần mềm sắp ra mắt từ `GET /v1/upcoming`, giữ thứ tự của máy chủ.
+    #[test]
+    fn upcoming_list_from_the_server() {
+        let body = serde_json::json!({ "apps": [
+            { "slug": "vietword", "name": "VietWord", "developer": "VietSoft",
+              "tagline": "Soạn thảo văn bản tiếng Việt", "tint": "#2865F6",
+              "url": "https://store.example/upcoming/vietword", "icon": "iVBORw0KGgo=" },
+            { "slug": "vietcell", "name": "VietCell", "tint": "xanh",
+              "url": "javascript:alert(1)" },
+            { "slug": "vietmail", "name": "VietMail", "url": "https://evil.example/upcoming/vietmail" },
+            { "slug": "", "name": "Không mã" },
+            { "slug": "khong-ten" }
+        ]});
+        let server = Url::parse("https://store.example/").unwrap();
+        let apps = parse_upcoming(&body, &server);
+        assert_eq!(
+            apps.iter().map(|a| a.slug.as_str()).collect::<Vec<_>>(),
+            ["vietword", "vietcell", "vietmail"]
+        );
+        assert_eq!(apps[0].name, "VietWord");
+        assert_eq!(apps[0].developer, "VietSoft");
+        assert_eq!(apps[0].tagline, "Soạn thảo văn bản tiếng Việt");
+        assert_eq!(
+            apps[0].url.as_deref(),
+            Some("https://store.example/upcoming/vietword")
+        );
+        assert_eq!(apps[0].icon.as_deref(), Some("iVBORw0KGgo="));
+        assert_eq!(apps[0].tint_rgb(), [0x28, 0x65, 0xF6]);
+        // Liên kết lạ hoặc tới máy chủ khác bị bỏ; màu sai dạng thì màu mặc định.
+        assert_eq!(apps[1].url, None);
+        assert_eq!(apps[1].tint_rgb(), [0x47, 0x55, 0x69]);
+        assert_eq!(apps[2].url, None);
+        assert!(parse_upcoming(&serde_json::json!({}), &server).is_empty());
+    }
+
     #[test]
     fn web_links_compare_scheme_and_exact_host() {
         for ok in [

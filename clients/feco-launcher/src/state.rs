@@ -72,6 +72,10 @@ pub struct LocalState {
     /// App riêng tư mà máy chủ cho người dùng đang đăng nhập thấy (`GET /v1/catalog/private`).
     #[serde(default)]
     pub private_apps: std::collections::BTreeSet<String>,
+    /// Phần mềm sắp ra mắt của lần đồng bộ gần nhất (giữ khi ngoại tuyến; thay đổi
+    /// launcher-store-sync).
+    #[serde(default)]
+    pub upcoming: Vec<crate::auth::UpcomingApp>,
 }
 
 impl LocalState {
