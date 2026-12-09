@@ -365,12 +365,7 @@ README phần "Hướng dẫn chạy hệ thống":
 4. Mở app từ F-Launcher dev: app nhận các biến ở mục 5. Hoặc chạy thẳng app với
    `FECO_CLIENT_ID`, `FECO_ISSUER_URL=http://127.0.0.1:4444/`,
    `FECO_SERVER_URL=http://127.0.0.1:8080/` để thử đăng nhập qua trình duyệt.
-5. App mẫu:
-   - `examples/apps/f-notes` (Ghi chú) và `examples/apps/f-timer` (Bấm giờ): app cửa sổ egui
-     dùng F-SDK, tự đăng nhập khi được launcher mở, chạy chế độ khách khi mở trực tiếp;
-   - `tools/feco-demo-app` (Rust) và `sdk/*/examples`.
-
-   `scripts/dev-apps.sh samples` ký hai app mẫu vào kho dev. `scripts/dev-apps.sh github ...`
+5. App mẫu: `tools/feco-demo-app` (Rust) và `sdk/*/examples`. `scripts/dev-apps.sh github ...`
    dựng và ký một app mã nguồn mở từ GitHub (xem [`github-apps.md`](github-apps.md)).
 
 ## 12. Danh sách kiểm tra trước khi nộp

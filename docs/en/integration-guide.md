@@ -388,15 +388,8 @@ sets up a dev launcher; see the README section "Hướng dẫn chạy hệ thố
 4. Open the app from the dev F-Launcher: the app receives the variables in section 5. Or run the
    app directly with `FECO_CLIENT_ID`, `FECO_ISSUER_URL=http://127.0.0.1:4444/`,
    `FECO_SERVER_URL=http://127.0.0.1:8080/` to try browser sign-in.
-5. Sample apps:
-   - `examples/apps/f-notes` (Notes) and `examples/apps/f-timer` (Timer): egui windowed apps that
-     use F-SDK, sign in automatically when opened by the launcher, and run in guest mode when
-     opened directly;
-   - `tools/feco-demo-app` (Rust) and `sdk/*/examples`.
-
-   `scripts/dev-apps.sh samples` signs the two sample apps into the dev repository.
-   `scripts/dev-apps.sh github ...` builds and signs an open-source app from GitHub (see
-   [`github-apps.md`](github-apps.md)).
+5. Sample apps: `tools/feco-demo-app` (Rust) and `sdk/*/examples`. `scripts/dev-apps.sh github ...`
+   builds and signs an open-source app from GitHub (see [`github-apps.md`](github-apps.md)).
 
 ## 12. Pre-submission checklist
 

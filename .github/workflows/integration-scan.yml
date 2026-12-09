@@ -1,6 +1,6 @@
 name: integration-scan
 
-# Thay đổi dependency-rescan (design R5): quét lại Mentor và ThesisAI ở commit đã ghi mỗi thứ Hai
+# Thay đổi dependency-rescan (design R5): quét lại Mentor, BinhAI Office và VPdf ở commit đã ghi mỗi thứ Hai
 # (9 giờ sáng giờ Việt Nam), kể cả khi repo F-Eco không có thay đổi, để thấy lỗ hổng thư viện mới
 # công bố. Có phát hiện critical chưa được cho phép thì workflow đỏ và GitHub báo chủ repo. Chạy tay
 # được bằng "Run workflow".
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Quét Mentor và ThesisAI
+      - name: Quét Mentor, BinhAI Office và VPdf
         run: scripts/scan-integrations-all.sh
       # Artifact chỉ để tiện xem; hết hạn mức lưu trữ thì không làm hỏng job.
       - uses: actions/upload-artifact@v4

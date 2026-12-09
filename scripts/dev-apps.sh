@@ -2,21 +2,12 @@
 # Đưa thêm app vào môi trường dev của F-Launcher (thay đổi improve-launcher-experience, task 3.2).
 # Cần đã chạy `scripts/dev-launcher.sh setup` (kho TUF, khóa) và Hydra đang chạy.
 #
-#   scripts/dev-apps.sh samples     # app mẫu dùng F-SDK: Ghi chú (f-notes), Bấm giờ (f-timer)
 #   scripts/dev-apps.sh github <owner/repo> <tag-hoặc-commit> --id ID --name TÊN --bin FILE \
 #       --license SPDX [--summary MÔ-TẢ] [--category NHÓM] [--developer TÊN] [--terminal] \
 #       [--description GIỚI-THIỆU] [--features "A|B|C"] [--website URL] [--notes GHI-CHÚ]
 #       [--icon LOGO.png]
 #                                   # tải mã nguồn đúng tag/commit, dựng, đóng gói kèm giấy phép
 #                                   # gốc, ký TUF, ghi danh mục (xem docs/github-apps.md)
-#   scripts/dev-apps.sh opensource  # ba app mã nguồn mở của danh mục dev: kibi, bottom,
-#                                   # eframe template
-#   scripts/dev-apps.sh all         # samples + opensource
-#   scripts/dev-apps.sh icons       # đặt logo (assets/logos/<id>-128.png) cho app đã có trong kho
-#                                   # TUF và danh mục dev
-#   scripts/dev-apps.sh thesisai    # app web ThesisAI: client OAuth phía máy chủ (có secret), gói app
-#                                   # web, logo, danh mục; in biến môi trường cho backend ThesisAI
-#                                   # (integrations/thesisai/README.md)
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vpdf        # app desktop VPdf (gói dựng bằng integrations/vpdf/build.sh)
@@ -121,47 +112,6 @@ EOF
     "${NOTES:-Bản dựng dev lúc $(date '+%H:%M %d/%m/%Y')}"
 }
 
-# App mẫu dùng F-SDK: có client OAuth riêng (scope profile), launcher cấp mã khởi chạy.
-samples() {
-  need_repo
-  build
-  cargo build -q --release --manifest-path "$ROOT/Cargo.toml" -p f-notes -p f-timer >&2
-  local version
-  version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT/Cargo.toml" | head -1)-dev.$(date +%Y%m%d%H%M%S)"
-  local spec
-  for spec in "f-notes|Ghi chú|Ghi chú nhanh, tự lưu, tìm trong mọi ghi chú.|productivity" \
-              "f-timer|Bấm giờ|Đồng hồ bấm giờ có vòng và hẹn giờ tập trung.|productivity"; do
-    IFS='|' read -r id name summary category <<<"$spec"
-    ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
-      \"response_types\":[\"code\"],\"scope\":\"openid offline_access profile\",
-      \"redirect_uris\":[\"http://127.0.0.1:47280/callback\"],\"token_endpoint_auth_method\":\"none\",
-      \"subject_type\":\"pairwise\",\"policy_uri\":\"https://f-eco.example/privacy\",
-      \"metadata\":{\"developer\":\"F-Eco (app mẫu)\",\"scopes\":{
-        \"profile\":{\"required\":true,\"purpose_vi\":\"Chào bạn bằng tên trong app\",\"purpose_en\":\"Greet you by name\"}}}}"
-    local client pkg exe
-    client="$(cat "$DEV/$id-client-id")"
-    pkg="$EXT/pkg/$id"
-    rm -rf "$pkg"
-    mkdir -p "$pkg/bin"
-    exe="$(exe "$TARGET_DIR/release/$id")"
-    cp "$exe" "$pkg/bin/"
-    cp "$ROOT/LICENSE-MIT" "$ROOT/LICENSE-APACHE" "$pkg/"
-    WEBSITE="https://github.com/thanhlnt3/f-ecosystem-software/tree/main/examples/apps/$id"
-    ICON="$ROOT/assets/logos/$id-128.png"
-    NOTES="Bản dựng dev lúc $(date '+%H:%M %d/%m/%Y') từ mã nguồn hiện tại của examples/apps/$id."
-    case "$id" in
-      f-notes)
-        DESCRIPTION="Ghi chú là app mẫu của F-Eco, viết bằng Rust và egui. Khi được F-Launcher mở, app tự đăng nhập bằng tài khoản F-Eco qua F-SDK (không cần nhập mật khẩu) và chào bạn bằng tên. Ghi chú lưu trong thư mục dữ liệu riêng mà launcher cấp cho app."
-        FEATURES="Tạo, sửa, xóa ghi chú|Tự lưu sau khi ngừng gõ|Tìm trong tiêu đề và nội dung|Đăng nhập một lần qua F-Launcher (F-SDK)|Chạy chế độ khách khi mở trực tiếp" ;;
-      f-timer)
-        DESCRIPTION="Bấm giờ là app mẫu của F-Eco gồm đồng hồ bấm giờ có ghi vòng và hẹn giờ tập trung (làm việc rồi nghỉ). Khi được F-Launcher mở, app tự đăng nhập bằng tài khoản F-Eco qua F-SDK."
-        FEATURES="Đồng hồ bấm giờ có tạm dừng và ghi vòng|Hẹn giờ tập trung, tự chuyển sang giờ nghỉ|Chỉnh thời lượng tập trung và nghỉ|Đếm số phiên tập trung đã hoàn thành|Đăng nhập một lần qua F-Launcher (F-SDK)" ;;
-    esac
-    publish_app "$id" "$name" "$version" "$pkg" "bin/$(basename "$exe")" "$client" "$summary" \
-      "$category" "F-Eco" "MIT OR Apache-2.0" "" "false" "$client"
-  done
-}
-
 # Tải, dựng và phát hành một app mã nguồn mở từ GitHub.
 github() {
   need_repo
@@ -227,103 +177,6 @@ github() {
   [[ "$version" =~ ^[0-9]+\.[0-9]+ ]] || version="0.0.0-git.${ref:0:12}"
   publish_app "$id" "$name" "$version" "$pkg" "bin/$(basename "$exe")" "" "$summary" "$category" \
     "$developer" "$license" "https://github.com/$repo" "$terminal" "$(cat "$DEV/$id-client-id")"
-}
-
-opensource() {
-  github ilai-deutel/kibi v0.3.3 --id kibi --icon "$ROOT/assets/logos/kibi-128.png" --name "kibi" --bin kibi --license "MIT OR Apache-2.0" \
-    --summary "Trình soạn thảo văn bản siêu nhỏ chạy trong terminal (dưới 1.024 dòng mã)." \
-    --category tools --developer "Ilaï Deutel" --terminal \
-    --description "kibi là trình soạn thảo văn bản trong terminal, viết bằng Rust với chưa tới 1.024 dòng mã, lấy cảm hứng từ kilo. Bản trong F-Eco dựng từ mã nguồn gốc tại tag v0.3.3, không sửa đổi." \
-    --features "Tô màu cú pháp cho hơn 30 ngôn ngữ|Tìm kiếm tăng dần|Sao chép, cắt, dán, nhân đôi dòng|Chạy lệnh ngoài và dán kết quả vào văn bản|Cấu hình qua tệp config.ini|Chạy trên Windows, macOS, Linux" \
-    --notes "Bản 0.3.3 của dự án gốc: thêm Ctrl+/ để chú thích hoặc bỏ chú thích dòng; bật bảo vệ ngăn xếp cho bản phát hành. Chi tiết trong CHANGELOG.md của kho ilai-deutel/kibi."
-  github ClementTsang/bottom 0.15.0 --id bottom --icon "$ROOT/assets/logos/bottom-128.png" --name "bottom" --bin btm --license "MIT" \
-    --summary "Theo dõi CPU, bộ nhớ, mạng, ổ đĩa và tiến trình ngay trong terminal." \
-    --category system --developer "Clement Tsang" --terminal --website "https://bottom.pages.dev/stable" \
-    --description "bottom (lệnh btm) là công cụ theo dõi hệ thống đa nền tảng trong terminal, lấy cảm hứng từ gtop, gotop và htop. Bản trong F-Eco dựng từ mã nguồn gốc tại tag 0.15.0, không sửa đổi." \
-    --features "Biểu đồ CPU, bộ nhớ, mạng theo thời gian|Danh sách tiến trình: lọc, sắp xếp, dừng tiến trình|Dung lượng và tốc độ đọc ghi ổ đĩa|Nhiệt độ cảm biến và pin|Giao diện tùy chỉnh bằng tệp cấu hình|Điều khiển bằng bàn phím và chuột" \
-    --notes "Bản 0.15.0 của dự án gốc: hỗ trợ GPU Intel trên Linux, thanh dạng khối, đơn vị dung lượng nhị phân cho ổ đĩa, cột swap của tiến trình trên Linux; bật thanh cuộn mặc định; sửa lỗi khởi động trên Windows 7 và 8. Chi tiết trong CHANGELOG.md của kho ClementTsang/bottom."
-  github emilk/eframe_template f108546a2b9f2fc6a82543ceae1625a3893305cb --id eframe-template --icon "$ROOT/assets/logos/eframe-template-128.png" \
-    --name "eframe template" --bin eframe_template --license "MIT OR Apache-2.0" \
-    --summary "App cửa sổ mẫu viết bằng egui/eframe, điểm khởi đầu cho app đồ họa bằng Rust." \
-    --category development --developer "Emil Ernerfeldt" --website "https://www.egui.rs" \
-    --description "eframe template là app mẫu của tác giả egui, dùng làm điểm khởi đầu cho app đồ họa viết bằng Rust chạy trên máy tính và trên web. Bản trong F-Eco dựng từ commit f108546, không sửa đổi." \
-    --features "Cửa sổ đồ họa egui với chủ đề sáng và tối|Dựng cho máy tính và cho web (WebAssembly)|Mã ngắn, dễ sao chép làm app mới" \
-    --notes "Bản tại commit f108546 của dự án gốc, dùng egui và eframe 0.36."
-}
-
-# Đặt logo cho các app đã phát hành trong môi trường dev (kho TUF và danh mục F-Store).
-icons() {
-  need_repo
-  build
-  local id json
-  for id in f-notes f-timer kibi bottom eframe-template; do
-    [[ -f "$DEV/catalog-$id.json" ]] || continue
-    "$TUF" set-icon --repo "$REPO" --app "$id" --icon "$ROOT/assets/logos/$id-128.png" \
-      --sign "$(RELEASE_KEYS)"
-    json="$DEV/catalog-$id.json"
-    "$PY" -I - "$json" "$(cygpath -m "$ROOT/assets/logos/$id-128.png" 2>/dev/null || echo "$ROOT/assets/logos/$id-128.png")" <<'PYEOF'
-import json, sys
-path, icon = sys.argv[1:3]
-data = json.load(open(path, encoding="utf-8"))
-data["icon_file"] = icon
-json.dump(data, open(path, "w", encoding="utf-8"), ensure_ascii=False)
-PYEOF
-    catalog add-app "$json"
-  done
-}
-
-# App web ThesisAI (thay đổi launcher-sidebar-and-web-apps). Mã nguồn ThesisAI không nằm trong
-# gói: gói chỉ có thông tin app; ThesisAI chạy riêng ở http://localhost:3000 (frontend) và
-# http://localhost:8000 (backend) sau khi áp bản vá trong integrations/thesisai/.
-thesisai() {
-  need_repo
-  build
-  local id=thesisai name="ThesisAI" version="${THESISAI_VERSION:-0.1.0}"
-  local front="${THESISAI_URL:-http://localhost:3000}" back="${THESISAI_API:-http://localhost:8000}"
-  local secret_file="$DEV/thesisai-client-secret" id_file="$DEV/thesisai-client-id" client
-  # Client phía máy chủ: secret do script tạo, chỉ lưu trong .dev/ (không commit).
-  [[ -s "$secret_file" ]] || "$PY" -I -c 'import secrets; print(secrets.token_urlsafe(32))' > "$secret_file"
-  client="$(cat "$id_file" 2>/dev/null || true)"
-  if [[ -z "$client" ]] || ! curl -sf -o /dev/null "$HYDRA_ADMIN/admin/clients/$client"; then
-    create_client "{\"client_name\":\"ThesisAI\",\"client_secret\":$(json_str "$(cat "$secret_file" | tr -d '\r\n')"),
-      \"grant_types\":[\"authorization_code\",\"refresh_token\"],\"response_types\":[\"code\"],
-      \"scope\":\"openid offline_access profile email\",
-      \"redirect_uris\":[\"$back/api/auth/feco/callback\"],\"token_endpoint_auth_method\":\"client_secret_basic\",
-      \"subject_type\":\"pairwise\",\"policy_uri\":\"$front/\",
-      \"metadata\":{\"developer\":\"justAchillGuy8386\",\"scopes\":{
-        \"profile\":{\"required\":true,\"purpose_vi\":\"Hiện tên của bạn trong ThesisAI\",\"purpose_en\":\"Show your name in ThesisAI\"},
-        \"email\":{\"required\":true,\"purpose_vi\":\"Tạo hoặc liên kết tài khoản ThesisAI của bạn\",\"purpose_en\":\"Create or link your ThesisAI account\"}}}}" \
-      > "$id_file"
-    client="$(cat "$id_file")"
-  fi
-  local pkg="$EXT/pkg/$id"
-  rm -rf "$pkg"
-  mkdir -p "$pkg"
-  "$PY" -I -c 'import json,sys; json.dump({"name": sys.argv[1], "url": sys.argv[2]}, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)' \
-    "$name" "$front/auth/feco" "$pkg/webapp.json"
-  printf 'ThesisAI: https://github.com/justAchillGuy8386/thesisai-fe và thesisai-be\nGói này chỉ chứa thông tin app web; ứng dụng chạy trong trình duyệt.\n' > "$pkg/NOTICE.txt"
-  WEB_URL="$front/auth/feco"
-  ICON="$ROOT/assets/logos/thesisai-128.png"
-  WEBSITE=""
-  DESCRIPTION="ThesisAI giúp sinh viên luyện bảo vệ đồ án tốt nghiệp với hội đồng AI chạy cục bộ: tải tài liệu đồ án lên, hệ thống sinh câu hỏi phản biện, sinh viên trả lời bằng giọng nói và nhận đánh giá. Ứng dụng web chạy trong trình duyệt và đăng nhập bằng tài khoản F-Eco."
-  FEATURES="Tải tài liệu đồ án (PDF, DOCX, PPTX)|Sinh câu hỏi phản biện từ tài liệu (RAG)|Luyện trả lời bằng giọng nói, chuyển thành văn bản|Đánh giá câu trả lời và hồ sơ kiến thức|Mô hình AI chạy cục bộ qua Ollama|Đăng nhập bằng tài khoản F-Eco"
-  NOTES="Bản tích hợp đầu tiên với F-Eco: đăng nhập bằng tài khoản F-Eco (bản vá trong integrations/thesisai)."
-  publish_app "$id" "$name" "$version" "$pkg" "webapp.json" "" \
-    "Luyện bảo vệ đồ án tốt nghiệp với hội đồng AI." education "justAchillGuy8386" \
-    "Chưa công bố giấy phép (tác giả cho phép F-Eco tích hợp)" "https://github.com/justAchillGuy8386/thesisai-fe" \
-    "false" "$client"
-  WEB_URL=""
-  cat >&2 <<ENVEOF
-
-Đã đưa ThesisAI vào kho TUF và danh mục dev. Đặt các biến sau trong .env của backend ThesisAI
-(client secret nằm trong $secret_file, không commit):
-  FECO_ISSUER_URL=${HYDRA_PUBLIC:-http://127.0.0.1:4444}/
-  FECO_SERVER_URL=${FECO_SERVER_URL:-http://127.0.0.1:8080/}
-  FECO_CLIENT_ID=$client
-  FECO_CLIENT_SECRET=<nội dung tệp $secret_file>
-  FECO_REDIRECT_URI=$back/api/auth/feco/callback
-  FRONTEND_URL=$front
-ENVEOF
 }
 
 # App web BinhAI Office (thay đổi binhai-office-integration): app tĩnh, không cần đăng nhập. Gói
@@ -453,14 +306,9 @@ ENVEOF
 }
 
 case "${1:-}" in
-  samples) samples ;;
-  thesisai) thesisai ;;
   binhai) binhai ;;
   vpdf) vpdf ;;
   mentor) mentor ;;
-  icons) icons ;;
   github) shift; github "$@" ;;
-  opensource) opensource ;;
-  all) samples; opensource ;;
-  *) sed -n '2,31p' "$0"; exit 2 ;;
+  *) sed -n '2,22p' "$0"; exit 2 ;;
 esac

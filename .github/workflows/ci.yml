@@ -297,7 +297,7 @@ jobs:
 
   integration-scan:
     # chat-and-source-scan (design S3): quét lại mọi app bên ngoài đã tích hợp ở đúng commit đã ghi
-    # (Mentor: MENTOR_COMMIT; ThesisAI: bảng commit trong README). Có phát hiện critical chưa được
+    # (Mentor: MENTOR_COMMIT; BinhAI Office, VPdf: bảng commit trong README). Có phát hiện critical chưa được
     # cho phép trong integrations/<app>/scan-allow.toml thì job thất bại (scenario "Commit mới có bí
     # mật"), kể cả lỗ hổng thư viện OSV CRITICAL (osv-critical-severity, scenario "App tích hợp có lỗ
     # hổng CRITICAL"). Báo cáo Markdown được đính kèm làm artifact.
@@ -306,7 +306,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Quét Mentor và ThesisAI
+      - name: Quét Mentor, BinhAI Office và VPdf
         run: scripts/scan-integrations-all.sh
       # Artifact chỉ để tiện xem; hết hạn mức lưu trữ thì không làm hỏng job.
       - uses: actions/upload-artifact@v4
@@ -354,29 +354,6 @@ jobs:
           name: vpdf-windows-x64-ci
           path: ${{ runner.temp }}/vpdf-pkg
           retention-days: 7
-
-  thesisai-fe:
-    # Bản vá thesisai-fe (đăng nhập F-Eco) còn áp được lên commit trong README và dựng được. Từ commit
-    # 5ef6f33 upstream tự dùng Next.js 16.4.6 (đã vá GHSA-2464-fhr4-w9xw và GHSA-673q-mjm6-r5xr,
-    # QUESTIONS.md 109); bước kiểm phiên bản giữ để không ghim nhầm commit cũ.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Áp bản vá và dựng thesisai-fe
-        run: |
-          set -eu
-          read -r repo commit <<< "$(sed -nE 's#.*https://github\.com/([A-Za-z0-9_.-]+/thesisai-fe) \| `([0-9a-f]{40})`.*#\1 \2#p' integrations/thesisai/README.md)"
-          git init -q "$RUNNER_TEMP/fe"
-          cd "$RUNNER_TEMP/fe"
-          git fetch -q --depth 1 "https://github.com/$repo.git" "$commit"
-          git checkout -q FETCH_HEAD
-          git apply "$GITHUB_WORKSPACE/integrations/thesisai/thesisai-fe.patch"
-          test "$(node -p 'require("./package.json").dependencies.next')" = 16.4.6
-          npm ci --no-audit --no-fund
-          npx next build
 
   mentor-desktop:
     # mentor-integration: bản vá Mentor còn áp được lên commit đã ghi, test của Mentor qua, dựng được

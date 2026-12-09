@@ -8643,7 +8643,7 @@ async fn app_logos_and_web_library() {
     use base64::Engine;
     let state = local_state();
     let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
-    let png = include_bytes!("../../../assets/logos/kibi-128.png");
+    let png = include_bytes!("../../../assets/logos/f-launcher-128.png");
 
     // Scenario "Logo app trên F-Store".
     let app = format!("logo-{tag}");

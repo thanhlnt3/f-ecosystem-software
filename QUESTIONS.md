@@ -577,3 +577,12 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      GHSA-ghv9-86vm-4v8m để CI `integration-scan` không đỏ. Cần đề nghị hai tác giả nâng `cross-spawn`
      lên 7.1.0 trong lockfile (ví dụ `npm update cross-spawn`), rồi F-Eco ghim commit mới và bỏ hai mục
      cho phép. F-Eco không sửa repo của tác giả. Ai liên hệ tác giả?
+
+## Thay đổi remove-store-apps (09/12/2026)
+
+143. **Câu hỏi về ThesisAI hết hiệu lực.** Chủ dự án gỡ ThesisAI (frontend và backend), Ghi chú, Bấm
+     giờ, kibi, bottom và eframe template khỏi kho ngày 09/12/2026. Mục 91, 92, phần ThesisAI của mục
+     109, 130 và phần thesisai-fe của mục 142 không còn cần trả lời. Mục 142 còn phần BinhAI Office.
+144. **Gỡ app trên máy chủ thật.** Việc gỡ mới làm trên kho dev (`feco-tuf remove`, `feco-catalog
+     remove`), không thu hồi nên bản đã cài vẫn mở được. Khi đã có máy chủ thật, có cần báo người đang
+     cài (thông báo, email), hay thu hồi hẳn (`revoke`) để app không mở được nữa?

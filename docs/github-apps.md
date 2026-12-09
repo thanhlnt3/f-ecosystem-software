@@ -10,7 +10,7 @@ manifest, nộp gói, kiểm duyệt, ký TUF. Phần khác biệt nằm ở ba 
 Các khái niệm chung (tài khoản nhà phát triển, manifest, `f-dev`, kiểm duyệt) có trong
 [`integration-guide.md`](integration-guide.md). Tài liệu này chỉ nói phần riêng cho app từ GitHub.
 
-Ví dụ xuyên suốt là ba app có sẵn trong danh mục dev:
+Ví dụ xuyên suốt là ba app mã nguồn mở từng có trong danh mục dev (đã gỡ khỏi kho từ thay đổi remove-store-apps; cách làm vẫn đúng cho app bất kỳ):
 
 | App | Kho | Giấy phép | Loại |
 |---|---|---|---|
@@ -220,16 +220,13 @@ Muốn app dùng tài khoản F-Eco (ví dụ đồng bộ dữ liệu theo ngư
 2. Khai `[scopes]` trong manifest. Từ phiên bản đó, launcher cấp mã khởi chạy cho app.
 3. Đổi `source` sang kho fork của bạn.
 
-Xem cách dùng F-SDK trong [`integration-guide.md`](integration-guide.md#5-đăng-nhập-trong-app-bằng-f-sdk), và hai app mẫu `examples/apps/f-notes` (Ghi chú) và `examples/apps/f-timer` (Bấm giờ).
+Xem cách dùng F-SDK trong [`integration-guide.md`](integration-guide.md#5-đăng-nhập-trong-app-bằng-f-sdk), và app mẫu trong `sdk/*/examples`.
 
 ## 10. Thử trên máy dev bằng một lệnh
 
 Trong kho F-Eco, sau khi đã chạy hạ tầng, `feco-server` và `scripts/dev-launcher.sh setup` (README bước 2, 3 và 6):
 
 ```bash
-# app mẫu dùng F-SDK và ba app mã nguồn mở ở trên
-scripts/dev-apps.sh all
-
 # một app bất kỳ từ GitHub
 scripts/dev-apps.sh github ilai-deutel/kibi v0.3.3 --id kibi --name kibi --bin kibi \
   --license "MIT OR Apache-2.0" --category tools --developer "Ilaï Deutel" --terminal \

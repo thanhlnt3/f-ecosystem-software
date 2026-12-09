@@ -2,6 +2,21 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `remove-store-apps` (chủ dự án yêu cầu ngày 09/12/2026): gỡ ThesisAI và các app nhỏ khỏi kho.
+
+- **Kho ứng dụng** chỉ còn Mentor, VPdf và BinhAI Office.
+  - Đã gỡ ThesisAI (frontend và backend), Ghi chú (`f-notes`), Bấm giờ (`f-timer`), kibi, bottom, eframe template.
+  - Kho dev: `feco-tuf remove` và `feco-catalog remove`, như Demo App; đã xóa client OAuth của các app này trong Hydra.
+  - Máy đã cài vẫn mở được bản đã cài.
+- **Đã xóa khỏi repo**: `integrations/thesisai/`, `examples/apps/` (ba crate mẫu), logo của sáu app.
+- **Script**:
+  - `scripts/dev-apps.sh` bỏ `samples`, `opensource`, `icons`, `thesisai`, `all`;
+  - `scripts/dev-launcher.sh` bỏ `publish`, `revoke`; thử tự cập nhật vẫn dùng `publish-self`.
+- **CI**: bỏ job `thesisai-fe`. `integration-scan` (CI và hằng tuần) quét Mentor, BinhAI Office, VPdf.
+- **F-Launcher di động**: danh mục mẫu (`FECO_DEMO=true`) có BinhAI Office, VPdf, Sổ tay Pro.
+- **Tài liệu**: README hai thứ tiếng (các bước 15–20 cũ thành 14–19), `docs/github-apps.md`, `docs/integration-guide.md`.
+- Câu hỏi mở: gỡ app trên máy chủ thật có cần báo người đang cài hay thu hồi hẳn (QUESTIONS.md 144).
+
 Thay đổi OpenSpec `osv-critical-severity`: lỗ hổng thư viện mức CRITICAL được đếm là `critical`.
 
 - **Bộ quét** (`feco-codescan`): lỗ hổng OSV mức CRITICAL thành phát hiện `critical`; trước đây thành `high`. Vì thế quét ThesisAI sau 1.23.0 ghi "critical 0, high 13" dù có hai lỗ hổng chạy mã từ xa của Next.js 16.4.0. HIGH vẫn `high`; MODERATE, LOW, không rõ vẫn `medium`.

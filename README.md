@@ -40,7 +40,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > - Bảng quản trị: tài khoản quản trị viên mặc định luôn có sẵn; mọi danh sách quản trị có tìm kiếm, lọc trạng thái và khoảng ngày, sắp xếp theo thời gian hoặc người gửi, dùng chung trên web, F-Launcher và điện thoại.
 > - Thông báo có bản cập nhật app trên web, F-Launcher và điện thoại; F-Launcher tự cập nhật chính nó qua TUF.
 > - Quét mã nguồn app con khi nộp và quét lại mỗi 7 ngày (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev); app bên ngoài được quét tường minh trước khi tích hợp và quét lại mỗi tuần.
-> - App tích hợp sẵn trong kho dev: ThesisAI và BinhAI Office (app web), Mentor (web và desktop), VPdf (desktop Windows), cùng app mẫu Ghi chú, Bấm giờ và ba app mã nguồn mở.
+> - App tích hợp sẵn trong kho dev: BinhAI Office (app web), Mentor (web và desktop), VPdf (desktop Windows).
 > - F-Launcher di động (Flutter, Android và iOS) đồng hành với bản desktop.
 > - F-Launcher desktop chạy trên Windows, macOS và Linux; trên Linux, đăng nhập được lưu trong Secret Service (GNOME Keyring, KWallet, KeePassXC) từ 1.21.0.
 > - Gửi email xác minh và thông báo tới hòm thư thật qua SMTP (ví dụ Gmail) ở máy dev.
@@ -204,7 +204,7 @@ Trên Linux, gói dùng được cho các phần sau:
   ./bin/feco-launcher
   ```
 
-  App con cài vào `~/.local/share/F-Eco/Launcher`. App desktop trong kho hiện chủ yếu có bản Windows; app web (ThesisAI, Mentor, BinhAI Office) mở được bằng trình duyệt.
+  App con cài vào `~/.local/share/F-Eco/Launcher`. App desktop trong kho hiện chủ yếu có bản Windows; app web (Mentor, BinhAI Office) mở được bằng trình duyệt.
 
 ### Chạy máy chủ F-Eco từ gói
 
@@ -376,12 +376,12 @@ cargo run -p feco-demo-app -- --client-id <client_id> --scope "openid profile ph
 ### 6. Dùng thử F-Launcher
 
 F-Launcher (`clients/feco-launcher`) là ứng dụng desktop. Bản dev đọc danh mục từ một kho TUF cục
-bộ mà script dưới đây dựng sẵn. App trong kho được thêm bằng `scripts/dev-apps.sh` (bước 9): app
-mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHub. Demo App không còn nằm trong kho
-ứng dụng; nó chỉ dùng để thử đăng nhập một lần ở bước 5.
+bộ mà script dưới đây dựng sẵn. App trong kho được thêm bằng `scripts/dev-apps.sh`: Mentor,
+BinhAI Office, VPdf (bước 16–18) hoặc app mã nguồn mở từ GitHub (bước 9). Demo App không còn nằm
+trong kho ứng dụng; nó chỉ dùng để thử đăng nhập một lần ở bước 5.
 
 1. Chuẩn bị (cần Hydra đang chạy). Script tạo khóa và kho TUF trong `.dev/` (không commit), đăng ký
-   client OAuth của launcher, của Demo App và của các app mẫu trong Hydra, rồi in các biến môi
+   client OAuth của launcher, của Demo App và của app mẫu F-SDK trong Hydra, rồi in các biến môi
    trường cần dùng. Môi trường dev từ bản 1.x còn Demo App trong kho thì gỡ bằng
    `scripts/dev-launcher.sh remove-demo`.
 
@@ -402,18 +402,16 @@ mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHu
 4. Bấm **Đăng nhập**: trình duyệt mặc định mở trang đăng nhập F-Eco, sau đó launcher hiện tên bạn.
    Refresh token được lưu trong Windows Credential Manager (macOS: Keychain), nên tắt mở lại launcher
    hay khởi động lại máy vẫn còn đăng nhập.
-5. Thêm app vào kho (`scripts/dev-apps.sh all`, bước 9), bấm **Đồng bộ**, rồi trang **Cửa hàng**
-   (thanh bên trái) → **Cài** Ghi chú. Hộp thoại xác nhận có dòng "App này chạy với quyền như mọi
+5. Thêm app vào kho (ví dụ VPdf, bước 18), bấm **Đồng bộ**, rồi trang **Cửa hàng**
+   (thanh bên trái) → **Cài** VPdf. Hộp thoại xác nhận có dòng "App này chạy với quyền như mọi
    ứng dụng khác trên máy bạn". Gói được kiểm tra chữ ký và SHA-256 qua TUF rồi cài vào
    `%LOCALAPPDATA%\F-Eco\Launcher\apps` (macOS: `~/Library/Application Support/F-Eco/Launcher`).
-6. Trang **Thư viện** → **Mở** Ghi chú: launcher xin mã khởi chạy dùng một lần (sống 60 giây) rồi
-   chạy app. App dùng F-SDK đổi mã lấy token, không cần mật khẩu, và chào bạn bằng tên. Lần đầu,
-   nếu bạn chưa đồng ý cho app đọc hồ sơ, F-SDK mở trình duyệt để hỏi.
-7. Thử cập nhật, quay lại, thu hồi:
+6. Trang **Thư viện** → **Mở** VPdf. Với app dùng F-SDK, launcher xin mã khởi chạy dùng một lần
+   (sống 60 giây) rồi chạy app; app đổi mã lấy token, không cần mật khẩu. Lần đầu, nếu bạn chưa đồng
+   ý cho app đọc hồ sơ, F-SDK mở trình duyệt để hỏi.
+7. Thử cập nhật và quay lại. Metadata TUF hết hạn sau 1 giờ:
 
    ```bash
-   scripts/dev-launcher.sh publish   # ký phiên bản Ghi chú mới → launcher hiện "Cập nhật lên ..."
-   scripts/dev-launcher.sh revoke    # thu hồi bản Ghi chú mới nhất → sau lần đồng bộ kế tiếp không mở được, hiện lý do
    scripts/dev-launcher.sh refresh   # timestamp TUF hết hạn sau 1 giờ: chạy lại khi launcher báo metadata hết hạn
    ```
 
@@ -429,22 +427,12 @@ mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHu
    chỉ thu hồi ở trang Ứng dụng đã kết nối.
 8. Ngắt mạng (hoặc dừng thư mục kho) rồi mở lại launcher: Thư viện vẫn mở được app đã cài, thanh
    bên báo "Đang ngoại tuyến".
-9. Thêm app để thấy rõ lưới, danh sách và bộ lọc:
-
-   ```bash
-   scripts/dev-apps.sh all
-   ```
-
-   Lệnh này ký vào kho dev năm app, rồi bấm **Đồng bộ** để thấy chúng trong Cửa hàng:
-   - hai app mẫu dùng F-SDK: **Ghi chú** và **Bấm giờ** (`examples/apps`);
-   - ba app mã nguồn mở dựng từ GitHub: **kibi** (soạn thảo trong terminal), **bottom** (theo dõi hệ
-     thống trong terminal), **eframe template** (app cửa sổ).
-
-   Cách làm từng bước có trong [docs/github-apps.md](docs/github-apps.md). App terminal mở trong
-   cửa sổ console riêng.
+9. Thêm app mã nguồn mở từ GitHub bằng `scripts/dev-apps.sh github` (dựng đúng tag hoặc commit,
+   đóng gói kèm giấy phép gốc, ký vào kho dev). Cách làm từng bước có trong
+   [docs/github-apps.md](docs/github-apps.md). App terminal mở trong cửa sổ console riêng.
 10. Giao diện launcher (rê chuột lên một icon để xem tooltip):
     - icon **Lưới** / **Danh sách** ở góc phải thanh công cụ; ở dạng lưới mọi ô cùng kích thước;
-    - ô tìm (không phân biệt dấu, ví dụ "ghi chu"), bộ lọc nhóm và kiểu sắp xếp (tên, mở gần
+    - ô tìm (không phân biệt dấu, ví dụ "doc pdf"), bộ lọc nhóm và kiểu sắp xếp (tên, mở gần
       đây, cài gần đây, nhóm, dung lượng);
     - **Cài đặt** (icon bánh răng ở thanh bên) mở trong cửa sổ riêng: chủ đề sáng, tối hoặc theo hệ thống; màu nhấn; cỡ chữ 80–150%; bố cục
       mặc định; cỡ ô lưới; trang mở đầu; mô tả ngắn; chế độ gọn; khôi phục mặc định.
@@ -466,17 +454,7 @@ mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHu
 14. **Thanh bên thu gọn**: bấm nút cạnh logo (hoặc Ctrl+B) để thanh bên chỉ còn icon. Rê chuột lên
     icon để xem tên; số thông báo chưa đọc và số bản cập nhật hiện thành huy hiệu. Launcher nhớ lựa
     chọn này; cửa sổ hẹp hơn 840 px thì thanh bên tự thu gọn.
-15. **App web ThesisAI**: app web chạy trong trình duyệt và đăng nhập bằng tài khoản F-Eco.
-
-    ```bash
-    scripts/dev-apps.sh thesisai
-    ```
-
-    Bấm **Đồng bộ**. ThesisAI có nhãn "App web" trong Cửa hàng: **Thêm** rồi **Mở** để mở
-    `http://localhost:3000/auth/feco` bằng trình duyệt. Muốn ThesisAI chạy thật thì làm theo
-    [integrations/thesisai/README.md](integrations/thesisai/README.md) (áp bản vá "Đăng nhập bằng
-    F-Eco", đặt biến `FECO_*` mà lệnh trên in ra).
-16. **F-Launcher di động** (`clients/feco-mobile`, Flutter): ứng dụng đồng hành trên Android 10+ và iOS 18+.
+15. **F-Launcher di động** (`clients/feco-mobile`, Flutter): ứng dụng đồng hành trên Android 10+ và iOS 18+.
     - Năm tab: Ứng dụng của tôi, Cửa hàng (mở app web, xem app desktop), Ví (mua app), Thông báo, Tài khoản.
     - Đăng nhập bằng tài khoản F-Eco qua trình duyệt hệ thống.
     - `scripts/dev-launcher.sh setup` tạo client OAuth di động. Chạy `feco-server` với `FECO_MOBILE_CLIENT_ID` mà script in ra, rồi chạy app trên Android emulator:
@@ -486,7 +464,7 @@ mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHu
     ```
 
     Thêm `--dart-define=FECO_DEMO=true` để xem với dữ liệu mẫu, không cần máy chủ. Chi tiết trong [clients/feco-mobile/README.md](clients/feco-mobile/README.md).
-17. **Mentor**: ứng dụng học tập cho học sinh và giáo viên. App web (0.2.2) đăng nhập bằng tài khoản F-Eco; app desktop Windows (0.2.4, từ F-Eco 1.21.0) là gói tự chứa của tác giả, dùng tài khoản Mentor tạo ngay trên máy.
+16. **Mentor**: ứng dụng học tập cho học sinh và giáo viên. App web (0.2.2) đăng nhập bằng tài khoản F-Eco; app desktop Windows (0.2.4, từ F-Eco 1.21.0) là gói tự chứa của tác giả, dùng tài khoản Mentor tạo ngay trên máy.
 
     ```bash
     scripts/dev-apps.sh mentor
@@ -509,7 +487,7 @@ mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHu
       ```bash
       scripts/scan-integration.sh katD2707/agent-mentor-maximum-experience "$(cat integrations/mentor/MENTOR_COMMIT)" integrations/mentor/scan-allow.toml
       ```
-18. **App web BinhAI Office**: bản thử "phòng AI" với 18 agent và văn phòng 3D, chạy hoàn toàn trong trình duyệt, không cần đăng nhập. F-Eco dựng app từ mã nguồn đã quét, rồi so với bản dựng sẵn của tác giả:
+17. **App web BinhAI Office**: bản thử "phòng AI" với 18 agent và văn phòng 3D, chạy hoàn toàn trong trình duyệt, không cần đăng nhập. F-Eco dựng app từ mã nguồn đã quét, rồi so với bản dựng sẵn của tác giả:
 
     ```bash
     integrations/binhai-office/build.sh ~/.feco-dev-ext/binhai-office/site --verify-dist
@@ -518,7 +496,7 @@ mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHu
     ```
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn BinhAI Office → **Thêm** → **Mở**. Kết quả quét bảo mật nằm trong [integrations/binhai-office/SCAN.md](integrations/binhai-office/SCAN.md).
-19. **App desktop VPdf** (Windows x64): đọc PDF offline, tìm tiếng Việt không dấu. F-Eco dựng gói từ mã nguồn đã quét, kèm PDFium và qpdf (kiểm SHA-256):
+18. **App desktop VPdf** (Windows x64): đọc PDF offline, tìm tiếng Việt không dấu. F-Eco dựng gói từ mã nguồn đã quét, kèm PDFium và qpdf (kiểm SHA-256):
 
     ```bash
     integrations/vpdf/build.sh ~/.feco-dev-ext/vpdf/pkg
@@ -526,7 +504,7 @@ mẫu Ghi chú, Bấm giờ dùng F-SDK và các app mã nguồn mở từ GitHu
     ```
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn VPdf → **Cài** → **Mở**. Quét bảo mật và giấy phép: [integrations/vpdf/SCAN.md](integrations/vpdf/SCAN.md), [integrations/vpdf/NOTICE.md](integrations/vpdf/NOTICE.md).
-20. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. F-Launcher di động có tab "Tin nhắn" (sáu tab).
+19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. F-Launcher di động có tab "Tin nhắn" (sáu tab).
 
 Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8080/` chỉ ở bản debug; bản release bắt buộc đặt, trừ khi `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, cùng quy tắc), `FECO_LAUNCHER_DATA_DIR` (thư mục dữ liệu), `FECO_LAUNCHER_TRUSTED_ROOT`
@@ -1039,12 +1017,11 @@ Câu hỏi còn chờ quyết định nằm ở [`QUESTIONS.md`](QUESTIONS.md).
 | `tools/feco-demo-app` | App con mẫu: đăng nhập một lần và gọi `/v1/me`; khi được launcher mở thì đăng nhập bằng mã khởi chạy |
 | `sdk/` | F-SDK: `rust` (crate `fsdk`), `c` (C ABI `fsdk_c` và header), `python` (binding `ctypes`), `typescript` (gói `@f-eco/sdk`) |
 | `examples/standard-oidc` | App tích hợp bằng thư viện OIDC chuẩn (Authlib), không dùng F-SDK |
-| `examples/apps` | App mẫu dùng F-SDK: `f-notes` (Ghi chú), `f-timer` (Bấm giờ), phần dùng chung `sample-common` |
 | `tools/f-dev` | CLI cho nhà phát triển: `f-dev validate`, `f-dev pack`, `f-dev publish` |
 | `tools/feco-license-check` | Kiểm tra license dịch vụ và ảnh container |
 | `infra/` | Hạ tầng dev: `docker-compose.yml`, cấu hình Kratos (schema, mẫu email) và Hydra |
-| `scripts/` | `dev-local.sh`: chạy hạ tầng không cần Docker; `tuf-drill.sh`: diễn tập chuỗi tin cậy TUF; `dev-launcher.sh`: kho TUF và client OAuth để dùng thử launcher; `dev-apps.sh`: đưa app mẫu, app mã nguồn mở từ GitHub, app web ThesisAI, Mentor, BinhAI Office và VPdf vào kho dev; `scan-integration.sh`: quét repo bên ngoài trước khi tích hợp; `scan-integrations-all.sh`: quét lại mọi app đã tích hợp |
-| `integrations/` | Tích hợp app bên ngoài: `thesisai/` (bản vá "Đăng nhập bằng F-Eco" cho ThesisAI, hướng dẫn, nguồn gốc); `mentor/` (bản vá "Đăng nhập bằng F-Eco" cho bản web Mentor, gói desktop đã ghim và script lấy gói, hướng dẫn, nguồn gốc); `binhai-office/` và `vpdf/` (script dựng từ mã nguồn, kết quả quét, giấy phép) |
+| `scripts/` | `dev-local.sh`: chạy hạ tầng không cần Docker; `tuf-drill.sh`: diễn tập chuỗi tin cậy TUF; `dev-launcher.sh`: kho TUF và client OAuth để dùng thử launcher; `dev-apps.sh`: đưa app mã nguồn mở từ GitHub, Mentor, BinhAI Office và VPdf vào kho dev; `scan-integration.sh`: quét repo bên ngoài trước khi tích hợp; `scan-integrations-all.sh`: quét lại mọi app đã tích hợp |
+| `integrations/` | Tích hợp app bên ngoài: `mentor/` (bản vá "Đăng nhập bằng F-Eco" cho bản web Mentor, gói desktop đã ghim và script lấy gói, hướng dẫn, nguồn gốc); `binhai-office/` và `vpdf/` (script dựng từ mã nguồn, kết quả quét, giấy phép) |
 | `docs/security/` | Quy trình xử lý sự cố, quản lý khóa TUF, biên bản diễn tập |
 | `third_party/` | Khai báo license và ngoại lệ đã duyệt |
 | `openspec/` | Yêu cầu, thiết kế, kế hoạch |

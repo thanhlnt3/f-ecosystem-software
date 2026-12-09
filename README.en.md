@@ -40,7 +40,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > - Admin Console: a default administrator account is always present; every admin list has search, status and date-range filters, and sorting by time or sender, shared by the web, F-Launcher and the phone app.
 > - App update notifications on the web, in F-Launcher and on the phone; F-Launcher updates itself through TUF.
 > - Source scanning of sub-apps on submission and every 7 days (leaked secrets, suspicious code, library vulnerabilities via OSV.dev); outside apps are scanned explicitly before integration and rescanned weekly.
-> - Apps integrated into the dev repository: ThesisAI and BinhAI Office (web apps), Mentor (web and desktop), VPdf (Windows desktop), plus the Notes and Timer sample apps and three open-source apps.
+> - Apps integrated into the dev repository: BinhAI Office (web app), Mentor (web and desktop), VPdf (Windows desktop).
 > - F-Launcher for mobile (Flutter, Android and iOS) as a companion to the desktop version.
 > - Desktop F-Launcher runs on Windows, macOS and Linux; on Linux, the sign-in is stored in Secret Service (GNOME Keyring, KWallet, KeePassXC) since 1.21.0.
 > - Verification and notification emails can go to real inboxes over SMTP (for example Gmail) on a dev machine.
@@ -204,7 +204,7 @@ On Linux, the package covers the following:
   ./bin/feco-launcher
   ```
 
-  Sub-apps install into `~/.local/share/F-Eco/Launcher`. Desktop apps in the store mostly ship Windows builds today; web apps (ThesisAI, Mentor, BinhAI Office) open in the browser.
+  Sub-apps install into `~/.local/share/F-Eco/Launcher`. Desktop apps in the store mostly ship Windows builds today; web apps (Mentor, BinhAI Office) open in the browser.
 
 ### Running the F-Eco server from the package
 
@@ -376,12 +376,12 @@ cargo run -p feco-demo-app -- --client-id <client_id> --scope "openid profile ph
 ### 6. Try F-Launcher
 
 F-Launcher (`clients/feco-launcher`) is a desktop application. The dev build reads its catalog from a local
-TUF repository that the script below sets up. Apps are added to the repository with `scripts/dev-apps.sh` (step 9): the
-sample apps Notes (Ghi chú) and Stopwatch (Bấm giờ), which use F-SDK, and the open-source apps from GitHub. Demo App is no longer in the
+TUF repository that the script below sets up. Apps are added to the repository with `scripts/dev-apps.sh`: Mentor,
+BinhAI Office, VPdf (steps 16–18) or open-source apps from GitHub (step 9). Demo App is no longer in the
 app repository; it is used only to try single sign-on in step 5.
 
 1. Preparation (Hydra must be running). The script creates the keys and the TUF repository in `.dev/` (not committed), registers
-   the OAuth clients of the launcher, of Demo App and of the sample apps in Hydra, then prints the environment
+   the OAuth clients of the launcher, of Demo App and of the F-SDK sample app in Hydra, then prints the environment
    variables you need. A dev environment from version 1.x that still has Demo App in the repository can remove it with
    `scripts/dev-launcher.sh remove-demo`.
 
@@ -402,18 +402,16 @@ app repository; it is used only to try single sign-on in step 5.
 4. Click **Sign in**: the default browser opens the F-Eco sign-in page, after which the launcher shows your name.
    The refresh token is stored in Windows Credential Manager (macOS: Keychain), so you stay signed in
    after closing and reopening the launcher or restarting the machine.
-5. Add apps to the repository (`scripts/dev-apps.sh all`, step 9), click **Sync** (Đồng bộ), then go to the **Store** page
-   (left sidebar) → **Install** Notes. The confirmation dialog contains the line "This app runs with the same
+5. Add apps to the repository (for example VPdf, step 18), click **Sync** (Đồng bộ), then go to the **Store** page
+   (left sidebar) → **Install** VPdf. The confirmation dialog contains the line "This app runs with the same
    permissions as any other application on your machine". The package is checked for signature and SHA-256 through TUF and then installed to
    `%LOCALAPPDATA%\F-Eco\Launcher\apps` (macOS: `~/Library/Application Support/F-Eco/Launcher`).
-6. On the **Library** page → **Open** Notes: the launcher requests a one-time launch code (valid for 60 seconds) and then
-   runs the app. The app uses F-SDK to exchange the code for a token, needs no password, and greets you by name. The first time,
+6. On the **Library** page → **Open** VPdf. For apps that use F-SDK, the launcher requests a one-time launch code (valid
+   for 60 seconds) and then runs the app; the app exchanges the code for a token and needs no password. The first time,
    if you have not yet allowed the app to read your profile, F-SDK opens the browser to ask.
-7. Try update, rollback and revocation:
+7. Try update and rollback. TUF metadata expires after 1 hour:
 
    ```bash
-   scripts/dev-launcher.sh publish   # signs a new Notes version → the launcher shows "Update to ..."
-   scripts/dev-launcher.sh revoke    # revokes the latest Notes version → after the next sync it cannot be opened, and the reason is shown
    scripts/dev-launcher.sh refresh   # the TUF timestamp expires after 1 hour: run again when the launcher reports expired metadata
    ```
 
@@ -429,22 +427,12 @@ app repository; it is used only to try single sign-on in step 5.
    can only be revoked on the Connected apps page.
 8. Disconnect the network (or stop serving the repository directory) and reopen the launcher: the Library can still open installed apps, and the
    sidebar shows "Offline".
-9. Add apps to see the grid, list and filters clearly:
-
-   ```bash
-   scripts/dev-apps.sh all
-   ```
-
-   This command signs five apps into the dev repository; then click **Sync** to see them in the Store:
-   - two sample apps using F-SDK: **Notes** (Ghi chú) and **Stopwatch** (Bấm giờ) (`examples/apps`);
-   - three open-source apps built from GitHub: **kibi** (terminal text editor), **bottom** (terminal system
-     monitor), **eframe template** (windowed app).
-
-   Step-by-step instructions are in [docs/en/github-apps.md](docs/en/github-apps.md). Terminal apps open in their own
-   console window.
+9. Add open-source apps from GitHub with `scripts/dev-apps.sh github` (it builds the exact tag or commit, packages it
+   with the original license and signs it into the dev repository). Step-by-step instructions are in
+   [docs/en/github-apps.md](docs/en/github-apps.md). Terminal apps open in their own console window.
 10. The launcher UI (hover over an icon to see its tooltip):
     - the **Grid** / **List** icons at the right of the toolbar; in grid mode all tiles have the same size;
-    - the search box (diacritic-insensitive, for example "ghi chu"), the category filter and the sort order (name, recently
+    - the search box (diacritic-insensitive, for example "doc pdf"), the category filter and the sort order (name, recently
       opened, recently installed, category, size);
     - **Settings** (the gear icon in the sidebar) opens in its own window: light, dark or system theme; accent color; font size 80–150%; default
       layout; grid tile size; start page; short descriptions; compact mode; restore defaults.
@@ -467,17 +455,7 @@ app repository; it is used only to try single sign-on in step 5.
     in the sidebar. Hover an icon to see its name; unread notifications and available updates show
     as badges. The launcher remembers your choice; windows narrower than 840 px collapse the
     sidebar automatically.
-15. **ThesisAI web app**: a web app that runs in the browser and signs in with your F-Eco account.
-
-    ```bash
-    scripts/dev-apps.sh thesisai
-    ```
-
-    Click **Sync**. ThesisAI shows a "Web app" label in the Store: **Add**, then **Open** to open
-    `http://localhost:3000/auth/feco` in your browser. To run ThesisAI itself, follow
-    [integrations/thesisai/README.md](integrations/thesisai/README.md) (apply the "Sign in with
-    F-Eco" patch and set the `FECO_*` variables the command above prints).
-16. **Mobile F-Launcher** (`clients/feco-mobile`, Flutter): a companion app for Android 10+ and iOS 18+.
+15. **Mobile F-Launcher** (`clients/feco-mobile`, Flutter): a companion app for Android 10+ and iOS 18+.
     - Five tabs: My apps, Store (open web apps, browse desktop apps), Wallet (buy apps), Notifications, Account.
     - Sign in with your F-Eco account through the system browser.
     - `scripts/dev-launcher.sh setup` creates the mobile OAuth client. Run `feco-server` with the `FECO_MOBILE_CLIENT_ID` the script prints, then run the app on an Android emulator:
@@ -487,7 +465,7 @@ app repository; it is used only to try single sign-on in step 5.
     ```
 
     Add `--dart-define=FECO_DEMO=true` to try it with sample data and no server. Details in [clients/feco-mobile/README.md](clients/feco-mobile/README.md).
-17. **Mentor**: a learning app for students and teachers. The web app (0.2.2) signs in with your F-Eco account; the Windows desktop app (0.2.4, since F-Eco 1.21.0) is the author's self-contained package and uses a Mentor account created on the machine.
+16. **Mentor**: a learning app for students and teachers. The web app (0.2.2) signs in with your F-Eco account; the Windows desktop app (0.2.4, since F-Eco 1.21.0) is the author's self-contained package and uses a Mentor account created on the machine.
 
     ```bash
     scripts/dev-apps.sh mentor
@@ -510,7 +488,7 @@ app repository; it is used only to try single sign-on in step 5.
       ```bash
       scripts/scan-integration.sh katD2707/agent-mentor-maximum-experience "$(cat integrations/mentor/MENTOR_COMMIT)" integrations/mentor/scan-allow.toml
       ```
-18. **BinhAI Office web app**: a prototype "AI office" with 18 agents and a 3D office, running entirely in the browser with no sign-in. F-Eco builds the app from the scanned source, then compares it with the author's prebuilt copy:
+17. **BinhAI Office web app**: a prototype "AI office" with 18 agents and a 3D office, running entirely in the browser with no sign-in. F-Eco builds the app from the scanned source, then compares it with the author's prebuilt copy:
 
     ```bash
     integrations/binhai-office/build.sh ~/.feco-dev-ext/binhai-office/site --verify-dist
@@ -519,7 +497,7 @@ app repository; it is used only to try single sign-on in step 5.
     ```
 
     Click **Sync**, then in the Store choose BinhAI Office → **Add** → **Open**. The security scan results are in [integrations/binhai-office/SCAN.md](integrations/binhai-office/SCAN.md).
-19. **VPdf desktop app** (Windows x64): an offline PDF reader with Vietnamese search that ignores diacritics. F-Eco builds the package from the scanned source, with PDFium and qpdf (SHA-256 checked):
+18. **VPdf desktop app** (Windows x64): an offline PDF reader with Vietnamese search that ignores diacritics. F-Eco builds the package from the scanned source, with PDFium and qpdf (SHA-256 checked):
 
     ```bash
     integrations/vpdf/build.sh ~/.feco-dev-ext/vpdf/pkg
@@ -527,7 +505,7 @@ app repository; it is used only to try single sign-on in step 5.
     ```
 
     Click **Sync**, then in the Store choose VPdf → **Install** → **Open**. Security scan and licenses: [integrations/vpdf/SCAN.md](integrations/vpdf/SCAN.md), [integrations/vpdf/NOTICE.md](integrations/vpdf/NOTICE.md).
-20. **Messages**: the sidebar has a "Messages" item with the unread count (refreshed every 60 seconds). The Messages page lists conversations and shows the thread; type and click **Send** or press Ctrl+Enter. While a conversation is open, the launcher checks for new messages every 5 seconds. Attachments are sent on the web only; scanned, clean files open in the browser. The mobile F-Launcher has a "Messages" tab (six tabs).
+19. **Messages**: the sidebar has a "Messages" item with the unread count (refreshed every 60 seconds). The Messages page lists conversations and shows the thread; type and click **Send** or press Ctrl+Enter. While a conversation is open, the launcher checks for new messages every 5 seconds. Attachments are sent on the web only; scanned, clean files open in the browser. The mobile F-Launcher has a "Messages" tab (six tabs).
 
 Launcher variables: `FECO_LAUNCHER_SERVER` (default `http://127.0.0.1:8080/` in debug builds only; required in release builds unless `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, same rule), `FECO_LAUNCHER_DATA_DIR` (data directory), `FECO_LAUNCHER_TRUSTED_ROOT`
@@ -1040,12 +1018,11 @@ Questions awaiting a decision are in [`QUESTIONS.md`](QUESTIONS.md).
 | `tools/feco-demo-app` | Sample sub-app: single sign-on and calling `/v1/me`; when opened by the launcher it signs in with a launch code |
 | `sdk/` | F-SDK: `rust` (crate `fsdk`), `c` (C ABI `fsdk_c` and header), `python` (`ctypes` binding), `typescript` (package `@f-eco/sdk`) |
 | `examples/standard-oidc` | An app integrated with a standard OIDC library (Authlib), not using F-SDK |
-| `examples/apps` | Sample apps using F-SDK: `f-notes` (Notes), `f-timer` (Stopwatch), and the shared part `sample-common` |
 | `tools/f-dev` | CLI for developers: `f-dev validate`, `f-dev pack`, `f-dev publish` |
 | `tools/feco-license-check` | Checks service and container image licenses |
 | `infra/` | Dev infrastructure: `docker-compose.yml`, the Kratos configuration (schema, email templates) and Hydra |
-| `scripts/` | `dev-local.sh`: runs the infrastructure without Docker; `tuf-drill.sh`: drills the TUF chain of trust; `dev-launcher.sh`: the TUF repository and OAuth clients for trying the launcher; `dev-apps.sh`: puts sample apps, open-source apps from GitHub, the ThesisAI web app, Mentor, BinhAI Office and VPdf into the dev repository; `scan-integration.sh`: scans an outside repository before integrating it; `scan-integrations-all.sh`: rescans every integrated app |
-| `integrations/` | Integrations with outside apps: `thesisai/` (the "Sign in with F-Eco" patch for ThesisAI, guide, provenance); `mentor/` (the "Sign in with F-Eco" patch for the Mentor web app, the pinned desktop package and its fetch script, guide, provenance); `binhai-office/` and `vpdf/` (build-from-source scripts, scan results, licenses) |
+| `scripts/` | `dev-local.sh`: runs the infrastructure without Docker; `tuf-drill.sh`: drills the TUF chain of trust; `dev-launcher.sh`: the TUF repository and OAuth clients for trying the launcher; `dev-apps.sh`: puts open-source apps from GitHub, Mentor, BinhAI Office and VPdf into the dev repository; `scan-integration.sh`: scans an outside repository before integrating it; `scan-integrations-all.sh`: rescans every integrated app |
+| `integrations/` | Integrations with outside apps: `mentor/` (the "Sign in with F-Eco" patch for the Mentor web app, the pinned desktop package and its fetch script, guide, provenance); `binhai-office/` and `vpdf/` (build-from-source scripts, scan results, licenses) |
 | `docs/security/` | Incident response procedure, TUF key management, drill reports |
 | `third_party/` | License declarations and approved exceptions |
 | `openspec/` | Requirements, design, plan |

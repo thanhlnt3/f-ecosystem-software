@@ -3,16 +3,15 @@
 #
 #   scripts/dev-launcher.sh setup     # khóa + kho TUF cục bộ, client OAuth của launcher, của Demo
 #                                     # App (thử đăng nhập một lần, README bước 5) và app mẫu F-SDK
-#   scripts/dev-launcher.sh publish   # ký phiên bản mới của app mẫu Ghi chú (thử cập nhật, quay lại)
-#   scripts/dev-launcher.sh revoke    # thu hồi phiên bản Ghi chú mới nhất
 #   scripts/dev-launcher.sh remove-demo  # gỡ Demo App khỏi kho TUF và danh mục (môi trường dev cũ)
 #   scripts/dev-launcher.sh refresh   # ký lại timestamp (hết hạn sau 1 giờ)
 #   scripts/dev-launcher.sh publish-self [PHIÊN-BẢN]  # ký F-Launcher vừa dựng bản release vào kho
 #                                     # (thử tự cập nhật; mặc định phiên bản trong Cargo.toml)
 #   scripts/dev-launcher.sh env       # in biến môi trường cho feco-server, launcher và app mẫu F-SDK
 #
-# Demo App không còn nằm trong kho ứng dụng (thay đổi platform-roles); thêm app vào kho bằng
-# scripts/dev-apps.sh. publish, revoke cũng ghi danh mục F-Store (cần PostgreSQL đang chạy).
+# Demo App không còn nằm trong kho ứng dụng (thay đổi platform-roles); app mẫu Ghi chú, Bấm giờ
+# cùng lệnh publish, revoke dùng chúng đã gỡ (thay đổi remove-store-apps). Thêm app vào kho bằng
+# scripts/dev-apps.sh (cần PostgreSQL đang chạy để ghi danh mục F-Store).
 #
 # Mọi thứ nằm trong .dev/ (không commit). Khóa ở đây chỉ dùng cho dev.
 set -euo pipefail
@@ -110,23 +109,8 @@ setup() {
       "metadata":{"developer":"F-Eco (app mẫu)","scopes":{
         "profile":{"required":true,"purpose_vi":"Hiển thị tên của bạn trong app","purpose_en":"Show your name in the app"},
         "purchases":{"required":true,"purpose_vi":"Kiểm tra bạn có quyền dùng app","purpose_en":"Check that you may use the app"}}}}'
-  echo "Thêm app vào kho bằng scripts/dev-apps.sh all (app mẫu và app mã nguồn mở từ GitHub)." >&2
+  echo "Thêm app vào kho bằng scripts/dev-apps.sh mentor, vpdf, binhai hoặc github (docs/github-apps.md)." >&2
   env_vars
-}
-
-publish() {
-  # Một phiên bản mới của app mẫu Ghi chú (số phiên bản theo thời điểm dựng).
-  "$(dirname "${BASH_SOURCE[0]}")/dev-apps.sh" samples
-}
-
-revoke() {
-  build
-  local latest
-  latest="$(ls "$DEV/uploads" | grep '^f-notes-' | sort | tail -1)"
-  [[ -n "$latest" ]] || { echo "chưa có phiên bản Ghi chú nào: chạy publish trước" >&2; exit 1; }
-  "$TUF" revoke --repo "$REPO" --name "$latest" --reason "${1:-Diễn tập thu hồi}" --sign "$(RELEASE_KEYS)"
-  local version="${latest#f-notes-}"
-  catalog revoke f-notes "${version%-*-*.zip}"
 }
 
 # Gỡ Demo App khỏi kho TUF (không thu hồi: máy đã cài vẫn mở được) và khỏi danh mục F-Store.
@@ -203,9 +187,7 @@ EOF
 
 case "${1:-}" in
   setup) setup ;;
-  publish) publish ;;
   remove-demo) remove_demo ;;
-  revoke) revoke "${2:-}" ;;
   refresh) refresh ;;
   publish-self) publish_self "${2:-}" ;;
   env) env_vars ;;

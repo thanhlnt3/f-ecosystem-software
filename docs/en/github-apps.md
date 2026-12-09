@@ -14,7 +14,7 @@ The general concepts (developer account, manifest, `f-dev`, review) are in
 [`integration-guide.md`](integration-guide.md). This document covers only what is specific to apps
 from GitHub.
 
-The running examples are three apps already in the dev catalog:
+The running examples are three open-source apps that used to be in the dev catalog (removed from the store by the remove-store-apps change; the steps still apply to any app):
 
 | App | Repository | License | Type |
 |---|---|---|---|
@@ -224,16 +224,13 @@ If you want the app to use F-Eco accounts (for example to sync data per user):
 2. Declare `[scopes]` in the manifest. From that version on, the launcher issues launch codes to the app.
 3. Change `source` to your fork's repository.
 
-See how to use F-SDK in [`integration-guide.md`](integration-guide.md#5-sign-in-within-the-app-with-f-sdk), and the two sample apps `examples/apps/f-notes` (Notes) and `examples/apps/f-timer` (Timer).
+See how to use F-SDK in [`integration-guide.md`](integration-guide.md#5-sign-in-within-the-app-with-f-sdk), and the sample apps in `sdk/*/examples`.
 
 ## 10. Try it on a dev machine with one command
 
 In the F-Eco repository, after running the infrastructure, `feco-server` and `scripts/dev-launcher.sh setup` (README steps 2, 3 and 6):
 
 ```bash
-# sample apps that use F-SDK, and the three open-source apps above
-scripts/dev-apps.sh all
-
 # any app from GitHub
 scripts/dev-apps.sh github ilai-deutel/kibi v0.3.3 --id kibi --name kibi --bin kibi \
   --license "MIT OR Apache-2.0" --category tools --developer "Ilaï Deutel" --terminal \

@@ -54,9 +54,9 @@ void main() {
       expect(find.byKey(Key('tab-$k')), findsOneWidget);
     }
     // Cửa hàng: app web mở bằng trình duyệt; app desktop không có nút cài.
-    expect(find.byKey(const Key('desktop-kibi')), findsOneWidget);
-    await tapKey(tester, 'open-thesisai');
-    expect(opened.last.host, 'thesisai.example');
+    expect(find.byKey(const Key('desktop-vpdf')), findsOneWidget);
+    await tapKey(tester, 'open-binhai-office');
+    expect(opened.last.host, 'binhai-office.example');
 
     // Đăng nhập (dữ liệu mẫu), mua khi thiếu F-Coin.
     await tapKey(tester, 'tab-wallet');
@@ -69,9 +69,9 @@ void main() {
     expect(opened.last.path, '/wallet');
 
     // Thêm app web vào Ứng dụng của tôi.
-    await tapKey(tester, 'add-thesisai');
+    await tapKey(tester, 'add-binhai-office');
     await tapKey(tester, 'tab-library');
-    expect(find.byKey(const Key('library-thesisai')), findsOneWidget);
+    expect(find.byKey(const Key('library-binhai-office')), findsOneWidget);
 
     // Tin nhắn: mở hội thoại, gửi tin, tin hiện trong luồng.
     await tapKey(tester, 'tab-messages');

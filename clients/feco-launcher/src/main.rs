@@ -4702,7 +4702,7 @@ mod tests {
         assert_eq!((w, h, rgba.len()), (256, 256, 256 * 256 * 4));
         assert!(window_icon().is_some());
         use base64::Engine;
-        let kibi = include_bytes!("../../../assets/logos/kibi-128.png");
+        let kibi = include_bytes!("../../../assets/logos/f-launcher-128.png");
         let mut entry = my_app("kibi", "0.3.3", Some("0.3.3")).update.unwrap();
         entry.info.icon = Some(base64::engine::general_purpose::STANDARD.encode(kibi));
         register_icons(&[entry]);
