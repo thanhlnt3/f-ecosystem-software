@@ -2,6 +2,15 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `launcher-store-sync`: Store trong V-Launcher hiện như Store trên web.
+
+- **Xóa app trên cổng nhà phát triển gỡ app khỏi launcher.** Việc xóa giờ xếp thêm `REMOVE_APP` vào hàng đợi TUF, nên app biến khỏi metadata đã ký và khỏi Store của launcher ở lần đồng bộ kế tiếp.
+  - App đã xóa trước bản này vẫn còn trong TUF; gỡ một lần bằng `feco-catalog tuf-enqueue remove`.
+- **Phần mềm sắp ra mắt trong launcher.** API công khai mới `GET /v1/upcoming` trả tên, nhà phát triển, câu giới thiệu, màu, liên kết trang giới thiệu và logo PNG 128 px.
+  - V-Launcher hiện chúng trong Store sau các app đã phát hành, có nhãn "Sắp ra mắt"; bấm vào mở trang giới thiệu trên web. Không mua hay cài được; ẩn khi lọc theo nhóm.
+  - Danh sách được lưu cục bộ để xem khi ngoại tuyến. Liên kết chỉ mở khi cùng máy chủ với nền tảng.
+  - Logo `assets/logos/upcoming/*-128.png` dựng từ SVG có sẵn.
+
 Thay đổi OpenSpec `repo-linked-submission`: nộp app từ repo, quản trị phát hành và quay lại phiên bản.
 
 - **Nhà phát triển không còn tự phát hành.** Nút Phát hành, Tạm dừng, ô chọn kênh và phần trăm đã gỡ khỏi trang app. `POST /developer/versions/{id}/release` và `/pause` trả 403 `release_by_admin`.

@@ -17,7 +17,7 @@ Logo được nhúng (PNG 128 px, mã hóa base64) vào metadata TUF đã ký v�
 | `kibi.svg` | `assets/kibi.svg` của [ilai-deutel/kibi](https://github.com/ilai-deutel/kibi) | MIT OR Apache-2.0, © Ilaï Deutel và cộng sự |
 | `eframe-template.png` | `assets/favicon-512x512.png` của [emilk/eframe_template](https://github.com/emilk/eframe_template) | MIT OR Apache-2.0, © Emil Ernerfeldt |
 | `thesisai.svg` | `public/logo.svg` của [justAchillGuy8386/thesisai-fe](https://github.com/justAchillGuy8386/thesisai-fe); hình mặt trời giống icon `sun` của Lucide | Chưa công bố giấy phép; tác giả cho phép V-Eco dùng (integrations/thesisai/NOTICE.md). Lucide: ISC |
-| `upcoming/viet*.svg` (8 tệp) | Bộ logo la bàn nền ngọc của 8 phần mềm Việt sắp ra mắt (`docs/design/logos/bo-8-app-la-ban-nen-ngoc/svg`), bỏ `<title>` và kích thước cố định | Thiết kế của dự án; chờ xác nhận giấy phép và tên (QUESTIONS 142) |
+| `upcoming/viet*.svg` (8 tệp) | Bộ logo la bàn nền ngọc của 8 phần mềm Việt sắp ra mắt (`docs/design/logos/bo-8-app-la-ban-nen-ngoc/svg`), bỏ `<title>` và kích thước cố định. Bản `*-128.png` nhúng vào máy chủ cho `GET /v1/upcoming` (Store của V-Launcher) | Thiết kế của dự án; chờ xác nhận giấy phép và tên (QUESTIONS 142) |
 
 Các tệp `*-256.png` và `*-128.png` được vẽ lại từ tệp gốc:
 - SVG: dùng Chrome headless;

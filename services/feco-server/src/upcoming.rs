@@ -105,6 +105,22 @@ impl Product {
     }
 }
 
+/// Logo PNG 128 px vẽ lại từ [`logo_svg`] (assets/logos/README.md), cho V-Launcher: launcher chỉ
+/// vẽ được PNG (thay đổi launcher-store-sync).
+fn logo_png(slug: &str) -> Option<&'static [u8]> {
+    Some(match slug {
+        "vietword" => include_bytes!("../../../assets/logos/upcoming/vietword-128.png"),
+        "vietcell" => include_bytes!("../../../assets/logos/upcoming/vietcell-128.png"),
+        "vietslide" => include_bytes!("../../../assets/logos/upcoming/vietslide-128.png"),
+        "vietpdf" => include_bytes!("../../../assets/logos/upcoming/vietpdf-128.png"),
+        "vietmail" => include_bytes!("../../../assets/logos/upcoming/vietmail-128.png"),
+        "vietcalendar" => include_bytes!("../../../assets/logos/upcoming/vietcalendar-128.png"),
+        "vietnotion" => include_bytes!("../../../assets/logos/upcoming/vietnotion-128.png"),
+        "vietbrowser" => include_bytes!("../../../assets/logos/upcoming/vietbrowser-128.png"),
+        _ => return None,
+    })
+}
+
 fn logo_svg(slug: &str) -> Option<&'static str> {
     Some(match slug {
         "vietword" => include_str!("../../../assets/logos/upcoming/vietword.svg"),
@@ -547,6 +563,43 @@ pub async fn shot(
     }
 }
 
+/// Một phần mềm sắp ra mắt cho V-Launcher (`GET /v1/upcoming`): cùng danh sách và thứ tự với
+/// trang chủ và `/upcoming` trên web (thay đổi launcher-store-sync).
+pub fn api_entry(base: &url::Url, p: &Product) -> serde_json::Value {
+    use base64::Engine;
+    serde_json::json!({
+        "slug": p.slug,
+        "name": p.name,
+        "developer": p.developer,
+        "tagline": p.tagline,
+        "tint": if valid_tint(&p.tint) { p.tint.as_str() } else { "#475569" },
+        "url": base.join(&format!("upcoming/{}", p.slug)).map(|u| u.to_string()).ok(),
+        "icon": logo_png(&p.slug).map(|b| base64::engine::general_purpose::STANDARD.encode(b)),
+    })
+}
+
+/// GET /v1/upcoming (công khai): phần mềm sắp ra mắt cho V-Launcher.
+pub async fn api_list(State(state): State<Arc<AppState>>) -> Response {
+    match list(&state.db).await {
+        Ok(products) => axum::Json(serde_json::json!({
+            "apps": products
+                .iter()
+                .map(|p| api_entry(&state.public_url, p))
+                .collect::<Vec<_>>(),
+        }))
+        .into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được phần mềm sắp ra mắt");
+            crate::api::api_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "temporarily_unavailable",
+                "The service is temporarily unavailable.",
+                "Dịch vụ đang tạm gián đoạn.",
+            )
+        }
+    }
+}
+
 #[derive(Template)]
 #[template(path = "upcoming.html")]
 struct UpcomingPage {
@@ -645,6 +698,31 @@ mod tests {
             groups,
             shots: Vec::new(),
         }
+    }
+
+    /// launcher-store-sync: V-Launcher nhận cùng phần mềm sắp ra mắt với web, kèm logo PNG.
+    #[test]
+    fn api_entry_for_the_launcher() {
+        use base64::Engine;
+        let base = url::Url::parse("https://store.example/").unwrap();
+        let v = api_entry(&base, &product("vietbrowser", "VietBrowser", BROWSER));
+        assert_eq!(v["slug"], "vietbrowser");
+        assert_eq!(v["name"], "VietBrowser");
+        assert_eq!(v["developer"], "VietSoft");
+        assert_eq!(v["tagline"], "Trình duyệt web");
+        assert_eq!(v["tint"], "#2865F6");
+        assert_eq!(v["url"], "https://store.example/upcoming/vietbrowser");
+        let png = base64::engine::general_purpose::STANDARD
+            .decode(v["icon"].as_str().unwrap())
+            .unwrap();
+        assert!(png.starts_with(&[0x89, b'P', b'N', b'G']));
+        assert_eq!(sniff_image(&png).map(|(_, w, h)| (w, h)), Some((128, 128)));
+        // Chưa có logo thiết kế: không có icon (launcher vẽ ô chữ cái), màu sai thì dùng màu mặc định.
+        let mut other = product("vietchat", "VietChat", BROWSER);
+        other.tint = "red".into();
+        let v = api_entry(&base, &other);
+        assert!(v["icon"].is_null());
+        assert_eq!(v["tint"], "#475569");
     }
 
     #[test]

@@ -10,6 +10,8 @@ use std::collections::HashMap;
 
 use feco_config::Config;
 use feco_server::{catalog, store, upcoming, AppState};
+use http_body_util::BodyExt;
+use tower::ServiceExt;
 
 async fn state() -> Option<AppState> {
     if std::env::var("FECO_DB_TEST").is_err() {
@@ -149,6 +151,43 @@ async fn upcoming_apps_are_listed_in_order_and_kept_out_of_the_store() {
     assert_eq!(list[0].tagline, "Trình duyệt web an toàn");
     assert_eq!(list[0].feature_count(), 2);
     assert_eq!(list[0].groups[0].name, "Riêng tư và bảo mật");
+
+    // launcher-store-sync, scenario "Launcher đọc danh sách sắp ra mắt": `GET /v1/upcoming`
+    // giữ thứ tự, và bộ đọc của launcher nhận đủ trường cùng liên kết tới trang giới thiệu.
+    let public_url = st.public_url.clone();
+    let st = std::sync::Arc::new(st);
+    let res = feco_server::router(st.clone())
+        .oneshot(
+            axum::http::Request::builder()
+                .uri("/v1/upcoming")
+                .body(axum::body::Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), axum::http::StatusCode::OK);
+    let body: serde_json::Value =
+        serde_json::from_slice(&res.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    let apps = feco_launcher::auth::parse_upcoming(&body, &public_url);
+    let ours: Vec<_> = apps
+        .iter()
+        .filter(|a| a.slug == first || a.slug == second)
+        .collect();
+    assert_eq!(ours.len(), 2);
+    assert_eq!(ours[0].slug, first, "theo sort_order");
+    assert_eq!(ours[0].tagline, "Trình duyệt web an toàn");
+    assert_eq!(ours[0].tint_rgb(), [0x64, 0xE5, 0xBE]);
+    assert_eq!(
+        ours[0].url.as_deref(),
+        Some(
+            public_url
+                .join(&format!("upcoming/{first}"))
+                .unwrap()
+                .as_str()
+        )
+    );
+    // Không có logo dựng sẵn cho mã thử nghiệm.
+    assert_eq!(ours[0].icon, None);
 
     // Không có trong tìm kiếm, trang chi tiết của Store, cũng không ghi nhận cài đặt.
     let found = catalog::search(

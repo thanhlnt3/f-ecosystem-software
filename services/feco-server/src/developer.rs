@@ -852,6 +852,22 @@ pub async fn delete_app(state: &AppState, m: &Membership, app: &DevApp) -> DevRe
         "Nhà phát triển xóa app",
     )
     .await?;
+    // Gỡ cả khỏi kho TUF: V-Launcher dựng danh mục từ metadata TUF, nên app chỉ biến khỏi launcher
+    // khi target của nó bị gỡ (thay đổi launcher-store-sync). App chưa phát hành thì việc này
+    // không đổi gì.
+    crate::tuf_queue::enqueue(
+        &state.db,
+        crate::tuf_queue::REMOVE_APP,
+        &crate::tuf_queue::Payload {
+            changes: vec![feco_tuf::Change::RemoveApp {
+                app: app.app_id.clone(),
+            }],
+            release: None,
+        },
+        &format!("developer:{}", m.subject),
+    )
+    .await?;
+    state.tuf_queue.wake();
     state
         .hydra
         .delete_client(&app.client_id)
@@ -1950,7 +1966,8 @@ mod tests {
         inspect_package(mac.path(), "macos", entry).expect("gói macOS đã ký và notarize");
         // linux-app-packages 1.3: gói Linux không cần chữ ký; vẫn phải có tệp chạy khai báo.
         let linux = zip_with(&[("bin/soundlab", fixtures::elf(0x3e))]);
-        inspect_package(linux.path(), "linux", "bin/soundlab").expect("gói Linux không ký được nhận");
+        inspect_package(linux.path(), "linux", "bin/soundlab")
+            .expect("gói Linux không ký được nhận");
         assert!(message(inspect_package(linux.path(), "linux", "bin/other")).contains("bin/other"));
         let adhoc = zip_with(&[(entry, fixtures::macho(Some(8)))]);
         assert_eq!(

@@ -51,6 +51,8 @@ pub(crate) const JA: &[(&str, &str)] = &[
     ("Danh mục trống.", "カタログは空です。"),
     ("Đang ngoại tuyến. Danh mục sẽ cập nhật khi có mạng; các app đã cài vẫn mở được.", "オフラインです。ネットワークに戻るとカタログが更新されます。インストール済みのアプリは引き続き開けます。"),
     ("Xem chi tiết", "詳細を見る"),
+    ("Sắp ra mắt", "近日公開"),
+    ("Xem chi tiết ↗", "詳細を見る ↗"),
     ("Mở", "開く"),
     ("Mở (terminal)", "開く (ターミナル)"),
     ("Cài", "インストール"),

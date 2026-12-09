@@ -151,6 +151,8 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("Danh mục trống.", "The catalog is empty.", "Le catalogue est vide."),
     ("Đang ngoại tuyến. Danh mục sẽ cập nhật khi có mạng; các app đã cài vẫn mở được.", "Offline. The catalog will update when you're back online; installed apps still open.", "Hors ligne. Le catalogue sera mis à jour au retour du réseau ; les applis installées s'ouvrent toujours."),
     ("Xem chi tiết", "View details", "Voir les détails"),
+    ("Sắp ra mắt", "Coming soon", "Bientôt disponible"),
+    ("Xem chi tiết ↗", "View details ↗", "Voir les détails ↗"),
     // Thẻ app
     ("Mở", "Open", "Ouvrir"),
     ("Mở (terminal)", "Open (terminal)", "Ouvrir (terminal)"),
