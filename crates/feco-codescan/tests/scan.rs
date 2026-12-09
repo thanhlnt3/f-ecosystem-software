@@ -14,8 +14,8 @@ use axum::{
 use feco_codescan::{Category, OsvClient, OsvStatus, ScanOptions, Severity};
 use serde_json::{json, Value};
 
-/// Máy chủ OSV giả: `lodash 4.17.20` có lỗ hổng mức HIGH, `minimist 1.2.0` mức LOW; ghi lại mọi
-/// truy vấn nhận được.
+/// Máy chủ OSV giả: `lodash 4.17.20` có lỗ hổng mức HIGH, `minimist 1.2.0` mức LOW, `next 16.4.0`
+/// mức CRITICAL; ghi lại mọi truy vấn nhận được.
 async fn fake_osv() -> (String, Arc<Mutex<Vec<Value>>>) {
     let seen: Arc<Mutex<Vec<Value>>> = Arc::default();
     async fn batch(
@@ -31,6 +31,7 @@ async fn fake_osv() -> (String, Arc<Mutex<Vec<Value>>>) {
                 match (q["package"]["name"].as_str(), q["version"].as_str()) {
                     (Some("lodash"), Some("4.17.20")) => json!({"vulns": [{"id": "GHSA-fake-high", "modified": "2026-01-01T00:00:00Z"}]}),
                     (Some("minimist"), Some("1.2.0")) => json!({"vulns": [{"id": "GHSA-fake-low"}]}),
+                    (Some("next"), Some("16.4.0")) => json!({"vulns": [{"id": "GHSA-fake-critical"}]}),
                     _ => json!({}),
                 }
             })
@@ -38,7 +39,13 @@ async fn fake_osv() -> (String, Arc<Mutex<Vec<Value>>>) {
         Json(json!({ "results": results }))
     }
     async fn vuln(UrlPath(id): UrlPath<String>) -> Json<Value> {
-        let severity = if id.ends_with("high") { "HIGH" } else { "LOW" };
+        let severity = if id.ends_with("critical") {
+            "CRITICAL"
+        } else if id.ends_with("high") {
+            "HIGH"
+        } else {
+            "LOW"
+        };
         Json(
             json!({"id": id, "summary": "Prototype pollution", "database_specific": {"severity": severity}}),
         )
@@ -133,6 +140,97 @@ async fn vulnerable_library_via_osv() {
         assert_eq!(pkg, ["ecosystem", "name"]);
         assert_eq!(q["package"]["ecosystem"], "npm");
     }
+}
+
+/// Thay đổi osv-critical-severity, scenario "Lỗ hổng CRITICAL": lỗ hổng OSV mức CRITICAL thành
+/// phát hiện `critical`; lệnh `--fail-on critical` thoát mã 2, trừ khi lỗ hổng đó (theo mã GHSA)
+/// nằm trong danh sách cho phép.
+#[tokio::test]
+async fn critical_advisory_is_critical() {
+    let (url, _) = fake_osv().await;
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        &[(
+            "package-lock.json",
+            r#"{
+  "name": "fe",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "fe", "version": "0.1.0" },
+    "node_modules/next": { "version": "16.4.0" },
+    "node_modules/lodash": { "version": "4.17.20" }
+  }
+}"#,
+        )],
+    );
+    let opts = ScanOptions {
+        osv: Some(OsvClient::new(&url)),
+        ..ScanOptions::default()
+    };
+    let report = feco_codescan::scan(dir.path(), &opts).await.unwrap();
+    assert_eq!(report.osv, OsvStatus::Checked);
+    let counts = report.counts();
+    assert_eq!((counts["critical"], counts["high"]), (1, 1), "{report:?}");
+    let critical = report
+        .findings
+        .iter()
+        .find(|f| f.severity == Severity::Critical)
+        .unwrap();
+    assert_eq!(critical.rule, "vulnerability.osv");
+    assert_eq!(critical.category, Category::Vulnerability);
+    assert!(
+        critical.message.contains("next 16.4.0")
+            && critical.message.contains("GHSA-fake-critical [CRITICAL]"),
+        "{}",
+        critical.message
+    );
+    assert!(report.exceeds(Severity::Critical));
+
+    let bin = env!("CARGO_BIN_EXE_feco-codescan");
+    let target = dir.path().to_string_lossy().into_owned();
+    let run = |extra: Vec<String>| {
+        let (url, target) = (url.clone(), target.clone());
+        async move {
+            tokio::task::spawn_blocking(move || {
+                std::process::Command::new(bin)
+                    .arg(target)
+                    .args(extra)
+                    .env_remove("FECO_OSV")
+                    .env("FECO_OSV_URL", url)
+                    .output()
+                    .unwrap()
+            })
+            .await
+            .unwrap()
+        }
+    };
+    let out = run(vec![]).await;
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let work = tempfile::tempdir().unwrap();
+    let allow = work.path().join("allow.toml");
+    std::fs::write(
+        &allow,
+        "[[allow]]
+rule = \"vulnerability.osv\"
+path = \"package-lock.json\"
+contains = \"GHSA-fake-critical\"
+reason = \"Bản vá nâng next\"
+",
+    )
+    .unwrap();
+    let out = run(vec!["--allow".into(), allow.to_string_lossy().into()]).await;
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
 }
 
 /// OSV không trả lời: báo cáo ghi `failed`, không có phát hiện lỗ hổng.

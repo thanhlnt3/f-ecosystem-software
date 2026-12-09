@@ -7,15 +7,16 @@
 //!   máy chủ tải `{FECO_SOURCE_FETCH_URL}/<owner>/<repo>/zip/<commit>` lúc duyệt.
 //!
 //! [`review`] chạy trong `review::run_submit` sau khi gói sạch và trước `manual_reason`:
-//! có phát hiện `critical` thì từ chối (`reject_code = source_scan`); có `high` hoặc OSV không trả
-//! lời thì duyệt tay; không kèm mã nguồn thì ghi "Không có mã nguồn"; tải repo lỗi mạng thì xếp
+//! có phát hiện `critical` (bí mật lộ, mã đáng ngờ, giấy phép) thì từ chối (`reject_code =
+//! source_scan`); có `high`, lỗ hổng thư viện `critical` (thay đổi osv-critical-severity: lỗ hổng
+//! thư viện không tự từ chối app) hoặc OSV không trả lời thì duyệt tay; không kèm mã nguồn thì ghi "Không có mã nguồn"; tải repo lỗi mạng thì xếp
 //! hàng lại. Báo cáo đầy đủ ở `source_submissions.report` (bí mật đã che), tóm tắt ở
 //! `app_versions.checks.source`.
 
 use std::path::{Path, PathBuf};
 
 use axum::http::StatusCode;
-use feco_codescan::{FetchError, OsvClient, Report, ScanOptions, Severity};
+use feco_codescan::{Category, FetchError, Finding, OsvClient, Report, ScanOptions, Severity};
 use feco_manifest::Manifest;
 use serde_json::{json, Value};
 use uuid::Uuid;
@@ -224,13 +225,17 @@ pub fn summary(origin: &str, report: &Report) -> Value {
     })
 }
 
-/// Lý do từ chối: luật, tệp và dòng của từng phát hiện `critical` (không chép trích đoạn).
+/// Phát hiện làm phiên bản bị từ chối: mức `critical`, trừ lỗ hổng thư viện. Lỗ hổng thư viện
+/// (kể cả OSV mức CRITICAL) chỉ chuyển duyệt tay, vì app có thể không dùng tới đoạn mã lỗi
+/// (design S1 của chat-and-source-scan; thay đổi osv-critical-severity).
+fn rejects(f: &Finding) -> bool {
+    f.severity == Severity::Critical && f.category != Category::Vulnerability
+}
+
+/// Lý do từ chối: luật, tệp và dòng của từng phát hiện làm phiên bản bị từ chối (không chép
+/// trích đoạn).
 pub fn rejection_note(report: &Report) -> String {
-    let critical: Vec<_> = report
-        .findings
-        .iter()
-        .filter(|f| f.severity == Severity::Critical)
-        .collect();
+    let critical: Vec<_> = report.findings.iter().filter(|f| rejects(f)).collect();
     let mut note = format!(
         "Quét mã nguồn: {} phát hiện mức critical (bí mật lộ hoặc mã độc hại)",
         critical.len()
@@ -253,13 +258,13 @@ pub fn rejection_note(report: &Report) -> String {
 /// Quyết định theo bảng của design S2.
 pub fn decide(origin: &str, report: &Report) -> Outcome {
     let summary = summary(origin, report);
-    if report.count(Severity::Critical) > 0 {
+    if report.findings.iter().any(rejects) {
         return Outcome::Reject {
             note: rejection_note(report),
             summary,
         };
     }
-    let high = report.count(Severity::High);
+    let high = report.count(Severity::High) + report.count(Severity::Critical);
     let osv_failed = matches!(report.osv, feco_codescan::OsvStatus::Failed(_));
     match (high, osv_failed) {
         (0, false) => Outcome::Clean(summary),
@@ -623,12 +628,16 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use feco_codescan::{Category, Finding, OsvStatus};
+    use feco_codescan::OsvStatus;
 
     fn finding(rule: &str, severity: Severity) -> Finding {
         Finding {
             rule: rule.into(),
-            category: Category::Secret,
+            category: if rule.starts_with("vulnerability.") {
+                Category::Vulnerability
+            } else {
+                Category::Secret
+            },
             severity,
             path: "src/config.ts".into(),
             line: 3,
@@ -680,6 +689,45 @@ mod tests {
                     "lý do không chép trích đoạn: {note}"
                 );
                 assert_eq!(summary["counts"]["critical"], 1);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// Thay đổi osv-critical-severity: lỗ hổng thư viện mức `critical` (OSV CRITICAL) chuyển
+    /// duyệt tay, không từ chối; bí mật `critical` vẫn bị từ chối và lý do chỉ nêu bí mật.
+    #[test]
+    fn critical_vulnerability_goes_to_manual_review() {
+        let mut r = Report {
+            osv: OsvStatus::Checked,
+            ..Report::default()
+        };
+        r.findings
+            .push(finding("vulnerability.osv", Severity::Critical));
+        match decide("git", &r) {
+            Outcome::Manual { reason, summary } => {
+                assert_eq!(reason, "Quét mã nguồn: 1 phát hiện cần xem");
+                assert_eq!(summary["counts"]["critical"], 1);
+                assert_eq!(summary["counts"]["high"], 0);
+            }
+            other => panic!("{other:?}"),
+        }
+        r.findings
+            .push(finding("vulnerability.osv", Severity::High));
+        match decide("git", &r) {
+            Outcome::Manual { reason, .. } => {
+                assert_eq!(reason, "Quét mã nguồn: 2 phát hiện cần xem")
+            }
+            other => panic!("{other:?}"),
+        }
+        r.findings
+            .push(finding("secret.github_token", Severity::Critical));
+        match decide("upload", &r) {
+            Outcome::Reject { note, summary } => {
+                assert!(note.starts_with("Quét mã nguồn: 1 phát hiện"), "{note}");
+                assert!(note.contains("secret.github_token"), "{note}");
+                assert!(!note.contains("vulnerability.osv"), "{note}");
+                assert_eq!(summary["counts"]["critical"], 2);
             }
             other => panic!("{other:?}"),
         }

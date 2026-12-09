@@ -4,7 +4,9 @@
 //!   phiên bản.
 //! - Mỗi mã lỗ hổng: `GET {base}/v1/vulns/{id}` (có bộ nhớ đệm) để lấy mức nghiêm trọng từ
 //!   `database_specific.severity`, hoặc tính điểm CVSS v3 từ vector.
-//! - CRITICAL và HIGH thành phát hiện `high`; MODERATE, LOW và không rõ thành `medium`.
+//! - CRITICAL thành phát hiện `critical`, HIGH thành `high`; MODERATE, LOW và không rõ thành
+//!   `medium` (thay đổi osv-critical-severity). Duyệt app vẫn không tự từ chối vì lỗ hổng thư viện
+//!   (`feco-server` `source_scan::decide`).
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -183,6 +185,15 @@ fn from_score(score: f64) -> String {
     .into()
 }
 
+/// Mức phát hiện cho một lỗ hổng có mức OSV `level` (đã chuẩn hóa bằng [`severity_of`]).
+pub fn finding_severity(level: Option<&str>) -> Severity {
+    match level {
+        Some("CRITICAL") => Severity::Critical,
+        Some("HIGH") => Severity::High,
+        _ => Severity::Medium,
+    }
+}
+
 /// Mức nghiêm trọng của một bản ghi OSV.
 pub fn severity_of(v: &Value) -> Option<String> {
     if let Some(s) = v["database_specific"]["severity"]
@@ -328,10 +339,7 @@ pub async fn check_vulnerabilities(report: &mut Report, osv: &OsvClient) {
             if info.withdrawn {
                 continue;
             }
-            let severity = match info.severity.as_deref() {
-                Some("CRITICAL" | "HIGH") => Severity::High,
-                _ => Severity::Medium,
-            };
+            let severity = finding_severity(info.severity.as_deref());
             let level = info.severity.as_deref().unwrap_or("không rõ mức");
             report.findings.push(Finding {
                 rule: "vulnerability.osv".into(),
@@ -393,5 +401,26 @@ mod tests {
             Some("HIGH")
         );
         assert_eq!(severity_of(&json!({"id": "X"})), None);
+    }
+
+    #[test]
+    fn finding_severities() {
+        assert_eq!(finding_severity(Some("CRITICAL")), Severity::Critical);
+        assert_eq!(finding_severity(Some("HIGH")), Severity::High);
+        assert_eq!(finding_severity(Some("MODERATE")), Severity::Medium);
+        assert_eq!(finding_severity(Some("LOW")), Severity::Medium);
+        assert_eq!(finding_severity(None), Severity::Medium);
+        // Bản ghi GHSA mức CRITICAL (như GHSA-2464-fhr4-w9xw của next 16.4.0) và điểm CVSS 9.8.
+        let ghsa =
+            json!({"id": "GHSA-2464-fhr4-w9xw", "database_specific": {"severity": "critical"}});
+        assert_eq!(
+            finding_severity(severity_of(&ghsa).as_deref()),
+            Severity::Critical
+        );
+        let cvss = json!({"severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}]});
+        assert_eq!(
+            finding_severity(severity_of(&cvss).as_deref()),
+            Severity::Critical
+        );
     }
 }

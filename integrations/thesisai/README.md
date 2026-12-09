@@ -4,7 +4,7 @@ ThesisAI là ứng dụng web giúp sinh viên luyện bảo vệ đồ án tố
 
 | Phần | Repo | Commit đã dùng để tạo bản vá |
 |---|---|---|
-| Frontend (Next.js 16, cổng 3000) | https://github.com/justAchillGuy8386/thesisai-fe | `671822188b949e2290f1c73c12bd32a47b178a0d` |
+| Frontend (Next.js 16, cổng 3000) | https://github.com/justAchillGuy8386/thesisai-fe | `5ef6f33cf9e606ca4aef21934587e2dc13fa8582` |
 | Backend (FastAPI, cổng 8000) | https://github.com/justAchillGuy8386/thesisai-be | `db66b57ea87394da334fda0b1cb12a6be248275f` |
 
 Trong F-Eco, ThesisAI là **app web**:
@@ -19,7 +19,7 @@ Thư mục này chỉ có bản vá, không có mã của ThesisAI. Tác giả T
 | Tệp | Nội dung |
 |---|---|
 | `thesisai-be.patch` | Route `/api/auth/feco/login` và `/api/auth/feco/callback` (Authlib), cột `users.feco_subject` và migration Alembic, cấu hình `FECO_*`, `SessionMiddleware`, thư viện `authlib` và `itsdangerous` (BSD-3-Clause) |
-| `thesisai-fe.patch` | Trang `/auth/feco` và nút "Đăng nhập bằng F-Eco" ở trang đăng nhập; nâng Next.js 16.4.0 lên 16.4.6 (vá hai lỗ hổng CRITICAL, xem `SCAN.md`) và các thư viện phụ có lỗ hổng trong `package-lock.json` |
+| `thesisai-fe.patch` | Trang `/auth/feco` và nút "Đăng nhập bằng F-Eco" ở trang đăng nhập. Từ commit `5ef6f33`, upstream đã tự nâng Next.js lên 16.4.6 và bỏ `shadcn`, nên bản vá không còn sửa `package.json` hay `package-lock.json` (xem `SCAN.md`) |
 
 Áp bản vá:
 

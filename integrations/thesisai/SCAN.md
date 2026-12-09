@@ -95,3 +95,34 @@ kiểm `next` là 16.4.6, rồi chạy `npm ci` và `next build`.
   không tra OSV được (theo design, chỉ dòng ghim `==` được tra). Nên đề nghị tác giả ghim phiên bản
   (hoặc dùng `uv.lock`) để bản dựng tái lập được và quét được lỗ hổng.
 - **Giấy phép**: hai repo chưa có tệp `LICENSE` (khớp `NOTICE.md`, QUESTIONS.md mục 91).
+
+## Mức CRITICAL và commit mới (09/12/2026)
+
+Thay đổi osv-critical-severity: lỗ hổng OSV mức CRITICAL nay là phát hiện `critical` (trước đây
+`high`), nên CI `integration-scan` thất bại khi có lỗ hổng CRITICAL chưa được cho phép.
+
+- **Quét lại commit cũ `6718221`** (upstream): critical 3, high 10, medium 25. Đó là `next` 16.4.0
+  (GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr) và `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m, công bố
+  01/12/2026).
+- **Upstream đã sửa Next.js**: commit `5744687` nâng `next` và `eslint-config-next` lên 16.4.6 và bỏ
+  `shadcn` (hết `zod` 3, `undici`, `body-parser`, `systeminformation`, `hono`…). Commit `a5ffaea`
+  thêm LICENSE Apache-2.0.
+- **Ghim commit mới** `5ef6f33cf9e606ca4aef21934587e2dc13fa8582` (13 commit sau `6718221`: trang kết
+  quả, bảng điều khiển giảng viên). Trang đăng nhập không đổi, nên `thesisai-fe.patch` chỉ còn phần
+  `src/` (trang `/auth/feco`, nút đăng nhập), giống hệt phần đó của bản vá cũ. `package.json` và
+  `package-lock.json` của upstream giữ nguyên.
+
+```bash
+scripts/scan-integration.sh justAchillGuy8386/thesisai-fe 5ef6f33cf9e606ca4aef21934587e2dc13fa8582 integrations/thesisai/scan-allow.toml
+```
+
+| Mức | `6718221` | `5ef6f33` | Đã cho phép |
+|---|---|---|---|
+| critical | 3 | 0 | 1 |
+| high | 10 | 2 | 0 |
+| medium | 25 | 1 | 0 |
+
+- **Còn lại**: `cross-spawn` 7.0.6, một lỗ hổng CRITICAL (đã cho phép theo mã GHSA, chủ dự án duyệt
+  09/12/2026) và hai lỗ hổng HIGH. Thư viện chỉ do `eslint` dùng khi phát triển; lỗi chỉ xảy ra trên
+  Windows khi gọi tệp `.bat`/`.cmd`. Cần tác giả nâng lên 7.1.0 (QUESTIONS.md 142).
+- thesisai-be `db66b57`: không đổi, không có phát hiện.

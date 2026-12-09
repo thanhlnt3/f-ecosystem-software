@@ -64,3 +64,21 @@ Quét bằng `feco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 **Đạt để tích hợp** như một app web tĩnh dựng từ mã nguồn. Không có phát hiện nào. Cần theo dõi:
 - giấy phép của repo;
 - `three-mesh-bvh` 0.7.8, bị npm đánh dấu ngừng hỗ trợ (đi kèm `@react-three/drei`).
+
+## Quét lại với mức CRITICAL (09/12/2026)
+
+Thay đổi osv-critical-severity: lỗ hổng OSV mức CRITICAL nay là phát hiện `critical`. Quét lại cùng
+commit `86a1fa3`:
+
+| Mức | Còn lại | Đã cho phép |
+|---|---|---|
+| critical | 0 | 1 |
+| high | 2 | 0 |
+| medium | 0 | 0 |
+| info | 0 | 0 |
+
+Cả ba là `cross-spawn` 7.0.6 trong `app/apps/web/package-lock.json`, công bố sau lần quét đầu:
+GHSA-ghv9-86vm-4v8m (CRITICAL), GHSA-m6qr-m48x-3xhh và GHSA-w3gc-668g-rf8f (HIGH). Thư viện đến qua
+`cross-env` mà `@react-three/drei` khai báo. Đây là mô-đun Node chạy tiến trình, không có trong bản
+dựng tĩnh mà trình duyệt tải; lỗi chỉ xảy ra trên Windows khi gọi tệp `.bat`/`.cmd`. Mục CRITICAL được
+cho phép theo đúng mã GHSA (chủ dự án duyệt 09/12/2026). Cần tác giả nâng lên 7.1.0 (QUESTIONS.md 142).

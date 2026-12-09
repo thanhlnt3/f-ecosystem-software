@@ -299,7 +299,8 @@ jobs:
     # chat-and-source-scan (design S3): quét lại mọi app bên ngoài đã tích hợp ở đúng commit đã ghi
     # (Mentor: MENTOR_COMMIT; ThesisAI: bảng commit trong README). Có phát hiện critical chưa được
     # cho phép trong integrations/<app>/scan-allow.toml thì job thất bại (scenario "Commit mới có bí
-    # mật"). Báo cáo Markdown được đính kèm làm artifact.
+    # mật"), kể cả lỗ hổng thư viện OSV CRITICAL (osv-critical-severity, scenario "App tích hợp có lỗ
+    # hổng CRITICAL"). Báo cáo Markdown được đính kèm làm artifact.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -355,8 +356,9 @@ jobs:
           retention-days: 7
 
   thesisai-fe:
-    # Bản vá thesisai-fe (đăng nhập F-Eco, Next.js 16.4.6 đã vá GHSA-2464-fhr4-w9xw và
-    # GHSA-673q-mjm6-r5xr, QUESTIONS.md 109) còn áp được lên commit trong README và dựng được.
+    # Bản vá thesisai-fe (đăng nhập F-Eco) còn áp được lên commit trong README và dựng được. Từ commit
+    # 5ef6f33 upstream tự dùng Next.js 16.4.6 (đã vá GHSA-2464-fhr4-w9xw và GHSA-673q-mjm6-r5xr,
+    # QUESTIONS.md 109); bước kiểm phiên bản giữ để không ghim nhầm commit cũ.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

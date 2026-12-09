@@ -5,8 +5,9 @@
 //!    engine), chữ ký mã, tệp chạy và kiến trúc khớp manifest, packer. Không qua thì bị từ chối;
 //!    phát hiện mã độc thì tài khoản nhà phát triển bị tạm khóa và quản trị viên nhận cảnh báo.
 //! 3. Gói sạch thì quét mã nguồn nếu phiên bản có kèm ([`crate::source_scan`], thay đổi
-//!    chat-and-source-scan): phát hiện `critical` thì từ chối (`reject_code = source_scan`);
-//!    `high` hoặc OSV không trả lời thì duyệt thủ công.
+//!    chat-and-source-scan): phát hiện `critical` thì từ chối (`reject_code = source_scan`), trừ
+//!    lỗ hổng thư viện (osv-critical-severity); `high`, lỗ hổng thư viện `critical` hoặc OSV không
+//!    trả lời thì duyệt thủ công.
 //! 4. Qua kiểm tra: phiên bản đầu của app, hoặc thêm scope dữ liệu hay quyền hệ thống, vào hàng
 //!    chờ duyệt thủ công ([`manual_reason`]); các phiên bản khác được duyệt tự động.
 //! 5. Người duyệt duyệt hoặc từ chối theo một điều khoản của chính sách nội dung ([`CLAUSES`]);

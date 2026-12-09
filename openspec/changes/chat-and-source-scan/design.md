@@ -179,11 +179,11 @@ Finding { rule: "secret.aws_access_key", category: secret|vulnerability|suspicio
 
   | Lỗ hổng | Mức phát hiện |
   |---|---|
-  | CRITICAL | `high` |
+  | CRITICAL | `critical` (trước thay đổi osv-critical-severity: `high`) |
   | HIGH | `high` |
   | MODERATE, LOW, không rõ | `medium` |
 
-  Lỗ hổng thư viện không tự từ chối app, vì có thể không dùng tới đoạn mã lỗi; người duyệt quyết định.
+  Lỗ hổng thư viện không tự từ chối app, vì có thể không dùng tới đoạn mã lỗi; người duyệt quyết định (S2: lỗ hổng thư viện `critical` chuyển duyệt tay, thay đổi osv-critical-severity).
 - **Giấy phép**: nhận dạng SPDX từ tệp LICENSE (MIT, Apache-2.0, BSD-2/3, ISC, MPL-2.0, GPL-2/3, AGPL-3, LGPL, Unlicense) và từ trường `license` của manifest gói. Giấy phép của F-Eco manifest không khớp với mã nguồn thì phát hiện `high` `license.mismatch`.
 - **`AllowList`** (`scan-allow.toml`): mỗi mục có `rule`, `path` (glob) và `reason` (bắt buộc), để bỏ phát hiện đã xem xét.
 - **Lệnh**:

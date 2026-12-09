@@ -349,7 +349,8 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 ## Thay đổi launcher-sidebar-and-web-apps (bản 1.7.0)
 
 91. **Giấy phép ThesisAI.** Hai repo thesisai-fe và thesisai-be chưa có tệp LICENSE. Chủ dự án xác
-    nhận tác giả đồng ý cho F-Eco tích hợp, sửa phần đăng nhập và dùng logo. Đề nghị tác giả:
+    nhận tác giả đồng ý cho F-Eco tích hợp, sửa phần đăng nhập và dùng logo. **Cập nhật 09/12/2026**:
+    thesisai-fe đã có LICENSE Apache-2.0 (commit `a5ffaea`); thesisai-be vẫn chưa có. Đề nghị tác giả:
     - thêm LICENSE vào hai repo, ví dụ MIT;
     - xác nhận bằng văn bản (email hoặc issue trên GitHub) để lưu hồ sơ.
 92. **Chạy ThesisAI thật.** Bản vá ThesisAI mới được kiểm bằng `py_compile` và áp thử, chưa chạy
@@ -442,6 +443,10 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      (GHSA-2464-fhr4-w9xw, GHSA-673q-mjm6-r5xr). **Đã xử lý (21/11/2026)**: `thesisai-fe.patch` nâng
      Next.js lên 16.4.6; quét lại không còn lỗ hổng Next.js (`integrations/thesisai/SCAN.md`). Còn mở:
      có nên tự từ chối khi OSV ghi CRITICAL không? Và ai báo tác giả ThesisAI áp bản vá mới?
+     **Cập nhật 09/12/2026** (thay đổi osv-critical-severity): lỗ hổng OSV CRITICAL nay là phát hiện
+     `critical`, nên CI `integration-scan` thất bại khi chưa được cho phép. Duyệt app vẫn chỉ chuyển
+     duyệt tay, không tự từ chối, theo design S1. Upstream thesisai-fe đã tự nâng Next.js lên 16.4.6
+     (commit `5744687`); F-Eco ghim `5ef6f33`. Còn mở: duyệt app có nên tự từ chối không.
 110. **Repo mã nguồn không tải được.** Repo riêng tư hoặc commit không tồn tại (GitHub trả 404) hiện bị
      từ chối với `source_scan`. Có nên chuyển duyệt tay thay vì từ chối không?
 111. **Thư viện chỉ dùng khi phát triển.** Lỗ hổng trong thư viện dev (test, công cụ dựng) hiện cũng
@@ -502,6 +507,8 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 130. **Đề nghị tác giả app con nâng thư viện.** Mentor còn `soupsieve` 2.10 cho Python dưới 3.11.5
      (nên nâng `requires-python`); ThesisAI upstream vẫn dùng Next.js 16.4.0 (bản vá của F-Eco nâng
      lên 16.4.6) và `zod` 3 qua `shadcn`. Ai liên hệ tác giả, và có cần F-Eco gửi pull request?
+     **Cập nhật 09/12/2026**: ThesisAI upstream đã nâng Next.js lên 16.4.6 và bỏ `shadcn`; còn
+     `cross-spawn` (mục 142).
 131. **Gửi email thật khi chạy test.** E2E đọc email trong Mailpit. Khi Kratos dev gửi qua Gmail
      (`.dev/smtp-url`), chạy E2E sẽ gửi thư thật tới địa chỉ thử `@example.com` (đã xảy ra một lần
      ngày 23/11/2026). README nhắc khởi động lại Kratos với Mailpit trước khi test. Có cần chặn hẳn
@@ -558,3 +565,15 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      (đang xử lý) hoặc lỗi mạng đều giữ "Đang xử lý" chờ Tài chính đối chiếu. Truy vấn trạng thái
      hoàn tự động mới thử với cổng giả của ZaloPay; cần khóa sandbox (xem mục 65) để thử VNPAY
      querydr cho lệnh hoàn và truy vấn hoàn của MoMo.
+
+## Thay đổi osv-critical-severity (09/12/2026)
+
+142. **`cross-spawn` 7.0.6 trong ThesisAI và BinhAI Office.** OSV công bố ngày 01/12/2026 lỗ hổng
+     CRITICAL GHSA-ghv9-86vm-4v8m (chèn lệnh trên Windows khi gọi tệp `.bat`/`.cmd`), kèm hai lỗ hổng
+     HIGH (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f); bản sửa là 7.1.0. Thư viện nằm trong
+     `package-lock.json` của thesisai-fe (`5ef6f33`, qua `eslint`, chỉ dùng khi phát triển) và của
+     BinhAI Office (`app/apps/web`, qua `cross-env` của `@react-three/drei`, không có trong bản dựng
+     tĩnh). Chủ dự án cho phép ngày 09/12/2026: `scan-allow.toml` của hai app cho phép đúng mã
+     GHSA-ghv9-86vm-4v8m để CI `integration-scan` không đỏ. Cần đề nghị hai tác giả nâng `cross-spawn`
+     lên 7.1.0 trong lockfile (ví dụ `npm update cross-spawn`), rồi F-Eco ghim commit mới và bỏ hai mục
+     cho phép. F-Eco không sửa repo của tác giả. Ai liên hệ tác giả?

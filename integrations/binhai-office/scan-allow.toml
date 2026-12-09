@@ -1,6 +1,17 @@
 # Phát hiện của feco-codescan trong BinhAI Office đã được người xem xét (xem SCAN.md).
 # scripts/scan-integrations-all.sh, job CI integration-scan và workflow integration-scan.yml dùng
 # tệp này. Mỗi mục: rule (tên luật), path (glob theo đường dẫn trong repo), reason (bắt buộc).
-# Chỉ ghi phát hiện sai (không phải vấn đề thật). Lỗ hổng thư viện thật không được ghi vào đây.
+# Ghi phát hiện sai (không phải vấn đề thật). Lỗ hổng thư viện thật chỉ được ghi theo đúng mã lỗ
+# hổng (`contains`), khi đã xem xét là không ảnh hưởng tới bản F-Eco tích hợp, kèm mục QUESTIONS.md
+# đề nghị tác giả sửa (thay đổi osv-critical-severity).
 #
 # Lần quét 23/11/2026: không có phát hiện nào.
+
+# Quét 09/12/2026: cross-spawn 7.0.6 mức CRITICAL. Chủ dự án cho phép ngày 09/12/2026, chờ tác giả
+# nâng cross-spawn lên 7.1.0 (QUESTIONS.md 142).
+[[allow]]
+rule = "vulnerability.osv"
+path = "app/apps/web/package-lock.json"
+contains = "GHSA-ghv9-86vm-4v8m"
+reason = "cross-spawn 7.0.6 đến qua cross-env mà @react-three/drei khai báo; là mô-đun Node chạy tiến trình, không có trong bản dựng tĩnh cho trình duyệt. Lỗi chỉ xảy ra trên Windows khi gọi tệp .bat/.cmd; bản dựng chạy trên Linux (job CI binhai-office). Chờ tác giả nâng lên 7.1.0 (QUESTIONS.md 142)."
+

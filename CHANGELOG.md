@@ -1,5 +1,21 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+Thay đổi OpenSpec `osv-critical-severity`: lỗ hổng thư viện mức CRITICAL được đếm là `critical`.
+
+- **Bộ quét** (`feco-codescan`): lỗ hổng OSV mức CRITICAL thành phát hiện `critical`; trước đây thành `high`. Vì thế quét ThesisAI sau 1.23.0 ghi "critical 0, high 13" dù có hai lỗ hổng chạy mã từ xa của Next.js 16.4.0. HIGH vẫn `high`; MODERATE, LOW, không rõ vẫn `medium`.
+- **Duyệt app** không đổi cách xử lý lỗ hổng thư viện:
+  - lỗ hổng `critical` chuyển duyệt tay ("Quét mã nguồn: N phát hiện cần xem"), không tự từ chối;
+  - bí mật, mã đáng ngờ, giấy phép mức `critical` vẫn bị từ chối.
+- **Quét tích hợp** (`integration-scan`, hằng tuần và trong CI): lỗ hổng CRITICAL chưa được cho phép làm job thất bại. Lỗ hổng thật chỉ được cho phép theo đúng mã lỗ hổng (`contains`), kèm lý do và mục QUESTIONS.md.
+- **ThesisAI**:
+  - frontend ghim commit `5ef6f33`, nơi upstream đã tự nâng Next.js lên 16.4.6 và bỏ `shadcn`;
+  - `thesisai-fe.patch` chỉ còn trang `/auth/feco` và nút đăng nhập F-Eco;
+  - thesisai-fe nay có giấy phép Apache-2.0.
+- **`cross-spawn` 7.0.6** (GHSA-ghv9-86vm-4v8m, CRITICAL, công bố 01/12/2026) trong thesisai-fe và BinhAI Office: chỉ dùng khi phát triển hoặc dựng. Được cho phép theo mã GHSA (chủ dự án duyệt 09/12/2026); cần tác giả nâng lên 7.1.0 (QUESTIONS.md 142).
+- Kiểm thử: `osv::tests::finding_severities`, `tests/scan.rs::critical_advisory_is_critical` (OSV giả), `source_scan::tests::critical_vulnerability_goes_to_manual_review`.
+
 ## 1.23.0 (05/12/2026)
 
 Thay đổi OpenSpec `fcoin-payments-hardening`: rà soát thanh toán và ví F-Coin, sửa 13 chỗ hở.
