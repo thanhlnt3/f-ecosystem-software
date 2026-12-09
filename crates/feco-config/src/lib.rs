@@ -344,6 +344,9 @@ pub struct RepoConfig {
     /// Cho phép repo GitLab trên `http://127.0.0.1` (`FECO_REPO_ALLOW_LOOPBACK`, chỉ dev; kiểm
     /// thử dùng GitLab giả). Mặc định mọi máy repo phải là địa chỉ công cộng.
     pub allow_loopback: bool,
+    /// Nhận repo Azure DevOps (`FECO_REPO_AZURE_DEVOPS`, mặc định tắt; thay đổi
+    /// disable-azure-devops-repos).
+    pub azure_devops: bool,
 }
 
 impl std::fmt::Debug for RepoConfig {
@@ -353,6 +356,7 @@ impl std::fmt::Debug for RepoConfig {
             .field("azure_devops_url", &self.azure_devops_url.as_str())
             .field("github_token", &self.github_token.as_ref().map(|_| "***"))
             .field("allow_loopback", &self.allow_loopback)
+            .field("azure_devops", &self.azure_devops)
             .finish()
     }
 }
@@ -955,6 +959,16 @@ fn developer_config<'a>(
             })
         }
     };
+    let azure_devops = match get("FECO_REPO_AZURE_DEVOPS").map(str::trim) {
+        None | Some("" | "false" | "0") => false,
+        Some("true" | "1") => true,
+        Some(v) => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_REPO_AZURE_DEVOPS",
+                reason: format!("{v:?} không phải true hoặc false"),
+            })
+        }
+    };
     let repo = RepoConfig {
         github_api_url: gateway_url(
             environment,
@@ -970,6 +984,7 @@ fn developer_config<'a>(
             .map(|t| t.trim().to_owned())
             .filter(|t| !t.is_empty()),
         allow_loopback,
+        azure_devops,
     };
     Ok(DeveloperConfig {
         dns_servers,
@@ -1350,6 +1365,17 @@ mod tests {
         assert_eq!(c.developer.repo.azure_devops_url.as_str(), "https://dev.azure.com/");
         assert_eq!(c.developer.repo.github_token, None);
         assert!(!c.developer.repo.allow_loopback);
+        // Azure DevOps mặc định tắt (thay đổi disable-azure-devops-repos).
+        assert!(!c.developer.repo.azure_devops);
+        for (v, on) in [("true", true), ("1", true), ("false", false), ("", false)] {
+            let c = Config::from_vars(&with_env("dev", &[("FECO_REPO_AZURE_DEVOPS", v)]));
+            assert_eq!(c.unwrap().developer.repo.azure_devops, on, "{v:?}");
+        }
+        let err = Config::from_vars(&with_env("dev", &[("FECO_REPO_AZURE_DEVOPS", "yes")]));
+        assert!(
+            matches!(err, Err(ConfigError::Invalid { var: "FECO_REPO_AZURE_DEVOPS", .. })),
+            "{err:?}"
+        );
         let c = Config::from_vars(&with_env(
             "dev",
             &[

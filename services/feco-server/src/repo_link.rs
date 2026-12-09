@@ -184,6 +184,19 @@ fn loopback_host(url: &Url) -> bool {
 
 /// Chuẩn hóa URL repo (spec "Nhà cung cấp repo"). Chỉ nhận HTTPS; `http://127.0.0.1` chỉ khi
 /// `allow_loopback` (dev, kiểm thử).
+/// Azure DevOps tạm tắt (`FECO_REPO_AZURE_DEVOPS`, thay đổi disable-azure-devops-repos).
+fn azure_disabled() -> DevError {
+    invalid_field(
+        "invalid_repo_url",
+        AZURE_OFF_VI,
+        AZURE_OFF_EN,
+    )
+}
+
+const AZURE_OFF_VI: &str = "Tạm chưa nhận repo Azure DevOps; dùng repo GitHub hoặc GitLab.";
+const AZURE_OFF_EN: &str =
+    "Azure DevOps repositories are not accepted for now; use a GitHub or GitLab repository.";
+
 pub fn parse_repo_url(cfg: &RepoConfig, raw: &str) -> DevResult<RepoRef> {
     let raw = raw.trim();
     if raw.starts_with("git@") || raw.starts_with("ssh://") || raw.starts_with("git://") {
@@ -240,6 +253,9 @@ pub fn parse_repo_url(cfg: &RepoConfig, raw: &str) -> DevResult<RepoRef> {
             })
         }
         "dev.azure.com" => {
+            if !cfg.azure_devops {
+                return Err(azure_disabled());
+            }
             let [org, project, git, repo, ..] = segments.as_slice() else {
                 return Err(bad_url());
             };
@@ -1586,6 +1602,31 @@ enum ReleaseOutcome {
 }
 
 async fn check_link(state: &AppState, link: &Link) -> sqlx::Result<()> {
+    if link.provider() == Provider::Azure && !state.repo.azure_devops {
+        // Liên kết có từ trước khi tắt Azure DevOps: dừng, báo một lần, không gọi Azure DevOps.
+        set_state(&state.db, link, "paused", AZURE_OFF_VI).await?;
+        notify_developers(
+            state,
+            &link.app_id,
+            &Note::vi(
+                format!("{}: tạm dừng theo dõi repo Azure DevOps", link.app_id),
+                format!(
+                    "V-Eco tạm ngừng hỗ trợ repo Azure DevOps nên đã dừng theo dõi {}. Bạn vẫn tải phiên bản mới lên được ở trang app.",
+                    link.repository
+                ),
+                app_link(&link.app_id),
+            )
+            .en(
+                format!("{}: watching the Azure DevOps repository is paused", link.app_id),
+                format!(
+                    "V-Eco has paused support for Azure DevOps repositories, so it stopped watching {}. You can still upload new versions on the app page.",
+                    link.repository
+                ),
+            ),
+        )
+        .await;
+        return Ok(());
+    }
     let m = match automation_member(state, link).await {
         Ok(Some(m)) => m,
         Ok(None) => {
@@ -2284,6 +2325,14 @@ pub async fn manage(
                 .await?;
         }
         "resume" => {
+            if link.provider() == Provider::Azure && !state.repo.azure_devops {
+                return Err(problem(
+                    StatusCode::CONFLICT,
+                    "repo_provider_disabled",
+                    AZURE_OFF_VI,
+                    AZURE_OFF_EN,
+                ));
+            }
             sqlx::query(
                 "UPDATE repo_links SET state = 'active', next_check_at = now(), last_error = NULL
                  WHERE id = $1",
@@ -2327,6 +2376,7 @@ mod tests {
             azure_devops_url: Url::parse("https://dev.azure.com").unwrap(),
             github_token: None,
             allow_loopback: false,
+            azure_devops: true,
         }
     }
 
@@ -2385,6 +2435,29 @@ mod tests {
         dev.allow_loopback = true;
         assert!(parse_repo_url(&dev, "http://127.0.0.1:9000/a/b").is_ok());
         assert!(parse_repo_url(&dev, "http://gitlab.example.vn/a/b").is_err());
+    }
+
+    /// disable-azure-devops-repos, scenario "Azure DevOps đang tắt": mọi URL Azure DevOps bị từ chối
+    /// cạnh ô URL; GitHub và GitLab vẫn nhận.
+    #[test]
+    fn azure_devops_off_rejects_azure_urls() {
+        let mut c = cfg();
+        c.azure_devops = false;
+        for url in [
+            "https://dev.azure.com/acme/Proj/_git/app",
+            "https://dev.azure.com/acme/proj/app",
+        ] {
+            match parse_repo_url(&c, url).unwrap_err() {
+                DevError::Problem(p) => {
+                    assert_eq!(p.code, "invalid_repo_url", "{url}");
+                    assert_eq!(field_of(p.code), "repo_url");
+                    assert_eq!(p.vi, AZURE_OFF_VI);
+                }
+                e => panic!("{url}: {e:?}"),
+            }
+        }
+        assert!(parse_repo_url(&c, "https://github.com/acme/app").is_ok());
+        assert!(parse_repo_url(&c, "https://gitlab.com/acme/app").is_ok());
     }
 
     /// Scenario "URL nội bộ bị chặn": địa chỉ nội bộ, loopback, link-local đều bị chặn.
@@ -2601,6 +2674,7 @@ mod tests {
             azure_devops_url: Url::parse(base).unwrap(),
             github_token: None,
             allow_loopback: true,
+            azure_devops: true,
         }
     }
 

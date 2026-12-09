@@ -635,6 +635,7 @@ mod tests {
                 azure_devops_url: url("http://127.0.0.1:9/"),
                 github_token: None,
                 allow_loopback: true,
+                azure_devops: true,
             },
             repo_fetcher: feco_codescan::fetch::http_client(std::time::Duration::from_secs(5))
                 .unwrap(),

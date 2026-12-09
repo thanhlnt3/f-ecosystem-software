@@ -25,7 +25,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 >     install, open and uninstall buttons), switching to the previous or next app with a button or the arrow keys.
 > - Store (`/store`): catalog of approved apps, search that ignores Vietnamese diacritics, filter by category, operating system, price, verified developer; the detail page shows data scopes with their purpose, license, privacy policy, change history; reviews only from people who installed the app, developer replies, abuse reports.
 >
-> - Developer Portal (`/developer`): individual or organization registration (requires a verified email and TOTP), Developer Agreement, domain verification via DNS TXT, teams and roles, client ID and redirect URIs, the `f-app.toml` manifest, package submission via the web or the `f-dev` CLI, code-signature checks, app submission from a GitHub, GitLab or Azure DevOps repository (each release becomes a version), aggregate metrics. V-Eco reviewers release versions to every user and roll an app back to an earlier version when needed.
+> - Developer Portal (`/developer`): individual or organization registration (requires a verified email and TOTP), Developer Agreement, domain verification via DNS TXT, teams and roles, client ID and redirect URIs, the `f-app.toml` manifest, package submission via the web or the `f-dev` CLI, code-signature checks, app submission from a GitHub or GitLab repository (each release becomes a version), aggregate metrics. V-Eco reviewers release versions to every user and roll an app back to an earlier version when needed.
 > - Moderation: automated check queue (malware scanning with the V-Eco signature engine and ClamAV, code signature, architecture, packer), manual or automatic review rules, content policy (`/policy/content`), rejections that cite the clause and how to fix it, appeals, emergency takedown, 7-day rescan (both packages and library vulnerabilities in the submitted source; new vulnerabilities are reported to the developer and listed under "Review alerts" on the review queue page).
 > - V-SDK for Rust, C (stable ABI), Python and TypeScript/Node.js: sign-in with the launcher's launch code or through the browser (PKCE), automatic token refresh, `/v1/me`, entitlement checks (`/v1/entitlements`), runtime error reporting, webhook signature verification. Apps that use a standard OIDC library do not need V-SDK. Unified error codes, listed at `/developer/docs`.
 >
@@ -618,8 +618,8 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<note>"  # r
    (or picks a version), with a reason: newer versions become "Withdrawn", and launchers move users
    to the target version at their next update check.
 
-   **Submit an app from a repository.** On `/developer`, click **Link a repo**, paste a GitHub,
-   GitLab or Azure DevOps repository URL, the target branch, the release file name pattern (for
+   **Submit an app from a repository.** On `/developer`, click **Link a repo**, paste a GitHub or
+   GitLab repository URL, the target branch, the release file name pattern (for
    example `{app}-{version}-{platform}.zip`), a read-only token if the repository is private, and
    the packages for the first version. After that, each release named after a version (for example
    `v1.3.0`) becomes a new version and goes through the same review. How to create the token and set
@@ -899,6 +899,7 @@ The main `feco-server` APIs:
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | not set | Dev/staging may only point to the payment gateway's sandbox |
 | `FECO_MOBILE_CLIENT_ID` | | OAuth client of the mobile V-Launcher (first party: no consent screen, may call launcher APIs) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Service used to look up library vulnerabilities when scanning source code. Only the ecosystem, name and version of each library are sent |
+| `FECO_REPO_AZURE_DEVOPS` | off | `true` accepts Azure DevOps repositories when submitting an app from a repository. Off because it has not been tested against a real Azure DevOps organization; existing Azure DevOps links are paused |
 | `FECO_OSV` | on | `off` skips the library vulnerability lookup; the report shows OSV as "skipped", which does not by itself send the version to manual review |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Where source code declared as a GitHub repository and commit is downloaded from |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email of the default administrator account; required outside dev |

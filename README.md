@@ -25,7 +25,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 >     cài, mở, gỡ), chuyển sang app trước hoặc sau bằng nút hay phím mũi tên.
 > - Store (`/store`): danh mục app đã duyệt, tìm không phân biệt dấu tiếng Việt, lọc theo danh mục, hệ điều hành, giá, nhà phát triển đã xác minh; trang chi tiết có scope dữ liệu kèm mục đích, license, chính sách quyền riêng tư, lịch sử thay đổi; đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi phạm.
 >
-> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `f-dev`, kiểm tra chữ ký mã, nộp app từ repo GitHub, GitLab hoặc Azure DevOps (mỗi release thành một phiên bản), số liệu tổng hợp. Người duyệt V-Eco phát hành phiên bản tới mọi người dùng và quay app về bản trước khi cần.
+> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `f-dev`, kiểm tra chữ ký mã, nộp app từ repo GitHub hoặc GitLab (mỗi release thành một phiên bản), số liệu tổng hợp. Người duyệt V-Eco phát hành phiên bản tới mọi người dùng và quay app về bản trước khi cần.
 > - Kiểm duyệt: hàng đợi kiểm tra tự động (quét mã độc bằng engine chữ ký của V-Eco và ClamAV, chữ ký mã, kiến trúc, packer), quy tắc duyệt thủ công hay tự động, chính sách nội dung (`/policy/content`), từ chối kèm điều khoản và cách sửa, kháng nghị, gỡ khẩn cấp, quét lại 7 ngày (cả gói lẫn lỗ hổng thư viện trong mã nguồn đã nộp; lỗ hổng mới được báo cho nhà phát triển và hiện ở mục "Cảnh báo kiểm duyệt" của trang Hàng chờ duyệt).
 > - V-SDK cho Rust, C (ABI ổn định), Python và TypeScript/Node.js: đăng nhập bằng mã khởi chạy của launcher hoặc qua trình duyệt (PKCE), tự làm mới token, `/v1/me`, kiểm tra quyền sử dụng (`/v1/entitlements`), báo lỗi khi chạy, kiểm chữ ký webhook. App dùng thư viện OIDC chuẩn không cần V-SDK. Mã lỗi thống nhất, liệt kê ở `/developer/docs`.
 >
@@ -616,8 +616,8 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    trước** (hoặc chọn một phiên bản), kèm lý do: các bản lớn hơn thành "Đã rút", launcher chuyển
    người dùng về bản đích ở lần kiểm tra cập nhật kế tiếp.
 
-   **Nộp app từ repo.** Trên `/developer`, bấm **Liên kết repo**, dán URL repo GitHub, GitLab hoặc Azure
-   DevOps, nhánh đích, mẫu tên tệp release (ví dụ `{app}-{version}-{platform}.zip`), token chỉ đọc
+   **Nộp app từ repo.** Trên `/developer`, bấm **Liên kết repo**, dán URL repo GitHub hoặc GitLab, nhánh
+   đích, mẫu tên tệp release (ví dụ `{app}-{version}-{platform}.zip`), token chỉ đọc
    nếu repo riêng tư, và gói cho bản đầu. Sau đó mỗi release có tên là phiên bản (ví dụ `v1.3.0`)
    thành một phiên bản mới, qua cùng luồng kiểm duyệt. Cách tạo token và cài webhook: xem
    http://127.0.0.1:8080/developer/docs#repo.
@@ -896,6 +896,7 @@ Các API chính của `feco-server`:
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | không đặt | Dev/staging chỉ được trỏ tới sandbox của cổng thanh toán |
 | `FECO_MOBILE_CLIENT_ID` | | Client OAuth của V-Launcher di động (bên thứ nhất: không hỏi đồng ý, gọi được API dành cho launcher) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Dịch vụ tra lỗ hổng thư viện khi quét mã nguồn. Chỉ gửi hệ sinh thái, tên và phiên bản thư viện |
+| `FECO_REPO_AZURE_DEVOPS` | tắt | `true` thì nhận repo Azure DevOps khi nộp app từ repo. Đang tắt vì chưa kiểm thử với Azure DevOps thật; liên kết Azure DevOps có sẵn bị tạm dừng |
 | `FECO_OSV` | bật | `off` thì không tra lỗ hổng thư viện; báo cáo ghi OSV "bỏ qua" và việc này không tự chuyển phiên bản sang duyệt tay |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Nơi tải mã nguồn khai bằng repo GitHub và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |

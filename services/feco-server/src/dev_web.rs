@@ -562,6 +562,8 @@ struct DocsPage {
     i18n: Lang,
     server: String,
     hydra: String,
+    /// Dòng Azure DevOps trong bảng token và webhook (thay đổi disable-azure-devops-repos).
+    azure_devops: bool,
     /// (mã, HTTP, cách xử lý).
     errors: Vec<(&'static str, u16, &'static str)>,
 }
@@ -573,6 +575,7 @@ pub async fn docs(State(state): State<Arc<AppState>>, lang: Lang) -> Response {
             i18n: lang,
             server: state.public_url.to_string(),
             hydra: state.hydra_public.to_string(),
+            azure_devops: state.repo.azure_devops,
             errors: crate::errors::CODES
                 .iter()
                 .map(|(code, status, vi, en)| {

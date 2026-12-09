@@ -393,6 +393,8 @@ fn e2e_ready() -> bool {
                         },
                     ),
                     ("FECO_AZURE_DEVOPS_URL", fake.clone()),
+                    // Azure DevOps mặc định tắt (disable-azure-devops-repos); kiểm thử Azure bật lại.
+                    ("FECO_REPO_AZURE_DEVOPS", "true".to_owned()),
                     ("FECO_REPO_ALLOW_LOOPBACK", "true".to_owned()),
                     ("FECO_DATABASE_URL", e2e_database().await),
                 ]
@@ -1865,6 +1867,75 @@ async fn private_gitlab_and_azure_sources() {
     assert!(!report.unwrap().to_string().contains(&pat));
 }
 
+/// disable-azure-devops-repos, scenario "Liên kết Azure DevOps có sẵn khi tắt": máy chủ tắt
+/// Azure DevOps thì lần hỏi kế tiếp dừng liên kết, báo một lần, không gọi Azure DevOps; tiếp tục
+/// theo dõi bị từ chối.
+#[tokio::test]
+async fn azure_link_paused_when_disabled() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let st = local_state();
+    let s = stamp();
+    let (c, email) = developer("repo-azoff", &format!("AzOff {s}")).await;
+    let me = subject_of(&email).await;
+    let az_id = format!("azoff-{s}");
+    let name = format!("Azure Off {s}");
+    let head = commit_hash(0x72_0000 + (s % 0xffff) as u32);
+    let pat = format!("azpat{s}");
+    let repo = repo_with(&manifest(&az_id, &name, "1.0.0", &["windows-x64"]), &head, Some(&pat));
+    let repo_path = format!("/contoso/Studio/_apis/git/repositories/{az_id}/");
+    set_repo(&format!("azure/contoso/Studio/{az_id}"), repo);
+    // Liên kết có từ khi Azure DevOps còn bật (máy chủ kiểm thử bật).
+    let (link, _) = linked_app(
+        &c,
+        &format!("https://dev.azure.com/contoso/Studio/_git/{az_id}"),
+        &name,
+        &pat,
+        &[("windows-x64", windows_package())],
+    )
+    .await;
+
+    // Máy chủ khởi động lại với Azure DevOps tắt.
+    let mut vars = SERVER_VARS.get().cloned().unwrap();
+    vars.insert("FECO_REPO_AZURE_DEVOPS".into(), "false".into());
+    let off = AppState::from_config(&Config::from_vars(&vars).unwrap()).unwrap();
+    let title = format!("{az_id}: tạm dừng theo dõi repo Azure DevOps");
+    let before = requests_to(&repo_path);
+    make_due(&off, link).await;
+    {
+        let _one_round = POLL.lock().await;
+        assert!(feco_server::repo_link::check_now(&off, link).await.unwrap());
+        // Liên kết đã dừng: lần hỏi sau không làm gì, không báo thêm.
+        make_due(&off, link).await;
+        assert!(feco_server::repo_link::check_now(&off, link).await.unwrap());
+    }
+    let (state, _, _, error, _) = link_row(&st, link).await;
+    assert_eq!(state, "paused");
+    assert_eq!(
+        error.as_deref(),
+        Some("Tạm chưa nhận repo Azure DevOps; dùng repo GitHub hoặc GitLab.")
+    );
+    assert_eq!(notes_titled(&st, me, &title).await, 1);
+    assert_eq!(requests_to(&repo_path), before, "không gọi Azure DevOps");
+
+    // "Tiếp tục theo dõi" bị từ chối.
+    let m = feco_server::developer::membership(&off.db, me).await.unwrap().unwrap();
+    let app = feco_server::developer::app(&off.db, &m, &az_id).await.unwrap();
+    let err = feco_server::repo_link::manage(&off, &m, &app, "resume", "", "", "")
+        .await
+        .err()
+        .expect("tiếp tục theo dõi bị từ chối");
+    match err {
+        feco_server::developer::DevError::Problem(p) => {
+            assert_eq!((p.status.as_u16(), p.code), (409, "repo_provider_disabled"))
+        }
+        e => panic!("{e:?}"),
+    }
+    assert_eq!(link_row(&st, link).await.0, "paused");
+}
+
 // ---------- Nhóm 6: người duyệt phát hành ----------
 
 /// Tài khoản quản trị có đúng các vai trò `roles` (không thuộc tài khoản nhà phát triển nào).
@@ -2717,6 +2788,26 @@ async fn github_live_end_to_end() {
     let app_id = format!("veco-live-{s}");
     let name = format!("V-Eco Live {s}");
 
+    // Lần chạy trước để lại release và tag v1.1.0: xóa trước khi liên kết, vì release có sẵn
+    // lúc liên kết được coi là đã xử lý.
+    let http = reqwest::Client::new();
+    let old = http
+        .get(format!("https://api.github.com/repos/{repo}/releases/tags/v1.1.0"))
+        .bearer_auth(&token)
+        .header("user-agent", "veco-e2e")
+        .send()
+        .await
+        .unwrap();
+    if old.status().is_success() {
+        let id = old.json::<Value>().await.unwrap()["id"].as_u64().unwrap();
+        for url in [
+            format!("https://api.github.com/repos/{repo}/releases/{id}"),
+            format!("https://api.github.com/repos/{repo}/git/refs/tags/v1.1.0"),
+        ] {
+            http.delete(url).bearer_auth(&token).header("user-agent", "veco-e2e").send().await.unwrap();
+        }
+    }
+
     // 1. Repo có f-app.toml 1.0.0 trên nhánh; nộp app kèm liên kết repo (token của nhà phát triển).
     let c0 = gh_put_manifest(&repo, &branch, &token, &manifest(&app_id, &name, "1.0.0", &["windows-x64"])).await;
     println!("f-app.toml 1.0.0 tại commit {c0}");
@@ -2749,24 +2840,6 @@ async fn github_live_end_to_end() {
 
     // 2. Release v1.1.0 trên GitHub, kèm gói Windows đúng mẫu tên.
     let c1 = gh_put_manifest(&repo, &branch, &token, &manifest(&app_id, &name, "1.1.0", &["windows-x64"])).await;
-    // Lần chạy trước để lại release và tag v1.1.0: xóa (mỗi lần chạy là một app mới).
-    let http = reqwest::Client::new();
-    let old = http
-        .get(format!("https://api.github.com/repos/{repo}/releases/tags/v1.1.0"))
-        .bearer_auth(&token)
-        .header("user-agent", "veco-e2e")
-        .send()
-        .await
-        .unwrap();
-    if old.status().is_success() {
-        let id = old.json::<Value>().await.unwrap()["id"].as_u64().unwrap();
-        for url in [
-            format!("https://api.github.com/repos/{repo}/releases/{id}"),
-            format!("https://api.github.com/repos/{repo}/git/refs/tags/v1.1.0"),
-        ] {
-            http.delete(url).bearer_auth(&token).header("user-agent", "veco-e2e").send().await.unwrap();
-        }
-    }
     let rel = gh(
         reqwest::Method::POST,
         &format!("/repos/{repo}/releases"),
@@ -2813,6 +2886,175 @@ async fn github_live_end_to_end() {
     );
 
     // 4. Quét mã nguồn: tải zip của GitHub tại commit của tag.
+    let v110 = version_id(&st, &app_id, "1.1.0").await;
+    feco_server::review::process_due(&st).await.unwrap();
+    let (origin, commit, status, report) = source_of(&st, v110).await;
+    println!("1.1.0: nguồn {origin}, commit {commit:?}, quét {status}");
+    assert_eq!(commit.as_deref(), Some(c1.as_str()));
+    assert_eq!(status, "scanned", "{report:?}");
+}
+
+// ---------- GitLab thật (chạy tay) ----------
+
+/// Gọi API GitLab thật bằng token của người chạy kiểm thử; `None` khi 404 và `missing_ok`.
+async fn gl(
+    method: reqwest::Method,
+    project: &str,
+    path: &str,
+    token: &str,
+    body: Option<Value>,
+    missing_ok: bool,
+) -> Option<Value> {
+    let url = format!(
+        "https://gitlab.com/api/v4/projects/{}{path}",
+        project.replace('/', "%2F")
+    );
+    let mut req = reqwest::Client::new()
+        .request(method, &url)
+        .header("PRIVATE-TOKEN", token);
+    if let Some(b) = body {
+        req = req.json(&b);
+    }
+    let res = req.send().await.unwrap();
+    let status = res.status();
+    if status.as_u16() == 404 && missing_ok {
+        return None;
+    }
+    let v: Value = res.json().await.unwrap_or(Value::Null);
+    assert!(status.is_success(), "{url}: {status} {v}");
+    Some(v)
+}
+
+/// Ghi `f-app.toml` lên nhánh GitLab; trả commit đầu nhánh mới.
+async fn gl_put_manifest(project: &str, branch: &str, token: &str, text: &str) -> String {
+    let get = reqwest::Method::GET;
+    let exists = gl(get.clone(), project, &format!("/repository/files/f-app.toml?ref={branch}"), token, None, true)
+        .await
+        .is_some();
+    let method = if exists { reqwest::Method::PUT } else { reqwest::Method::POST };
+    let body = json!({"branch": branch, "content": text, "commit_message": "f-app.toml: kiểm thử V-Eco"});
+    gl(method, project, "/repository/files/f-app.toml", token, Some(body), false).await;
+    let b = gl(get, project, &format!("/repository/branches/{branch}"), token, None, false).await.unwrap();
+    b["commit"]["id"].as_str().unwrap().to_owned()
+}
+
+/// Kiểm thử đầu-cuối với GitLab thật (gitlab.com), chạy tay (ghi vào project thử):
+/// `FECO_E2E=1 FECO_GITLAB_LIVE_REPO=nhóm/project FECO_GITLAB_LIVE_TOKEN=... cargo test -p
+/// feco-server --test e2e_repo_link gitlab_live_end_to_end -- --ignored --nocapture`.
+/// Token cần scope `api` để ghi tệp, tải gói và tạo release; máy chủ chỉ dùng nó để đọc.
+/// Gói của release nằm trong Generic Package Registry, liên kết release trỏ tới đó.
+#[tokio::test]
+#[ignore = "cần mạng, project GitLab thử và token scope api"]
+async fn gitlab_live_end_to_end() {
+    use feco_server::admin::Role;
+    let project = std::env::var("FECO_GITLAB_LIVE_REPO").expect("FECO_GITLAB_LIVE_REPO=nhóm/project");
+    let token = std::env::var("FECO_GITLAB_LIVE_TOKEN").expect("FECO_GITLAB_LIVE_TOKEN");
+    let branch = std::env::var("FECO_GITLAB_LIVE_BRANCH").unwrap_or_else(|_| "main".into());
+    assert!(e2e_ready(), "cần FECO_E2E=1");
+    let _serial = SERIAL.lock().await;
+    let st = local_state();
+    let s = stamp();
+    let app_id = format!("veco-gl-{s}");
+    let name = format!("V-Eco GitLab {s}");
+
+    // Lần chạy trước để lại release và tag v1.1.0: xóa trước khi liên kết, vì release có sẵn lúc
+    // liên kết được coi là đã xử lý. GitLab trả 403 (không phải 404) khi xóa release không có.
+    let del = reqwest::Method::DELETE;
+    if gl(reqwest::Method::GET, &project, "/releases/v1.1.0", &token, None, true).await.is_some() {
+        gl(del.clone(), &project, "/releases/v1.1.0", &token, None, false).await;
+    }
+    gl(del, &project, "/repository/tags/v1.1.0", &token, None, true).await;
+
+    // 1. Project có f-app.toml 1.0.0 trên nhánh; nộp app kèm liên kết repo.
+    let c0 = gl_put_manifest(&project, &branch, &token, &manifest(&app_id, &name, "1.0.0", &["windows-x64"])).await;
+    println!("f-app.toml 1.0.0 tại commit {c0}");
+    let (c, _) = developer("gl-live", &format!("GitLab Live {s}")).await;
+    let csrf = csrf_of(&get(&c, "/developer").await);
+    let (status, page) = submit_app(
+        &c,
+        &csrf,
+        &[
+            ("repo_url", &format!("https://gitlab.com/{project}")),
+            ("token", &token),
+            ("branch", &branch),
+            ("asset_pattern", "{app}-{version}-{platform}.zip"),
+            ("name", &name),
+            ("description", "Ứng dụng thử liên kết repo GitLab thật."),
+        ],
+        &[("windows-x64", windows_package())],
+    )
+    .await;
+    assert_eq!(status, 200, "{page}");
+    let link: uuid::Uuid = sqlx::query_scalar("SELECT id FROM repo_links WHERE app_id = $1")
+        .bind(&app_id)
+        .fetch_one(&st.db)
+        .await
+        .unwrap();
+    let v100 = version_id(&st, &app_id, "1.0.0").await;
+    let (origin, commit, _, _) = source_of(&st, v100).await;
+    println!("1.0.0: nguồn {origin}, commit {commit:?}");
+    assert_eq!(commit.as_deref(), Some(c0.as_str()), "bản nộp đầu gắn commit đầu nhánh");
+
+    // 2. Release v1.1.0: gói Windows trong Generic Package Registry, liên kết release trỏ tới.
+    let c1 = gl_put_manifest(&project, &branch, &token, &manifest(&app_id, &name, "1.1.0", &["windows-x64"])).await;
+    let asset = format!("{app_id}-1.1.0-windows-x64.zip");
+    let pkg = format!(
+        "https://gitlab.com/api/v4/projects/{}/packages/generic/{app_id}/1.1.0/{asset}",
+        project.replace('/', "%2F")
+    );
+    let up = reqwest::Client::new()
+        .put(&pkg)
+        .header("PRIVATE-TOKEN", &token)
+        .body(windows_package())
+        .send()
+        .await
+        .unwrap();
+    assert!(up.status().is_success(), "tải gói: {}", up.status());
+    let rel = gl(
+        reqwest::Method::POST,
+        &project,
+        "/releases",
+        &token,
+        Some(json!({
+            "tag_name": "v1.1.0",
+            "ref": c1,
+            "name": "v1.1.0",
+            "assets": {"links": [{"name": asset, "url": pkg, "direct_asset_path": format!("/{asset}"), "link_type": "package"}]}
+        })),
+        false,
+    )
+    .await
+    .unwrap();
+    println!(
+        "release v1.1.0 tại commit {c1}, tệp {asset}: {}",
+        rel["assets"]["links"][0]["direct_asset_url"]
+    );
+
+    // 3. Quản trị viên bấm "Kiểm tra repo ngay".
+    sqlx::query("UPDATE repo_links SET next_check_at = now() + interval '15 minutes', last_hook_at = NULL WHERE id = $1")
+        .bind(link)
+        .execute(&st.db)
+        .await
+        .unwrap();
+    let (reviewer, _) = staff("gl-live-reviewer", &[Role::Reviewer]).await;
+    let page = get(&reviewer, &format!("/admin/apps/{app_id}")).await;
+    let form = parse_form_where(&page, "#admin-repo-check");
+    let page = submit(&reviewer, &form, &[]).await;
+    assert!(page.contains("Đã kiểm tra repo."), "{page}");
+    println!("trang quản trị: release {}, commit {}", text_of(&page, "#admin-repo-release"), text_of(&page, "#admin-repo-commit"));
+    let versions = versions_of(&st, &app_id).await;
+    println!("phiên bản: {versions:?}");
+    assert!(
+        versions.iter().any(|v| v.0 == "1.1.0" && v.2.as_deref() == Some("v1.1.0")),
+        "{versions:?} {:?}",
+        sqlx::query_as::<_, (Option<String>, Option<String>)>("SELECT last_error, state FROM repo_links WHERE id = $1")
+            .bind(link)
+            .fetch_one(&st.db)
+            .await
+            .unwrap()
+    );
+
+    // 4. Quét mã nguồn: tải zip của GitLab tại commit của tag.
     let v110 = version_id(&st, &app_id, "1.1.0").await;
     feco_server::review::process_due(&st).await.unwrap();
     let (origin, commit, status, report) = source_of(&st, v110).await;

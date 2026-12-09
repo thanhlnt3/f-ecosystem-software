@@ -34,6 +34,12 @@ Thay đổi OpenSpec `linux-app-packages`: nộp app cho Linux.
 - V-Launcher đặt quyền `0755` cho tệp chạy chính sau khi cài, kể cả khi zip nén trên Windows.
 - Cửa hàng web có bộ lọc "Linux".
 
+Thay đổi OpenSpec `disable-azure-devops-repos`: tạm tắt repo Azure DevOps.
+
+- Nộp app từ repo chỉ nhận GitHub và GitLab. URL Azure DevOps bị từ chối với lỗi "Tạm chưa nhận repo Azure DevOps; dùng repo GitHub hoặc GitLab."
+- Liên kết Azure DevOps có sẵn chuyển "Tạm dừng" ở lần hỏi kế tiếp, nhà phát triển nhận một thông báo; "Tiếp tục theo dõi" bị từ chối (`repo_provider_disabled`).
+- Biến mới `FECO_REPO_AZURE_DEVOPS` (mặc định tắt) bật lại Azure DevOps.
+
 ## 1.22.0 (27/11/2026)
 
 Thay đổi OpenSpec `f-builder-feco-look`: V-Builder theo giao diện V-Launcher, chữ tiếng Việt hiện đủ dấu.

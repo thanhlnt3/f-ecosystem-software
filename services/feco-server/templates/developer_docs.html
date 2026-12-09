@@ -93,7 +93,7 @@ FDEV_TOKEN=fdev_... f-dev publish --manifest f-app.toml --package dist/ --server
         <tbody>
           <tr><th scope="row">GitHub</th><td>{{ i18n.t("dev.docs_repo_token_github") }}</td><td>{{ i18n.t("dev.docs_repo_hook_github") }}</td></tr>
           <tr><th scope="row">GitLab</th><td>{{ i18n.t("dev.docs_repo_token_gitlab") }}</td><td>{{ i18n.t("dev.docs_repo_hook_gitlab") }}</td></tr>
-          <tr><th scope="row">Azure DevOps</th><td>{{ i18n.t("dev.docs_repo_token_azure") }}</td><td>{{ i18n.t("dev.docs_repo_hook_azure") }}</td></tr>
+          {% if azure_devops %}<tr><th scope="row">Azure DevOps</th><td>{{ i18n.t("dev.docs_repo_token_azure") }}</td><td>{{ i18n.t("dev.docs_repo_hook_azure") }}</td></tr>{% endif %}
         </tbody>
       </table>
       </div>
