@@ -20,7 +20,7 @@
 <h1>{{ i18n.t("admin.dash.title") }}</h1>
 <p class="muted">{{ i18n.t("admin.intro") }}</p>
 {% if kpis.is_empty() %}<p class="muted" id="no-kpis">{{ i18n.t("admin.dash.no_cards") }}</p>{% endif %}
-<div class="kpis" id="kpis">
+<div class="kpis{% if kpis.len() > 5 %} kpis-3{% endif %}" id="kpis">
 {% for k in kpis %}
   <a class="kpi{% if k.attention %} attention{% endif %}" id="{{ k.id }}" href="{{ k.href }}">
     <span class="kpi-label">{{ k.label }}</span>
@@ -32,9 +32,10 @@
 {% if show_chart %}
 <section class="card chart" id="revenue-chart">
   <h2>{{ i18n.t("admin.dash.chart") }} <span class="muted">· {{ chart_total }}</span></h2>
-  <div class="bars" role="img" aria-label="{{ i18n.t("admin.dash.chart") }}">
+  {% if chart_empty %}<p class="chart-empty muted" id="revenue-chart-empty">{{ i18n.t("admin.dash.chart_empty") }}</p>
+  {% else %}<div class="bars" role="img" aria-label="{{ i18n.t("admin.dash.chart") }}">
   {% for b in chart %}<div class="bar" title="{{ b.day }}: {{ b.amount }}"><span style="height:{{ b.pct }}%"></span><small>{{ b.day }}</small></div>{% endfor %}
-  </div>
+  </div>{% endif %}
 </section>
 {% endif %}
 {% else %}
@@ -237,17 +238,22 @@
 {% if section == "refunds" %}
 <h2>{{ i18n.t("admin.nav.refunds") }}</h2>
 {% include "admin_toolbar.html" %}
+{% if refunds.is_empty() %}<p class="muted" id="refunds-empty">{{ i18n.t("admin.refunds_empty") }}</p>{% endif %}
 <table id="open-refunds">
 {% for r in refunds %}<tr class="refund"><td>{{ r.amount }}</td><td>{{ r.status }}</td><td>{{ r.reason }}<br><span class="muted">{{ r.by }} · {{ r.created }}</span></td><td class="muted">{{ r.approvals }} / {{ r.needed }}</td>
   <td class="row-actions"><form method="post" action="/admin/refunds/{{ r.id }}/approve"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><button type="submit">{{ i18n.t("admin.approve") }}</button></form></td></tr>{% endfor %}
 </table>
 <h3>{{ i18n.t("admin.new_refund") }}</h3>
-<form method="post" action="/admin/refunds" id="refund-form">
+{% if transactions.is_empty() %}<p class="muted" id="refund-no-tx">{{ i18n.t("admin.refund_no_tx") }}</p>{% endif %}
+<form method="post" action="/admin/refunds" id="refund-form" class="form-grid">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <select name="transaction">{% for t in transactions %}<option value="{{ t.id }}">{{ t.order }} · {{ t.provider }} · {{ t.amount }} ({{ i18n.t("admin.refunded") }} {{ t.refunded }})</option>{% endfor %}</select>
-  <input type="text" name="amount" placeholder="VND" required>
-  <input type="text" name="reason" placeholder="{{ i18n.t("admin.reason") }}" required>
-  <button type="submit">{{ i18n.t("admin.new_refund") }}</button>
+  <div class="field span-2"><label for="refund-tx">{{ i18n.t("admin.refund_tx") }}</label>
+  <select name="transaction" id="refund-tx"{% if transactions.is_empty() %} disabled{% endif %}>{% for t in transactions %}<option value="{{ t.id }}">{{ t.order }} · {{ t.provider }} · {{ t.amount }} ({{ i18n.t("admin.refunded") }} {{ t.refunded }})</option>{% endfor %}</select></div>
+  <div class="field"><label for="refund-amount">{{ i18n.t("admin.refund_amount") }}</label>
+  <input type="text" name="amount" id="refund-amount" inputmode="numeric" placeholder="1.000.000" required></div>
+  <div class="field"><label for="refund-reason">{{ i18n.t("admin.reason") }}</label>
+  <input type="text" name="reason" id="refund-reason" required></div>
+  <div class="form-actions span-2"><button type="submit"{% if transactions.is_empty() %} disabled{% endif %}>{{ i18n.t("admin.new_refund") }}</button></div>
 </form>
 {% endif %}
 
@@ -308,22 +314,54 @@
 {% endfor %}
 
 <h3>{{ i18n.t("role.holders") }}</h3>
-<table id="members">{% for m in members %}<tr data-subject="{{ m.subject }}"><td>{{ m.email }}</td><td class="platform-role">{{ m.platform }}</td><td>{{ m.roles }}</td></tr>{% endfor %}</table>
+<table id="members" class="members">
+  <thead><tr><th scope="col">{{ i18n.t("admin.email") }}</th><th scope="col">{{ i18n.t("role.platform") }}</th><th scope="col">{{ i18n.t("role.duties") }}</th><th scope="col"><span class="sr">{{ i18n.t("role.edit") }}</span></th></tr></thead>
+  <tbody>{% for m in members %}<tr data-subject="{{ m.subject }}">
+    <td class="member-email">{{ m.email }}</td>
+    <td><span class="badge{% if m.platform_code == "admin" %} brand{% endif %} platform-role">{{ m.platform }}</span></td>
+    <td class="member-duties">{% if m.roles.is_empty() %}<span class="muted">—</span>{% else %}{% for r in m.roles %}<span class="badge">{{ r }}</span>{% endfor %}{% endif %}</td>
+    <td class="row-actions"><button type="button" class="secondary member-edit" data-email="{{ m.email }}" data-platform="{{ m.platform_code }}" data-roles="{{ m.role_codes }}">{{ i18n.t("role.edit") }}</button></td>
+  </tr>{% endfor %}</tbody>
+</table>
 <p class="muted">{{ i18n.t("role.holders_note") }}</p>
 
 <h3>{{ i18n.t("role.change") }}</h3>
-<form method="post" action="/admin/members" id="member-form">
+<form method="post" action="/admin/members" id="member-form" class="form-grid member-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label>{{ i18n.t("admin.email") }}</label>
-  <input type="email" name="email" required>
-  <label>{{ i18n.t("role.platform") }}</label>
-  <select name="platform_role">{% for p in platform_options %}<option value="{{ p.code }}">{{ p.label }}</option>{% endfor %}</select>
-  <p class="muted">{{ i18n.t("role.admin_subroles") }}</p>
-  {% for r in role_options %}<div><input type="checkbox" name="role" value="{{ r.code }}" id="role-{{ r.code }}"> <label for="role-{{ r.code }}" style="display:inline;font-weight:400">{{ r.label }}</label></div>{% endfor %}
-  <label>{{ i18n.t("role.reason") }}</label>
-  <input type="text" name="reason" required>
-  <button type="submit">{{ i18n.t("admin.save") }}</button>
+  <div class="field"><label for="member-email">{{ i18n.t("admin.email") }}</label>
+  <input type="email" name="email" id="member-email" autocomplete="off" required></div>
+  <div class="field"><label for="member-platform">{{ i18n.t("role.platform") }}</label>
+  <select name="platform_role" id="member-platform">{% for p in platform_options %}<option value="{{ p.code }}">{{ p.label }}</option>{% endfor %}</select></div>
+  <fieldset class="duties span-2" id="member-duties">
+    <legend>{{ i18n.t("role.duties") }} <span class="muted">· {{ i18n.t("role.duties_hint") }}</span></legend>
+    {% for r in role_options %}<label class="duty" for="role-{{ r.code }}"><input type="checkbox" name="role" value="{{ r.code }}" id="role-{{ r.code }}"> {{ r.label }}</label>{% endfor %}
+  </fieldset>
+  <div class="field span-2"><label for="member-reason">{{ i18n.t("role.reason") }}</label>
+  <input type="text" name="reason" id="member-reason" required></div>
+  <div class="form-actions span-2"><button type="submit">{{ i18n.t("admin.save") }}</button></div>
 </form>
+<script>
+  (function () {
+    var f = document.getElementById('member-form');
+    if (!f) return;
+    var platform = f.querySelector('#member-platform');
+    var duties = f.querySelector('#member-duties');
+    function sync() { duties.classList.toggle('is-off', platform.value !== 'admin'); }
+    platform.addEventListener('change', sync);
+    sync();
+    document.querySelectorAll('.member-edit').forEach(function (b) {
+      b.addEventListener('click', function () {
+        f.querySelector('#member-email').value = b.dataset.email;
+        platform.value = b.dataset.platform;
+        var have = (b.dataset.roles || '').split(' ');
+        duties.querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = have.indexOf(c.value) >= 0; });
+        sync();
+        f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        f.querySelector('#member-reason').focus({ preventScroll: true });
+      });
+    });
+  })();
+</script>
 {% endif %}
 </div>
 {% endif %}

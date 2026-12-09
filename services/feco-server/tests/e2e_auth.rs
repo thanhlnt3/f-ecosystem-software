@@ -6225,6 +6225,10 @@ async fn admin_console_end_to_end() {
             .await
             .unwrap();
     let refunds = get(&pm, "/admin/refunds").await;
+    // Biểu mẫu hoàn tiền có nhãn cho từng ô.
+    for id in ["refund-tx", "refund-amount", "refund-reason"] {
+        assert!(refunds.contains(&format!(r#"for="{id}""#)), "thiếu nhãn {id}");
+    }
     let (status, page) = post(
         &pm,
         "/admin/refunds",
@@ -6462,6 +6466,14 @@ async fn admin_console_end_to_end() {
         PlatformRole::Developer
     );
     assert!(page.contains("platform-role"), "{page}");
+    // Dòng người giữ vai trò có nút "Sửa" mang sẵn email và mã vai trò để điền biểu mẫu.
+    let doc = Html::parse_document(&page);
+    let edit = doc
+        .select(&Selector::parse(&format!(r#"#members tr[data-subject="{customer}"] .member-edit"#)).unwrap())
+        .next()
+        .expect("dòng vừa cấp quyền có nút Sửa");
+    assert_eq!(edit.value().attr("data-email"), Some(cust_email.as_str()));
+    assert_eq!(edit.value().attr("data-platform"), Some("developer"));
     wait_mail(&cust_email, "Đã được cấp quyền Lập trình viên").await;
     let page = get(&customer_browser, "/developer").await;
     assert!(!page.contains("need-role"), "{page}");
@@ -7136,12 +7148,15 @@ async fn dev_admin_without_passkey() {
     ] {
         assert!(page.contains(id), "thiếu {id}");
     }
-    assert_eq!(
-        Html::parse_document(&page)
-            .select(&Selector::parse("#revenue-chart .bar").unwrap())
-            .count(),
-        14
-    );
+    // Biểu đồ 14 cột khi có doanh thu; không có thì hiện thông báo trống thay cho cột phẳng.
+    let bars = Html::parse_document(&page)
+        .select(&Selector::parse("#revenue-chart .bar").unwrap())
+        .count();
+    if page.contains(r#"id="revenue-chart-empty""#) {
+        assert_eq!(bars, 0);
+    } else {
+        assert_eq!(bars, 14);
+    }
     // Trang con cũng hiện cảnh báo.
     let members = c
         .get(format!("{dev_base}/admin/members"))

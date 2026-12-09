@@ -431,8 +431,12 @@ pub struct MemberRow {
     pub email: String,
     /// Vai trò nền tảng (Lập trình viên, Quản trị viên).
     pub platform: String,
-    /// Vai trò con của quản trị viên.
-    pub roles: String,
+    /// Mã vai trò nền tảng, để nút "Sửa" điền sẵn biểu mẫu đổi vai trò.
+    pub platform_code: &'static str,
+    /// Vai trò con của quản trị viên (nhãn).
+    pub roles: Vec<&'static str>,
+    /// Mã vai trò con, cách nhau bằng dấu cách (cho nút "Sửa").
+    pub role_codes: String,
 }
 
 /// Yêu cầu quyền Lập trình viên đang chờ (trang Phân quyền).
@@ -661,6 +665,7 @@ async fn dashboard(state: &AppState, lang: Lang, admin: &Admin, page: &mut Admin
         match days {
             Ok(rows) => {
                 page.chart_total = orders::vnd(rows.iter().map(|(_, a)| a).sum());
+                page.chart_empty = rows.iter().all(|(_, a)| *a <= 0);
                 page.chart = revenue_bars(&rows, today, 14);
                 page.show_chart = true;
             }
@@ -698,6 +703,8 @@ struct AdminPage {
     chart: Vec<Bar>,
     chart_total: String,
     show_chart: bool,
+    /// Không có doanh thu trong 14 ngày: hiện thông báo thay cho các cột phẳng.
+    chart_empty: bool,
     /// Dev bỏ passkey: mọi trang quản trị hiện cảnh báo.
     dev_no_passkey: bool,
     /// Thanh lọc, sắp xếp, tìm kiếm của danh sách đang mở (admin-list-tools).
@@ -801,6 +808,7 @@ impl AdminPage {
             chart: Vec::new(),
             chart_total: String::new(),
             show_chart: false,
+            chart_empty: true,
             dev_no_passkey: false,
             toolbar: Default::default(),
             alerts: Vec::new(),
@@ -2486,13 +2494,20 @@ async fn render_members_q(
             subject: h.subject.to_string(),
             email: h.email,
             platform: h.role.label(lang).to_owned(),
+            platform_code: h.role.as_str(),
             roles: h
                 .admin_roles
                 .iter()
                 .filter_map(|x| Role::parse(x))
                 .map(|x| x.label(lang))
+                .collect(),
+            role_codes: h
+                .admin_roles
+                .iter()
+                .filter_map(|x| Role::parse(x))
+                .map(|x| x.as_str())
                 .collect::<Vec<_>>()
-                .join(", "),
+                .join(" "),
         })
         .collect();
     let mut rows = Vec::with_capacity(pending.len());
