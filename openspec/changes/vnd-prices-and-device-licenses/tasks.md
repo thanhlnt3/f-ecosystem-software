@@ -20,4 +20,5 @@
 
 - [x] 3.1 README hai thứ tiếng, CHANGELOG, QUESTIONS.md; xác minh bằng `scripts/check-docs-i18n.py`, `openspec validate vnd-prices-and-device-licenses --strict`
   Đã xác minh: `python -I scripts/check-docs-i18n.py` (đủ 8 cặp), `openspec validate vnd-prices-and-device-licenses --strict` hợp lệ; QUESTIONS.md 148–152.
-- [ ] 3.2 Dựng lại bản release, chép vào `C:\t\feco-run`, mở F-Launcher và F-Builder
+- [x] 3.2 Dựng lại bản release, chép vào `C:\t\feco-run`, mở F-Launcher và F-Builder
+  Đã xác minh: bản release feco-server, feco-catalog, feco-launcher chép vào `C:\t\feco-run` ngày 10/12/2026; máy chủ chạy (healthz 1.23.0, migration 0023, `/v1/licenses/key` 200); F-Launcher và F-Builder đã mở; bản web di động dựng lại.
