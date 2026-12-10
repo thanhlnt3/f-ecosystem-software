@@ -204,6 +204,8 @@ const Map<String, List<String>> strings = {
     '購入 · {n} F-Coin',
   ],
   'coins': ['{n} F-Coin', '{n} F-Coin', '{n} F-Coin', '{n} F-Coin'],
+  'vnd': ['{n} ₫', '{n} ₫', '{n} ₫', '{n} ₫'],
+  'buy_vnd': ['Mua · {n} ₫', 'Buy · {n} ₫', 'Acheter · {n} ₫', '購入 · {n} ₫'],
   'not_for_sale': [
     'Chưa mở bán',
     'Not on sale yet',

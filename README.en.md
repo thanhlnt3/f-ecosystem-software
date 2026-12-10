@@ -5,7 +5,8 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > **Version 1.23.0** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into F-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into F-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, F-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
-> - **F-Coin is temporarily hidden** on the web, F-Launcher and mobile (`FECO_FCOIN=false`, the default): no wallet, app prices or project escrow; paid apps show "Not on sale yet". Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
+> - **App prices in Vietnamese dong, installs bound to a computer**: paid apps are priced in VND and paid with ZaloPay, VNPAY or MoMo right on the app page (app order `MUA-000001`, listed in Payment history). Downloading and installing apps in F-Launcher needs sign-in; each install has a license signed by the server (Ed25519) and bound to the computer's ID, so a copy on another computer won't open or update and the server issues no sign-in code for it. There is no limit on computers; the My apps page lists the computers with installs and can remove each one.
+> - **F-Coin is temporarily hidden** on the web, F-Launcher and mobile (`FECO_FCOIN=false`, the default): no wallet or project escrow; paid apps can still be bought in VND through a payment gateway. Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
 > - Accounts: sign-up, email verification, sign-in, password-guessing protection, two-factor authentication (TOTP, recovery codes), signed-in devices, password recovery, account deletion after a 30-day waiting period.
 > - Single sign-on for sub-apps via OAuth 2.0/OIDC, a scope-based consent screen, the `/v1/me` API, a connected-apps page, permission revocation, webhooks, personal data export.
 > - Web UI in Vietnamese, English, French and Japanese; the Appearance (Giao diện) page (`/preferences`) lets you choose language, theme, accent color, the same 10 styles as F-Launcher, density and font size. A profile page for signed-in users (role, stat cards, security, privacy). Documentation has English versions in `docs/en/`.
@@ -390,6 +391,8 @@ app repository; it is used only to try single sign-on in step 5.
    scripts/dev-launcher.sh setup
    ```
 
+Installing apps needs sign-in. Before downloading a package, the launcher asks the server for an install license for this computer (paid apps must be bought first). The license is kept in `state.json` and bound to the computer ID from the operating system (Windows `MachineGuid`, Linux `/etc/machine-id`, macOS `IOPlatformUUID`, hashed), so an install folder copied to another computer shows "This install doesn't belong to this computer" with a **Reinstall** button. Existing installs are activated automatically at the first sign-in.
+
 2. Run `feco-server` again (step 3) with the `FECO_LAUNCHER_CLIENT_ID` that the script printed. This variable enables launch
    codes and lets the launcher sign in without a consent screen (the launcher is a platform app).
 3. Run the launcher with the two variables the script printed:
@@ -695,7 +698,9 @@ cargo run -p feco-server --bin feco-catalog -- ungrant <app or client ID> <email
    cargo run -p feco-server --bin feco-catalog -- reconcile                                # reconcile yesterday
    ```
 
-Without ZaloPay keys the payment page reports that the gateway is not configured; in dev you can record a payment by hand with `feco-catalog order-paid <payment-request-id>`. To test signatures against the real sandbox on their own: set `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2`, then run `cargo test -p feco-server --test zalopay_sandbox`.
+**Buying a paid app.** Developers set a VND price in the developer portal ("Price (VND, 0 = free)" field). On the app page in F-Store, a signed-in user clicks **Buy · 49.000 ₫**: the server creates an app order (`MUA-000001`) and goes to the same payment-method page as above. When the gateway confirms the payment, the buyer owns the app (with a notification and an email) and opens F-Launcher to install it. With no gateway configured, paid apps show "Not on sale yet". Paying twice for the same app (two orders) refunds the later payment automatically.
+
+Without ZaloPay keys the payment page reports that the gateway is not configured; in dev you can record a payment by hand with `feco-catalog order-paid <payment-request-id>` (works for both build orders and app orders). To test signatures against the real sandbox on their own: set `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2`, then run `cargo test -p feco-server --test zalopay_sandbox`.
 
 ### 11. Try the Admin Console and notifications
 
@@ -731,7 +736,7 @@ Without ZaloPay keys the payment page reports that the gateway is not configured
 
 F-Coin is a payment unit used only inside F-Eco. The initial rate is 1 F-Coin = 1,000 VND; a Finance administrator can change it.
 
-> F-Coin is temporarily hidden. To try the wallet, app purchases and project escrow in this section, run `feco-server` with `FECO_FCOIN=true`. While hidden, `/wallet` returns 404, paid apps show "Not on sale yet" and project pages say "Escrow is paused"; the F-Coin wallet admin page stays open to Finance to settle pending withdrawals and refunds.
+> F-Coin is temporarily hidden. To try the wallet, buying apps with F-Coin and project escrow in this section, run `feco-server` with `FECO_FCOIN=true`. While hidden, `/wallet` returns 404, paid apps are only sold in VND through a payment gateway (step 10) and project pages say "Escrow is paused"; the F-Coin wallet admin page stays open to Finance to settle pending withdrawals and refunds.
 
 1. **Wallet**: open http://127.0.0.1:8080/wallet.
    - Top up: enter an amount of F-Coin (10–50,000) and choose a payment gateway (configure the ZaloPay, VNPAY or MoMo sandbox from steps 10 and 11). The F-Coin is added when the gateway confirms the payment.

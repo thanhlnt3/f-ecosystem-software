@@ -334,7 +334,7 @@ pub async fn search(db: &Db, f: &Filters) -> sqlx::Result<Vec<Listing>> {
            AND ($3::text IS NULL OR EXISTS (SELECT 1 FROM catalog_versions v
                 WHERE v.app_id = a.id AND v.status = 'released'
                   AND (v.platform LIKE $3 || '%' OR v.platform = 'web')))
-           AND ($4::bool IS NULL OR (a.price_coin = 0) = $4)
+           AND ($4::bool IS NULL OR (a.price_vnd = 0) = $4)
            AND (NOT $5 OR a.developer_verified)
          ORDER BY a.first_party DESC, a.name"
     );
@@ -440,14 +440,17 @@ pub async fn upsert_app(db: &Db, cache: &Cache, a: &AppInput) -> sqlx::Result<()
     sqlx::query(
         "INSERT INTO catalog_apps (id, client_id, name, developer, developer_verified, owner_subject,
              first_party, summary, description, category, price_vnd, license, screenshots, search_text, icon, price_coin, web_url)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-             coalesce((SELECT price_coin FROM developer_apps WHERE app_id = $1 AND price_coin > 0), ($11 + 999) / 1000), $16)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+             coalesce((SELECT price_vnd FROM developer_apps WHERE app_id = $1 AND price_vnd > 0), $11),
+             $12, $13, $14, $15,
+             coalesce((SELECT price_coin FROM developer_apps WHERE app_id = $1 AND price_coin > 0),
+                 (coalesce((SELECT price_vnd FROM developer_apps WHERE app_id = $1 AND price_vnd > 0), $11) + 999) / 1000), $16)
          ON CONFLICT (id) DO UPDATE SET client_id = $2, name = $3, developer = $4,
              developer_verified = $5, owner_subject = $6, first_party = $7, summary = $8,
-             description = $9, category = $10, price_vnd = $11, license = $12, screenshots = $13,
+             description = $9, category = $10, price_vnd = EXCLUDED.price_vnd, license = $12, screenshots = $13,
              search_text = $14, updated_at = now(), icon = coalesce($15, catalog_apps.icon),
              web_url = coalesce($16, catalog_apps.web_url),
-             price_coin = coalesce((SELECT price_coin FROM developer_apps WHERE app_id = $1 AND price_coin > 0), ($11 + 999) / 1000)",
+             price_coin = EXCLUDED.price_coin",
     )
     .bind(&a.id)
     .bind(&a.client_id)

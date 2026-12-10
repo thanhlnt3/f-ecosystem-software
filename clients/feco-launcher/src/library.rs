@@ -347,6 +347,19 @@ pub fn badge_text(n: usize) -> Option<String> {
     }
 }
 
+/// Số tiền ₫ theo kiểu Việt Nam ("49.000 ₫").
+pub fn vnd(amount: i64) -> String {
+    let digits = amount.abs().to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    format!("{}{out} ₫", if amount < 0 { "-" } else { "" })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -4,6 +4,7 @@
 {% block content %}
 <h1>{{ i18n.t("lib.title") }}</h1>
 <p class="muted">{{ i18n.t("lib.intro") }}</p>
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
 {% if updates > 0 %}<div class="msg info" id="updates-banner">{{ i18n.t("lib.updates") }}: {{ updates }}. {{ i18n.t("lib.open_launcher") }}</div>{% endif %}
 {% if rows.is_empty() %}<p class="muted" id="library-empty">{{ i18n.t("lib.none") }} <a href="/store">{{ i18n.t("nav.store") }}</a></p>{% endif %}
 <div class="grid" id="library">
@@ -17,5 +18,13 @@
   </div>
 {% endfor %}
 </div>
+<h2 id="devices-title">{{ i18n.t("lib.devices") }}</h2>
+<p class="muted">{{ i18n.t("lib.devices_intro") }}</p>
+{% if devices.is_empty() %}<p class="muted" id="devices-empty">{{ i18n.t("lib.devices_none") }}</p>{% else %}
+<table id="devices">
+{% for d in devices %}<tr class="device" data-device="{{ d.device }}"><td><strong>{{ d.name }}</strong><br><span class="muted">{{ d.apps }} {{ i18n.t("lib.devices_apps") }} · {{ i18n.t("lib.devices_seen") }} {{ d.seen }}</span></td>
+<td class="row-actions"><form method="post" action="/library/devices/{{ d.device }}/revoke"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><button type="submit" class="danger">{{ i18n.t("lib.devices_revoke") }}</button></form></td></tr>{% endfor %}
+</table>
+{% endif %}
 <div class="links"><a href="/store">{{ i18n.t("nav.store") }}</a><!--fcoin--><a href="/wallet">{{ i18n.t("wallet.title") }}</a><!--/fcoin--></div>
 {% endblock %}

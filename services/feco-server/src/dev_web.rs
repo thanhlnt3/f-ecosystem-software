@@ -407,7 +407,7 @@ async fn render_app(
             },
             distribution: metrics.versions,
             price_coin: sqlx::query_scalar(
-                "SELECT price_coin FROM developer_apps WHERE app_id = $1",
+                "SELECT price_vnd FROM developer_apps WHERE app_id = $1",
             )
             .bind(app_id)
             .fetch_optional(&state.db)

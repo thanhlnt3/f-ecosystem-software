@@ -14,11 +14,11 @@
     <option value="windows"{% if os == "windows" %} selected{% endif %}>Windows</option>
     <option value="macos"{% if os == "macos" %} selected{% endif %}>macOS</option>
   </select>
-  <!--fcoin--><select name="price" aria-label="{{ i18n.t("store.price") }}">
+  <select name="price" aria-label="{{ i18n.t("store.price") }}">
     <option value="">{{ i18n.t("store.price_all") }}</option>
     <option value="free"{% if price == "free" %} selected{% endif %}>{{ i18n.t("store.price_free") }}</option>
     <option value="paid"{% if price == "paid" %} selected{% endif %}>{{ i18n.t("store.price_paid") }}</option>
-  </select><!--/fcoin-->
+  </select>
   <label style="display:inline;font-weight:400;margin:0"><input type="checkbox" name="verified" value="1"{% if verified %} checked{% endif %}> {{ i18n.t("store.verified_only") }}</label>
   <button type="submit">{{ i18n.t("store.search") }}</button>
 </form>
@@ -32,7 +32,7 @@
     <h3>{{ c.name }}{% if c.first_party %}<span class="badge brand">{{ i18n.t("store.first_party") }}</span>{% endif %}</h3></div>
     <div class="muted">{{ c.developer }}{% if c.verified %}<span class="badge ok">{{ i18n.t("store.verified") }}</span>{% endif %}</div>
     <p>{{ c.summary }}</p>
-    <div class="muted">{{ c.rating }} · {% if c.paid %}<!--fcoin-->{{ c.price }}<!--/fcoin--><!--nofcoin-->{{ i18n.t("store.not_for_sale") }}<!--/nofcoin-->{% else %}{{ c.price }}{% endif %} · {{ c.platforms }}</div>
+    <div class="muted">{{ c.rating }} · {{ c.price }} · {{ c.platforms }}</div>
   </a>
 {% endfor %}
 </div>

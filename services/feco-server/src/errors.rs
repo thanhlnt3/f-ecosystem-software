@@ -41,6 +41,8 @@ pub const CODES: &[(&str, u16, &str, &str)] = &[
     ("free_app", 400, "App miễn phí, không cần mua.", "The app is free; there is nothing to buy."),
     ("own_app", 400, "Nhà phát triển không mua app của chính mình.", "Developers can't buy their own app."),
     ("payments_unavailable", 503, "Máy chủ chưa cấu hình cổng thanh toán.", "No payment gateway is configured on this server."),
+    ("purchase_required", 402, "App có giá mà người dùng chưa mua: mua trong F-Store trước khi cài.", "A paid app the user hasn't bought: buy it in F-Store before installing."),
+    ("license_required", 403, "Máy này không có giấy phép cài app còn hiệu lực. Cài lại app bằng F-Launcher trên máy này.", "This computer has no valid install license for the app. Reinstall the app with F-Launcher on this computer."),
     ("fcoin_hidden", 404, "F-Coin đang tạm ẩn trên máy chủ này (FECO_FCOIN=false): không mua app bằng F-Coin được.", "F-Coin is temporarily hidden on this server (FECO_FCOIN=false): apps can't be bought with F-Coin."),
     ("withdrawals_disabled", 503, "Máy chủ tạm không nhận lệnh rút F-Coin (FECO_WALLET_WITHDRAWALS=false).", "The server isn't accepting F-Coin withdrawals (FECO_WALLET_WITHDRAWALS=false)."),
     ("second_approver_required", 403, "Cần một quản trị viên khác duyệt.", "Another administrator must approve."),

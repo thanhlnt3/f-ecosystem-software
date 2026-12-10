@@ -597,3 +597,20 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 147. **Dự án đang làm dở.** Dự án đã ký quỹ trước khi ẩn vẫn bàn giao, nghiệm thu và trả F-Coin cho người
      nhận việc được, nhưng người nhận không rút F-Coin được cho đến khi bật lại. Có cần báo trước cho các
      bên không?
+
+## Thay đổi vnd-prices-and-device-licenses (10/12/2026)
+
+148. **Hóa đơn cho đơn mua app.** Hóa đơn điện tử hiện chỉ có mẫu cho dịch vụ xây app; đơn mua app trả bằng
+     ₫ chưa xuất hóa đơn. Người bán trên hóa đơn là F-Eco hay nhà phát triển, và thuế suất bao nhiêu?
+149. **Trả tiền cho nhà phát triển.** Tiền đơn mua app vào tài khoản cổng của F-Eco. Phí nền tảng bao nhiêu
+     phần trăm, và trả cho nhà phát triển theo kỳ nào, bằng cách nào (chuyển khoản, đối soát hàng tháng)?
+150. **Hoàn tiền đơn mua app.** Khi quản trị viên hoàn một đơn mua app, người mua có mất app (thu hồi
+     quyền `license` và giấy phép cài) không? Hiện hoàn tiền không thu hồi gì, trừ trường hợp trả hai lần.
+151. **Giới hạn của giấy phép theo máy.** Giấy phép ngăn bản cài chép sang máy khác mở bằng F-Launcher, và
+     máy chủ không cấp mã đăng nhập F-Eco cho máy không có giấy phép, nên app con dùng F-SDK không chạy
+     được. App không dùng đăng nhập F-Eco vẫn chạy được nếu mở thẳng tệp chương trình, và gói trong kho
+     TUF vẫn tải được công khai. Có cần mã hóa gói hay bắt app con tự kiểm tra giấy phép (qua F-SDK) không?
+     Người cố ý sửa `state.json` cũng có thể thay khóa kiểm tra; chỉ phần kiểm tra ở máy chủ là chắc chắn.
+152. **Trạng thái cũ chép sang máy khác.** Thư mục dữ liệu của F-Launcher bản trước (chưa ghi mã máy) nếu
+     bị chép sang máy khác thì ở lần đăng nhập đầu tiên được kích hoạt như bản cài của máy đó. Người dùng
+     vẫn phải đăng nhập và có quyền dùng app, nên chấp nhận được; có cần chặn chặt hơn không?

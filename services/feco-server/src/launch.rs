@@ -43,6 +43,10 @@ const ISSUE_PER_MIN: u32 = 30;
 #[derive(Debug, Deserialize)]
 pub struct IssueRequest {
     pub client_id: String,
+    /// Mã máy của F-Launcher (vnd-prices-and-device-licenses, design D4): app desktop trong danh
+    /// mục cần giấy phép cài còn hiệu lực cho máy này.
+    #[serde(default)]
+    pub device: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -277,6 +281,32 @@ pub async fn issue(
         }
         Err(e) => {
             tracing::error!(error = %e, "không đọc được quyền dùng app");
+            return unavailable();
+        }
+    }
+    match crate::licenses::may_launch(&state.db, subject, &req.client_id, req.device.as_deref())
+        .await
+    {
+        Ok(true) => {}
+        Ok(false) => {
+            audit::record(
+                &state.db,
+                Actor::User(subject),
+                "launch_code.denied_no_license",
+                Some(&req.client_id),
+                client.ip.as_deref(),
+                json!({"device": req.device}),
+            )
+            .await;
+            return api_error(
+                StatusCode::FORBIDDEN,
+                "license_required",
+                "This computer has no valid install license for the app. Reinstall it with F-Launcher.",
+                "Máy này không có giấy phép cài app còn hiệu lực. Hãy cài lại app bằng F-Launcher.",
+            );
+        }
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được giấy phép cài");
             return unavailable();
         }
     }

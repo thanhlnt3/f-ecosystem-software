@@ -25,6 +25,7 @@ mod i18n_ja;
 pub mod install;
 pub mod launch;
 pub mod library;
+pub mod license;
 pub mod paths;
 pub mod prefs;
 pub mod selfupdate;

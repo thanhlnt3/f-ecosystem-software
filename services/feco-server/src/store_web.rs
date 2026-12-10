@@ -145,6 +145,8 @@ struct AppPage {
     /// Giá F-Coin, số tiền quy đổi, đã mua chưa (thay đổi fcoin-wallet-and-marketplace).
     price_coin: u64,
     price_note: String,
+    /// Có cổng thanh toán để mua bằng ₫ (vnd-prices-and-device-licenses).
+    pay_ready: bool,
     owned: bool,
     csrf: String,
     reasons: Vec<(String, String)>,
@@ -208,11 +210,12 @@ fn size_label(bytes: i64) -> String {
     format!("{:.1} MB", bytes.max(0) as f64 / 1_048_576.0)
 }
 
-fn price_label(lang: Lang, price_coin: u64) -> String {
-    if price_coin == 0 {
+/// Giá bằng ₫ (vnd-prices-and-device-licenses, design D1).
+fn price_label(lang: Lang, price_vnd: u64) -> String {
+    if price_vnd == 0 {
         lang.t("store.price_free").to_owned()
     } else {
-        crate::wallet::coin(price_coin as i64, lang)
+        crate::orders::vnd(price_vnd as i64)
     }
 }
 
@@ -238,8 +241,8 @@ fn card(lang: Lang, l: &Listing) -> Card {
         verified: l.developer_verified,
         first_party: l.first_party,
         summary: l.summary.clone(),
-        price: price_label(lang, l.price_coin),
-        paid: l.price_coin > 0,
+        price: price_label(lang, l.price_vnd),
+        paid: l.price_vnd > 0,
         rating: match l.rating_avg {
             Some(avg) => format!("★ {avg:.1} ({})", l.rating_count),
             None => lang.t("store.no_ratings").to_owned(),
@@ -370,14 +373,17 @@ async fn app_page(
         token,
         messages,
     );
-    if page.price_coin > 0 {
-        let rate = crate::wallet::rate(&state.db).await.unwrap_or(1000);
-        page.price_note = format!("≈ {}", crate::orders::vnd(page.price_coin as i64 * rate));
+    page.pay_ready = crate::gateways::any(state);
+    if page.card.paid {
+        // Giá bằng ₫ (card.price); giá F-Coin chỉ hiện khi F-Coin bật.
+        if page.price_coin > 0 {
+            page.price_note = crate::wallet::coin(page.price_coin as i64, lang);
+        }
         if let Some((subject, _)) = &viewer {
-            page.owned = crate::wallet::owns(&state.db, *subject, id)
+            page.owned = crate::apps_buy::owns(state, *subject, id)
                 .await
                 .unwrap_or(false);
-            if !page.owned && !page.is_owner {
+            if !page.owned && !page.is_owner && page.price_coin > 0 {
                 if let Ok(s) = crate::wallet::summary(&state.db, *subject).await {
                     let short = page.price_coin as i64 - s.balance;
                     if short > 0 {
@@ -436,6 +442,7 @@ fn page_from(
         is_owner: viewer.is_some() && viewer == d.owner_subject,
         price_coin: d.listing.price_coin,
         price_note: String::new(),
+        pay_ready: false,
         owned: false,
         csrf,
         reasons: catalog::REPORT_REASONS
@@ -469,6 +476,7 @@ pub async fn show(
             "already_owned" => "wallet.buy.already_owned",
             "price_changed" => "wallet.buy.price_changed",
             "wallet_frozen" => "wallet.buy.wallet_frozen",
+            "payments_unavailable" => "pay.unavailable",
             _ => "wallet.buy.failed",
         }))],
     };
@@ -665,6 +673,13 @@ pub async fn api_list(
     }
 }
 
+pub struct DeviceRow {
+    pub device: String,
+    pub name: String,
+    pub apps: i64,
+    pub seen: String,
+}
+
 pub struct LibraryRow {
     pub id: String,
     pub name: String,
@@ -683,6 +698,10 @@ struct LibraryPage {
     i18n: Lang,
     rows: Vec<LibraryRow>,
     updates: usize,
+    /// Máy đã cài app (vnd-prices-and-device-licenses, design D5).
+    devices: Vec<DeviceRow>,
+    csrf: String,
+    messages: Vec<Msg>,
 }
 
 /// GET /library: "Ứng dụng của tôi" trên web, cùng nội dung với Thư viện của F-Launcher (app đã
@@ -690,6 +709,7 @@ struct LibraryPage {
 pub async fn library(
     State(state): State<Arc<AppState>>,
     lang: Lang,
+    Query(q): Query<LibraryQuery>,
     headers: HeaderMap,
 ) -> Response {
     let subject = match current_subject(&state, lang, &headers, "/library").await {
@@ -724,15 +744,105 @@ pub async fn library(
             web_url: i.web_url.clone().unwrap_or_default(),
         })
         .collect();
-    html(
+    let devices = match crate::licenses::devices(&state.db, subject).await {
+        Ok(d) => d,
+        Err(e) => return unavailable(lang, e),
+    };
+    let unnamed = lang.t("lib.devices_unnamed");
+    let devices = devices
+        .into_iter()
+        .map(|d| DeviceRow {
+            name: if d.name.is_empty() {
+                format!("{unnamed} {}", &d.device[..8])
+            } else {
+                d.name
+            },
+            device: d.device,
+            apps: d.apps,
+            seen: format_time(d.last_seen),
+        })
+        .collect();
+    let (token, set_cookie) = csrf::issue(&headers, state.public_url.scheme() == "https");
+    let messages = match q.revoked.as_deref() {
+        Some(_) => vec![Msg::success(lang.t("lib.devices_revoked"))],
+        None => vec![],
+    };
+    let mut res = html(
         LibraryPage {
             i18n: lang,
             updates: rows.iter().filter(|r| r.update).count(),
             rows,
+            devices,
+            csrf: token,
+            messages,
         },
         lang,
         StatusCode::OK,
-    )
+    );
+    if let Some(c) = set_cookie {
+        res.headers_mut().append(header::SET_COOKIE, c);
+    }
+    res
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LibraryQuery {
+    pub revoked: Option<String>,
+}
+
+/// POST /library/devices/{device}/revoke: gỡ một máy, giấy phép cài của máy đó hết hiệu lực.
+pub async fn revoke_device(
+    State(state): State<Arc<AppState>>,
+    lang: Lang,
+    Path(device): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let f = form(&body);
+    if !csrf::verify(&headers, field(&f, csrf::FIELD)) {
+        return (StatusCode::FORBIDDEN, lang.t("error.csrf")).into_response();
+    }
+    let subject = match current_subject(&state, lang, &headers, "/library").await {
+        Ok(s) => s,
+        Err(r) => return *r,
+    };
+    if !crate::licenses::valid_device(&device) {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    match crate::licenses::revoke_device(&state, subject, &device).await {
+        Ok(_) => (
+            StatusCode::SEE_OTHER,
+            [(header::LOCATION, "/library?revoked=1")],
+        )
+            .into_response(),
+        Err(e) => unavailable(lang, e),
+    }
+}
+
+/// POST /store/{id}/pay: tạo đơn mua app trả bằng ₫ rồi sang trang chọn cổng thanh toán.
+pub async fn pay_app(
+    State(state): State<Arc<AppState>>,
+    lang: Lang,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let f = form(&body);
+    if !csrf::verify(&headers, field(&f, csrf::FIELD)) {
+        return (StatusCode::FORBIDDEN, lang.t("error.csrf")).into_response();
+    }
+    let back = format!("/store/{id}");
+    let subject = match current_subject(&state, lang, &headers, &back).await {
+        Ok(s) => s,
+        Err(r) => return *r,
+    };
+    let email = crate::wallet_web::identity_email(&state, subject).await;
+    let to = match crate::apps_buy::create(&state, subject, &email, &id).await {
+        Ok(s) => format!("/payments/{}/pay", s.request),
+        Err(crate::orders::OrderError::Problem { code, .. }) => format!("{back}?buy={code}"),
+        Err(crate::orders::OrderError::Db(e)) => return unavailable(lang, e),
+    };
+    (StatusCode::SEE_OTHER, [(header::LOCATION, to)]).into_response()
 }
 
 /// GET /v1/library: "Ứng dụng của tôi" dạng JSON cho F-Launcher desktop và di động (thay đổi
@@ -909,7 +1019,7 @@ mod tests {
         assert_eq!(platform_label("windows-x64"), "Windows (x64)");
         assert_eq!(platform_label("macos-arm64"), "macOS (arm64)");
         assert_eq!(price_label(Lang::Vi, 0), "Miễn phí");
-        assert_eq!(price_label(Lang::Vi, 49), "49 F-Coin");
+        assert_eq!(price_label(Lang::Vi, 49_000), crate::orders::vnd(49_000));
         assert!(catalog::newer("1.10.0", "1.9.2"));
         assert!(catalog::newer("0.3.3", "0.3.2"));
         assert!(catalog::newer("1.0.0", "1.0.0-beta.1"));

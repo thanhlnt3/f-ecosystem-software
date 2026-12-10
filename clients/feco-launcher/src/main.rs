@@ -13,7 +13,9 @@
 mod icons;
 
 use eframe::egui;
-use feco_launcher::auth::{Auth, AuthError, KeyringStore, PurchaseError, Session, WalletInfo};
+use feco_launcher::auth::{
+    Auth, AuthError, KeyringStore, LicenseError, PurchaseError, Session, WalletInfo,
+};
 use feco_launcher::broker::{Broker, Issuer};
 use feco_launcher::chat::{self, ChatError, Conversation, Due, Message, Thread};
 use feco_launcher::i18n::{self, t, tf, Language};
@@ -324,6 +326,10 @@ struct Shared {
     prices: std::sync::Mutex<std::collections::HashMap<String, i64>>,
     /// F-Coin có bật trên máy chủ (hide-fcoin); `false` tới khi hỏi được `/v1/catalog`.
     fcoin: std::sync::atomic::AtomicBool,
+    /// Giá bằng ₫ của app có giá (vnd-prices-and-device-licenses).
+    prices_vnd: std::sync::Mutex<std::collections::HashMap<String, i64>>,
+    /// Mã máy này (giấy phép cài theo máy); `None` khi không đọc được.
+    device: Option<String>,
     config: Config,
     launcher: tokio::sync::Mutex<Launcher>,
     identity: Arc<Identity>,
@@ -354,6 +360,12 @@ struct View {
     prices: std::collections::HashMap<String, i64>,
     /// F-Coin có bật trên máy chủ (hide-fcoin): `false` thì ẩn ví, giá, nút Mua.
     fcoin: bool,
+    /// Giá bằng ₫ của app có giá.
+    prices_vnd: std::collections::HashMap<String, i64>,
+    /// App đã cài không có giấy phép hợp lệ cho máy này.
+    unlicensed: std::collections::BTreeSet<String>,
+    /// Trạng thái có từ trước giấy phép theo máy (chưa ghi mã máy): đăng nhập để kích hoạt.
+    legacy: bool,
 }
 
 async fn snapshot(shared: &Shared) -> View {
@@ -373,6 +385,12 @@ async fn snapshot(shared: &Shared) -> View {
         wallet: shared.wallet.lock().expect("khóa").clone(),
         prices: shared.prices.lock().expect("khóa").clone(),
         fcoin: shared.fcoin.load(std::sync::atomic::Ordering::Relaxed),
+        prices_vnd: shared.prices_vnd.lock().expect("khóa").clone(),
+        unlicensed: match &shared.device {
+            Some(d) => l.unlicensed(d).into_iter().collect(),
+            None => l.installed().into_iter().map(|(a, _)| a).collect(),
+        },
+        legacy: l.machine().is_none(),
     }
 }
 
@@ -385,8 +403,12 @@ enum Acquire {
     Buy(i64),
     /// App có giá, chưa đăng nhập.
     SignInToBuy(i64),
-    /// App có giá, chưa mua, khi F-Coin đang ẩn (hide-fcoin).
+    /// App có giá, chưa mua, khi F-Coin đang ẩn (hide-fcoin) và chưa có giá bằng ₫.
     NotForSale,
+    /// App có giá bằng ₫, chưa mua: mua trên trang F-Store (vnd-prices-and-device-licenses).
+    BuyVnd(i64),
+    /// Miễn phí hoặc đã mua, nhưng chưa đăng nhập: cài app cần đăng nhập.
+    SignInToInstall,
 }
 
 fn acquire(view: &View, app: &str) -> Acquire {
@@ -398,15 +420,21 @@ fn acquire(view: &View, app: &str) -> Acquire {
         .filter(|p| *p > 0)
         .or_else(|| view.prices.get(app).copied())
         .unwrap_or(0);
-    if price <= 0 {
-        return Acquire::Install;
+    let vnd = view.prices_vnd.get(app).copied().unwrap_or(0);
+    let install = if signed_in {
+        Acquire::Install
+    } else {
+        Acquire::SignInToInstall
+    };
+    if price <= 0 && vnd <= 0 {
+        return install;
     }
     match &view.wallet {
-        Some(w) if w.owns(app) => Acquire::Install,
-        _ if !view.fcoin => Acquire::NotForSale,
-        Some(_) if signed_in => Acquire::Buy(price),
-        _ if signed_in => Acquire::Buy(price),
-        _ => Acquire::SignInToBuy(price),
+        Some(w) if w.owns(app) => install,
+        _ if view.fcoin && price > 0 && signed_in => Acquire::Buy(price),
+        _ if view.fcoin && price > 0 && vnd <= 0 => Acquire::SignInToBuy(price),
+        _ if vnd > 0 => Acquire::BuyVnd(vnd),
+        _ => Acquire::NotForSale,
     }
 }
 
@@ -697,14 +725,23 @@ impl LauncherApp {
             session: tokio::sync::Mutex::new(None),
             sign_in: std::sync::Mutex::new(SignIn::Unknown),
         });
+        let device = match feco_launcher::license::machine_id() {
+            Ok(d) => Some(d),
+            Err(e) => {
+                eprintln!("không đọc được mã máy: {e}");
+                None
+            }
+        };
         let issuer_identity = identity.clone();
+        let issuer_device = device.clone();
         let issuer: Issuer = Arc::new(move |client_id: String| {
             let identity = issuer_identity.clone();
+            let device = issuer_device.clone();
             Box::pin(async move {
                 let token = identity.access_token().await.map_err(|e| e.to_string())?;
                 identity
                     .auth
-                    .launch_code(&token, &client_id)
+                    .launch_code(&token, &client_id, device.as_deref())
                     .await
                     .map_err(|e| e.to_string())
             })
@@ -718,6 +755,8 @@ impl LauncherApp {
             wallet: std::sync::Mutex::new(None),
             prices: std::sync::Mutex::new(Default::default()),
             fcoin: std::sync::atomic::AtomicBool::new(false),
+            prices_vnd: std::sync::Mutex::new(Default::default()),
+            device,
             config,
             launcher: tokio::sync::Mutex::new(launcher),
             identity,
@@ -896,6 +935,7 @@ impl LauncherApp {
                                 w.owned.push(entry.app.clone());
                             }
                         }
+                        obtain_license(&s, &entry).await?;
                         s.launcher
                             .lock()
                             .await
@@ -916,6 +956,7 @@ impl LauncherApp {
                     &tf("Đang cài {} {}...", &[&entry.title, &entry.version]),
                     false,
                     move |s| async move {
+                        obtain_license(&s, &entry).await?;
                         s.launcher
                             .lock()
                             .await
@@ -929,6 +970,7 @@ impl LauncherApp {
             }
             Action::Update(app) => self.run(t("Đang cập nhật..."), false, move |s| async move {
                 let mut l = s.launcher.lock().await;
+                check_license(&s, &l, &app)?;
                 let entry = l
                     .update_for(&app)
                     .cloned()
@@ -941,8 +983,8 @@ impl LauncherApp {
                 Ok(tf("Đã cập nhật {} lên {}", &[&entry.title, &entry.version]))
             }),
             Action::UpdateAll => self.run(t("Đang cập nhật tất cả..."), false, |s| async move {
-                let skipped = s.skipped.lock().expect("khóa").clone();
                 let mut l = s.launcher.lock().await;
+                let skipped = skip_unlicensed(&s, &l);
                 let results = l.update_all(Timestamp::now(), &skipped).await;
                 let installed = l.installed();
                 drop(l);
@@ -2714,6 +2756,29 @@ impl LauncherApp {
     }
 
     fn open_button(&self, ui: &mut egui::Ui, app: &MyApp, actions: &mut Vec<Action>) {
+        if !app.info.web && self.view.unlicensed.contains(&app.app) {
+            if self.view.legacy {
+                ui.colored_label(
+                    warn_color(ui),
+                    t("Đăng nhập để kích hoạt bản cài trên máy này."),
+                );
+                return;
+            }
+            ui.colored_label(warn_color(ui), t("Bản cài này không thuộc máy này."));
+            let latest = self.view.catalog.iter().find(|e| e.app == app.app).cloned();
+            if let Some(entry) = latest {
+                if primary_button(
+                    ui,
+                    &self.prefs,
+                    self.busy.is_none(),
+                    Icon::Download,
+                    t("Cài lại"),
+                ) {
+                    actions.push(Action::Install(Box::new(entry)));
+                }
+            }
+            return;
+        }
         let ready = app.status == AppStatus::Ready;
         let label = if app.info.terminal {
             t("Mở (terminal)")
@@ -2982,6 +3047,30 @@ impl LauncherApp {
             }
             Acquire::NotForSale => {
                 ui.weak(t("Chưa mở bán"));
+            }
+            Acquire::BuyVnd(price) => {
+                let label = format!("{} · {}", t("Mua"), library::vnd(price));
+                if primary_button(ui, &self.prefs, enabled, Icon::Coin, &label) {
+                    if let Ok(url) = self
+                        .shared
+                        .config
+                        .server
+                        .join(&format!("store/{}", entry.app))
+                    {
+                        actions.push(Action::OpenLink(url.to_string()));
+                    }
+                }
+            }
+            Acquire::SignInToInstall => {
+                if primary_button(
+                    ui,
+                    &self.prefs,
+                    enabled,
+                    Icon::SignIn,
+                    t("Đăng nhập để cài"),
+                ) {
+                    actions.push(Action::Login);
+                }
             }
             Acquire::SignInToBuy(price) => {
                 ui.weak(coins(price));
@@ -4373,9 +4462,10 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
     }
     // Giá F-Coin công khai (hiện giá cả khi chưa đăng nhập); lỗi thì giữ lần trước.
     match s.identity.auth.catalog_prices().await {
-        Ok((p, fcoin)) => {
-            *s.prices.lock().expect("khóa") = p;
-            s.fcoin.store(fcoin, std::sync::atomic::Ordering::Relaxed);
+        Ok(p) => {
+            *s.prices.lock().expect("khóa") = p.coin;
+            *s.prices_vnd.lock().expect("khóa") = p.vnd;
+            s.fcoin.store(p.fcoin, std::sync::atomic::Ordering::Relaxed);
         }
         Err(e) => eprintln!("không lấy được giá app: {e}"),
     }
@@ -4404,6 +4494,17 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
                     let _ = l.set_account_role(Some(role));
                 }
                 Err(e) => eprintln!("không lấy được vai trò: {e}"),
+            }
+            // Giấy phép cài theo máy: bỏ giấy phép của máy đã bị gỡ trên web; kích hoạt các bản
+            // cài có từ trước khi có giấy phép (lần đầu đăng nhập trên trạng thái cũ của máy này).
+            if let Some(device) = &s.device {
+                match s.identity.auth.licensed_apps(&token, device).await {
+                    Ok((apps, _)) => {
+                        let _ = l.keep_licenses(&apps);
+                    }
+                    Err(e) => eprintln!("không lấy được giấy phép cài: {e}"),
+                }
+                adopt_machine(&s, &mut l, &token, device).await;
             }
         }
         Err(AuthError::Offline(_)) => {}
@@ -4441,7 +4542,7 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
         }
     }
     if l.state().auto_update && l.due_for_update_check(now) {
-        let skipped = s.skipped.lock().expect("khóa").clone();
+        let skipped = skip_unlicensed(&s, &l);
         let results = l.update_all(now, &skipped).await;
         let installed = l.installed();
         drop(l);
@@ -4490,6 +4591,101 @@ async fn report_install(s: &Shared, app: &str, version: &str) {
     }
 }
 
+/// Xin giấy phép cài `entry` cho máy này trước khi tải (cài app cần đăng nhập). App web không cần.
+async fn obtain_license(s: &Shared, entry: &CatalogEntry) -> Result<(), String> {
+    let token = s
+        .identity
+        .access_token()
+        .await
+        .map_err(|_| t("Hãy đăng nhập để cài app.").to_owned())?;
+    if entry.info.web {
+        return Ok(());
+    }
+    let device = s
+        .device
+        .as_deref()
+        .ok_or(t("Không đọc được mã máy này nên không cài được app."))?;
+    let (license, key) = s
+        .identity
+        .auth
+        .issue_license(
+            &token,
+            &entry.app,
+            device,
+            &feco_launcher::license::machine_name(),
+        )
+        .await
+        .map_err(|e| match e {
+            LicenseError::PurchaseRequired => {
+                t("App này có giá. Hãy mua trong F-Store trước khi cài.").to_owned()
+            }
+            other => other.to_string(),
+        })?;
+    let mut l = s.launcher.lock().await;
+    if !license.valid_for(&key, &entry.app, device) {
+        return Err(t("Giấy phép cài máy chủ trả về không hợp lệ.").to_owned());
+    }
+    l.set_license(&entry.app, license, &key)
+        .map_err(|e| e.to_string())?;
+    adopt_machine(s, &mut l, &token, device).await;
+    Ok(())
+}
+
+/// Lần đầu có giấy phép trên trạng thái của bản launcher cũ (chưa ghi mã máy): xin giấy phép cho
+/// các bản cài sẵn có rồi ghi mã máy. Trạng thái đã ghi mã máy khác (chép từ máy khác) thì không.
+async fn adopt_machine(s: &Shared, l: &mut Launcher, token: &str, device: &str) {
+    if l.machine().is_some() {
+        return;
+    }
+    for app in l.unlicensed(device) {
+        match s
+            .identity
+            .auth
+            .issue_license(token, &app, device, &feco_launcher::license::machine_name())
+            .await
+        {
+            Ok((license, key)) if license.valid_for(&key, &app, device) => {
+                let _ = l.set_license(&app, license, &key);
+            }
+            Ok(_) => eprintln!("giấy phép cài {app} không hợp lệ"),
+            Err(e) => eprintln!("không kích hoạt được giấy phép cài {app}: {e}"),
+        }
+    }
+    let _ = l.set_machine(device);
+}
+
+/// App desktop đã cài chỉ cập nhật và mở được khi có giấy phép hợp lệ cho máy này.
+fn check_license(s: &Shared, l: &Launcher, app: &str) -> Result<(), String> {
+    let device = s
+        .device
+        .as_deref()
+        .ok_or(t("Không đọc được mã máy này nên không mở được app."))?;
+    if l.unlicensed(device).iter().all(|a| a != app) {
+        return Ok(());
+    }
+    Err(if l.machine().is_none() {
+        t("Hãy đăng nhập để kích hoạt bản cài trên máy này.").to_owned()
+    } else {
+        t("Bản cài này không thuộc máy này. Hãy cài lại app trên máy này.").to_owned()
+    })
+}
+
+/// Phiên bản bỏ qua khi cập nhật tất cả: các bản người dùng đã bỏ qua, cộng bản cập nhật của
+/// app không có giấy phép hợp lệ cho máy này.
+fn skip_unlicensed(s: &Shared, l: &Launcher) -> std::collections::BTreeMap<String, String> {
+    let mut skipped = s.skipped.lock().expect("khóa").clone();
+    let unlicensed = match &s.device {
+        Some(d) => l.unlicensed(d),
+        None => l.installed().into_iter().map(|(a, _)| a).collect(),
+    };
+    for app in unlicensed {
+        if let Some(e) = l.update_for(&app) {
+            skipped.insert(app, e.version.clone());
+        }
+    }
+    skipped
+}
+
 async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
     let plan = s
         .launcher
@@ -4505,10 +4701,17 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
         }
         return Ok(tf("Đã mở {} trong trình duyệt", &[&plan.title]));
     }
+    // Giấy phép cài theo máy: bản cài chép từ máy khác không mở được.
+    check_license(s, &*s.launcher.lock().await, app)?;
     let mut note = String::new();
     let code = match &plan.client_id {
         Some(client_id) => match s.identity.access_token().await {
-            Ok(token) => match s.identity.auth.launch_code(&token, client_id).await {
+            Ok(token) => match s
+                .identity
+                .auth
+                .launch_code(&token, client_id, s.device.as_deref())
+                .await
+            {
                 Ok(code) => Some(code.code),
                 Err(e) => {
                     note = tf(" (không lấy được mã đăng nhập: {})", &[&e]);
@@ -4631,6 +4834,7 @@ mod tests {
         assert_eq!(acquire(&v, "free-app"), Acquire::Install);
         let anon = hide(wallet_view(0, &[], false));
         assert_eq!(acquire(&anon, "so-tay-pro"), Acquire::NotForSale);
+        assert_eq!(acquire(&anon, "free-app"), Acquire::SignInToInstall);
         let owned = hide(wallet_view(71, &["so-tay-pro"], true));
         assert_eq!(acquire(&owned, "so-tay-pro"), Acquire::Install);
         // Máy chủ cũ không có trường `fcoin`: coi như bật.
@@ -4639,6 +4843,41 @@ mod tests {
         assert!(!parse_catalog_fcoin(
             &serde_json::json!({"apps": [], "fcoin": false})
         ));
+    }
+
+    /// Scenario "Mua qua cổng", "Cài app cần đăng nhập" (vnd-prices-and-device-licenses): app có
+    /// giá bằng ₫ mua trên trang F-Store; chưa đăng nhập thì cài cũng cần đăng nhập.
+    #[test]
+    fn vnd_price_buys_on_web_and_install_needs_sign_in() {
+        let vnd_view = |owned: &[&str], signed_in: bool, fcoin: bool| {
+            let mut v = wallet_view(0, owned, signed_in);
+            v.fcoin = fcoin;
+            v.prices_vnd = [("so-tay-pro".to_owned(), 49_000)].into_iter().collect();
+            v
+        };
+        let v = vnd_view(&[], true, false);
+        assert_eq!(acquire(&v, "so-tay-pro"), Acquire::BuyVnd(49_000));
+        assert_eq!(acquire(&v, "free-app"), Acquire::Install);
+        let anon = vnd_view(&[], false, false);
+        assert_eq!(acquire(&anon, "so-tay-pro"), Acquire::BuyVnd(49_000));
+        assert_eq!(acquire(&anon, "free-app"), Acquire::SignInToInstall);
+        // Đã mua (bằng ₫ hay F-Coin) thì cài.
+        assert_eq!(
+            acquire(&vnd_view(&["so-tay-pro"], true, false), "so-tay-pro"),
+            Acquire::Install
+        );
+        // F-Coin bật: người đã đăng nhập vẫn mua được bằng F-Coin trong launcher.
+        assert_eq!(
+            acquire(&vnd_view(&[], true, true), "so-tay-pro"),
+            Acquire::Buy(49)
+        );
+        assert_eq!(library::vnd(49_000), "49.000 ₫");
+        assert_eq!(library::vnd(1_250_000), "1.250.000 ₫");
+        let prices = feco_launcher::auth::parse_catalog_vnd(&serde_json::json!({
+            "apps": [{"id": "so-tay-pro", "price_vnd": 49000}, {"id": "free-app", "price_vnd": 0}]
+        }));
+        assert_eq!(prices.get("so-tay-pro"), Some(&49_000));
+        assert!(!prices.contains_key("free-app"));
     }
 
     fn my_app(app: &str, version: &str, update: Option<&str>) -> MyApp {

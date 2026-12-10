@@ -52,7 +52,9 @@ pub mod ratelimit;
 pub mod status;
 pub mod ui_prefs;
 
+pub mod apps_buy;
 pub mod fcoin;
+pub mod licenses;
 pub mod review;
 pub mod roles;
 pub mod scan;
@@ -335,6 +337,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/catalog", get(store_web::api_list))
         .route("/v1/catalog/installs", post(store_web::api_install))
         .route(
+            "/v1/licenses",
+            post(licenses::api_issue).get(licenses::api_list),
+        )
+        .route("/v1/licenses/key", get(licenses::api_key))
+        .route(
             "/v1/catalog/installs/{app}",
             axum::routing::delete(store_web::api_uninstall),
         )
@@ -452,6 +459,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/store/{id}/buy", post(wallet_web::buy))
         .route("/store/{id}/icon.png", get(store_web::icon))
         .route("/library", get(store_web::library))
+        .route(
+            "/library/devices/{device}/revoke",
+            post(store_web::revoke_device),
+        )
+        .route("/store/{id}/pay", post(store_web::pay_app))
         .route("/favicon.svg", get(ui_prefs::favicon))
         .route("/admin/wallet", get(wallet_web::admin_page))
         .route("/admin/wallet/{action}", post(wallet_web::admin_action))

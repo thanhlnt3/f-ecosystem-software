@@ -58,12 +58,12 @@ void main() {
     await tapKey(tester, 'open-binhai-office');
     expect(opened.last.host, 'binhai-office.example');
 
-    // Đăng nhập (dữ liệu mẫu); app có giá chưa mở bán khi F-Coin ẩn.
+    // Đăng nhập (dữ liệu mẫu); app có giá bằng ₫ mua trên trang F-Store.
     await tapKey(tester, 'tab-library');
     await tapKey(tester, 'sign-in');
     await tapKey(tester, 'tab-store');
     expect(find.byKey(const Key('buy-so-tay-pro')), findsNothing);
-    expect(find.byKey(const Key('not-for-sale-so-tay-pro')), findsOneWidget);
+    expect(find.byKey(const Key('buy-vnd-so-tay-pro')), findsOneWidget);
 
     // Thêm app web vào Ứng dụng của tôi.
     await tapKey(tester, 'add-binhai-office');

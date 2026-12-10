@@ -23,6 +23,8 @@ jiff = { version = "0.2", features = ["serde"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form"] }
 zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
 sha2 = "0.11.0"
+# Kiểm tra chữ ký giấy phép cài theo máy (Ed25519); đã có trong Cargo.lock qua tough.
+ring = "0.17.14"
 base64 = "0.23.1"
 png = "0.18"
 getrandom = "0.4.3"

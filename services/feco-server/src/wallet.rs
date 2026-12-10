@@ -39,6 +39,8 @@ pub const MAX_FEE_BPS: i64 = 3_000;
 pub const MAX_RATE: i64 = 1_000_000;
 /// Giá app tối đa (F-Coin).
 pub const MAX_PRICE: i64 = 1_000_000;
+/// Giá app tối đa bằng ₫ (vnd-prices-and-device-licenses).
+const MAX_PRICE_VND: i64 = 100_000_000;
 /// Lệnh rút từ số tiền này (₫) cần hai người duyệt, như lệnh hoàn.
 pub const TWO_APPROVALS_FROM: i64 = crate::payments::TWO_APPROVALS_FROM;
 
@@ -1863,21 +1865,26 @@ pub async fn set_app_price(
     by: Uuid,
     price: i64,
 ) -> OrderResult<()> {
-    if !(0..=MAX_PRICE).contains(&price) {
+    // Giá bằng ₫ (thay đổi vnd-prices-and-device-licenses, design D1); giá F-Coin suy ra theo
+    // tỷ giá hiện hành.
+    if !(0..=MAX_PRICE_VND).contains(&price) {
         return Err(bad(
             "invalid_price",
-            "Giá phải từ 0 đến 1.000.000 F-Coin.",
-            "The price must be between 0 and 1,000,000 F-Coin.",
+            "Giá phải từ 0 đến 100.000.000 ₫.",
+            "The price must be between 0 and 100,000,000 VND.",
         ));
     }
     let mut tx = state.db.begin().await?;
-    sqlx::query("UPDATE developer_apps SET price_coin = $2 WHERE app_id = $1")
+    sqlx::query("UPDATE developer_apps SET price_vnd = $2, price_coin = 0 WHERE app_id = $1")
         .bind(app_id)
         .bind(price)
         .execute(&mut *tx)
         .await?;
     sqlx::query(
-        "UPDATE catalog_apps SET price_coin = $2, price_vnd = $2 * (SELECT vnd_per_coin FROM coin_rates ORDER BY id DESC LIMIT 1), updated_at = now() WHERE id = $1",
+        "UPDATE catalog_apps SET price_vnd = $2,
+             price_coin = ($2 + r.vnd_per_coin - 1) / r.vnd_per_coin, updated_at = now()
+         FROM (SELECT coalesce((SELECT vnd_per_coin FROM coin_rates ORDER BY id DESC LIMIT 1), 1000) AS vnd_per_coin) r
+         WHERE id = $1",
     )
     .bind(app_id)
     .bind(price)
@@ -1891,7 +1898,7 @@ pub async fn set_app_price(
         "wallet.app_price",
         Some(app_id),
         None,
-        json!({"price_coin": price}),
+        json!({"price_vnd": price}),
     )
     .await;
     Ok(())

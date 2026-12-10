@@ -2,6 +2,14 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `vnd-prices-and-device-licenses` (chủ dự án yêu cầu ngày 10/12/2026): giá app bằng Việt Nam Đồng, mua qua cổng thanh toán, bản cài chỉ có giá trị trên máy đã cài.
+
+- **Giá bằng ₫**: `developer_apps.price_vnd` và `catalog_apps.price_vnd` là giá chính (migration 0023 đổi giá F-Coin cũ theo 1 F-Coin = 1.000 ₫). Cổng nhà phát triển đặt giá bằng ₫ (0 đến 100.000.000 ₫); F-Store, trang app, bộ lọc giá, `/v1/catalog` (`price_vnd`), F-Launcher và điện thoại hiện giá bằng ₫. Bộ lọc giá và ô đặt giá không còn bị ẩn cùng F-Coin.
+- **Mua app qua cổng**: `POST /store/{id}/pay` tạo đơn mua app (`app_orders`, mã `MUA-000001`) và khoản phải thu `payment_requests.app_order_id`, rồi sang trang chọn ZaloPay, VNPAY, MoMo. Cổng xác nhận đã thu thì ghi `app_purchases` (`price_vnd`, `app_order_id`) và quyền `license` (`vnd:MUA-...`) trong một giao dịch, gửi thông báo và email. Bấm Mua lần nữa khi chưa trả thì dùng lại đơn đang chờ; trả hai lần thì khoản sau được hoàn tự động. Lịch sử thanh toán, trang kết quả ("Về trang app") và danh sách giao dịch trong trang quản trị có đơn mua app. Chưa có hóa đơn điện tử cho đơn mua app (QUESTIONS.md 148). Mua bằng F-Coin vẫn còn khi `FECO_FCOIN=true`.
+- **Giấy phép cài theo máy**: `POST /v1/licenses` (token của F-Launcher) cấp giấy phép ký Ed25519 (`ring`, khóa dẫn xuất từ `FECO_DATA_KEY`) cho (người dùng, app, mã máy); app có giá chưa mua trả `402 purchase_required`. `GET /v1/licenses?device=` và `GET /v1/licenses/key`. Mã khởi chạy của app desktop trong danh mục cần trường `device` có giấy phép còn hiệu lực, không thì `403 license_required`. Trang Ứng dụng của tôi có mục "Máy đã cài" và nút "Gỡ máy này".
+- **F-Launcher**: mã máy từ hệ điều hành (băm SHA-256, không bao giờ thay bằng mã ngẫu nhiên); cài app cần đăng nhập ("Đăng nhập để cài") và xin giấy phép trước khi tải; chỉ mở và cập nhật app có giấy phép đúng máy, bản cài chép từ máy khác hiện "Bản cài này không thuộc máy này" với nút Cài lại; bản cài có từ trước được kích hoạt ở lần đăng nhập đầu tiên; giấy phép của máy bị gỡ trên web bị bỏ khi đồng bộ. App có giá bằng ₫ hiện nút "Mua · 49.000 ₫" mở trang app trên web.
+- **Điện thoại**: giá bằng ₫ (`price_vnd`), nút "Mua · 49.000 ₫" mở trang app trên web.
+
 Thay đổi OpenSpec `hide-fcoin` (chủ dự án yêu cầu ngày 10/12/2026): tạm ẩn F-Coin trên toàn hệ thống.
 
 - **Công tắc `FECO_FCOIN`** của máy chủ, mặc định `false` (ẩn). Đặt `FECO_FCOIN=true` để bật lại như bản 1.23.0. Dữ liệu ví, lịch sử và app đã mua giữ nguyên.

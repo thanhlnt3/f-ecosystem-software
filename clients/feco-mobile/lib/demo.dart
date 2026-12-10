@@ -76,6 +76,7 @@ class DemoBackend implements Backend {
       summary: 'Ghi chú có đồng bộ và mẫu trang.',
       category: 'productivity',
       priceCoin: 49,
+      priceVnd: 49000,
       hasIcon: false,
       webUrl: 'https://so-tay.example/',
       platforms: ['web'],

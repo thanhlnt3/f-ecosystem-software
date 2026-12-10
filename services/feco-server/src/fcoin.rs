@@ -26,8 +26,8 @@ pub fn blocked(method: &Method, path: &str) -> bool {
     let segs: Vec<&str> = path.trim_end_matches('/').split('/').skip(1).collect();
     match segs.as_slice() {
         ["wallet", ..] => true,
+        // Giá app tính bằng ₫ (vnd-prices-and-device-licenses): đặt giá không còn là của F-Coin.
         ["store", _, "buy"] | ["projects", _, "fund"] => true,
-        ["developer", "apps", _, "price"] => true,
         ["v1", "wallet", "purchases"] => method == Method::POST,
         _ => false,
     }
@@ -132,7 +132,6 @@ mod tests {
             "/wallet/withdrawals/3/cancel",
             "/store/so-tay-pro/buy",
             "/projects/7/fund",
-            "/developer/apps/so-tay-pro/price",
         ] {
             assert!(blocked(&post, p), "{p}");
         }
@@ -146,6 +145,8 @@ mod tests {
             "/projects/7/accept",
             "/admin/wallet",
             "/developer/apps/so-tay-pro",
+            "/developer/apps/so-tay-pro/price",
+            "/store/so-tay-pro/pay",
             "/walletx",
             "/payments/zalopay/callback",
         ] {

@@ -477,7 +477,7 @@ impl Auth {
     /// Giá F-Coin của các app có giá, từ danh mục công khai (`GET /v1/catalog`), để hiện giá cả
     /// khi chưa đăng nhập.
     /// Giá F-Coin và trạng thái F-Coin của máy chủ (`fcoin`, thay đổi hide-fcoin).
-    pub async fn catalog_prices(&self) -> Result<(HashMap<String, i64>, bool), AuthError> {
+    pub async fn catalog_prices(&self) -> Result<CatalogPrices, AuthError> {
         let url = self.server.join("v1/catalog").expect("URL máy chủ hợp lệ");
         let res = self
             .http
@@ -495,7 +495,11 @@ impl Auth {
             .json()
             .await
             .map_err(|e| AuthError::Failed(e.to_string()))?;
-        Ok((parse_catalog_prices(&body), parse_catalog_fcoin(&body)))
+        Ok(CatalogPrices {
+            coin: parse_catalog_prices(&body),
+            vnd: parse_catalog_vnd(&body),
+            fcoin: parse_catalog_fcoin(&body),
+        })
     }
 
     /// Ví F-Coin của người dùng (`GET /v1/wallet`, chỉ token của launcher).
@@ -638,11 +642,85 @@ impl Auth {
         }
     }
 
+    /// Xin giấy phép cài `app_id` cho máy `device` (`POST /v1/licenses`, thay đổi
+    /// vnd-prices-and-device-licenses). Trả giấy phép và khóa công khai kiểm tra nó.
+    pub async fn issue_license(
+        &self,
+        access: &str,
+        app_id: &str,
+        device: &str,
+        device_name: &str,
+    ) -> Result<(crate::license::InstallLicense, String), LicenseError> {
+        let url = self.server.join("v1/licenses").expect("URL máy chủ hợp lệ");
+        let res = self
+            .http
+            .post(url)
+            .bearer_auth(access)
+            .json(&serde_json::json!({"app_id": app_id, "device": device, "device_name": device_name}))
+            .send()
+            .await
+            .map_err(|e| LicenseError::Auth(AuthError::Offline(e.to_string())))?;
+        let status = res.status();
+        let body: Value = res.json().await.unwrap_or(Value::Null);
+        match status {
+            s if s.is_success() => {
+                let key = body["key"].as_str().unwrap_or_default().to_owned();
+                let license: crate::license::InstallLicense = serde_json::from_value(body.clone())
+                    .map_err(|_| LicenseError::Failed(format!("{status}: {body}")))?;
+                Ok((license, key))
+            }
+            reqwest::StatusCode::UNAUTHORIZED => Err(LicenseError::Auth(AuthError::Expired)),
+            reqwest::StatusCode::PAYMENT_REQUIRED => Err(LicenseError::PurchaseRequired),
+            s => Err(LicenseError::Failed(
+                body["message_vi"]
+                    .as_str()
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| format!("/v1/licenses trả {s}")),
+            )),
+        }
+    }
+
+    /// App có giấy phép còn hiệu lực trên máy `device` (`GET /v1/licenses`), kèm khóa công khai.
+    pub async fn licensed_apps(
+        &self,
+        access: &str,
+        device: &str,
+    ) -> Result<(std::collections::BTreeSet<String>, String), AuthError> {
+        let mut url = self.server.join("v1/licenses").expect("URL máy chủ hợp lệ");
+        url.query_pairs_mut().append_pair("device", device);
+        let res = self
+            .http
+            .get(url)
+            .bearer_auth(access)
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        match res.status() {
+            s if s.is_success() => {
+                let body: Value = res
+                    .json()
+                    .await
+                    .map_err(|e| AuthError::Failed(e.to_string()))?;
+                let apps = body["apps"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|a| a.as_str().map(str::to_owned))
+                    .collect();
+                Ok((apps, body["key"].as_str().unwrap_or_default().to_owned()))
+            }
+            reqwest::StatusCode::UNAUTHORIZED => Err(AuthError::Expired),
+            s => Err(AuthError::Failed(format!("/v1/licenses trả {s}"))),
+        }
+    }
+
     /// Xin mã khởi chạy cho app `client_id` (spec launcher, "Mở app con và truyền phiên đăng nhập").
+    /// `device`: mã máy, để máy chủ kiểm tra giấy phép cài (vnd-prices-and-device-licenses).
     pub async fn launch_code(
         &self,
         access: &str,
         client_id: &str,
+        device: Option<&str>,
     ) -> Result<LaunchCode, AuthError> {
         let url = self
             .server
@@ -652,7 +730,7 @@ impl Auth {
             .http
             .post(url)
             .bearer_auth(access)
-            .json(&serde_json::json!({ "client_id": client_id }))
+            .json(&serde_json::json!({ "client_id": client_id, "device": device }))
             .send()
             .await
             .map_err(|e| AuthError::Offline(e.to_string()))?;
@@ -663,6 +741,14 @@ impl Auth {
             .map_err(|e| AuthError::Failed(e.to_string()))?;
         if status == reqwest::StatusCode::UNAUTHORIZED {
             return Err(AuthError::Expired);
+        }
+        if body["error"] == "license_required" {
+            return Err(AuthError::Failed(
+                body["message_vi"]
+                    .as_str()
+                    .unwrap_or("Máy này không có giấy phép cài app.")
+                    .to_owned(),
+            ));
         }
         serde_json::from_value(body.clone())
             .map_err(|_| AuthError::Failed(format!("{status}: {body}")))
@@ -956,6 +1042,40 @@ impl AccountRole {
 /// trường này: coi như bật.
 pub fn parse_catalog_fcoin(body: &Value) -> bool {
     body["fcoin"].as_bool().unwrap_or(true)
+}
+
+/// Giá app của danh mục công khai.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CatalogPrices {
+    /// Giá F-Coin (> 0).
+    pub coin: HashMap<String, i64>,
+    /// Giá bằng ₫ (> 0, vnd-prices-and-device-licenses).
+    pub vnd: HashMap<String, i64>,
+    pub fcoin: bool,
+}
+
+/// Lỗi khi xin giấy phép cài.
+#[derive(Debug, thiserror::Error)]
+pub enum LicenseError {
+    #[error(transparent)]
+    Auth(AuthError),
+    #[error("App này có giá. Hãy mua trong F-Store trước khi cài.")]
+    PurchaseRequired,
+    #[error("Không cấp được giấy phép cài: {0}")]
+    Failed(String),
+}
+
+/// Giá bằng ₫ (> 0) theo app từ `GET /v1/catalog`.
+pub fn parse_catalog_vnd(body: &Value) -> HashMap<String, i64> {
+    body["apps"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            let price = a["price_vnd"].as_i64().filter(|p| *p > 0)?;
+            Some((a["id"].as_str()?.to_owned(), price))
+        })
+        .collect()
 }
 
 /// Giá F-Coin (> 0) theo app từ `GET /v1/catalog`.

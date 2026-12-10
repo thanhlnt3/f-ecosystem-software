@@ -1647,9 +1647,11 @@ async fn render_refunds_q(
         Err(e) => page.messages.push(explain(lang, e)),
     }
     let txs: Result<Vec<TxQueryRow>, sqlx::Error> = sqlx::query_as(
-        "SELECT t.id, o.code, t.provider, t.amount_vnd, t.refunded_vnd FROM payment_transactions t
-         JOIN payment_requests r ON r.id = t.request_id JOIN orders o ON o.id = r.order_id
-         WHERE t.status = 'succeeded' ORDER BY t.settled_at DESC NULLS LAST LIMIT 50",
+        "SELECT t.id, coalesce(o.code, a.code), t.provider, t.amount_vnd, t.refunded_vnd FROM payment_transactions t
+         JOIN payment_requests r ON r.id = t.request_id LEFT JOIN orders o ON o.id = r.order_id
+         LEFT JOIN app_orders a ON a.id = r.app_order_id
+         WHERE t.status = 'succeeded' AND (o.id IS NOT NULL OR a.id IS NOT NULL)
+         ORDER BY t.settled_at DESC NULLS LAST LIMIT 50",
     )
     .fetch_all(&state.db)
     .await;

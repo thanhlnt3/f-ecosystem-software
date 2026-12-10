@@ -386,9 +386,20 @@ class StoreTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = state;
     final price = s.priceOf(app);
-    final mustBuy = price > 0 && !s.owns(app.id);
+    final owned = s.owns(app.id);
+    // F-Coin bật và app có giá F-Coin: mua bằng F-Coin ngay trong app.
+    final mustBuy = price > 0 && !owned && s.fcoin;
     final actions = <Widget>[];
-    if (mustBuy && !s.fcoin) {
+    if (app.priceVnd > 0 && !owned && !mustBuy) {
+      // Giá bằng ₫ (vnd-prices-and-device-licenses): trả qua cổng trên trang F-Store.
+      actions.add(
+        FilledButton(
+          key: Key('buy-vnd-${app.id}'),
+          onPressed: () => s.openPage('store/${app.id}'),
+          child: Text(s.t('buy_vnd', {'n': group(app.priceVnd, s.lang)})),
+        ),
+      );
+    } else if (price > 0 && !owned && !s.fcoin) {
       // F-Coin đang ẩn: app có giá chưa mua thì chưa mở bán (hide-fcoin).
       actions.add(
         OutlinedButton(
@@ -461,7 +472,9 @@ class StoreTile extends StatelessWidget {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    price <= 0
+                    app.priceVnd > 0
+                        ? s.t('vnd', {'n': group(app.priceVnd, s.lang)})
+                        : price <= 0
                         ? s.t('free')
                         : s.fcoin
                         ? s.t('coins', {'n': group(price, s.lang)})

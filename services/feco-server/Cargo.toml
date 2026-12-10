@@ -28,6 +28,8 @@ sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio
 uuid = { version = "1.26.1", features = ["v4", "serde"] }
 time = { version = "0.3.45", features = ["serde", "formatting", "parsing", "macros"] }
 hmac = "0.13.0"
+# Ký giấy phép cài theo máy (Ed25519); đã có trong Cargo.lock qua tough.
+ring = "0.17.14"
 sha2 = "0.11.0"
 base64 = "0.23.1"
 zip = { version = "9.5.0", default-features = false, features = ["deflate"] }

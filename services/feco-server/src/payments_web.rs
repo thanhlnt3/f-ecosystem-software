@@ -280,16 +280,19 @@ pub async fn return_page(
         tracing::warn!(error = %e, gateway_ref, "không truy vấn được giao dịch khi khách quay về");
     }
     let t = payments::transaction(&state, t.id).await.unwrap_or(t);
-    let owner: Option<(Option<Uuid>, bool)> =
-        sqlx::query_as("SELECT order_id, topup_id IS NOT NULL FROM payment_requests WHERE id = $1")
-            .bind(t.request_id)
-            .fetch_optional(&state.db)
-            .await
-            .ok()
-            .flatten();
+    let owner: Option<(Option<Uuid>, bool, Option<String>)> = sqlx::query_as(
+        "SELECT r.order_id, r.topup_id IS NOT NULL, a.app_id FROM payment_requests r
+         LEFT JOIN app_orders a ON a.id = r.app_order_id WHERE r.id = $1",
+    )
+    .bind(t.request_id)
+    .fetch_optional(&state.db)
+    .await
+    .ok()
+    .flatten();
     let (back, back_key) = match owner {
-        Some((_, true)) => ("/wallet".to_owned(), "pay.back_to_wallet"),
-        Some((Some(o), false)) => (format!("/orders/{o}"), "pay.back_to_order"),
+        Some((_, _, Some(app))) => (format!("/store/{app}"), "pay.back_to_app"),
+        Some((_, true, _)) => ("/wallet".to_owned(), "pay.back_to_wallet"),
+        Some((Some(o), false, _)) => (format!("/orders/{o}"), "pay.back_to_order"),
         _ => (String::new(), "pay.back_to_order"),
     };
     html(

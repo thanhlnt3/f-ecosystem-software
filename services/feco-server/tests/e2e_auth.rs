@@ -3090,7 +3090,14 @@ async fn developer_portal_end_to_end() {
         .as_str()
         .unwrap()
         .to_owned();
-    assert_eq!(issue_launch_code(&launcher_token, &client_id).await.0, 200);
+    // App desktop trong danh mục cần giấy phép cài cho máy (vnd-prices-and-device-licenses).
+    licensed(&launcher_token, &app_id).await;
+    assert_eq!(
+        launch_on(&launcher_token, &client_id, Some(TEST_DEVICE))
+            .await
+            .0,
+        200
+    );
     let res = http
         .post(format!("{BASE}/v1/apps/crashes"))
         .bearer_auth(&app_token)
@@ -6808,7 +6815,9 @@ purpose = "Kiểm tra bản quyền"
         .as_str()
         .unwrap()
         .to_owned();
-    let (status, issued) = issue_launch_code(&launcher_token, &client_id).await;
+    // App desktop trong danh mục cần giấy phép cài cho máy (vnd-prices-and-device-licenses).
+    licensed(&launcher_token, &app_id).await;
+    let (status, issued) = launch_on(&launcher_token, &client_id, Some(TEST_DEVICE)).await;
     assert_eq!(status, 200, "{issued}");
     let cmd = feco_launcher::launch::command(
         &plan,
@@ -6878,7 +6887,7 @@ purpose = "Kiểm tra bản quyền"
     .await
     .expect("đồng ý qua trình duyệt");
     // Từ lần mở sau, launcher truyền mã khởi chạy và app vào thẳng.
-    let (_, issued) = issue_launch_code(&launcher_token, &client_id).await;
+    let (_, issued) = launch_on(&launcher_token, &client_id, Some(TEST_DEVICE)).await;
     let code = issued["code"].as_str().unwrap().to_owned();
     let session = fsdk::session_from_launch(&config, &fsdk::Launch { code: code.clone() })
         .await
@@ -7621,7 +7630,7 @@ async fn fcoin_wallet_end_to_end() {
     priced_app(&state, &app, "So Tay Pro", 49, Some(dev)).await;
     let store = get(&user, &format!("/store/{app}")).await;
     assert!(
-        store.contains("49 F-Coin") && store.contains("≈ 49.000 ₫"),
+        store.contains("49 F-Coin") && store.contains("49.000 ₫"),
         "{store}"
     );
     assert!(store.contains("Mua · 49 F-Coin"), "{store}");
@@ -8114,7 +8123,7 @@ async fn developer_sets_app_price() {
         &dev,
         &format!("/developer/apps/{app_id}/price"),
         &csrf_of(&page),
-        &[("price", "99")],
+        &[("price", "99000")],
     )
     .await;
     assert_eq!(status, 200, "{page}");
@@ -8128,16 +8137,18 @@ async fn developer_sets_app_price() {
             .unwrap();
     priced_app(&state, &app_id, "SoundLab", 0, None).await;
     let _ = client;
-    let price: i64 = sqlx::query_scalar("SELECT price_coin FROM catalog_apps WHERE id = $1")
-        .bind(&app_id)
-        .fetch_one(&state.db)
-        .await
-        .unwrap();
-    assert_eq!(price, 99);
+    let (price, coin): (i64, i64) =
+        sqlx::query_as("SELECT price_vnd, price_coin FROM catalog_apps WHERE id = $1")
+            .bind(&app_id)
+            .fetch_one(&state.db)
+            .await
+            .unwrap();
+    // Giá bằng ₫ (vnd-prices-and-device-licenses); giá F-Coin suy ra theo tỷ giá.
+    assert_eq!((price, coin), (99_000, 99));
     assert!(!catalog_ids("price=free").await.contains(&app_id));
     assert!(catalog_ids("price=paid").await.contains(&app_id));
     let store = get(&app_browser(), &format!("/store/{app_id}")).await;
-    assert!(store.contains("99 F-Coin"), "{store}");
+    assert!(store.contains("99.000 ₫"), "{store}");
 }
 
 /// Spec account-identity (sáu vai trò, xin vai trò) và admin-console (duyệt yêu cầu vai trò).
@@ -10970,6 +10981,10 @@ async fn fcoin_hidden_end_to_end() {
         .unwrap();
     let mut hidden = local_state();
     hidden.fcoin_enabled = false;
+    // Máy chủ thứ hai không có cổng thanh toán: app có giá hiện "Chưa mở bán".
+    hidden.zalopay = None;
+    hidden.vnpay = None;
+    hidden.momo = None;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let hidden_base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move {
@@ -11009,15 +11024,17 @@ async fn fcoin_hidden_end_to_end() {
         assert_eq!(res.status(), 404, "{path}");
     }
     let store = get(&user, &at("/store")).await;
-    assert!(!store.contains(r#"name="price""#), "bộ lọc giá bị ẩn");
+    // Giá bằng ₫ (vnd-prices-and-device-licenses): bộ lọc giá vẫn hiện.
+    assert!(store.contains(r#"name="price""#), "{store}");
 
     // App có giá khi ẩn: "Chưa mở bán", không giá, không nút Mua; mua qua API trả 404.
     let page = get(&user, &at(&format!("/store/{paid}"))).await;
     assert!(page.contains("not-for-sale-note"), "{page}");
     assert!(
-        !page.contains("buy-form") && !page.contains("49 F-Coin"),
+        !page.contains("buy-form") && !page.contains("pay-form") && !page.contains("49 F-Coin"),
         "{page}"
     );
+    assert!(page.contains("49.000 ₫"), "giá bằng ₫ vẫn hiện: {page}");
     let res = user
         .post(at(&format!("/store/{paid}/buy")))
         .send()
@@ -11134,4 +11151,341 @@ async fn fcoin_hidden_end_to_end() {
         .await
         .unwrap();
     assert_eq!(catalog["fcoin"], true);
+}
+
+// ============ vnd-prices-and-device-licenses: giá bằng ₫, mua qua cổng, giấy phép theo máy ============
+
+/// Xin giấy phép cài cho máy `device` (token của F-Launcher).
+async fn license_api(token: &str, app: &str, device: &str, name: &str) -> (u16, Value) {
+    let res = reqwest::Client::new()
+        .post(format!("{BASE}/v1/licenses"))
+        .bearer_auth(token)
+        .json(&serde_json::json!({"app_id": app, "device": device, "device_name": name}))
+        .send()
+        .await
+        .unwrap();
+    (
+        res.status().as_u16(),
+        res.json().await.unwrap_or(Value::Null),
+    )
+}
+
+/// App của máy `device` có giấy phép còn hiệu lực.
+async fn licensed_apps(token: &str, device: &str) -> Vec<String> {
+    let body: Value = reqwest::Client::new()
+        .get(format!("{BASE}/v1/licenses?device={device}"))
+        .bearer_auth(token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    body["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a.as_str().unwrap().to_owned())
+        .collect()
+}
+
+/// Mã máy dùng trong kiểm thử.
+const TEST_DEVICE: &str = "00000000000000000000000000e2e000";
+
+/// Cấp giấy phép cài `app` cho máy kiểm thử.
+async fn licensed(token: &str, app: &str) {
+    let (status, body) = license_api(token, app, TEST_DEVICE, "Máy kiểm thử").await;
+    assert_eq!(status, 201, "{body}");
+}
+
+/// Như `issue_launch_code`, kèm mã máy.
+async fn launch_on(token: &str, client_id: &str, device: Option<&str>) -> (u16, Value) {
+    let res = reqwest::Client::new()
+        .post(format!("{BASE}/v1/launch-codes"))
+        .bearer_auth(token)
+        .json(&serde_json::json!({ "client_id": client_id, "device": device }))
+        .send()
+        .await
+        .unwrap();
+    (res.status().as_u16(), res.json().await.unwrap())
+}
+
+/// Bấm "Mua" trên trang app: trả id khoản phải thu của đơn mua app vừa tạo.
+async fn pay_for_app(user: &reqwest::Client, app: &str, buyer: uuid::Uuid) -> uuid::Uuid {
+    let page = get(user, &format!("/store/{app}")).await;
+    assert!(page.contains(r#"id="pay-form""#), "{page}");
+    let (status, pay) = post(user, &format!("/store/{app}/pay"), &csrf_of(&page), &[]).await;
+    assert_eq!(status, 200, "{pay}");
+    sqlx::query_scalar(
+        "SELECT r.id FROM payment_requests r JOIN app_orders a ON a.id = r.app_order_id
+         WHERE a.buyer = $1 AND a.app_id = $2 AND r.status = 'pending' ORDER BY a.created_at DESC LIMIT 1",
+    )
+    .bind(buyer)
+    .bind(app)
+    .fetch_one(&local_state().db)
+    .await
+    .unwrap()
+}
+
+/// Spec app-catalog "Giá app bằng ₫", "Mua app bằng ₫"; payments "Đơn mua app"; launcher "Cài
+/// app cần đăng nhập", "Giấy phép theo máy".
+#[tokio::test]
+async fn vnd_purchase_and_device_licenses() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let state = local_state();
+    let db = state.db.clone();
+    let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
+    let (_, dev_email) = developer_user(&format!("ban-app-{tag}"), "Lan Studio").await;
+    let dev = subject_of(&dev_email).await;
+    let app = format!("so-hen-{tag}");
+    let free = format!("mien-phi-{tag}");
+    let name = format!("Sổ Hẹn {tag}");
+    priced_app(&state, &app, &name, 49, Some(dev)).await;
+    priced_app(&state, &free, &format!("Ghi Chú {tag}"), 0, None).await;
+    // Client OAuth thật (Hydra) để cấp mã khởi chạy cho app.
+    let client = create_app(&name, serde_json::json!({})).await;
+    sqlx::query("UPDATE catalog_apps SET client_id = $2 WHERE id = $1")
+        .bind(&app)
+        .bind(&client)
+        .execute(&db)
+        .await
+        .unwrap();
+    state.catalog.clear();
+
+    // Scenario "Giá app bằng ₫": danh sách và trang app hiện giá bằng ₫; khách thấy nút đăng nhập.
+    let anon = get(&app_browser(), &format!("/store/{app}")).await;
+    assert!(
+        anon.contains("49.000 ₫") && anon.contains("Đăng nhập để mua"),
+        "{anon}"
+    );
+    let list = get(&app_browser(), &format!("/store?q={tag}")).await;
+    assert!(list.contains("49.000 ₫"), "{list}");
+    let catalog: Value = reqwest::get(format!("{BASE}/v1/catalog?q={tag}"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let listed = catalog["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == app.as_str())
+        .unwrap()
+        .clone();
+    assert_eq!(listed["price_vnd"], 49_000);
+    assert!(catalog_ids("price=paid").await.contains(&app));
+    assert!(catalog_ids("price=free").await.contains(&free));
+
+    let (email, password) = unique("mua-vnd");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Trần Mua").await;
+    let buyer = subject_of(&email).await;
+    let token = launcher_token_for(&user).await;
+    let device_a = "0123456789abcdef0123456789abcdef";
+    let device_b = "fedcba9876543210fedcba9876543210";
+
+    // Scenario "Chưa trả xong thì chưa có app".
+    let (status, body) = license_api(&token, &app, device_a, "Máy A").await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (402, Some("purchase_required")),
+        "{body}"
+    );
+    let request = pay_for_app(&user, &app, buyer).await;
+    let pay_page = get(&user, &format!("/payments/{request}/pay")).await;
+    assert!(
+        pay_page.contains(&format!("Mua app {name}")) && pay_page.contains("49.000 ₫"),
+        "{pay_page}"
+    );
+    // Bấm Mua lần nữa khi chưa trả: dùng lại đơn đang chờ.
+    assert_eq!(pay_for_app(&user, &app, buyer).await, request);
+    let (status, _) = license_api(&token, &app, device_a, "Máy A").await;
+    assert_eq!(status, 402);
+
+    // Scenario "Mua qua cổng".
+    let gateway_ref = start_payment(&user, request, "zalopay:vietqr").await;
+    zp_callback(&ZALOPAY.get().unwrap().pay(&gateway_ref, 38, None)).await;
+    let (code, status): (String, String) = sqlx::query_as(
+        "SELECT code, status FROM app_orders WHERE buyer = $1 AND app_id = $2 AND status = 'paid'",
+    )
+    .bind(buyer)
+    .bind(&app)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(code.starts_with("MUA-") && status == "paid", "{code}");
+    let (price_vnd, coin): (Option<i64>, i64) = sqlx::query_as(
+        "SELECT price_vnd, price_coin FROM app_purchases WHERE app_id = $1 AND buyer = $2",
+    )
+    .bind(&app)
+    .bind(buyer)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!((price_vnd, coin), (Some(49_000), 0));
+    let source: String = sqlx::query_scalar(
+        "SELECT source FROM entitlements WHERE client_id = $1 AND subject = $2 AND kind = 'license'",
+    )
+    .bind(&client)
+    .bind(buyer)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(source, format!("vnd:{code}"));
+    wait_mail(&email, &format!("Đã mua {name}")).await;
+    let store = get(&user, &format!("/store/{app}")).await;
+    assert!(
+        store.contains(r#"id="owned""#) && !store.contains("pay-form"),
+        "{store}"
+    );
+    let history = get(&user, "/payments").await;
+    assert!(
+        history.contains(&code) && history.contains(&format!("/store/{app}")),
+        "{history}"
+    );
+    // Trang kết quả quay về trang app.
+    let ret = get(&user, &format!("/payments/return?apptransid={gateway_ref}")).await;
+    assert!(
+        ret.contains("Về trang app") && ret.contains(&format!("/store/{app}")),
+        "{ret}"
+    );
+    // Không mua lại được.
+    let page = get(&user, &format!("/store/{app}")).await;
+    let (_, again) = post(&user, &format!("/store/{app}/pay"), &csrf_of(&page), &[]).await;
+    assert!(again.contains("Bạn đã mua app này."), "{again}");
+
+    // Scenario "Giấy phép theo máy": cấp, ký đúng, chỉ máy đó mở được.
+    let (status, lic) = license_api(&token, &app, device_a, "Máy A").await;
+    assert_eq!(status, 201, "{lic}");
+    let key: Value = reqwest::get(format!("{BASE}/v1/licenses/key"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(key["alg"], "Ed25519");
+    assert_eq!(key["key"], lic["key"]);
+    let payload = feco_server::licenses::verify(
+        key["key"].as_str().unwrap(),
+        lic["license"].as_str().unwrap(),
+        lic["signature"].as_str().unwrap(),
+    )
+    .expect("chữ ký hợp lệ");
+    assert_eq!(payload["app"], app.as_str());
+    assert_eq!(payload["device"], device_a);
+    assert_eq!(payload["sub"], buyer.to_string());
+    // Giấy phép bị sửa (đổi máy) không còn hợp lệ.
+    let forged = base64::Engine::encode(
+        &base64::engine::general_purpose::URL_SAFE_NO_PAD,
+        payload.to_string().replace(device_a, device_b).as_bytes(),
+    );
+    assert!(feco_server::licenses::verify(
+        key["key"].as_str().unwrap(),
+        &forged,
+        lic["signature"].as_str().unwrap()
+    )
+    .is_none());
+    let (status, body) = launch_on(&token, &client, None).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (403, Some("license_required")),
+        "{body}"
+    );
+    let (status, body) = launch_on(&token, &client, Some(device_b)).await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (403, Some("license_required"))
+    );
+    let (status, body) = launch_on(&token, &client, Some(device_a)).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(licensed_apps(&token, device_a).await, vec![app.clone()]);
+    assert!(licensed_apps(&token, device_b).await.is_empty());
+    assert!(audit_actions(&client)
+        .await
+        .contains(&"launch_code.denied_no_license".to_owned()));
+    // Mã máy sai định dạng.
+    let (status, _) = license_api(&token, &app, "../../etc", "x").await;
+    assert_eq!(status, 400);
+    // App miễn phí: không cần mua, vẫn cần giấy phép theo máy.
+    let (status, _) = license_api(&token, &free, device_b, "Máy B").await;
+    assert_eq!(status, 201);
+    // Không giới hạn số máy: máy thứ hai cũng được cấp.
+    let (status, _) = license_api(&token, &app, device_b, "Máy B").await;
+    assert_eq!(status, 201);
+
+    // Scenario "Gỡ máy" trên trang Ứng dụng của tôi.
+    let library = get(&user, "/library").await;
+    assert!(
+        library.contains("Máy A")
+            && library.contains(&format!("/library/devices/{device_a}/revoke")),
+        "{library}"
+    );
+    let (status, page) = post(
+        &user,
+        &format!("/library/devices/{device_a}/revoke"),
+        &csrf_of(&library),
+        &[],
+    )
+    .await;
+    assert_eq!(status, 200);
+    assert!(
+        page.contains("Đã gỡ máy.") && !page.contains("Máy A"),
+        "{page}"
+    );
+    assert!(licensed_apps(&token, device_a).await.is_empty());
+    let (status, _) = launch_on(&token, &client, Some(device_a)).await;
+    assert_eq!(status, 403);
+    let (status, _) = launch_on(&token, &client, Some(device_b)).await;
+    assert_eq!(status, 200, "máy B không bị ảnh hưởng");
+    // Cài lại trên máy A: giấy phép mới.
+    let (status, _) = license_api(&token, &app, device_a, "").await;
+    assert_eq!(status, 201);
+    let (status, _) = launch_on(&token, &client, Some(device_a)).await;
+    assert_eq!(status, 200);
+
+    // Scenario "Trả hai lần": người mua đã có app nhờ đơn khác thì khoản sau được hoàn.
+    let (email2, password2) = unique("mua-hai-lan");
+    let user2 = app_browser();
+    register_in(&user2, &email2, &password2, "Lê Hai Lần").await;
+    let buyer2 = subject_of(&email2).await;
+    let request2 = pay_for_app(&user2, &app, buyer2).await;
+    let ref2 = start_payment(&user2, request2, "zalopay:vietqr").await;
+    // Trong lúc chờ cổng, người mua đã có app nhờ một đơn mua khác.
+    let earlier = uuid::Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO app_orders (id, code, app_id, buyer, email, price_vnd, seller, status, paid_at)
+         VALUES ($1, $2, $3, $4, $5, 49000, $6, 'paid', now())",
+    )
+    .bind(earlier)
+    .bind(format!("MUA-T{tag}"))
+    .bind(&app)
+    .bind(buyer2)
+    .bind(&email2)
+    .bind(dev)
+    .execute(&db)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO app_purchases (id, app_id, buyer, price_coin, price_vnd, seller, app_order_id) VALUES ($1, $2, $3, 0, 49000, $4, $5)",
+    )
+    .bind(uuid::Uuid::new_v4())
+    .bind(&app)
+    .bind(buyer2)
+    .bind(dev)
+    .bind(earlier)
+    .execute(&db)
+    .await
+    .unwrap();
+    zp_callback(&ZALOPAY.get().unwrap().pay(&ref2, 38, None)).await;
+    let tx = feco_server::payments::by_ref(&state, &ref2).await.unwrap();
+    let refunds: i64 = sqlx::query_scalar("SELECT count(*) FROM refunds WHERE transaction_id = $1")
+        .bind(tx.id)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(refunds, 1, "khoản trả thừa được hoàn");
 }

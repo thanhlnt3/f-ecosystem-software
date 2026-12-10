@@ -190,12 +190,16 @@ pub struct Charge {
     pub reason: String,
     /// Khoản phải thu của một lệnh nạp F-Coin (khi đó `order_id`, `order_code` là của lệnh nạp).
     pub topup: bool,
+    /// App của một đơn mua app (khi đó `order_id`, `order_code` là của đơn mua app).
+    pub app: Option<String>,
 }
 
 impl Charge {
     /// Trang quay về sau khi thanh toán.
     pub fn back(&self) -> String {
-        if self.topup {
+        if let Some(app) = &self.app {
+            format!("/store/{app}")
+        } else if self.topup {
             "/wallet".to_owned()
         } else {
             format!("/orders/{}", self.order_id)
@@ -216,15 +220,17 @@ type ChargeRow = (
     String,
     String,
     bool,
+    Option<String>,
 );
 
 pub async fn charge(state: &AppState, request: Uuid) -> OrderResult<Charge> {
     let row: Option<ChargeRow> = sqlx::query_as(
-        "SELECT r.id, coalesce(o.id, w.id), coalesce(o.code, w.code), coalesce(o.title, r.reason),
-                coalesce(o.customer, w.subject), coalesce(o.customer_email, w.email), m.position, m.title,
-                r.amount_vnd, r.status, r.reason, r.topup_id IS NOT NULL
+        "SELECT r.id, coalesce(o.id, w.id, a.id), coalesce(o.code, w.code, a.code), coalesce(o.title, r.reason),
+                coalesce(o.customer, w.subject, a.buyer), coalesce(o.customer_email, w.email, a.email), m.position, m.title,
+                r.amount_vnd, r.status, r.reason, r.topup_id IS NOT NULL, a.app_id
          FROM payment_requests r LEFT JOIN orders o ON o.id = r.order_id
-         LEFT JOIN wallet_topups w ON w.id = r.topup_id LEFT JOIN order_milestones m ON m.id = r.milestone_id
+         LEFT JOIN wallet_topups w ON w.id = r.topup_id LEFT JOIN app_orders a ON a.id = r.app_order_id
+         LEFT JOIN order_milestones m ON m.id = r.milestone_id
          WHERE r.id = $1 AND r.kind = 'charge'",
     )
     .bind(request)
@@ -251,6 +257,7 @@ pub async fn charge(state: &AppState, request: Uuid) -> OrderResult<Charge> {
         status: r.9,
         reason: r.10,
         topup: r.11,
+        app: r.12,
     })
 }
 
@@ -397,9 +404,10 @@ pub async fn transactions_of_request(
 /// Khách hàng của một giao dịch: (id, email, mã đơn).
 async fn owner(state: &AppState, tx: Uuid) -> OrderResult<(Uuid, String, String)> {
     Ok(sqlx::query_as(
-        "SELECT coalesce(o.customer, w.subject), coalesce(o.customer_email, w.email), coalesce(o.code, w.code)
+        "SELECT coalesce(o.customer, w.subject, a.buyer), coalesce(o.customer_email, w.email, a.email), coalesce(o.code, w.code, a.code)
          FROM payment_transactions t JOIN payment_requests r ON r.id = t.request_id
-         LEFT JOIN orders o ON o.id = r.order_id LEFT JOIN wallet_topups w ON w.id = r.topup_id WHERE t.id = $1",
+         LEFT JOIN orders o ON o.id = r.order_id LEFT JOIN wallet_topups w ON w.id = r.topup_id
+         LEFT JOIN app_orders a ON a.id = r.app_order_id WHERE t.id = $1",
     )
     .bind(tx)
     .fetch_one(&state.db)
@@ -542,7 +550,7 @@ pub async fn start(
     .await?;
     db.commit().await?;
     let description = match c.milestone {
-        _ if c.topup => format!("F-Eco - {} - {}", c.order_code, c.reason),
+        _ if c.topup || c.app.is_some() => format!("F-Eco - {} - {}", c.order_code, c.reason),
         Some(p) => format!(
             "F-Eco - Đơn {} - mốc {p}: {}",
             c.order_code, c.milestone_title
@@ -674,14 +682,15 @@ pub async fn settle(
             .fetch_one(&mut *db)
             .await?;
     db.commit().await?;
-    let is_topup: bool =
-        sqlx::query_scalar("SELECT topup_id IS NOT NULL FROM payment_requests WHERE id = $1")
-            .bind(t.request_id)
-            .fetch_one(&state.db)
-            .await?;
-    // Hóa đơn của lệnh nạp F-Coin chưa có mẫu đúng (QUESTIONS.md 85): không xuất hóa đơn dịch vụ
-    // xây app cho lệnh nạp.
-    if !is_topup {
+    let (is_topup, is_app): (bool, bool) = sqlx::query_as(
+        "SELECT topup_id IS NOT NULL, app_order_id IS NOT NULL FROM payment_requests WHERE id = $1",
+    )
+    .bind(t.request_id)
+    .fetch_one(&state.db)
+    .await?;
+    // Hóa đơn của lệnh nạp F-Coin và của đơn mua app chưa có mẫu đúng (QUESTIONS.md 85, 148):
+    // không xuất hóa đơn dịch vụ xây app cho hai loại này.
+    if !is_topup && !is_app {
         issue_invoice(state, t.id).await;
     }
     if other_paid || request_status != "pending" && request_status != "succeeded" {
@@ -710,6 +719,24 @@ pub async fn settle(
         crate::wallet::topup_settled(state, t.request_id, now).await?;
         return Ok(Settled::Recorded);
     }
+    if is_app {
+        // Đơn mua app: ghi đã mua và quyền `license`. Người mua đã có app nhờ đơn khác thì hoàn.
+        if crate::apps_buy::settled(state, t.request_id, now).await?
+            == crate::apps_buy::Outcome::AlreadyOwned
+        {
+            let refund = request_refund(
+                state,
+                t.id,
+                t.amount_vnd,
+                "Người mua đã có app này nhờ một đơn mua khác",
+                Requester::System,
+                None,
+            )
+            .await?;
+            return Ok(Settled::Refunded(refund));
+        }
+        return Ok(Settled::Recorded);
+    }
     if request_status == "pending" {
         orders::payment_settled(state, t.request_id, true, now).await?;
     }
@@ -734,16 +761,20 @@ pub async fn settle(
 /// Làm nốt việc sau khi giao dịch đã ghi thành công: cộng F-Coin của lệnh nạp, hoặc bắt đầu đơn
 /// khi yêu cầu thanh toán vẫn đang chờ.
 async fn repair_settled(state: &AppState, request: Uuid, now: OffsetDateTime) -> OrderResult<()> {
-    let row: Option<(bool, String)> =
-        sqlx::query_as("SELECT topup_id IS NOT NULL, status FROM payment_requests WHERE id = $1")
-            .bind(request)
-            .fetch_optional(&state.db)
-            .await?;
+    let row: Option<(bool, bool, String)> = sqlx::query_as(
+        "SELECT topup_id IS NOT NULL, app_order_id IS NOT NULL, status FROM payment_requests WHERE id = $1",
+    )
+    .bind(request)
+    .fetch_optional(&state.db)
+    .await?;
     match row {
-        Some((true, _)) => crate::wallet::topup_settled(state, request, now)
+        Some((true, _, _)) => crate::wallet::topup_settled(state, request, now)
             .await
             .map(|_| ()),
-        Some((false, status)) if status == "pending" => {
+        Some((_, true, _)) => crate::apps_buy::settled(state, request, now)
+            .await
+            .map(|_| ()),
+        Some((false, false, status)) if status == "pending" => {
             orders::payment_settled(state, request, true, now)
                 .await
                 .map(|_| ())
@@ -2382,7 +2413,7 @@ async fn adjustment_invoice(state: &AppState, refund_id: Uuid) {
         // (QUESTIONS.md 85); đơn xây app thiếu hóa đơn gốc là bất thường nên báo quản trị viên.
         let Some(original) = original else {
             let topup: bool = sqlx::query_scalar(
-                "SELECT topup_id IS NOT NULL FROM payment_requests WHERE id = $1",
+                "SELECT topup_id IS NOT NULL OR app_order_id IS NOT NULL FROM payment_requests WHERE id = $1",
             )
             .bind(t.request_id)
             .fetch_one(&state.db)
@@ -2540,20 +2571,24 @@ pub async fn history(state: &AppState, subject: Uuid) -> OrderResult<Vec<History
         String,
         Option<String>,
         Option<i64>,
+        Option<String>,
+        Option<String>,
     );
     let rows: Vec<Row> = sqlx::query_as(
-        "SELECT t.id, o.id, o.code, m.position, r.reason, w.code, w.coins FROM payment_transactions t
+        "SELECT t.id, o.id, o.code, m.position, r.reason, w.code, w.coins, a.code, a.app_id FROM payment_transactions t
          JOIN payment_requests r ON r.id = t.request_id
          LEFT JOIN orders o ON o.id = r.order_id LEFT JOIN order_milestones m ON m.id = r.milestone_id
-         LEFT JOIN wallet_topups w ON w.id = r.topup_id
-         WHERE o.customer = $1 OR w.subject = $1 ORDER BY t.created_at DESC",
+         LEFT JOIN wallet_topups w ON w.id = r.topup_id LEFT JOIN app_orders a ON a.id = r.app_order_id
+         WHERE o.customer = $1 OR w.subject = $1 OR a.buyer = $1 ORDER BY t.created_at DESC",
     )
     .bind(subject)
     .fetch_all(&state.db)
     .await?;
     let invoices = invoices_of(state, subject).await?;
     let mut out = Vec::new();
-    for (tx, order_id, order_code, position, reason, topup_code, topup_coins) in rows {
+    for (tx, order_id, order_code, position, reason, topup_code, topup_coins, app_code, app_id) in
+        rows
+    {
         let refunds: Vec<RefundRow> = sqlx::query_as(&format!(
             "SELECT {REFUND_COLUMNS} FROM refunds WHERE transaction_id = $1 ORDER BY created_at"
         ))
@@ -2565,6 +2600,11 @@ pub async fn history(state: &AppState, subject: Uuid) -> OrderResult<Vec<History
                 code,
                 format!("/orders/{id}"),
                 position.map(|p| format!("Mốc {p}")).unwrap_or(reason),
+            ),
+            _ if app_code.is_some() => (
+                app_code.unwrap_or_default(),
+                format!("/store/{}", app_id.unwrap_or_default()),
+                reason,
             ),
             _ => (
                 topup_code.unwrap_or_default(),

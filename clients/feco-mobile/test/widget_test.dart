@@ -101,8 +101,11 @@ void main() {
       expect(find.byKey(Key('tab-$k')), findsOneWidget);
     }
     expect(find.byKey(const Key('buy-so-tay-pro')), findsNothing);
-    expect(find.byKey(const Key('not-for-sale-so-tay-pro')), findsOneWidget);
     expect(find.text('49 F-Coin'), findsNothing);
+    // Giá bằng ₫ (vnd-prices-and-device-licenses): mua trên trang F-Store.
+    expect(find.text('49.000 ₫'), findsOneWidget);
+    await tapKey(tester, 'buy-vnd-so-tay-pro');
+    expect(h.opened.last, Uri.parse('https://f-eco.example/store/so-tay-pro'));
     await tapKey(tester, 'tab-account');
     expect(find.byKey(const Key('sign-out')), findsOneWidget);
   });

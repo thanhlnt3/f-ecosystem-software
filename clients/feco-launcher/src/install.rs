@@ -713,7 +713,67 @@ impl Launcher {
             remove_dir_if_exists(&self.paths.app_data(app))?;
         }
         self.state.apps.remove(app);
+        self.state.licenses.remove(app);
         self.save()
+    }
+
+    // ---- Giấy phép cài theo máy (vnd-prices-and-device-licenses, design D4).
+
+    /// Lưu giấy phép cài của `app` và khóa công khai đã kiểm tra nó.
+    pub fn set_license(
+        &mut self,
+        app: &str,
+        license: crate::license::InstallLicense,
+        key: &str,
+    ) -> Result<(), LauncherError> {
+        self.state.licenses.insert(app.to_owned(), license);
+        self.state.license_key = Some(key.to_owned());
+        self.save()
+    }
+
+    /// Bỏ giấy phép của các app mà máy chủ không còn liệt kê cho máy này (máy đã bị gỡ trên web).
+    pub fn keep_licenses(
+        &mut self,
+        valid: &std::collections::BTreeSet<String>,
+    ) -> Result<(), LauncherError> {
+        let before = self.state.licenses.len();
+        self.state.licenses.retain(|app, _| valid.contains(app));
+        if self.state.licenses.len() == before {
+            return Ok(());
+        }
+        self.save()
+    }
+
+    /// Giấy phép của `app` có chữ ký đúng, cho đúng máy `device`.
+    pub fn license_ok(&self, app: &str, device: &str) -> bool {
+        match (&self.state.license_key, self.state.licenses.get(app)) {
+            (Some(key), Some(l)) => l.valid_for(key, app, device),
+            _ => false,
+        }
+    }
+
+    /// Mã máy đã ghi cho trạng thái này (`None`: trạng thái từ bản launcher trước giấy phép).
+    pub fn machine(&self) -> Option<&str> {
+        self.state.machine.as_deref()
+    }
+
+    pub fn set_machine(&mut self, device: &str) -> Result<(), LauncherError> {
+        self.state.machine = Some(device.to_owned());
+        self.save()
+    }
+
+    /// App desktop đã cài (không phải app web) chưa có giấy phép hợp lệ cho máy `device`.
+    pub fn unlicensed(&self, device: &str) -> Vec<String> {
+        self.state
+            .apps
+            .keys()
+            .filter(|app| !self.is_web_app(app) && !self.license_ok(app, device))
+            .cloned()
+            .collect()
+    }
+
+    fn is_web_app(&self, app: &str) -> bool {
+        self.state.apps.get(app).is_some_and(|a| a.current.info.web)
     }
 
     /// Kiểm tra trước khi mở: phiên bản bị thu hồi thì không cho mở.

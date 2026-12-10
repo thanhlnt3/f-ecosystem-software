@@ -17,6 +17,7 @@ class CatalogApp {
     required this.summary,
     required this.category,
     required this.priceCoin,
+    this.priceVnd = 0,
     required this.hasIcon,
     required this.webUrl,
     required this.platforms,
@@ -29,6 +30,9 @@ class CatalogApp {
   final String summary;
   final String category;
   final int priceCoin;
+
+  /// Giá bằng ₫ (thay đổi vnd-prices-and-device-licenses); 0: miễn phí.
+  final int priceVnd;
   final bool hasIcon;
 
   /// Địa chỉ của app web; null với app desktop.
@@ -46,6 +50,7 @@ class CatalogApp {
     summary: _s(j['summary']),
     category: _s(j['category']),
     priceCoin: _i(j['price_coin']),
+    priceVnd: _i(j['price_vnd']),
     hasIcon: _b(j['has_icon']),
     webUrl: j['web_url'] is String && (j['web_url'] as String).isNotEmpty
         ? j['web_url'] as String

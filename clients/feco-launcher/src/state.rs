@@ -65,6 +65,16 @@ pub struct LocalState {
     /// App riêng tư mà máy chủ cho người dùng đang đăng nhập thấy (`GET /v1/catalog/private`).
     #[serde(default)]
     pub private_apps: std::collections::BTreeSet<String>,
+    /// Giấy phép cài theo máy của từng app (vnd-prices-and-device-licenses).
+    #[serde(default)]
+    pub licenses: BTreeMap<String, crate::license::InstallLicense>,
+    /// Khóa công khai kiểm tra giấy phép (`GET /v1/licenses/key`).
+    #[serde(default)]
+    pub license_key: Option<String>,
+    /// Mã máy ghi lần đầu bản launcher có giấy phép theo máy chạy trên trạng thái này. Khác mã
+    /// máy hiện tại nghĩa là thư mục dữ liệu bị chép từ máy khác.
+    #[serde(default)]
+    pub machine: Option<String>,
 }
 
 impl LocalState {

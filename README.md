@@ -5,7 +5,8 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > **Phiên bản 1.23.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào F-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào F-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, F-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
-> - **F-Coin đang tạm ẩn** trên web, F-Launcher và điện thoại (`FECO_FCOIN=false`, mặc định): không có ví, giá app hay ký quỹ dự án; app có giá hiện "Chưa mở bán". Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
+> - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong F-Launcher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
+> - **F-Coin đang tạm ẩn** trên web, F-Launcher và điện thoại (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
 > - Tài khoản: đăng ký, xác minh email, đăng nhập, chống dò mật khẩu, xác thực hai lớp (TOTP, mã khôi phục), thiết bị đang đăng nhập, khôi phục mật khẩu, xóa tài khoản sau 30 ngày chờ.
 > - Đăng nhập một lần cho app con qua OAuth 2.0/OIDC, màn hình đồng ý theo scope, API `/v1/me`, trang ứng dụng đã kết nối, thu hồi quyền, webhook, xuất dữ liệu cá nhân.
 > - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như F-Launcher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
@@ -390,6 +391,8 @@ trong kho ứng dụng; nó chỉ dùng để thử đăng nhập một lần �
    scripts/dev-launcher.sh setup
    ```
 
+Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ giấy phép cài cho máy này (app có giá thì phải mua trước). Giấy phép lưu trong `state.json`, gắn với mã máy do hệ điều hành cấp (Windows `MachineGuid`, Linux `/etc/machine-id`, macOS `IOPlatformUUID`, đã băm), nên thư mục cài chép sang máy khác báo "Bản cài này không thuộc máy này" và có nút **Cài lại**. Bản cài có từ trước được kích hoạt tự động ở lần đăng nhập đầu tiên.
+
 2. Chạy lại `feco-server` (bước 3) với `FECO_LAUNCHER_CLIENT_ID` mà script in ra. Biến này bật mã
    khởi chạy và cho launcher đăng nhập không cần màn hình đồng ý (launcher là app của nền tảng).
 3. Chạy launcher với hai biến script in ra:
@@ -694,7 +697,9 @@ cargo run -p feco-server --bin feco-catalog -- ungrant <app hoặc client ID> <e
    cargo run -p feco-server --bin feco-catalog -- reconcile                                # đối soát ngày hôm qua
    ```
 
-Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; ở dev có thể ghi nhận tay bằng `feco-catalog order-paid <payment-request-id>`. Thử riêng chữ ký với sandbox thật: đặt `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2` rồi chạy `cargo test -p feco-server --test zalopay_sandbox`.
+**Mua app có giá.** Nhà phát triển đặt giá bằng ₫ ở Cổng nhà phát triển (ô "Giá (₫, 0 là miễn phí)"). Trên trang app trong F-Store, người đã đăng nhập bấm **Mua · 49.000 ₫**: máy chủ tạo đơn mua app (`MUA-000001`) rồi chuyển sang cùng trang chọn phương thức như trên. Khi cổng xác nhận đã thu, người mua có app (nhận thông báo và email), mở F-Launcher để cài. Chưa cấu hình cổng nào thì app có giá hiện "Chưa mở bán". Trả hai lần cho cùng app (hai đơn) thì khoản sau được hoàn tự động.
+
+Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; ở dev có thể ghi nhận tay bằng `feco-catalog order-paid <payment-request-id>` (dùng được cho cả đơn xây app và đơn mua app). Thử riêng chữ ký với sandbox thật: đặt `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2` rồi chạy `cargo test -p feco-server --test zalopay_sandbox`.
 
 ### 11. Dùng thử bảng quản trị và thông báo
 
@@ -730,7 +735,7 @@ Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; �
 
 F-Coin là đơn vị thanh toán chỉ dùng trong F-Eco. Tỷ giá ban đầu là 1 F-Coin = 1.000 ₫; quản trị viên Tài chính đổi được tỷ giá.
 
-> F-Coin đang tạm ẩn. Để dùng thử ví, mua app và ký quỹ dự án ở mục này, chạy `feco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá hiện "Chưa mở bán", trang dự án ghi "Ký quỹ đang tạm đóng"; trang quản trị Ví F-Coin vẫn mở cho Tài chính để xử lý lệnh rút, lệnh hoàn đang chờ.
+> F-Coin đang tạm ẩn. Để dùng thử ví, mua app bằng F-Coin và ký quỹ dự án ở mục này, chạy `feco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá chỉ bán bằng ₫ qua cổng thanh toán (bước 10), trang dự án ghi "Ký quỹ đang tạm đóng"; trang quản trị Ví F-Coin vẫn mở cho Tài chính để xử lý lệnh rút, lệnh hoàn đang chờ.
 
 1. **Ví**: mở http://127.0.0.1:8080/wallet.
    - Nạp: nhập số F-Coin (10–50.000), chọn cổng thanh toán (cần cấu hình ZaloPay, VNPAY hoặc MoMo sandbox ở bước 10 và 11). Cổng xác nhận đã thu thì F-Coin vào ví.
