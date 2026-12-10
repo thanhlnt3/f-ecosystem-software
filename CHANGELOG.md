@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+- **CI (`licenses`, `f-builder`)**: serde, serde_core, serde_derive 1.0.229 bị rút khỏi crates.io (yanked), nên `cargo-deny` báo lỗi. Hai `Cargo.lock` (F-Eco và F-Builder) hạ về 1.0.228, bản có sẵn trong bộ nhớ đệm, không tải thêm. `cargo deny check` qua ở cả hai workspace.
+
 Thay đổi OpenSpec `remove-store-apps` (chủ dự án yêu cầu ngày 09/12/2026): gỡ ThesisAI và các app nhỏ khỏi kho.
 
 - **Kho ứng dụng** chỉ còn Mentor, VPdf và BinhAI Office.
