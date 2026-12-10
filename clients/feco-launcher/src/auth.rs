@@ -476,7 +476,8 @@ impl Auth {
 
     /// Giá F-Coin của các app có giá, từ danh mục công khai (`GET /v1/catalog`), để hiện giá cả
     /// khi chưa đăng nhập.
-    pub async fn catalog_prices(&self) -> Result<HashMap<String, i64>, AuthError> {
+    /// Giá F-Coin và trạng thái F-Coin của máy chủ (`fcoin`, thay đổi hide-fcoin).
+    pub async fn catalog_prices(&self) -> Result<(HashMap<String, i64>, bool), AuthError> {
         let url = self.server.join("v1/catalog").expect("URL máy chủ hợp lệ");
         let res = self
             .http
@@ -494,7 +495,7 @@ impl Auth {
             .json()
             .await
             .map_err(|e| AuthError::Failed(e.to_string()))?;
-        Ok(parse_catalog_prices(&body))
+        Ok((parse_catalog_prices(&body), parse_catalog_fcoin(&body)))
     }
 
     /// Ví F-Coin của người dùng (`GET /v1/wallet`, chỉ token của launcher).
@@ -949,6 +950,12 @@ impl AccountRole {
     pub fn is_admin(&self) -> bool {
         self.role == "admin"
     }
+}
+
+/// F-Coin có bật trên máy chủ không (`"fcoin"` của `GET /v1/catalog`). Máy chủ cũ không có
+/// trường này: coi như bật.
+pub fn parse_catalog_fcoin(body: &Value) -> bool {
+    body["fcoin"].as_bool().unwrap_or(true)
 }
 
 /// Giá F-Coin (> 0) theo app từ `GET /v1/catalog`.

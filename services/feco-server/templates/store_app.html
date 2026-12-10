@@ -20,7 +20,7 @@
   <span class="muted">{{ i18n.t("store.updated") }}</span><span>{{ updated }}</span>
   <span class="muted">{{ i18n.t("store.platforms") }}</span><span>{{ card.platforms }}</span>
   <span class="muted">{{ i18n.t("store.size") }}</span><span>{{ size }}</span>
-  <span class="muted">{{ i18n.t("store.price") }}</span><span id="price">{{ card.price }}{% if !price_note.is_empty() %} <span class="muted">({{ price_note }})</span>{% endif %}</span>
+  <span class="muted">{{ i18n.t("store.price") }}</span><span id="price">{% if price_coin > 0 %}<!--fcoin-->{{ card.price }}{% if !price_note.is_empty() %} <span class="muted">({{ price_note }})</span>{% endif %}<!--/fcoin--><!--nofcoin--><span id="not-for-sale">{{ i18n.t("store.not_for_sale") }}</span><!--/nofcoin-->{% else %}{{ card.price }}{% if !price_note.is_empty() %} <span class="muted">({{ price_note }})</span>{% endif %}{% endif %}</span>
   <span class="muted">{{ i18n.t("store.license") }}</span><span id="license">{{ license }}</span>
   <span class="muted">{{ i18n.t("store.privacy") }}</span><span>{% if policy_uri.is_empty() %}—{% else %}<a id="privacy" href="{{ policy_uri }}" rel="noopener">{{ policy_uri }}</a>{% endif %}</span>
 </div>
@@ -37,6 +37,7 @@
   {% if owned %}<p id="owned"><span class="badge ok">{{ i18n.t("wallet.owned") }}</span></p>
   {% else if is_owner %}<p class="muted">{{ i18n.t("wallet.own_app") }}</p>
   {% else %}
+  <!--nofcoin--><p id="not-for-sale-note"><strong>{{ i18n.t("store.not_for_sale") }}</strong></p><!--/nofcoin--><!--fcoin-->
   <form method="post" action="/store/{{ card.id }}/buy" id="buy-form">
     <input type="hidden" name="feco_csrf" value="{{ csrf }}">
     <input type="hidden" name="expected_price" value="{{ price_coin }}">
@@ -44,6 +45,7 @@
   </form>
   {% if !shortfall.is_empty() %}<p id="shortfall"><strong>{{ i18n.t("wallet.short") }} {{ shortfall }}</strong> · <a id="topup-link" href="/wallet#topup">{{ i18n.t("wallet.topup") }}</a></p>{% endif %}
   <p class="muted">{{ i18n.t("wallet.buy_note") }} <a href="/wallet">{{ i18n.t("wallet.title") }}</a></p>
+  <!--/fcoin-->
   {% endif %}
 </div>
 {% endif %}

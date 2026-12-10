@@ -27,9 +27,13 @@ class DemoAuth implements Auth {
 }
 
 class DemoBackend implements Backend {
-  DemoBackend({this.balance = 10});
+  DemoBackend({this.balance = 10, this.fcoin = false});
 
   int balance;
+
+  /// F-Coin có bật không; mặc định ẩn như máy chủ (thay đổi hide-fcoin).
+  @override
+  bool fcoin;
 
   /// Lỗi giả lập khi tải danh mục (widget test thông báo lỗi); `null`: bình thường.
   Exception? failure;

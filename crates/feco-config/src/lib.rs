@@ -109,6 +109,9 @@ pub struct PaymentsConfig {
     /// `FECO_WALLET_WITHDRAWALS=false`: tắt việc tạo lệnh rút F-Coin mới (thay đổi
     /// fcoin-wallet-and-marketplace, design R5). Mặc định bật.
     pub withdrawals_disabled: bool,
+    /// `FECO_FCOIN=true`: hiện F-Coin (ví, giá app, ký quỹ dự án). Mặc định `false`: tạm ẩn
+    /// trên web, F-Launcher và di động (thay đổi hide-fcoin).
+    pub fcoin_enabled: bool,
 }
 
 /// Nhà cung cấp thử thách chống bot (spec account-identity, "Chống dò mật khẩu").
@@ -441,6 +444,17 @@ impl Config {
             }
         };
 
+        let fcoin_enabled = match get("FECO_FCOIN") {
+            None | Some("false" | "0" | "") => false,
+            Some("true" | "1") => true,
+            Some(v) => {
+                return Err(ConfigError::Invalid {
+                    var: "FECO_FCOIN",
+                    reason: format!("cần true hoặc false, nhận {v:?}"),
+                })
+            }
+        };
+
         let auth = auth_config(environment, &get)?;
         let security = security_config(environment, &get)?;
         let developer = developer_config(environment, &get)?;
@@ -461,6 +475,7 @@ impl Config {
                 callback_base,
                 misa,
                 withdrawals_disabled,
+                fcoin_enabled,
             },
         };
         config.validate()?;

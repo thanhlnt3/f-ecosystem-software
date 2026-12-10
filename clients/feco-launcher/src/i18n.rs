@@ -368,6 +368,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("Ví F-Coin đang bị khóa", "F-Coin wallet is frozen", "Portefeuille F-Coin gelé"),
     ("Số dư F-Coin · bấm để nạp hoặc rút", "F-Coin balance · click to top up or withdraw", "Solde F-Coin · cliquez pour recharger ou retirer"),
     ("Đăng nhập để mua", "Sign in to buy", "Se connecter pour acheter"),
+    ("Chưa mở bán", "Not on sale yet", "Pas encore en vente"),
     ("Đang mua {}...", "Buying {}...", "Achat de {}..."),
     ("Mua {}?", "Buy {}?", "Acheter {} ?"),
     ("Còn thiếu {}", "{} short", "Il manque {}"),

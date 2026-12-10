@@ -96,11 +96,14 @@ class _HomePageState extends State<HomePage> {
     final titles = [
       s.t('tab.library'),
       s.t('tab.store'),
-      s.t('tab.wallet'),
+      if (s.fcoin) s.t('tab.wallet'),
       s.t('tab.messages'),
       s.t('tab.notifications'),
       s.t('tab.account'),
     ];
+    if (_tab >= titles.length) _tab = titles.length - 1;
+    // Tab Ví chiếm chỗ thứ ba khi F-Coin bật.
+    final w = s.fcoin ? 1 : 0;
     final unread = s.notifications.where((n) => !n.read).length;
     final chatUnread = s.chatUnread;
     final updates = s.updateCount;
@@ -110,10 +113,11 @@ class _HomePageState extends State<HomePage> {
         child: LibraryPage(state: s),
       ),
       StorePage(state: s),
-      _NeedSignIn(
-        state: s,
-        child: WalletPage(state: s),
-      ),
+      if (s.fcoin)
+        _NeedSignIn(
+          state: s,
+          child: WalletPage(state: s),
+        ),
       KeyedSubtree(
         key: const Key('page-messages'),
         child: _NeedSignIn(
@@ -180,12 +184,13 @@ class _HomePageState extends State<HomePage> {
             selectedIcon: const Icon(Icons.storefront),
             label: titles[1],
           ),
-          NavigationDestination(
-            key: const Key('tab-wallet'),
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: const Icon(Icons.account_balance_wallet),
-            label: titles[2],
-          ),
+          if (s.fcoin)
+            NavigationDestination(
+              key: const Key('tab-wallet'),
+              icon: const Icon(Icons.account_balance_wallet_outlined),
+              selectedIcon: const Icon(Icons.account_balance_wallet),
+              label: titles[2],
+            ),
           NavigationDestination(
             key: const Key('tab-messages'),
             icon: Badge(
@@ -199,7 +204,7 @@ class _HomePageState extends State<HomePage> {
               label: Text(chatUnread > 9 ? '9+' : '$chatUnread'),
               child: const Icon(Icons.chat_bubble),
             ),
-            label: titles[3],
+            label: titles[2 + w],
           ),
           NavigationDestination(
             key: const Key('tab-notifications'),
@@ -208,13 +213,13 @@ class _HomePageState extends State<HomePage> {
               label: Text(unread > 9 ? '9+' : '$unread'),
               child: const Icon(Icons.notifications_outlined),
             ),
-            label: titles[4],
+            label: titles[3 + w],
           ),
           NavigationDestination(
             key: const Key('tab-account'),
             icon: const Icon(Icons.person_outline),
             selectedIcon: const Icon(Icons.person),
-            label: titles[5],
+            label: titles[4 + w],
           ),
         ],
       ),
@@ -383,7 +388,16 @@ class StoreTile extends StatelessWidget {
     final price = s.priceOf(app);
     final mustBuy = price > 0 && !s.owns(app.id);
     final actions = <Widget>[];
-    if (mustBuy) {
+    if (mustBuy && !s.fcoin) {
+      // F-Coin đang ẩn: app có giá chưa mua thì chưa mở bán (hide-fcoin).
+      actions.add(
+        OutlinedButton(
+          key: Key('not-for-sale-${app.id}'),
+          onPressed: null,
+          child: Text(s.t('not_for_sale')),
+        ),
+      );
+    } else if (mustBuy) {
       actions.add(
         FilledButton(
           key: Key('buy-${app.id}'),
@@ -447,9 +461,11 @@ class StoreTile extends StatelessWidget {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    price > 0
+                    price <= 0
+                        ? s.t('free')
+                        : s.fcoin
                         ? s.t('coins', {'n': group(price, s.lang)})
-                        : s.t('free'),
+                        : s.t('not_for_sale'),
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
                   if (!app.isWeb)

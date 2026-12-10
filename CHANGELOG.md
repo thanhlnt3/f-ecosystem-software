@@ -2,6 +2,21 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `hide-fcoin` (chủ dự án yêu cầu ngày 10/12/2026): tạm ẩn F-Coin trên toàn hệ thống.
+
+- **Công tắc `FECO_FCOIN`** của máy chủ, mặc định `false` (ẩn). Đặt `FECO_FCOIN=true` để bật lại như bản 1.23.0. Dữ liệu ví, lịch sử và app đã mua giữ nguyên.
+- **Web**:
+  - bỏ mục "Ví F-Coin" trên thanh trên cùng và các liên kết tới ví ở Trang chủ, Ứng dụng của tôi, Dự án, trang vai trò;
+  - `/wallet`, `/wallet/...`, `/store/{id}/buy`, `/projects/{id}/fund`, `/developer/apps/{id}/price` trả 404;
+  - app có giá hiện "Chưa mở bán"; người đã mua vẫn thấy "Đã mua" và cài được;
+  - F-Store bỏ bộ lọc giá; Cổng nhà phát triển bỏ ô đặt giá;
+  - Dự án vẫn tìm người, thương lượng, ký hợp đồng, nhắn tin; phần ký quỹ và số dư bị ẩn, thay bằng ghi chú "Ký quỹ đang tạm đóng".
+- **API**: `/v1/catalog` và `/v1/wallet` có trường `fcoin`; `POST /v1/wallet/purchases` trả `404 fcoin_hidden` khi ẩn.
+- **F-Launcher**: bỏ nút ví ở thanh bên, thanh trên và mục Ví trong menu "F-Eco trên web"; app có giá chưa mua hiện "Chưa mở bán". Máy chủ cũ không có trường `fcoin` thì coi như bật.
+- **Điện thoại**: bỏ tab Ví; app có giá chưa mua hiện nút "Chưa mở bán" không bấm được.
+- **Không đổi**: callback và IPN của cổng thanh toán, việc hết hạn lệnh nạp, trang quản trị Ví F-Coin (để Tài chính xử lý lệnh rút, lệnh hoàn đang chờ), nghiệm thu dự án đã ký quỹ từ trước.
+- Kỹ thuật: template đánh dấu phần F-Coin bằng `<!--fcoin-->`, `<!--nofcoin-->`; middleware `fcoin::gate` chặn đường dẫn và lọc dấu trong trang HTML.
+
 - **CI (`licenses`, `f-builder`)**: serde, serde_core, serde_derive 1.0.229 bị rút khỏi crates.io (yanked), nên `cargo-deny` báo lỗi. Hai `Cargo.lock` (F-Eco và F-Builder) hạ về 1.0.228, bản có sẵn trong bộ nhớ đệm, không tải thêm. `cargo deny check` qua ở cả hai workspace.
 
 Thay đổi OpenSpec `remove-store-apps` (chủ dự án yêu cầu ngày 09/12/2026): gỡ ThesisAI và các app nhỏ khỏi kho.

@@ -586,3 +586,14 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 144. **Gỡ app trên máy chủ thật.** Việc gỡ mới làm trên kho dev (`feco-tuf remove`, `feco-catalog
      remove`), không thu hồi nên bản đã cài vẫn mở được. Khi đã có máy chủ thật, có cần báo người đang
      cài (thông báo, email), hay thu hồi hẳn (`revoke`) để app không mở được nữa?
+
+## Thay đổi hide-fcoin (10/12/2026)
+
+145. **Trang quản trị Ví F-Coin khi ẩn.** F-Coin bị ẩn với người dùng, nhưng trang `/admin/wallet` vẫn mở
+     cho quản trị viên Tài chính để xử lý nốt lệnh rút, lệnh hoàn và cấp F-Coin đang chờ. Có cần ẩn cả
+     trang này (và mục Ví F-Coin trong bảng quản trị) không?
+146. **Giá trong thương lượng dự án.** Khi ẩn F-Coin, đề nghị giá và giá thống nhất của dự án vẫn ghi theo
+     F-Coin, vì đó là giá trị hợp đồng. Có cần đổi sang ghi theo đồng (₫) hoặc ẩn đơn vị không?
+147. **Dự án đang làm dở.** Dự án đã ký quỹ trước khi ẩn vẫn bàn giao, nghiệm thu và trả F-Coin cho người
+     nhận việc được, nhưng người nhận không rút F-Coin được cho đến khi bật lại. Có cần báo trước cho các
+     bên không?

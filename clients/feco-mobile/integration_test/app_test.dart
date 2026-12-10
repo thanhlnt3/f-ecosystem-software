@@ -42,11 +42,11 @@ void main() {
     await state.start();
     await tester.pumpAndSettle();
 
-    // Sáu tab.
+    // Năm tab: F-Coin đang ẩn nên không có tab Ví (thay đổi hide-fcoin).
+    expect(find.byKey(const Key('tab-wallet')), findsNothing);
     for (final k in [
       'library',
       'store',
-      'wallet',
       'messages',
       'notifications',
       'account',
@@ -58,15 +58,12 @@ void main() {
     await tapKey(tester, 'open-binhai-office');
     expect(opened.last.host, 'binhai-office.example');
 
-    // Đăng nhập (dữ liệu mẫu), mua khi thiếu F-Coin.
-    await tapKey(tester, 'tab-wallet');
+    // Đăng nhập (dữ liệu mẫu); app có giá chưa mở bán khi F-Coin ẩn.
+    await tapKey(tester, 'tab-library');
     await tapKey(tester, 'sign-in');
-    expect(find.byKey(const Key('wallet-balance')), findsOneWidget);
     await tapKey(tester, 'tab-store');
-    await tapKey(tester, 'buy-so-tay-pro');
-    expect(find.byKey(const Key('topup')), findsOneWidget);
-    await tapKey(tester, 'topup');
-    expect(opened.last.path, '/wallet');
+    expect(find.byKey(const Key('buy-so-tay-pro')), findsNothing);
+    expect(find.byKey(const Key('not-for-sale-so-tay-pro')), findsOneWidget);
 
     // Thêm app web vào Ứng dụng của tôi.
     await tapKey(tester, 'add-binhai-office');

@@ -25,6 +25,10 @@ class ApiException implements Exception {
 /// Dữ liệu app cần (bản thật gọi máy chủ; bản mẫu trong `demo.dart`).
 abstract class Backend {
   Future<List<CatalogApp>> catalog();
+
+  /// F-Coin có bật trên máy chủ (thay đổi hide-fcoin): `false` thì ẩn tab Ví, giá và nút Mua.
+  /// Đọc từ lần tải danh mục gần nhất.
+  bool get fcoin;
   Future<Wallet> wallet();
   Future<PurchaseResult> purchase(String appId, int expectedPrice);
   Future<List<LibraryItem>> library();
@@ -127,13 +131,20 @@ class HttpBackend implements Backend {
   }
 
   @override
+  bool fcoin = false;
+
+  @override
   Future<List<CatalogApp>> catalog() async {
     final r = await _http.get(
       _api('v1/catalog'),
       headers: {'Accept': 'application/json'},
     );
     if (r.statusCode >= 400) throw _error(r);
-    return CatalogApp.listFromJson(_json(r));
+    final j = _json(r);
+    // Máy chủ cũ không có trường `fcoin`: coi như bật.
+    final f = j['fcoin'];
+    fcoin = f is bool ? f : true;
+    return CatalogApp.listFromJson(j);
   }
 
   @override

@@ -246,6 +246,7 @@ pub(crate) const JA: &[(&str, &str)] = &[
     ("Ví F-Coin đang bị khóa", "F-Coin ウォレットは凍結中"),
     ("Số dư F-Coin · bấm để nạp hoặc rút", "F-Coin 残高 · クリックで入金・出金"),
     ("Đăng nhập để mua", "ログインして購入"),
+    ("Chưa mở bán", "未発売"),
     ("Đang mua {}...", "{} を購入中..."),
     ("Mua {}?", "{} を購入しますか？"),
     ("Còn thiếu {}", "{} 不足しています"),

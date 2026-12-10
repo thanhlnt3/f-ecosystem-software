@@ -204,6 +204,12 @@ const Map<String, List<String>> strings = {
     '購入 · {n} F-Coin',
   ],
   'coins': ['{n} F-Coin', '{n} F-Coin', '{n} F-Coin', '{n} F-Coin'],
+  'not_for_sale': [
+    'Chưa mở bán',
+    'Not on sale yet',
+    'Pas encore en vente',
+    '未発売',
+  ],
   'balance': ['Số dư', 'Balance', 'Solde', '残高'],
   'rate': [
     '1 F-Coin = {vnd} ₫',

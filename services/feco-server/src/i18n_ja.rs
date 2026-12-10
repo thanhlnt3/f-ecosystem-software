@@ -625,6 +625,8 @@ pub const JA: &[(&str, &str)] = &[
     ("pay.back_to_wallet", "F-Coin ウォレットに戻る"),
     ("profile.stat.wallet", "F-Coin 残高"),
     ("admin.nav.wallet", "F-Coin ウォレット"),
+    ("store.not_for_sale", "未発売"),
+    ("proj.fund_paused", "エスクローは一時停止中です。やり取りや契約の締結は引き続きできます。入金は後日再開します。"),
     ("admin.nav.projects", "プロジェクト"),
     ("wallet.title", "F-Coin ウォレット"),
     ("wallet.balance", "残高"),

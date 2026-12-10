@@ -244,6 +244,7 @@ fn e2e_ready() -> bool {
                     ("FECO_MOMO_ACCESS_KEY", MOMO_ACCESS.to_owned()),
                     ("FECO_MOMO_SECRET_KEY", MOMO_SECRET.to_owned()),
                     ("FECO_MOMO_ENDPOINT", momo_endpoint),
+                    ("FECO_FCOIN", "true".to_owned()),
                 ]
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v))
@@ -10943,4 +10944,194 @@ async fn fcoin_payments_hardening_end_to_end() {
     wait_mail(ADMIN_EMAIL, &format!("Đối soát ngày {today}")).await;
 
     assert!(wallet::check_ledger(&db).await.unwrap().ok());
+}
+
+/// Thay đổi hide-fcoin: scenario "Thanh trên cùng khi ẩn", "App có giá khi ẩn", "App đã mua khi
+/// ẩn", "Dự án khi ẩn", "Bật lại". Máy chủ thứ hai chạy với F-Coin ẩn, dùng chung CSDL và Kratos
+/// với máy chủ kiểm thử (cookie không phân biệt cổng nên phiên đăng nhập dùng được ở cả hai).
+#[tokio::test]
+async fn fcoin_hidden_end_to_end() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    use feco_server::{
+        projects,
+        roles::{self, PlatformRole},
+        wallet,
+    };
+    let state = local_state();
+    let db = state.db.clone();
+    wallet::set_rate(&state, "e2e", 1000, "Đặt lại tỷ giá cho kiểm thử")
+        .await
+        .unwrap();
+    wallet::set_fees(&state, "e2e", wallet::Fees::default())
+        .await
+        .unwrap();
+    let mut hidden = local_state();
+    hidden.fcoin_enabled = false;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hidden_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(std::sync::Arc::new(hidden))
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap();
+    });
+    let at = |p: &str| format!("{hidden_base}{p}");
+
+    let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
+    let paid = format!("an-gia-{tag}");
+    let bought = format!("da-mua-{tag}");
+    priced_app(&state, &paid, "Sổ Hẹn", 49, None).await;
+    priced_app(&state, &bought, "Sổ Chi", 20, None).await;
+    let (email, password) = unique("an-fcoin");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Hà Ẩn Ví").await;
+    let subject = subject_of(&email).await;
+    topup_manual(&state, subject, &email, 20).await;
+    wallet::purchase(&state, subject, &email, &bought, Some(20))
+        .await
+        .unwrap();
+
+    // Thanh trên cùng khi ẩn: không có "Ví F-Coin"; /wallet trả 404.
+    let home = get(&user, &at("/")).await;
+    assert!(
+        !home.contains("nav-wallet") && !home.contains("link-wallet"),
+        "{home}"
+    );
+    assert!(!home.contains("fcoin-->"), "dấu đã được lọc");
+    for path in ["/wallet", "/wallet/stats"] {
+        let res = user.get(at(path)).send().await.unwrap();
+        assert_eq!(res.status(), 404, "{path}");
+    }
+    let store = get(&user, &at("/store")).await;
+    assert!(!store.contains(r#"name="price""#), "bộ lọc giá bị ẩn");
+
+    // App có giá khi ẩn: "Chưa mở bán", không giá, không nút Mua; mua qua API trả 404.
+    let page = get(&user, &at(&format!("/store/{paid}"))).await;
+    assert!(page.contains("not-for-sale-note"), "{page}");
+    assert!(
+        !page.contains("buy-form") && !page.contains("49 F-Coin"),
+        "{page}"
+    );
+    let res = user
+        .post(at(&format!("/store/{paid}/buy")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    let res = reqwest::Client::new()
+        .post(at("/v1/wallet/purchases"))
+        .json(&serde_json::json!({"app_id": paid, "expected_price": 49}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "fcoin_hidden");
+    let catalog: Value = reqwest::get(at("/v1/catalog"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(catalog["fcoin"], false);
+
+    // App đã mua khi ẩn: vẫn "Đã mua".
+    let page = get(&user, &at(&format!("/store/{bought}"))).await;
+    assert!(page.contains(r#"id="owned""#), "{page}");
+
+    // Dự án khi ẩn: không có ký quỹ, số dư; có ghi chú; /fund trả 404.
+    let by = roles::ChangedBy {
+        subject: None,
+        name: "e2e".into(),
+    };
+    let (lan, lan_email) = developer_user("an-nhan-viec", "Lan").await;
+    let lan_subject = subject_of(&lan_email).await;
+    projects::save_profile(
+        &state,
+        lan_subject,
+        &lan_email,
+        &format!("Lan Ẩn {tag}"),
+        "App di động",
+        "Flutter",
+        true,
+    )
+    .await
+    .unwrap();
+    roles::set_role(
+        &db,
+        subject,
+        &email,
+        PlatformRole::BusinessCustomer,
+        &[],
+        &by,
+        "Kiểm thử",
+    )
+    .await
+    .unwrap();
+    let id = projects::create(
+        &state,
+        subject,
+        &email,
+        lan_subject,
+        "App ẩn ví",
+        "Kiểm thử ẩn F-Coin",
+        Some(300),
+        Some(10),
+    )
+    .await
+    .unwrap();
+    projects::offer(&state, id, lan_subject, 300, 10, "")
+        .await
+        .unwrap();
+    let offer: uuid::Uuid = sqlx::query_scalar(
+        "SELECT id FROM project_offers WHERE project_id = $1 AND status = 'open'",
+    )
+    .bind(id)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    projects::accept_offer(&state, id, subject, offer)
+        .await
+        .unwrap();
+    let _ = lan;
+    let page = get(&user, &at(&format!("/projects/{id}"))).await;
+    assert!(page.contains("fund-paused"), "{page}");
+    assert!(
+        !page.contains("fund-card")
+            && !page.contains("project-escrow")
+            && !page.contains("my-balance"),
+        "{page}"
+    );
+    let res = user
+        .post(at(&format!("/projects/{id}/fund")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+
+    // Bật lại: máy chủ kiểm thử chạy với FECO_FCOIN=true.
+    let home = get(&user, "/").await;
+    assert!(home.contains("nav-wallet"), "{home}");
+    let page = get(&user, &format!("/store/{paid}")).await;
+    assert!(
+        page.contains("buy-form") && !page.contains("not-for-sale"),
+        "{page}"
+    );
+    let page = get(&user, &format!("/projects/{id}")).await;
+    assert!(
+        page.contains("fund-card") && !page.contains("fund-paused"),
+        "{page}"
+    );
+    let catalog: Value = reqwest::get(format!("{BASE}/v1/catalog"))
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(catalog["fcoin"], true);
 }

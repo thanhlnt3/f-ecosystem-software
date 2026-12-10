@@ -322,6 +322,8 @@ struct Shared {
     wallet: std::sync::Mutex<Option<WalletInfo>>,
     /// Giá F-Coin của app có giá (danh mục công khai).
     prices: std::sync::Mutex<std::collections::HashMap<String, i64>>,
+    /// F-Coin có bật trên máy chủ (hide-fcoin); `false` tới khi hỏi được `/v1/catalog`.
+    fcoin: std::sync::atomic::AtomicBool,
     config: Config,
     launcher: tokio::sync::Mutex<Launcher>,
     identity: Arc<Identity>,
@@ -350,6 +352,8 @@ struct View {
     notifications: Vec<feco_launcher::auth::Notification>,
     wallet: Option<WalletInfo>,
     prices: std::collections::HashMap<String, i64>,
+    /// F-Coin có bật trên máy chủ (hide-fcoin): `false` thì ẩn ví, giá, nút Mua.
+    fcoin: bool,
 }
 
 async fn snapshot(shared: &Shared) -> View {
@@ -368,6 +372,7 @@ async fn snapshot(shared: &Shared) -> View {
         notifications: shared.notifications.lock().expect("khóa").clone(),
         wallet: shared.wallet.lock().expect("khóa").clone(),
         prices: shared.prices.lock().expect("khóa").clone(),
+        fcoin: shared.fcoin.load(std::sync::atomic::Ordering::Relaxed),
     }
 }
 
@@ -380,6 +385,8 @@ enum Acquire {
     Buy(i64),
     /// App có giá, chưa đăng nhập.
     SignInToBuy(i64),
+    /// App có giá, chưa mua, khi F-Coin đang ẩn (hide-fcoin).
+    NotForSale,
 }
 
 fn acquire(view: &View, app: &str) -> Acquire {
@@ -396,6 +403,7 @@ fn acquire(view: &View, app: &str) -> Acquire {
     }
     match &view.wallet {
         Some(w) if w.owns(app) => Acquire::Install,
+        _ if !view.fcoin => Acquire::NotForSale,
         Some(_) if signed_in => Acquire::Buy(price),
         _ if signed_in => Acquire::Buy(price),
         _ => Acquire::SignInToBuy(price),
@@ -709,6 +717,7 @@ impl LauncherApp {
             notifications: std::sync::Mutex::new(Vec::new()),
             wallet: std::sync::Mutex::new(None),
             prices: std::sync::Mutex::new(Default::default()),
+            fcoin: std::sync::atomic::AtomicBool::new(false),
             config,
             launcher: tokio::sync::Mutex::new(launcher),
             identity,
@@ -2161,7 +2170,10 @@ impl LauncherApp {
                 (t("Đơn xây app"), "orders"),
                 (t("Tin nhắn"), "messages"),
                 (t("Thông báo"), "notifications"),
-            ] {
+            ]
+            .into_iter()
+            .filter(|(_, path)| *path != "wallet" || self.view.fcoin)
+            {
                 if ui.button(label).clicked() {
                     if let Ok(url) = server.join(path) {
                         actions.push(Action::OpenLink(url.to_string()));
@@ -2295,7 +2307,7 @@ impl LauncherApp {
             }
             // Hàng nút icon: đồng bộ, lối tắt theo vai trò, đăng xuất.
             ui.horizontal(|ui| self.tool_buttons(ui, actions));
-            if self.signed_in() {
+            if self.signed_in() && self.view.fcoin {
                 if let (Some(w), Some(url)) = (&self.view.wallet, self.wallet_url()) {
                     let label = coins(w.balance);
                     if icons::labeled(ui, Icon::Wallet, &label, false, width)
@@ -2389,7 +2401,7 @@ impl LauncherApp {
                 actions.push(Action::Login);
             }
             ui.separator();
-            if self.signed_in() {
+            if self.signed_in() && self.view.fcoin {
                 if let (Some(w), Some(url)) = (&self.view.wallet, self.wallet_url()) {
                     let tip = format!("{} · {}", coins(w.balance), self.wallet_tip());
                     if icons::button(ui, Icon::Wallet, &tip, false, true).clicked() {
@@ -2967,6 +2979,9 @@ impl LauncherApp {
                 if primary_button(ui, &self.prefs, enabled, Icon::Coin, &label) {
                     actions.push(Action::AskBuy(Box::new(entry.clone()), price));
                 }
+            }
+            Acquire::NotForSale => {
+                ui.weak(t("Chưa mở bán"));
             }
             Acquire::SignInToBuy(price) => {
                 ui.weak(coins(price));
@@ -4358,7 +4373,10 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
     }
     // Giá F-Coin công khai (hiện giá cả khi chưa đăng nhập); lỗi thì giữ lần trước.
     match s.identity.auth.catalog_prices().await {
-        Ok(p) => *s.prices.lock().expect("khóa") = p,
+        Ok((p, fcoin)) => {
+            *s.prices.lock().expect("khóa") = p;
+            s.fcoin.store(fcoin, std::sync::atomic::Ordering::Relaxed);
+        }
         Err(e) => eprintln!("không lấy được giá app: {e}"),
     }
     // App riêng tư (bản build của đơn xây app): chỉ hiện những app máy chủ liệt kê cho người
@@ -4577,6 +4595,7 @@ mod tests {
             }),
             wallet: signed_in.then(|| WalletInfo::from_json(&body)),
             prices: [("so-tay-pro".to_owned(), 49)].into_iter().collect(),
+            fcoin: true,
             ..Default::default()
         }
     }
@@ -4598,6 +4617,28 @@ mod tests {
             v.wallet.as_ref().unwrap().wallet_url.as_deref(),
             Some("http://127.0.0.1:8080/wallet")
         );
+    }
+
+    /// Scenario "App có giá khi ẩn", "App đã mua khi ẩn" (hide-fcoin).
+    #[test]
+    fn paid_app_not_for_sale_while_fcoin_hidden() {
+        let hide = |mut v: View| {
+            v.fcoin = false;
+            v
+        };
+        let v = hide(wallet_view(120, &[], true));
+        assert_eq!(acquire(&v, "so-tay-pro"), Acquire::NotForSale);
+        assert_eq!(acquire(&v, "free-app"), Acquire::Install);
+        let anon = hide(wallet_view(0, &[], false));
+        assert_eq!(acquire(&anon, "so-tay-pro"), Acquire::NotForSale);
+        let owned = hide(wallet_view(71, &["so-tay-pro"], true));
+        assert_eq!(acquire(&owned, "so-tay-pro"), Acquire::Install);
+        // Máy chủ cũ không có trường `fcoin`: coi như bật.
+        use feco_launcher::auth::parse_catalog_fcoin;
+        assert!(parse_catalog_fcoin(&serde_json::json!({"apps": []})));
+        assert!(!parse_catalog_fcoin(
+            &serde_json::json!({"apps": [], "fcoin": false})
+        ));
     }
 
     fn my_app(app: &str, version: &str, update: Option<&str>) -> MyApp {

@@ -52,6 +52,7 @@ pub mod ratelimit;
 pub mod status;
 pub mod ui_prefs;
 
+pub mod fcoin;
 pub mod review;
 pub mod roles;
 pub mod scan;
@@ -148,6 +149,8 @@ pub struct AppState {
     pub payment_callback_base: Url,
     /// Cho phép tạo lệnh rút F-Coin mới (`FECO_WALLET_WITHDRAWALS`).
     pub withdrawals_enabled: bool,
+    /// Hiện F-Coin (`FECO_FCOIN`); `false` thì `fcoin::gate` ẩn ví, giá và ký quỹ.
+    pub fcoin_enabled: bool,
     /// Proxy được tin `X-Forwarded-For` (`FECO_TRUSTED_PROXIES`).
     pub trusted_proxies: Vec<std::net::IpAddr>,
     /// Chat: sự kiện tin mới (từ `LISTEN feco_chat`) và người đang mở hội thoại.
@@ -254,6 +257,7 @@ impl AppState {
                 .clone()
                 .unwrap_or_else(|| a.public_url.clone()),
             withdrawals_enabled: !config.payments.withdrawals_disabled,
+            fcoin_enabled: config.payments.fcoin_enabled,
             trusted_proxies: config.security.trusted_proxies.clone(),
             chat: chat::Hub::default(),
         })
@@ -543,6 +547,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         state.clone(),
         chat_web::nav_badge,
     ))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        fcoin::gate,
+    ))
     .layer(axum::middleware::from_fn(ui_prefs::apply))
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
@@ -602,6 +610,7 @@ mod tests {
             misa: None,
             payment_callback_base: Url::parse("http://127.0.0.1:8080/").unwrap(),
             withdrawals_enabled: true,
+            fcoin_enabled: true,
             trusted_proxies: Vec::new(),
             chat: chat::Hub::default(),
         }

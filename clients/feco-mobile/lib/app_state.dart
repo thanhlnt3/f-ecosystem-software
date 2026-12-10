@@ -182,6 +182,9 @@ class AppState extends ChangeNotifier {
   /// Mở một trang của F-Eco trên web (ví, hồ sơ, dự án...).
   Future<bool> openPage(String path) => openUrl(config.page(path));
 
+  /// F-Coin có bật trên máy chủ (hide-fcoin).
+  bool get fcoin => backend.fcoin;
+
   int priceOf(CatalogApp app) => wallet?.prices[app.id] ?? app.priceCoin;
   bool owns(String appId) => wallet?.owns(appId) ?? false;
 

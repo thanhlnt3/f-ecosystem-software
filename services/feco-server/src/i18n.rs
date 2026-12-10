@@ -803,6 +803,11 @@ pub fn t(lang: Lang, key: &str) -> &'static str {
         "status.unavailable" => ("Không đọc được trạng thái hệ thống. Vui lòng thử lại sau.", "The system status could not be read. Please try again later."),
         "nav.status" => ("Trạng thái", "Status"),
         "nav.wallet" => ("Ví F-Coin", "F-Coin wallet"),
+        "store.not_for_sale" => ("Chưa mở bán", "Not on sale yet"),
+        "proj.fund_paused" => (
+            "Ký quỹ đang tạm đóng. Hai bên vẫn trao đổi và ký hợp đồng được; bước ký quỹ sẽ mở lại sau.",
+            "Escrow is paused for now. You can still talk and sign the contract; funding will reopen later.",
+        ),
         "nav.projects" => ("Dự án", "Projects"),
         "error.not_found" => ("Không tìm thấy.", "Not found."),
         "pay.back_to_wallet" => ("Về ví F-Coin", "Back to F-Coin wallet"),

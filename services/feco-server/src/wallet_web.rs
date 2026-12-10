@@ -676,6 +676,7 @@ pub async fn api_wallet(State(state): State<Arc<AppState>>, headers: HeaderMap) 
             "owned": owned,
             "prices": prices.into_iter().collect::<BTreeMap<_, _>>(),
             "wallet_url": format!("{}wallet", state.public_url),
+            "fcoin": state.fcoin_enabled,
         }))
         .into_response(),
         _ => api_problem(OrderError::Db(sqlx::Error::PoolTimedOut)),

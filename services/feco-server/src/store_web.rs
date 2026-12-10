@@ -81,6 +81,8 @@ pub struct Card {
     pub first_party: bool,
     pub summary: String,
     pub price: String,
+    /// App có giá (F-Coin): khi F-Coin ẩn thì hiện "Chưa mở bán" thay cho giá.
+    pub paid: bool,
     pub rating: String,
     pub platforms: String,
     /// Địa chỉ app web (rỗng với app desktop).
@@ -237,6 +239,7 @@ fn card(lang: Lang, l: &Listing) -> Card {
         first_party: l.first_party,
         summary: l.summary.clone(),
         price: price_label(lang, l.price_coin),
+        paid: l.price_coin > 0,
         rating: match l.rating_avg {
             Some(avg) => format!("★ {avg:.1} ({})", l.rating_count),
             None => lang.t("store.no_ratings").to_owned(),
@@ -657,7 +660,7 @@ pub async fn api_list(
     Query(q): Query<CatalogQuery>,
 ) -> Response {
     match catalog::search_cached(&state.db, &state.catalog, &q.filters()).await {
-        Ok(apps) => Json(json!({ "apps": apps })).into_response(),
+        Ok(apps) => Json(json!({ "apps": apps, "fcoin": state.fcoin_enabled })).into_response(),
         Err(e) => api_unavailable(e),
     }
 }

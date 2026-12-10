@@ -20,7 +20,8 @@ Future<void> tapKey(WidgetTester tester, String key) async {
 }
 
 class Harness {
-  Harness() {
+  Harness({bool fcoin = true})
+    : backend = DemoBackend(balance: 10, fcoin: fcoin) {
     state = AppState(
       config: AppConfig(
         server: Uri.parse('https://f-eco.example/'),
@@ -37,7 +38,7 @@ class Harness {
     );
   }
 
-  final backend = DemoBackend(balance: 10);
+  final DemoBackend backend;
   final opened = <Uri>[];
   late final AppState state;
 
@@ -81,6 +82,29 @@ void main() {
     expect(find.byKey(const Key('desktop-vpdf')), findsOneWidget);
     expect(find.text('Dùng trên máy tính qua F-Launcher'), findsOneWidget);
     expect(find.byKey(const Key('open-vpdf')), findsNothing);
+  });
+
+  testWidgets('scenario_f_coin_an', (tester) async {
+    // Thay đổi hide-fcoin: F-Coin ẩn thì không có tab Ví, app có giá chưa mở bán.
+    final h = Harness(fcoin: false);
+    await h.pump(tester);
+    await h.state.signIn();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tab-wallet')), findsNothing);
+    for (final k in [
+      'library',
+      'store',
+      'messages',
+      'notifications',
+      'account',
+    ]) {
+      expect(find.byKey(Key('tab-$k')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('buy-so-tay-pro')), findsNothing);
+    expect(find.byKey(const Key('not-for-sale-so-tay-pro')), findsOneWidget);
+    expect(find.text('49 F-Coin'), findsNothing);
+    await tapKey(tester, 'tab-account');
+    expect(find.byKey(const Key('sign-out')), findsOneWidget);
   });
 
   testWidgets('scenario_khong_du_f_coin', (tester) async {

@@ -5,6 +5,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > **Version 1.23.0** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into F-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into F-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, F-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
+> - **F-Coin is temporarily hidden** on the web, F-Launcher and mobile (`FECO_FCOIN=false`, the default): no wallet, app prices or project escrow; paid apps show "Not on sale yet". Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
 > - Accounts: sign-up, email verification, sign-in, password-guessing protection, two-factor authentication (TOTP, recovery codes), signed-in devices, password recovery, account deletion after a 30-day waiting period.
 > - Single sign-on for sub-apps via OAuth 2.0/OIDC, a scope-based consent screen, the `/v1/me` API, a connected-apps page, permission revocation, webhooks, personal data export.
 > - Web UI in Vietnamese, English, French and Japanese; the Appearance (Giao diện) page (`/preferences`) lets you choose language, theme, accent color, the same 10 styles as F-Launcher, density and font size. A profile page for signed-in users (role, stat cards, security, privacy). Documentation has English versions in `docs/en/`.
@@ -730,6 +731,8 @@ Without ZaloPay keys the payment page reports that the gateway is not configured
 
 F-Coin is a payment unit used only inside F-Eco. The initial rate is 1 F-Coin = 1,000 VND; a Finance administrator can change it.
 
+> F-Coin is temporarily hidden. To try the wallet, app purchases and project escrow in this section, run `feco-server` with `FECO_FCOIN=true`. While hidden, `/wallet` returns 404, paid apps show "Not on sale yet" and project pages say "Escrow is paused"; the F-Coin wallet admin page stays open to Finance to settle pending withdrawals and refunds.
+
 1. **Wallet**: open http://127.0.0.1:8080/wallet.
    - Top up: enter an amount of F-Coin (10–50,000) and choose a payment gateway (configure the ZaloPay, VNPAY or MoMo sandbox from steps 10 and 11). The F-Coin is added when the gateway confirms the payment.
    - On a dev machine without a gateway: record the payment with `feco-catalog` or the manual payment page.
@@ -862,6 +865,7 @@ The main `feco-server` APIs:
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Where source code declared as a GitHub repository and commit is downloaded from |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email of the default administrator account; required outside dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (generated) | Secret file with the initial password (≥ 12 characters), used only when the account is created; required outside dev |
+| `FECO_FCOIN` | `false` | `true`: show F-Coin (wallet, app prices, Buy buttons, project escrow) on the web, F-Launcher and mobile. `false`: temporarily hidden, data is kept |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: stop accepting new F-Coin withdrawals (pending ones are still processed) |
 | `RUST_LOG` | `info` | Log level, for example `debug` |
 

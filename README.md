@@ -5,6 +5,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > **Phiên bản 1.23.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào F-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào F-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, F-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
+> - **F-Coin đang tạm ẩn** trên web, F-Launcher và điện thoại (`FECO_FCOIN=false`, mặc định): không có ví, giá app hay ký quỹ dự án; app có giá hiện "Chưa mở bán". Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
 > - Tài khoản: đăng ký, xác minh email, đăng nhập, chống dò mật khẩu, xác thực hai lớp (TOTP, mã khôi phục), thiết bị đang đăng nhập, khôi phục mật khẩu, xóa tài khoản sau 30 ngày chờ.
 > - Đăng nhập một lần cho app con qua OAuth 2.0/OIDC, màn hình đồng ý theo scope, API `/v1/me`, trang ứng dụng đã kết nối, thu hồi quyền, webhook, xuất dữ liệu cá nhân.
 > - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như F-Launcher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
@@ -729,6 +730,8 @@ Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; �
 
 F-Coin là đơn vị thanh toán chỉ dùng trong F-Eco. Tỷ giá ban đầu là 1 F-Coin = 1.000 ₫; quản trị viên Tài chính đổi được tỷ giá.
 
+> F-Coin đang tạm ẩn. Để dùng thử ví, mua app và ký quỹ dự án ở mục này, chạy `feco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá hiện "Chưa mở bán", trang dự án ghi "Ký quỹ đang tạm đóng"; trang quản trị Ví F-Coin vẫn mở cho Tài chính để xử lý lệnh rút, lệnh hoàn đang chờ.
+
 1. **Ví**: mở http://127.0.0.1:8080/wallet.
    - Nạp: nhập số F-Coin (10–50.000), chọn cổng thanh toán (cần cấu hình ZaloPay, VNPAY hoặc MoMo sandbox ở bước 10 và 11). Cổng xác nhận đã thu thì F-Coin vào ví.
    - Ở máy dev chưa có cổng: dùng `feco-catalog` hoặc trang thanh toán thủ công để ghi nhận.
@@ -861,6 +864,7 @@ Các API chính của `feco-server`:
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Nơi tải mã nguồn khai bằng repo GitHub và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (tự sinh) | Tệp bí mật chứa mật khẩu ban đầu (≥ 12 ký tự), chỉ dùng khi tạo tài khoản; bắt buộc ngoài dev |
+| `FECO_FCOIN` | `false` | `true`: hiện F-Coin (ví, giá app, nút Mua, ký quỹ dự án) trên web, F-Launcher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: tạm ngừng nhận lệnh rút F-Coin mới (lệnh đang chờ vẫn xử lý) |
 | `RUST_LOG` | `info` | Mức nhật ký, ví dụ `debug` |
 

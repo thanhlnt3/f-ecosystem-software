@@ -625,6 +625,8 @@ pub const FR: &[(&str, &str)] = &[
     ("pay.back_to_wallet", "Retour au portefeuille F-Coin"),
     ("profile.stat.wallet", "Solde F-Coin"),
     ("admin.nav.wallet", "Portefeuille F-Coin"),
+    ("store.not_for_sale", "Pas encore en vente"),
+    ("proj.fund_paused", "Le séquestre est suspendu pour le moment. Vous pouvez toujours discuter et signer le contrat ; le financement rouvrira plus tard."),
     ("admin.nav.projects", "Projets"),
     ("wallet.title", "Portefeuille F-Coin"),
     ("wallet.balance", "Solde"),
