@@ -16,4 +16,5 @@
 - [x] 2.1 Test và kiểm tra: máy chủ, launcher, V-Builder (`cargo xtask layers`, `locks`, `i18n-coverage`, `secrets`, `tools --check`), clippy, fmt, Flutter, E2E, tài liệu song ngữ
   Đã xác minh (11/12/2026): máy chủ 195 test đơn vị; E2E 47 qua, 1 bỏ qua (Kratos gửi thư qua Mailpit); các gói còn lại của workspace 223 test; V-Builder 2865 test, clippy `-D warnings`, `xtask layers/locks/i18n-coverage/secrets/tools --check` sạch; clippy và `cargo fmt --check` của cả hai workspace sạch; `flutter analyze` sạch, `flutter test` 33 qua; `check-docs-i18n.py` đủ 8 cặp; `openspec validate --strict` hợp lệ.
 - [x] 2.2 CHANGELOG, QUESTIONS.md 153–156
-- [ ] 2.3 Dựng bản release, chép vào thư mục chạy, mở V-Launcher và V-Builder
+- [x] 2.3 Dựng bản release, chép vào thư mục chạy, mở V-Launcher và V-Builder
+  Đã xác minh (11/12/2026): `cargo build --release` dựng `veco-server.exe`, `v-launcher.exe`, `v-builder.exe`, `v-builder-cli.exe`; `veco-server` trả `/healthz` 1.23.0, trang chủ "Trang chủ · V-Eco", `/favicon.svg` là logo mới; cửa sổ "V-Launcher" và "V-Builder" mở được.
