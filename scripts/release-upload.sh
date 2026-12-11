@@ -3,7 +3,7 @@
 # hành không tính vào hạn mức lưu artifact của GitHub Actions, nên bản phát hành không phụ thuộc
 # hạn mức đó (repo riêng tư dùng hết hạn mức thì upload-artifact hỏng).
 #
-#   GH_TOKEN=... GITHUB_REF_NAME=v1.23.0 scripts/release-upload.sh dist/*.zip
+#   GH_TOKEN=... GITHUB_REF_NAME=v1.24.0 scripts/release-upload.sh dist/*.zip
 #
 # Các job dựng chạy song song: job nào tới trước thì tạo bản nháp, job sau dùng lại bản đó.
 set -euo pipefail

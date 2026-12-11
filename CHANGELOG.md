@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.24.0 (11/12/2026)
 
 Thay đổi OpenSpec `rename-to-v-eco` (chủ dự án yêu cầu ngày 11/12/2026): hệ sinh thái đổi tên từ F-Eco sang V-Eco, các ứng dụng đổi tiền tố "F-" thành "V-".
 
