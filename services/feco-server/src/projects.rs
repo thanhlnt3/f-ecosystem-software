@@ -2,7 +2,7 @@
 //! fcoin-wallet-and-marketplace, design R7–R8).
 //!
 //! Luồng: hồ sơ nhận việc → khách gửi yêu cầu → thương lượng (đề nghị giá, thời hạn qua lại) →
-//! chốt giá → (hợp đồng nếu có) → ký quỹ F-Coin → bàn giao → chấp nhận (giải ngân) hoặc yêu cầu
+//! chốt giá → (hợp đồng nếu có) → ký quỹ V-Coin → bàn giao → chấp nhận (giải ngân) hoặc yêu cầu
 //! sửa → tranh chấp do Quản lý dự án xử lý.
 //!
 //! Mỗi bước khóa dòng dự án (`FOR UPDATE`) và ghi bút toán ví trong cùng giao dịch Postgres với
@@ -542,8 +542,8 @@ pub async fn offer(
     if !(1..=100_000_000).contains(&price_coin) || !(1..=3650).contains(&days) {
         return Err(bad(
             "invalid_request",
-            "Giá phải từ 1 F-Coin và thời hạn từ 1 đến 3.650 ngày.",
-            "The price must be at least 1 F-Coin and the timeframe 1–3,650 days.",
+            "Giá phải từ 1 V-Coin và thời hạn từ 1 đến 3.650 ngày.",
+            "The price must be at least 1 V-Coin and the timeframe 1–3,650 days.",
         ));
     }
     let mut tx = state.db.begin().await?;
@@ -917,7 +917,7 @@ pub async fn deliver(
     Ok(())
 }
 
-/// Chuyển F-Coin từ ký quỹ: `to_provider` cho người nhận việc (trừ phí), phần còn lại hoàn khách.
+/// Chuyển V-Coin từ ký quỹ: `to_provider` cho người nhận việc (trừ phí), phần còn lại hoàn khách.
 async fn settle_escrow(
     tx: &mut Tx<'_>,
     p: &Project,
@@ -1040,7 +1040,7 @@ pub async fn accept_delivery(state: &AppState, id: Uuid, subject: Uuid) -> Order
     Ok(())
 }
 
-/// Khách yêu cầu sửa bản bàn giao: dự án quay lại "Đang làm", F-Coin vẫn trong ký quỹ.
+/// Khách yêu cầu sửa bản bàn giao: dự án quay lại "Đang làm", V-Coin vẫn trong ký quỹ.
 pub async fn request_revision(
     state: &AppState,
     id: Uuid,
@@ -1165,18 +1165,18 @@ pub async fn dispute(state: &AppState, id: Uuid, subject: Uuid, reason: &str) ->
         side.other(),
         (
             format!("Dự án {} có tranh chấp", p.code),
-            format!("Bên kia đã mở tranh chấp: {reason}. Quản lý dự án của F-Eco sẽ liên hệ."),
+            format!("Bên kia đã mở tranh chấp: {reason}. Quản lý dự án của V-Eco sẽ liên hệ."),
         ),
         (
             format!("Dispute on project {}", p.code),
-            format!("The other side opened a dispute: {reason}. An F-Eco project manager will be in touch."),
+            format!("The other side opened a dispute: {reason}. An V-Eco project manager will be in touch."),
         ),
     )
     .await;
     Ok(())
 }
 
-/// Quản lý dự án xử lý tranh chấp: `to_provider` F-Coin cho người nhận việc, phần còn lại hoàn khách.
+/// Quản lý dự án xử lý tranh chấp: `to_provider` V-Coin cho người nhận việc, phần còn lại hoàn khách.
 pub async fn resolve(
     state: &AppState,
     id: Uuid,
@@ -1293,14 +1293,14 @@ pub fn contract_body(
     let mut s = format!(
         "HỢP ĐỒNG PHÁT TRIỂN PHẦN MỀM\nSố: {number}\nNgày lập: {date}\nDự án: {code} – {title}\n\n\
          BÊN A (Bên đặt hàng): {customer_name}\nBÊN B (Bên thực hiện): {provider_name}\n\n\
-         Điều 1. Phạm vi công việc\nBên B phát triển phần mềm theo mô tả của dự án {code} trên F-Eco:\n{desc}\n\n\
-         Điều 2. Giá và thanh toán\nGiá trọn gói: {price_coin} ({price_vnd} theo tỷ giá {rate} cho 1 F-Coin tại ngày lập). \
-         Bên A ký quỹ toàn bộ giá bằng F-Coin trên F-Eco trước khi Bên B bắt đầu; F-Eco giải ngân cho Bên B khi Bên A chấp nhận bàn giao.\n\n\
+         Điều 1. Phạm vi công việc\nBên B phát triển phần mềm theo mô tả của dự án {code} trên V-Eco:\n{desc}\n\n\
+         Điều 2. Giá và thanh toán\nGiá trọn gói: {price_coin} ({price_vnd} theo tỷ giá {rate} cho 1 V-Coin tại ngày lập). \
+         Bên A ký quỹ toàn bộ giá bằng V-Coin trên V-Eco trước khi Bên B bắt đầu; V-Eco giải ngân cho Bên B khi Bên A chấp nhận bàn giao.\n\n\
          Điều 3. Thời hạn\nBên B bàn giao trong {days} ngày kể từ ngày Bên A ký quỹ.\n\n\
-         Điều 4. Bàn giao và nghiệm thu\nBên B bàn giao qua F-Eco kèm mô tả và đường dẫn hoặc mã app. Bên A chấp nhận hoặc yêu cầu sửa kèm lý do. \
-         Chấp nhận bàn giao trên F-Eco là nghiệm thu.\n\n\
+         Điều 4. Bàn giao và nghiệm thu\nBên B bàn giao qua V-Eco kèm mô tả và đường dẫn hoặc mã app. Bên A chấp nhận hoặc yêu cầu sửa kèm lý do. \
+         Chấp nhận bàn giao trên V-Eco là nghiệm thu.\n\n\
          Điều 5. Quyền sở hữu mã nguồn\nSau khi được thanh toán đủ, quyền sở hữu mã nguồn và sản phẩm bàn giao thuộc Bên A, trừ thư viện bên thứ ba theo giấy phép của chúng.\n\n\
-         Điều 6. Tranh chấp\nHai bên thương lượng trước. Không thống nhất được thì một bên mở tranh chấp trên F-Eco; quyết định chia ký quỹ của F-Eco không thay thế quyền khởi kiện theo pháp luật Việt Nam.\n",
+         Điều 6. Tranh chấp\nHai bên thương lượng trước. Không thống nhất được thì một bên mở tranh chấp trên V-Eco; quyết định chia ký quỹ của V-Eco không thay thế quyền khởi kiện theo pháp luật Việt Nam.\n",
         code = p.code,
         title = p.title,
         desc = p.description,
@@ -1312,7 +1312,7 @@ pub fn contract_body(
     if !extra.is_empty() {
         s.push_str(&format!("\nĐiều 7. Điều khoản bổ sung\n{extra}\n"));
     }
-    s.push_str("\nHợp đồng được ký điện tử trên F-Eco: mỗi bên đánh dấu đồng ý và nhập họ tên đại diện. F-Eco lưu nội dung, mã băm SHA-256, người ký và thời điểm ký.\n");
+    s.push_str("\nHợp đồng được ký điện tử trên V-Eco: mỗi bên đánh dấu đồng ý và nhập họ tên đại diện. V-Eco lưu nội dung, mã băm SHA-256, người ký và thời điểm ký.\n");
     s
 }
 
@@ -1594,7 +1594,7 @@ mod tests {
         );
         assert!(body.contains("Số: HD-000001"));
         assert!(body.contains("BÊN A (Bên đặt hàng): Công ty TNHH Minh An"));
-        assert!(body.contains("650 F-Coin (650.000 ₫"));
+        assert!(body.contains("650 V-Coin (650.000 ₫"));
         assert!(body.contains("trong 20 ngày"));
         assert!(body.contains("Điều 7. Điều khoản bổ sung\nBảo hành 3 tháng."));
         let without = contract_body("HD-000001", &p, "A B", "C D", 1000, "", "15/11/2026");

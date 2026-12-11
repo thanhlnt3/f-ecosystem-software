@@ -26,7 +26,7 @@ Nền tảng SHALL quét lại mã nguồn của mọi phiên bản đang phát 
 - **THEN** trang phiên bản của nhà phát triển hiện báo cáo mới
 
 ### Requirement: Quét lại app tích hợp định kỳ
-App tích hợp từ bên ngoài (Mentor, ThesisAI) SHALL được quét lại ở commit đã ghi mỗi tuần, kể cả khi repo F-Eco không có thay đổi. Phát hiện `critical` chưa được cho phép MUST làm lần quét thất bại để chủ repo được báo.
+App tích hợp từ bên ngoài (Mentor, ThesisAI) SHALL được quét lại ở commit đã ghi mỗi tuần, kể cả khi repo V-Eco không có thay đổi. Phát hiện `critical` chưa được cho phép MUST làm lần quét thất bại để chủ repo được báo.
 
 #### Scenario: Quét hằng tuần
 - **WHEN** tới thứ Hai hằng tuần

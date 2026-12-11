@@ -1,12 +1,18 @@
 [package]
 name = "feco-server"
-description = "Dịch vụ HTTP của F-Eco"
+default-run = "veco-server"
+description = "Dịch vụ HTTP của V-Eco"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+
+# Tên file chạy theo tên V-Eco; tên gói giữ nguyên.
+[[bin]]
+name = "veco-server"
+path = "src/main.rs"
 
 [dependencies]
 feco-core.workspace = true

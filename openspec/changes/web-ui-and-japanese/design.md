@@ -4,13 +4,13 @@
 
 - **Web**: dùng askama. Mọi template nhận `i18n: Lang` (tiếng Việt, tiếng Anh) và kế thừa `base.html`, một khung `main` hẹp với CSS nội tuyến. Ngôn ngữ lưu trong cookie `feco_lang`.
 - **Bảng quản trị**: cũng chỉ là một trang con của khung đó.
-- **F-Launcher**: có `i18n.rs` (Việt, Anh, Pháp) và `style.rs` (10 phong cách, kiểm độ tương phản WCAG).
+- **V-Launcher**: có `i18n.rs` (Việt, Anh, Pháp) và `style.rs` (10 phong cách, kiểm độ tương phản WCAG).
 
 ## Goals / Non-Goals
 
 **Goals**
 - Đổi ngôn ngữ và giao diện web ngay, không cần đăng nhập, không phụ thuộc JavaScript.
-- Một nguồn bảng màu cho F-Launcher và web.
+- Một nguồn bảng màu cho V-Launcher và web.
 - Dashboard cho người quản trị thấy ngay việc cần làm theo vai trò.
 
 **Non-Goals**
@@ -50,7 +50,7 @@
   - `Shape` (bo góc, khoảng cách);
   - `motif`;
   - hàm độ tương phản WCAG cùng test.
-- F-Launcher `style.rs` giữ tên hiển thị (qua `t()`) và chuyển dữ liệu từ `feco_core`.
+- V-Launcher `style.rs` giữ tên hiển thị (qua `t()`) và chuyển dữ liệu từ `feco_core`.
 - Web dùng cùng dữ liệu để sinh CSS. Không còn hai bảng màu phải giữ khớp tay.
 
 ### W4. Dashboard quản trị
@@ -80,7 +80,7 @@
 - `admin::gate` bỏ kiểm passkey khi cờ bật; mọi kiểm tra khác giữ nguyên (đăng nhập, là thành viên quản trị, vai trò con).
 - Trang quản trị hiện dải cảnh báo khi cờ bật.
 
-### W6. F-Launcher tiếng Nhật
+### W6. V-Launcher tiếng Nhật
 
 - `Language::Ja`, tên `日本語`. Bản tiếng Nhật nằm ở bảng riêng `i18n_ja.rs` (`JA`: khóa tiếng Việt, tiếng Nhật), giống cách làm ở web, để không sửa lại từng dòng của `TABLE`; test kiểm mọi khóa của `TABLE` có bản tiếng Nhật với cùng số `{}` và `JA` không có khóa thừa.
 - **Phông chữ**: Segoe UI không có chữ Nhật, nên launcher nạp thêm phông dự phòng của hệ điều hành:

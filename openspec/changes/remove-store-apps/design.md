@@ -4,8 +4,8 @@
 
 Mỗi app trong `thesisai`, `f-notes`, `f-timer`, `kibi`, `bottom`, `eframe-template`:
 
-1. `feco-tuf remove --app <id>`: bỏ mọi target của app khỏi metadata TUF đã ký (không thu hồi). Launcher không còn thấy app trong Cửa hàng; bản đã cài vẫn mở được.
-2. `feco-catalog remove <id> "<lý do>"`: gỡ app khỏi danh mục F-Store, ghi nhật ký kiểm toán.
+1. `veco-tuf remove --app <id>`: bỏ mọi target của app khỏi metadata TUF đã ký (không thu hồi). Launcher không còn thấy app trong Cửa hàng; bản đã cài vẫn mở được.
+2. `veco-catalog remove <id> "<lý do>"`: gỡ app khỏi danh mục V-Store, ghi nhật ký kiểm toán.
 3. Xóa `.dev/catalog-<id>.json`. Xóa client OAuth của app trong Hydra và tệp `.dev/<id>-client-id`, `.dev/thesisai-client-secret`.
 
 Giống `scripts/dev-launcher.sh remove-demo`. Không cần lệnh mới.
@@ -33,5 +33,5 @@ Riêng yêu cầu "Quét lại app tích hợp định kỳ" của dependency-re
 Dựng bản release trên máy dev, chung `CARGO_TARGET_DIR=C:/t/feco-test`, rồi chép sang `C:\t\feco-run`:
 
 - **Máy tính**: `feco-launcher`, `f-builder` (workspace riêng `clients/f-builder`).
-- **Web**: `feco-server` (giao diện web nằm trong máy chủ) và `feco-catalog`.
+- **Web**: `veco-server` (giao diện web nằm trong máy chủ) và `veco-catalog`.
 - **Di động**: `flutter build web`. Máy dev không có Android SDK, Xcode nên APK, iOS do `release.yml` dựng.

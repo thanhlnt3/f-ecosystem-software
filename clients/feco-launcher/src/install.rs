@@ -22,12 +22,12 @@ pub const UPDATE_CHECK_INTERVAL: SignedDuration = SignedDuration::from_hours(6);
 /// Thời gian tối đa từ lần đồng bộ thành công gần nhất mà app đã cài vẫn mở được khi ngoại tuyến.
 pub const MAX_OFFLINE: SignedDuration = SignedDuration::from_hours(7 * 24);
 
-/// Mã app dành riêng cho gói của chính F-Launcher trong kho phân phối (thay đổi
+/// Mã app dành riêng cho gói của chính V-Launcher trong kho phân phối (thay đổi
 /// launcher-self-update). Gói này không hiện trong Cửa hàng hay Thư viện.
 pub const SELF_APP: &str = "feco-launcher";
 
 /// Thông báo khi metadata phân phối hết hạn (tiếng Việt; giao diện dịch bằng `i18n::t`).
-pub const EXPIRED_METADATA_NOTICE: &str = "Dữ liệu phân phối của máy chủ đã hết hạn nên danh mục chưa cập nhật được. Các app đã cài vẫn mở được; F-Launcher sẽ tự thử lại. Nếu giờ trên máy tính đang sai, hãy chỉnh lại giờ.";
+pub const EXPIRED_METADATA_NOTICE: &str = "Dữ liệu phân phối của máy chủ đã hết hạn nên danh mục chưa cập nhật được. Các app đã cài vẫn mở được; V-Launcher sẽ tự thử lại. Nếu giờ trên máy tính đang sai, hãy chỉnh lại giờ.";
 /// Thông báo khi metadata phân phối không hợp lệ.
 pub const INVALID_METADATA_NOTICE: &str = "Dữ liệu phân phối từ máy chủ không hợp lệ nên đã bị từ chối. Danh mục chưa cập nhật được; các app đã cài vẫn mở được.";
 
@@ -263,7 +263,7 @@ impl Launcher {
             .collect()
     }
 
-    /// Bản F-Launcher mới hơn `current` cho nền tảng của máy, trong kho phân phối đã ký (thay đổi
+    /// Bản V-Launcher mới hơn `current` cho nền tảng của máy, trong kho phân phối đã ký (thay đổi
     /// launcher-self-update, design S1). Bản đã thu hồi không tính.
     pub fn self_update(&self, current: &str) -> Option<&CatalogEntry> {
         self.state
@@ -275,12 +275,12 @@ impl Launcher {
             .max_by(|a, b| compare(&a.version, &b.version))
     }
 
-    /// Phiên bản F-Launcher đã tải xong, chờ cài khi khởi động lại.
+    /// Phiên bản V-Launcher đã tải xong, chờ cài khi khởi động lại.
     pub fn pending_self_update(&self) -> Option<String> {
         crate::selfupdate::read_pending(&self.paths.self_update()).map(|p| p.version)
     }
 
-    /// Tải bản F-Launcher mới qua kho phân phối (chữ ký, hash, độ dài), giải nén vào
+    /// Tải bản V-Launcher mới qua kho phân phối (chữ ký, hash, độ dài), giải nén vào
     /// `self-update/<phiên bản>/` và ghi `pending.json` (design S2). Trả tệp chạy của bản mới.
     pub async fn stage_self_update(
         &mut self,
@@ -289,7 +289,7 @@ impl Launcher {
         if entry.app != SELF_APP || !safe_component(&entry.version) || !safe_relative(&entry.entry)
         {
             let err = LauncherError::InvalidPackage(format!(
-                "không phải gói F-Launcher hợp lệ: {entry:?}"
+                "không phải gói V-Launcher hợp lệ: {entry:?}"
             ));
             self.events.record(
                 "invalid_package",

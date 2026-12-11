@@ -1,9 +1,9 @@
-﻿# Đo thời gian khởi động của F-Launcher (tasks.md 15.2: dưới 3 giây).
+﻿# Đo thời gian khởi động của V-Launcher (tasks.md 15.2: dưới 3 giây).
 #
 # Chạy launcher nhiều lần với FECO_LAUNCHER_STARTUP_PROBE: launcher ghi số mili giây từ lúc tiến
 # trình bắt đầu tới khung hình đầu tiên rồi tự thoát. Script in từng lần, trung vị và lần lâu nhất.
 #
-#   powershell -ExecutionPolicy Bypass -File scripts\measure-launcher-startup.ps1 -Exe <feco-launcher.exe> [-Runs 5]
+#   powershell -ExecutionPolicy Bypass -File scripts\measure-launcher-startup.ps1 -Exe <v-launcher.exe> [-Runs 5]
 #
 # Cần các biến môi trường launcher thường dùng (FECO_LAUNCHER_TUF, FECO_LAUNCHER_CLIENT_ID...),
 # ví dụ đặt sẵn như .dev\run-launcher.ps1.

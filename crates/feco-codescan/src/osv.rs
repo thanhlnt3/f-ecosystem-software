@@ -6,7 +6,7 @@
 //!   `database_specific.severity`, hoặc tính điểm CVSS v3 từ vector.
 //! - CRITICAL thành phát hiện `critical`, HIGH thành `high`; MODERATE, LOW và không rõ thành
 //!   `medium` (thay đổi osv-critical-severity). Duyệt app vẫn không tự từ chối vì lỗ hổng thư viện
-//!   (`feco-server` `source_scan::decide`).
+//!   (`veco-server` `source_scan::decide`).
 
 use std::{
     collections::{BTreeMap, HashMap},

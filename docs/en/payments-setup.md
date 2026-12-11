@@ -2,10 +2,10 @@
 
 > English translation of [the Vietnamese original](../payments-setup.md). If they differ, the Vietnamese version is authoritative.
 
-This document is for F-Eco operators. It covers:
+This document is for V-Eco operators. It covers:
 - registering sandbox accounts for ZaloPay, VNPAY, MoMo and MISA meInvoice;
-- setting environment variables for `feco-server`;
-- checking the configuration with `feco-catalog payments-check`;
+- setting environment variables for `veco-server`;
+- checking the configuration with `veco-catalog payments-check`;
 - testing real callbacks through a tunnel;
 - configuring the email sending domain (SPF, DKIM, DMARC).
 
@@ -14,7 +14,7 @@ The code already has adapters for all four services (tasks.md 13.2, 13.4, 14.3).
 > Never put keys in source code or commit them. Keys live only in environment variables or a secret store.
 > Each gateway must have **all variables** in its table set (except those marked "optional"), or
 > none at all. If any are missing, the server reports which variable is missing and does not start.
-> Outside the `production` environment, `feco-server` accepts only the gateway's sandbox addresses: if
+> Outside the `production` environment, `veco-server` accepts only the gateway's sandbox addresses: if
 > one points at a real gateway, the server does not start.
 
 ## 1. Checking the configuration with one command
@@ -22,7 +22,7 @@ The code already has adapters for all four services (tasks.md 13.2, 13.4, 14.3).
 Set the environment variables as described in the sections below, then run:
 
 ```bash
-cargo run -p feco-server --bin feco-catalog -- payments-check
+cargo run -p feco-server --bin veco-catalog -- payments-check
 ```
 
 The command sends each gateway a harmless query using a random order ID: it creates no order, charges no money and issues no invoice. Each line printed shows one of three results (the result strings are program output and stay in Vietnamese):
@@ -47,7 +47,7 @@ The command exits with a non-zero code if any line shows `LỖI`, so it can be u
   | `FECO_ZALOPAY_KEY2` | verifies callback signatures |
   | `FECO_ZALOPAY_ENDPOINT` | sandbox: `https://sb-openapi.zalopay.vn/` |
 
-- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. F-Eco sends this address with each order; it does not need to be registered in advance.
+- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. V-Eco sends this address with each order; it does not need to be registered in advance.
 - **Real test**:
   ```bash
   FECO_ZALOPAY_SANDBOX_APP_ID=… FECO_ZALOPAY_SANDBOX_KEY1=… FECO_ZALOPAY_SANDBOX_KEY2=… \
@@ -85,7 +85,7 @@ The command exits with a non-zero code if any line shows `LỖI`, so it can be u
   | `FECO_MOMO_SECRET_KEY` | HMAC-SHA256 signing key |
   | `FECO_MOMO_ENDPOINT` | sandbox: `https://test-payment.momo.vn/v2/gateway/api/create` |
 
-- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; F-Eco returns 204). F-Eco sends this address with each order.
+- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; V-Eco returns 204). V-Eco sends this address with each order.
 - **Check**: `payments-check` queries an order that does not exist.
   - `resultCode` 42 (order does not exist): passed.
   - 11 (invalid signature or access denied): error.
@@ -100,37 +100,37 @@ The command exits with a non-zero code if any line shows `LỖI`, so it can be u
 
 - **Registration**: the business's meInvoice account, plus an application at `developer.misa.vn` to obtain the `ClientID` and `ClientSecret`. You also need:
   - an invoice series registered with the tax authority;
-  - an HSM digital signing certificate (F-Eco issues with `SignType` 2).
+  - an HSM digital signing certificate (V-Eco issues with `SignType` 2).
 - **Environment variables**:
 
   | Variable | Value |
   |---|---|
   | `FECO_MISA_CLIENT_ID`, `FECO_MISA_CLIENT_SECRET` | application at MISA Developer |
-  | `FECO_MISA_TAX_CODE` | F-Eco's tax code |
+  | `FECO_MISA_TAX_CODE` | V-Eco's tax code |
   | `FECO_MISA_USERNAME`, `FECO_MISA_PASSWORD` | meInvoice account |
   | `FECO_MISA_INV_SERIES` | invoice series, for example `1C26TFE` |
   | `FECO_MISA_VAT_RATE` | VAT rate, to be confirmed by accounting (QUESTIONS.md 62) |
   | `FECO_MISA_ENDPOINT` | the account's meInvoice API address |
 
-  Without these variables, F-Eco still creates a **draft invoice** (HTML) attached to the email.
+  Without these variables, V-Eco still creates a **draft invoice** (HTML) attached to the email.
 - **Check**: `payments-check` fetches a new token. No invoice is issued.
 - **Needs real testing** (QUESTIONS.md 67): adjustment (reduction) invoices and the `OrgInvDate` format.
 
 ## 6. Testing real callbacks through a tunnel
 
-The gateway must be able to reach the F-Eco server, so on a development machine you need to open a temporary tunnel:
+The gateway must be able to reach the V-Eco server, so on a development machine you need to open a temporary tunnel:
 
 ```bash
 ~/.local/feco-devtools/cloudflared tunnel --url http://127.0.0.1:8080
-# take the https://….trycloudflare.com address it prints, then run feco-server with
+# take the https://….trycloudflare.com address it prints, then run veco-server with
 FECO_PAYMENT_CALLBACK_BASE=https://….trycloudflare.com/
 ```
 
 Then:
-1. Create a payment request for a test order (`feco-catalog payment-link <order ID>`), then open the gateway's payment page **in your own browser**. The development environment's built-in browser blocks some resources on the gateway pages.
+1. Create a payment request for a test order (`veco-catalog payment-link <order ID>`), then open the gateway's payment page **in your own browser**. The development environment's built-in browser blocks some resources on the gateway pages.
 2. Pay with the gateway's sandbox wallet or test card.
 3. Check `/payments`: the transaction should change to "Thành công" (success) thanks to the callback, without waiting for an active query.
-4. Make a partial refund with `feco-catalog refund <transaction-id> <amount> <reason>`, then run `feco-catalog payments-due` to query the refund result.
+4. Make a partial refund with `veco-catalog refund <transaction-id> <amount> <reason>`, then run `veco-catalog payments-due` to query the refund result.
 
 ## 7. Email sending domain (SPF, DKIM, DMARC)
 
@@ -138,7 +138,7 @@ Then:
 2. Set `FECO_SMTP_URL=smtps://user:pass@smtp.example:465`. Production requires TLS.
 3. Add the DNS records. Check with the command below, and rerun until every line reports "đạt" (passed):
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- mail-dns <domain> <DKIM selector>
+   cargo run -p feco-server --bin veco-catalog -- mail-dns <domain> <DKIM selector>
    ```
 
 ## 8. Notification language

@@ -275,7 +275,7 @@ pub async fn list_for(db: &Db, customer: Uuid) -> OrderResult<Vec<Order>> {
     Ok(rows.into_iter().map(order_from).collect())
 }
 
-/// Đơn theo trạng thái (cho đội F-Eco), mới nhất trước.
+/// Đơn theo trạng thái (cho đội V-Eco), mới nhất trước.
 pub async fn list_by_status(db: &Db, status: Option<Status>) -> OrderResult<Vec<Order>> {
     let rows: Vec<OrderRow> = match status {
         Some(s) => {
@@ -377,7 +377,7 @@ pub async fn history(db: &Db, order: Uuid) -> OrderResult<Vec<Event>> {
         .collect())
 }
 
-/// Tên người làm trong lịch sử: khách hàng, đội F-Eco (tên), hệ thống.
+/// Tên người làm trong lịch sử: khách hàng, đội V-Eco (tên), hệ thống.
 pub fn customer_actor(customer: Uuid) -> String {
     format!("customer:{customer}")
 }
@@ -546,7 +546,7 @@ pub async fn files(db: &Db, order: Uuid) -> OrderResult<Vec<FileInfo>> {
 }
 
 /// Gửi yêu cầu: cần chấp nhận Điều khoản dịch vụ xây app (ghi phiên bản, thời điểm). Đơn sang "Đã
-/// gửi", khách nhận email xác nhận kèm mã đơn, đội F-Eco nhận việc báo giá trong 3 ngày làm việc.
+/// gửi", khách nhận email xác nhận kèm mã đơn, đội V-Eco nhận việc báo giá trong 3 ngày làm việc.
 pub async fn submit(
     state: &AppState,
     customer: Uuid,
@@ -597,12 +597,12 @@ pub async fn submit(
         &o,
         &format!("Đã nhận yêu cầu {}: {}", o.code, o.title),
         &format!(
-            "F-Eco đã nhận yêu cầu xây app của bạn.\n\nMã đơn: {}\nTên dự án: {}\n\nĐội F-Eco sẽ gửi báo giá trong 3 ngày làm việc. Theo dõi đơn tại {}orders/{}\n",
+            "V-Eco đã nhận yêu cầu xây app của bạn.\n\nMã đơn: {}\nTên dự án: {}\n\nĐội V-Eco sẽ gửi báo giá trong 3 ngày làm việc. Theo dõi đơn tại {}orders/{}\n",
             o.code, o.title, state.public_url, o.id
         ),
         (
             &format!("Request {} received: {}", o.code, o.title),
-            &format!("F-Eco received your app build request.\n\nOrder: {}\nProject: {}\n\nThe F-Eco team will send a quote within 3 business days. Follow the order at {}orders/{}\n", o.code, o.title, state.public_url, o.id),
+            &format!("V-Eco received your app build request.\n\nOrder: {}\nProject: {}\n\nThe V-Eco team will send a quote within 3 business days. Follow the order at {}orders/{}\n", o.code, o.title, state.public_url, o.id),
         ),
     )
     .await;
@@ -718,7 +718,7 @@ pub fn check_quote(q: &QuoteInput) -> OrderResult<i64> {
     Ok(total)
 }
 
-/// Gửi báo giá (đội F-Eco). Báo giá cũ còn mở bị thay; đơn sang (hoặc ở lại) "Đã báo giá".
+/// Gửi báo giá (đội V-Eco). Báo giá cũ còn mở bị thay; đơn sang (hoặc ở lại) "Đã báo giá".
 pub async fn create_quote(
     state: &AppState,
     order: Uuid,
@@ -776,7 +776,7 @@ pub async fn create_quote(
     let note = crate::notifications::Note::vi(
         format!("Báo giá cho đơn {}", o.code),
         format!(
-            "Đội F-Eco đã gửi báo giá số {number} cho \"{}\": tổng {} gồm {} mốc, hiệu lực tới {}.",
+            "Đội V-Eco đã gửi báo giá số {number} cho \"{}\": tổng {} gồm {} mốc, hiệu lực tới {}.",
             o.title,
             vnd(total),
             q.milestones.len(),
@@ -787,7 +787,7 @@ pub async fn create_quote(
     .en(
         format!("Quote for order {}", o.code),
         format!(
-            "The F-Eco team sent quote no. {number} for \"{}\": {} in {} milestones, valid until {}.",
+            "The V-Eco team sent quote no. {number} for \"{}\": {} in {} milestones, valid until {}.",
             o.title,
             vnd(total),
             q.milestones.len(),
@@ -1036,7 +1036,7 @@ pub async fn accept_quote(
 }
 
 /// Thương lượng (spec "Thương lượng") hoặc yêu cầu báo giá lại sau khi hết hạn: đơn vẫn "Đã báo
-/// giá", đề nghị được lưu trong đơn và đội F-Eco nhận việc gửi báo giá mới.
+/// giá", đề nghị được lưu trong đơn và đội V-Eco nhận việc gửi báo giá mới.
 pub async fn ask_adjustment(
     state: &AppState,
     customer: Uuid,
@@ -1068,7 +1068,7 @@ pub async fn ask_adjustment(
     Ok(())
 }
 
-/// Kết quả thanh toán từ cổng thanh toán (nhóm 13; tạm thời qua `feco-catalog order-paid`).
+/// Kết quả thanh toán từ cổng thanh toán (nhóm 13; tạm thời qua `veco-catalog order-paid`).
 /// Đặt cọc thành công: đơn "Đang thực hiện", thời hạn các mốc tính từ hôm nay, khách nhận email
 /// kèm lịch các mốc. Mốc sau: mốc đó bắt đầu thực hiện.
 pub async fn payment_settled(
@@ -1210,7 +1210,7 @@ pub struct Delivery {
     pub check_report: String,
 }
 
-/// Đội F-Eco bàn giao một mốc: bản build qua F-Launcher (app riêng tư), ghi chú thay đổi, kết quả
+/// Đội V-Eco bàn giao một mốc: bản build qua V-Launcher (app riêng tư), ghi chú thay đổi, kết quả
 /// kiểm tra theo spec. Đơn sang "Đã bàn giao"; khách có 7 ngày để nghiệm thu hoặc yêu cầu sửa.
 pub async fn deliver(
     state: &AppState,
@@ -1314,7 +1314,7 @@ pub async fn deliver(
         &o,
         &format!("Đơn {}: bàn giao mốc {position}", o.code),
         &format!(
-            "Mốc {position} \"{}\" đã được bàn giao. Mở F-Launcher để chạy thử app \"{}\" {} (chỉ bạn thấy).\n\nGhi chú: {}\n\nHãy nghiệm thu hoặc yêu cầu sửa trong 7 ngày tại {}orders/{}\n",
+            "Mốc {position} \"{}\" đã được bàn giao. Mở V-Launcher để chạy thử app \"{}\" {} (chỉ bạn thấy).\n\nGhi chú: {}\n\nHãy nghiệm thu hoặc yêu cầu sửa trong 7 ngày tại {}orders/{}\n",
             m.title,
             d.app_id.trim(),
             d.app_version.trim(),
@@ -1324,7 +1324,7 @@ pub async fn deliver(
         ),
         (
             &format!("Order {}: milestone {position} delivered", o.code),
-            &format!("Milestone {position} \"{}\" has been delivered. Open F-Launcher to try the app \"{}\" {} (visible only to you).\n\nNotes: {}\n\nAccept it or request changes within 7 days at {}orders/{}\n", m.title, d.app_id.trim(), d.app_version.trim(), d.notes.trim(), state.public_url, o.id),
+            &format!("Milestone {position} \"{}\" has been delivered. Open V-Launcher to try the app \"{}\" {} (visible only to you).\n\nNotes: {}\n\nAccept it or request changes within 7 days at {}orders/{}\n", m.title, d.app_id.trim(), d.app_version.trim(), d.notes.trim(), state.public_url, o.id),
         ),
     )
     .await;
@@ -1588,7 +1588,7 @@ pub async fn messages(db: &Db, order: Uuid) -> OrderResult<Vec<Message>> {
         .collect())
 }
 
-/// Tin nhắn trong đơn; người bên kia được báo (khách qua email, đội F-Eco qua việc cần làm).
+/// Tin nhắn trong đơn; người bên kia được báo (khách qua email, đội V-Eco qua việc cần làm).
 pub async fn post_message(
     state: &AppState,
     order: Uuid,
@@ -1909,8 +1909,8 @@ pub async fn resolve_dispute(
     }
     let (what, what_en) = match resolution {
         Resolution::Continue => (
-            "Đội F-Eco sẽ tiếp tục sửa mốc này.".to_string(),
-            "The F-Eco team will keep working on this milestone.".to_string(),
+            "Đội V-Eco sẽ tiếp tục sửa mốc này.".to_string(),
+            "The V-Eco team will keep working on this milestone.".to_string(),
         ),
         Resolution::PartialRefund(n) => (
             format!("Bạn được hoàn {} cho mốc này.", vnd(n)),
@@ -1959,7 +1959,7 @@ pub async fn handover_ready(db: &Db, order: &Order) -> OrderResult<bool> {
     Ok(unpaid == 0 && pending == 0)
 }
 
-/// Thư mục giữ bàn giao cuối của một đơn (ZIP do đội F-Eco đặt vào: mã nguồn, spec, tài liệu, build).
+/// Thư mục giữ bàn giao cuối của một đơn (ZIP do đội V-Eco đặt vào: mã nguồn, spec, tài liệu, build).
 pub fn handover_path(state: &AppState, order: &Order) -> std::path::PathBuf {
     state
         .package_dir

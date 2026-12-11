@@ -1,5 +1,5 @@
-// Test của F-SDK TypeScript với máy chủ OIDC giả (node:http). Luồng thật với Hydra được kiểm ở
-// E2E `sdk_end_to_end` của feco-server.
+// Test của V-SDK TypeScript với máy chủ OIDC giả (node:http). Luồng thật với Hydra được kiểm ở
+// E2E `sdk_end_to_end` của veco-server.
 //
 //   node --test sdk/typescript/test/
 import assert from "node:assert/strict";

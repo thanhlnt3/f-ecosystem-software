@@ -549,7 +549,7 @@ pub async fn accept_invitation(
     Ok(())
 }
 
-/// Tạo token cho CLI `f-dev`. Giá trị token chỉ trả về một lần.
+/// Tạo token cho CLI `v-dev`. Giá trị token chỉ trả về một lần.
 pub async fn create_token(db: &Db, m: &Membership, name: &str) -> DevResult<String> {
     need_edit(m.role)?;
     let token = random_token("fdev_");
@@ -1301,7 +1301,7 @@ pub async fn release(
     let dev_app = app(&state.db, m, &info.app_id).await?;
 
     // OAuth client: chính sách quyền riêng tư và scope kèm mục đích lấy từ manifest, để màn hình
-    // đồng ý và trang F-Store hiện đúng điều app đã khai báo.
+    // đồng ý và trang V-Store hiện đúng điều app đã khai báo.
     let mut client = client_json(state, &dev_app.client_id).await?;
     let scopes: serde_json::Map<String, Value> = manifest
         .scopes
@@ -1370,7 +1370,7 @@ pub async fn release(
                 platform: platform.clone(),
                 size_bytes: (*size).max(0) as u64,
                 tuf_target: target,
-                // Ghi chú phát hành trong manifest là lịch sử thay đổi trên F-Store.
+                // Ghi chú phát hành trong manifest là lịch sử thay đổi trên V-Store.
                 changelog: manifest.release_notes.clone().unwrap_or_default(),
             },
         )
@@ -1448,8 +1448,8 @@ async fn sign_target(
         platform: platform.to_owned(),
         title: Some(manifest.name.clone()),
         entry,
-        // App không khai báo scope (ví dụ app mã nguồn mở không dùng F-SDK) không đăng nhập
-        // bằng F-Eco: launcher mở app mà không xin mã khởi chạy.
+        // App không khai báo scope (ví dụ app mã nguồn mở không dùng V-SDK) không đăng nhập
+        // bằng V-Eco: launcher mở app mà không xin mã khởi chạy.
         client_id: (!manifest.scopes.is_empty()).then(|| app.client_id.clone()),
         private,
         summary: some(&manifest.summary),
@@ -1637,7 +1637,7 @@ pub async fn record_activity(db: &Db, client_id: &str, subject: Uuid) {
     }
 }
 
-/// App báo một lần lỗi khi chạy (qua F-SDK).
+/// App báo một lần lỗi khi chạy (qua V-SDK).
 pub async fn record_crash(db: &Db, client_id: &str, version: &str) -> DevResult<bool> {
     let n = sqlx::query(
         "INSERT INTO app_crashes (app_id, version, day, count)

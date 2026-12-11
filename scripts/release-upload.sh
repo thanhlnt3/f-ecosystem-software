@@ -13,7 +13,7 @@ for f in "$@"; do
   [ -f "$f" ] || { echo "không thấy tệp: $f" >&2; exit 1; }
 done
 if ! gh release view "$tag" >/dev/null 2>&1; then
-  gh release create "$tag" --draft --title "F-Eco ${tag#v}" --notes "Đang dựng bản phát hành…" \
+  gh release create "$tag" --draft --title "V-Eco ${tag#v}" --notes "Đang dựng bản phát hành…" \
     || gh release view "$tag" >/dev/null # job khác vừa tạo xong
 fi
 for attempt in 1 2 3; do

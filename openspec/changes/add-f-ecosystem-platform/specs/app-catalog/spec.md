@@ -2,7 +2,7 @@
 
 ## Purpose
 
-F-Store là danh mục công khai các app con đã được duyệt, giúp người dùng tìm, đánh giá và chọn app để cài qua F-Launcher.
+V-Store là danh mục công khai các app con đã được duyệt, giúp người dùng tìm, đánh giá và chọn app để cài qua V-Launcher.
 
 ## ADDED Requirements
 
@@ -47,8 +47,8 @@ Mọi người dùng đã đăng nhập SHALL báo cáo được một app hoặ
 - **THEN** báo cáo xuất hiện trong hàng chờ quản trị, và người báo cáo nhận email khi báo cáo được xử lý
 
 ### Requirement: App có sẵn của nền tảng
-Danh mục SHALL đánh dấu các app do chính F-Eco phát triển (gồm F-Builder) bằng nhãn "Của F-Eco". Các app này MUST đi qua cùng quy trình kiểm duyệt và hiện cùng thông tin như app của bên thứ ba.
+Danh mục SHALL đánh dấu các app do chính V-Eco phát triển (gồm V-Builder) bằng nhãn "Của V-Eco". Các app này MUST đi qua cùng quy trình kiểm duyệt và hiện cùng thông tin như app của bên thứ ba.
 
 #### Scenario: Nhãn app của nền tảng
-- **WHEN** người dùng xem trang chi tiết của F-Builder
-- **THEN** trang có nhãn "Của F-Eco" và vẫn hiện đầy đủ scope dữ liệu cùng chính sách quyền riêng tư
+- **WHEN** người dùng xem trang chi tiết của V-Builder
+- **THEN** trang có nhãn "Của V-Eco" và vẫn hiện đầy đủ scope dữ liệu cùng chính sách quyền riêng tư

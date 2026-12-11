@@ -1,10 +1,10 @@
-//! `f-dev`: công cụ dòng lệnh cho nhà phát triển F-Eco (spec developer-portal, "Nộp gói phiên
+//! `v-dev`: công cụ dòng lệnh cho nhà phát triển V-Eco (spec developer-portal, "Nộp gói phiên
 //! bản").
 //!
 //! ```text
-//! f-dev validate --manifest f-app.toml
-//! f-dev pack     --manifest f-app.toml --package build/ [--out dist/]
-//! f-dev publish  --manifest f-app.toml --package dist/ [--source src/] [--server URL] [--token TOKEN]
+//! v-dev validate --manifest f-app.toml
+//! v-dev pack     --manifest f-app.toml --package build/ [--out dist/]
+//! v-dev publish  --manifest f-app.toml --package dist/ [--source src/] [--server URL] [--token TOKEN]
 //! ```
 //!
 //! `--package` là một file `.zip` (khi manifest chỉ có một nền tảng), hoặc một thư mục chứa
@@ -34,12 +34,12 @@ use serde_json::Value;
 use sha2::Digest;
 
 const USAGE: &str = "\
-f-dev: công cụ cho nhà phát triển F-Eco
+v-dev: công cụ cho nhà phát triển V-Eco
 
-  f-dev validate --manifest f-app.toml
-  f-dev pack     --manifest f-app.toml --package build/ [--out dist/]
+  v-dev validate --manifest f-app.toml
+  v-dev pack     --manifest f-app.toml --package build/ [--out dist/]
                  đóng gói <os>-<arch>.zip và kiểm tra trước khi nộp
-  f-dev publish  --manifest f-app.toml --package dist/ [--source src/] [--server URL] [--token TOKEN]
+  v-dev publish  --manifest f-app.toml --package dist/ [--source src/] [--server URL] [--token TOKEN]
                  --source: kèm mã nguồn (zip, tối đa 200 MB) để quét khi duyệt
 
 Biến môi trường: FDEV_TOKEN (token tạo ở Cổng nhà phát triển), FDEV_SERVER.
@@ -74,7 +74,7 @@ fn read_manifest(flags: &HashMap<String, String>) -> Result<(String, Manifest), 
     }
 }
 
-/// Chạy một lệnh `f-dev`; trả nội dung cần in ra.
+/// Chạy một lệnh `v-dev`; trả nội dung cần in ra.
 pub async fn run(args: &[String]) -> Result<String, String> {
     let Some(command) = args.first() else {
         return Err(USAGE.to_owned());
@@ -145,7 +145,7 @@ pub fn warnings(m: &Manifest) -> Vec<String> {
     // môi trường nên app không nhận được mã khởi chạy của launcher.
     if m.terminal && !m.scopes.is_empty() && m.platforms.iter().any(|p| p.os == "macos") {
         out.push(
-            "app terminal trên macOS không nhận được mã khởi chạy từ launcher: app phải tự đăng nhập bằng trình duyệt (F-SDK `session`)"
+            "app terminal trên macOS không nhận được mã khởi chạy từ launcher: app phải tự đăng nhập bằng trình duyệt (V-SDK `session`)"
                 .to_owned(),
         );
     }
@@ -183,7 +183,7 @@ fn check_license(manifest: &Manifest, key: &str, zip_path: &Path) -> Result<(), 
     ))
 }
 
-/// `f-dev pack`: tạo `<os>-<arch>.zip` cho từng nền tảng trong `--out` (mặc định `dist/`).
+/// `v-dev pack`: tạo `<os>-<arch>.zip` cho từng nền tảng trong `--out` (mặc định `dist/`).
 fn pack(flags: &HashMap<String, String>) -> Result<String, String> {
     let (_, manifest) = read_manifest(flags)?;
     let package = PathBuf::from(

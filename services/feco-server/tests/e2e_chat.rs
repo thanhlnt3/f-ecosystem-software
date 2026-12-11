@@ -111,9 +111,9 @@ fn e2e_ready() -> bool {
             let rt = tokio::runtime::Runtime::new().unwrap();
             rt.block_on(async move {
                 ensure_database(DB_NAME).await;
-                let launcher = create_public_client("F-Launcher").await;
+                let launcher = create_public_client("V-Launcher").await;
                 LAUNCHER.set(launcher.clone()).unwrap();
-                let mobile = create_public_client("F-Launcher di động").await;
+                let mobile = create_public_client("V-Launcher di động").await;
                 MOBILE.set(mobile.clone()).unwrap();
                 let work =
                     std::env::temp_dir().join(format!("feco-e2e-chat-{}", std::process::id()));
@@ -138,7 +138,7 @@ fn e2e_ready() -> bool {
                     ),
                     ("FECO_ADMIN_EMAILS", ADMIN_EMAIL.to_owned()),
                     ("FECO_ADMIN_PASSKEY_OPTIONAL", "true".to_owned()),
-                    // Cổng ZaloPay giả để nạp F-Coin ký quỹ dự án (khóa chỉ dùng cho cổng giả).
+                    // Cổng ZaloPay giả để nạp V-Coin ký quỹ dự án (khóa chỉ dùng cho cổng giả).
                     ("FECO_ZALOPAY_APP_ID", "2553".to_owned()),
                     ("FECO_ZALOPAY_KEY1", "e2e-chat-key1".to_owned()),
                     ("FECO_ZALOPAY_KEY2", "e2e-chat-key2".to_owned()),
@@ -457,7 +457,7 @@ fn pkce() -> (String, String) {
     (verifier, challenge)
 }
 
-/// Access token của F-Launcher (máy tính hoặc di động) cho người đang đăng nhập trong `user`.
+/// Access token của V-Launcher (máy tính hoặc di động) cho người đang đăng nhập trong `user`.
 async fn token_for(user: &reqwest::Client, client_id: &str) -> String {
     let (verifier, challenge) = pkce();
     let mut url = url::Url::parse(&format!("{HYDRA_PUBLIC}/oauth2/auth")).unwrap();
@@ -588,7 +588,7 @@ async fn message_notes(db: &store::Db, subject: Uuid, link: &str) -> Vec<(String
     .unwrap()
 }
 
-/// App trong F-Store do tài khoản nhà phát triển của `owner` sở hữu.
+/// App trong V-Store do tài khoản nhà phát triển của `owner` sở hữu.
 async fn owned_app(state: &AppState, owner: &User, account_name: &str) -> String {
     let tag = format!("{:x}", stamp() % 0xffff_ffff);
     let app_id = format!("mentor-{tag}");
@@ -821,7 +821,7 @@ async fn direct_conversations_web_and_launcher_api() {
     assert_eq!(unread(&dev_token).await, before - 2);
     assert!(!get(&dev.c, "/messages").await.contains("nav-unread"));
 
-    // Scenario "Launcher gửi tin" (token của F-Launcher di động cũng được nhận).
+    // Scenario "Launcher gửi tin" (token của V-Launcher di động cũng được nhận).
     let mobile = mobile_token(&cus.c).await;
     let (status, m) = api(
         &mobile,

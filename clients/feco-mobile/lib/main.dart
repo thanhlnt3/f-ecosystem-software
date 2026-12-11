@@ -1,4 +1,4 @@
-/// F-Launcher di động (thay đổi OpenSpec mobile-launcher): ứng dụng đồng hành của F-Eco trên
+/// V-Launcher di động (thay đổi OpenSpec mobile-launcher): ứng dụng đồng hành của V-Eco trên
 /// Android 10+ và iOS 18+.
 library;
 

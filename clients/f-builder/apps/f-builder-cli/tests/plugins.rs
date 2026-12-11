@@ -1,4 +1,4 @@
-//! Plugins end to end: F-Builder's own MCP server (`f-builder-cli mcp`) configured as a
+//! Plugins end to end: V-Builder's own MCP server (`v-builder-cli mcp`) configured as a
 //! plugin, refreshed, listed and called through the CLI. Everything stays in temp folders.
 
 use f_builder_platform::process::{Output, Process};
@@ -6,14 +6,14 @@ use serde_json::Value;
 use std::time::Duration;
 
 fn cli(args: &[&str], config: &std::path::Path) -> Output {
-    Process::new(env!("CARGO_BIN_EXE_f-builder-cli")).args(args).env("F_BUILDER_CONFIG_DIR", config).timeout(Duration::from_secs(120)).run().unwrap()
+    Process::new(env!("CARGO_BIN_EXE_v-builder-cli")).args(args).env("F_BUILDER_CONFIG_DIR", config).timeout(Duration::from_secs(120)).run().unwrap()
 }
 
 #[test]
 fn an_mcp_server_becomes_a_toolset_of_proxied_tools() {
     let cfg = tempfile::tempdir().unwrap();
     let projects = tempfile::tempdir().unwrap();
-    let exe = env!("CARGO_BIN_EXE_f-builder-cli");
+    let exe = env!("CARGO_BIN_EXE_v-builder-cli");
     std::fs::write(
         cfg.path().join("config.toml"),
         format!("version = 1\n\n[[plugins.mcp]]\nid = \"selfmcp\"\nname = \"Itself\"\ncommand = '{exe}'\nargs = [\"mcp\", \"--all-tools\"]\nconsent = false\n"),

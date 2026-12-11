@@ -13,23 +13,23 @@ Chủ dự án chọn: mua app trả thẳng bằng ₫ qua cổng thanh toán (
 ## What Changes
 
 - **Giá bằng ₫**:
-  - F-Store, trang app, F-Launcher, app di động và Cổng nhà phát triển ghi giá bằng ₫ (`price_vnd`);
+  - V-Store, trang app, V-Launcher, app di động và Cổng nhà phát triển ghi giá bằng ₫ (`price_vnd`);
   - nhà phát triển đặt giá bằng ₫ (0 = miễn phí, tới 100.000.000 ₫);
-  - giá F-Coin, khi F-Coin bật, vẫn suy ra từ giá ₫ như trước.
+  - giá V-Coin, khi V-Coin bật, vẫn suy ra từ giá ₫ như trước.
 - **Mua app bằng ₫**:
   - trang app trên web có ô Mua: chọn cổng, trả tiền, cổng xác nhận thì người mua có app (bản ghi đã mua và quyền `license`) và nhận email;
   - mỗi lần mua là một **đơn mua app** (mã `MUA-000001`), thanh toán qua cùng luồng với đơn xây app và lệnh nạp: liên kết có hạn, callback và IPN có chữ ký, truy vấn chủ động, đối soát, lịch sử thanh toán;
   - trả hai lần cho cùng một app thì lần sau được hoàn tự động;
-  - F-Launcher và app di động: nút "Mua · 49.000 ₫" mở trang app trên web để trả tiền;
+  - V-Launcher và app di động: nút "Mua · 49.000 ₫" mở trang app trên web để trả tiền;
   - máy chủ chưa cấu hình cổng nào thì app có giá hiện "Chưa mở bán".
-- **Cài chỉ khi đã đăng nhập**: F-Launcher chỉ cho cài, cập nhật khi đã đăng nhập; trước khi tải gói, F-Launcher xin máy chủ giấy phép cài cho máy này. Chưa đăng nhập thì nút chính là "Đăng nhập để cài".
+- **Cài chỉ khi đã đăng nhập**: V-Launcher chỉ cho cài, cập nhật khi đã đăng nhập; trước khi tải gói, V-Launcher xin máy chủ giấy phép cài cho máy này. Chưa đăng nhập thì nút chính là "Đăng nhập để cài".
 - **Giấy phép theo máy**:
-  - `POST /v1/licenses` (chỉ token của F-Launcher) cấp giấy phép ký Ed25519 gồm người dùng, app, mã máy, thời điểm cấp; app có giá thì người dùng phải đã mua;
+  - `POST /v1/licenses` (chỉ token của V-Launcher) cấp giấy phép ký Ed25519 gồm người dùng, app, mã máy, thời điểm cấp; app có giá thì người dùng phải đã mua;
   - mã máy là băm SHA-256 của mã do hệ điều hành cấp: `MachineGuid` (Windows), `/etc/machine-id` (Linux), `IOPlatformUUID` (macOS); máy chủ không nhận mã gốc;
-  - F-Launcher không mở, không cập nhật app khi giấy phép thiếu, sai chữ ký hoặc thuộc máy khác; khi đó hiện "Bản cài này không thuộc máy này" và nút Cài lại;
+  - V-Launcher không mở, không cập nhật app khi giấy phép thiếu, sai chữ ký hoặc thuộc máy khác; khi đó hiện "Bản cài này không thuộc máy này" và nút Cài lại;
   - máy chủ chỉ cấp mã khởi chạy cho app desktop trong danh mục khi máy gửi yêu cầu có giấy phép còn hiệu lực;
   - trang Ứng dụng của tôi trên web liệt kê các máy đã cài và cho gỡ một máy: giấy phép của máy đó hết hiệu lực.
-- **Bản cài cũ** (cài trước thay đổi này, chưa có giấy phép): lần đầu đồng bộ khi đã đăng nhập, F-Launcher xin giấy phép cho máy hiện tại.
+- **Bản cài cũ** (cài trước thay đổi này, chưa có giấy phép): lần đầu đồng bộ khi đã đăng nhập, V-Launcher xin giấy phép cho máy hiện tại.
 
 ## Capabilities
 
@@ -42,5 +42,5 @@ Chủ dự án chọn: mua app trả thẳng bằng ₫ qua cổng thanh toán (
 
 - Migration `0023`: cột `developer_apps.price_vnd`, bảng `app_orders`, `install_licenses`, cột `payment_requests.app_order_id`, `app_purchases.price_vnd`.
 - Thêm phụ thuộc trực tiếp `ring` 0.17 (đã có trong `Cargo.lock` qua `tough`, giấy phép Apache-2.0 AND ISC), không tải thêm.
-- Giới hạn: chạy thẳng tệp chương trình đã chép sang máy khác, không qua F-Launcher, thì F-Eco không chặn được nếu app không dùng F-SDK; app dùng F-SDK sẽ không đăng nhập được vì không có mã khởi chạy (QUESTIONS.md).
-- Gói cài trong kho TUF vẫn tải công khai được bằng đường dẫn trực tiếp (gói có chữ ký nhưng không bí mật); F-Launcher chỉ tải khi đã có giấy phép.
+- Giới hạn: chạy thẳng tệp chương trình đã chép sang máy khác, không qua V-Launcher, thì V-Eco không chặn được nếu app không dùng V-SDK; app dùng V-SDK sẽ không đăng nhập được vì không có mã khởi chạy (QUESTIONS.md).
+- Gói cài trong kho TUF vẫn tải công khai được bằng đường dẫn trực tiếp (gói có chữ ký nhưng không bí mật); V-Launcher chỉ tải khi đã có giấy phép.

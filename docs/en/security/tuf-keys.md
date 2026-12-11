@@ -2,8 +2,8 @@
 
 > English translation of [the Vietnamese original](../../security/tuf-keys.md). If they differ, the Vietnamese version is authoritative.
 
-F-Eco's installation packages are distributed using The Update Framework (TUF) model, design D3. The code is in
-`crates/feco-tuf` (the `feco-tuf` library and tool); every signing and verification step uses the `tough` crate.
+V-Eco's installation packages are distributed using The Update Framework (TUF) model, design D3. The code is in
+`crates/feco-tuf` (the `veco-tuf` library and tool); every signing and verification step uses the `tough` crate.
 
 ## Roles and key custody
 
@@ -34,13 +34,13 @@ Never put key files in the code repository. CI runs gitleaks on every commit.
 
 ```bash
 # Every 15 minutes, on the distribution server (online keys):
-feco-tuf refresh --repo /srv/feco-tuf --sign <snapshot>,<timestamp>
+veco-tuf refresh --repo /srv/feco-tuf --sign <snapshot>,<timestamp>
 
 # Every month, by the release service (targets key):
-feco-tuf resign --repo /srv/feco-tuf --sign <targets>,<snapshot>,<timestamp>
+veco-tuf resign --repo /srv/feco-tuf --sign <targets>,<snapshot>,<timestamp>
 
 # Check the repository as a freshly installed launcher would:
-feco-tuf status --repo /srv/feco-tuf
+veco-tuf status --repo /srv/feco-tuf
 ```
 
 The repository's `metadata/` and `targets/` directories are served statically over HTTPS (a CDN is fine). The web server
@@ -50,20 +50,20 @@ only needs read access; keys are not on the web server.
 
 ```bash
 # After a version passes moderation (task group 9 will call this step automatically):
-feco-tuf publish --repo DIR --file soundlab.zip --name soundlab-1.2.0-windows-x64.zip \
+veco-tuf publish --repo DIR --file soundlab.zip --name soundlab-1.2.0-windows-x64.zip \
   --app soundlab --version 1.2.0 --platform windows-x64 --sign <targets>,<snapshot>,<timestamp>
 
 # Emergency revocation (the reason is signed with the metadata and shown in the launcher):
-feco-tuf revoke --repo DIR --name soundlab-1.2.0-windows-x64.zip --reason "Malware detected" \
+veco-tuf revoke --repo DIR --name soundlab-1.2.0-windows-x64.zip --reason "Malware detected" \
   --sign <targets>,<snapshot>,<timestamp>
 ```
 
 ## Root signing ceremony
 
-1. Prepare an offline machine with `feco-tuf` preinstalled, with the build's hash verified.
-2. Each root key holder generates a key on their own device (`feco-tuf keygen`) and reads the key ID aloud.
+1. Prepare an offline machine with `veco-tuf` preinstalled, with the build's hash verified.
+2. Each root key holder generates a key on their own device (`veco-tuf keygen`) and reads the key ID aloud.
    The secretary records the key IDs in the minutes.
-3. Build the repository (`feco-tuf init`) with 3 root keys; at least 2 people sign. The secretary records the key IDs of the
+3. Build the repository (`veco-tuf init`) with 3 root keys; at least 2 people sign. The secretary records the key IDs of the
    targets, snapshot and timestamp keys.
 4. Copy `metadata/1.root.json` out to include in the launcher installer. Each root key leaves the machine with its holder.
 5. Two people sign the minutes together.
@@ -72,9 +72,9 @@ feco-tuf revoke --repo DIR --name soundlab-1.2.0-windows-x64.zip --reason "Malwa
 
 | Situation | Command | Who must be present |
 |---|---|---|
-| A targets, snapshot or timestamp key is compromised, or due for replacement | `feco-tuf rotate --role targets --keys <new key>` | 2 root key holders, plus the targets, snapshot and timestamp keys that are valid under the new root |
-| A root key is compromised or a holder leaves | `feco-tuf rotate --role root --keys <3 new root keys> --threshold 2` | 2 current root key holders (not counting the compromised key) and the holder of the new key |
-| Root is about to expire | `feco-tuf rotate --role timestamp --keys <current timestamp key>` (keeps the key, only increments the version and extends the expiry) | 2 root key holders |
+| A targets, snapshot or timestamp key is compromised, or due for replacement | `veco-tuf rotate --role targets --keys <new key>` | 2 root key holders, plus the targets, snapshot and timestamp keys that are valid under the new root |
+| A root key is compromised or a holder leaves | `veco-tuf rotate --role root --keys <3 new root keys> --threshold 2` | 2 current root key holders (not counting the compromised key) and the holder of the new key |
+| Root is about to expire | `veco-tuf rotate --role timestamp --keys <current timestamp key>` (keeps the key, only increments the version and extends the expiry) | 2 root key holders |
 
 `rotate` refuses to issue a root with missing signatures, and re-signs targets, snapshot and timestamp under the new root
 in the same step, so the launcher never sees the repository in an inconsistent state. When a key is compromised, record an incident per

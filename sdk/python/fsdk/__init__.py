@@ -1,6 +1,6 @@
-"""F-SDK cho Python (spec app-sdk). License MIT OR Apache-2.0.
+"""V-SDK cho Python (spec app-sdk). License MIT OR Apache-2.0.
 
-Binding mỏng trên giao diện C của F-SDK (thư viện ``fsdk_c``), nên Python dùng chung lõi
+Binding mỏng trên giao diện C của V-SDK (thư viện ``fsdk_c``), nên Python dùng chung lõi
 với Rust và C: mã khởi chạy, PKCE, tự làm mới token.
 
     import fsdk
@@ -36,7 +36,7 @@ def _load() -> ctypes.CDLL:
     path = os.environ.get("FSDK_LIBRARY") or str(Path(__file__).with_name(_library_name()))
     lib = ctypes.CDLL(path)
     c_str, session = ctypes.c_char_p, ctypes.c_void_p
-    owned = ctypes.c_void_p  # chuỗi do F-SDK cấp phát: đọc rồi giải phóng
+    owned = ctypes.c_void_p  # chuỗi do V-SDK cấp phát: đọc rồi giải phóng
     signatures = {
         "fsdk_abi_version": ([], ctypes.c_uint32),
         "fsdk_last_error": ([], c_str),
@@ -74,7 +74,7 @@ def abi_version() -> int:
 
 
 class FsdkError(Exception):
-    """Lỗi F-SDK hoặc API F-Eco: ``error``, ``message``, ``message_vi``, ``request_id``, ``status``."""
+    """Lỗi V-SDK hoặc API V-Eco: ``error``, ``message``, ``message_vi``, ``request_id``, ``status``."""
 
     def __init__(self, data: dict[str, Any]):
         self.error = data.get("error", "sdk_error")
@@ -187,7 +187,7 @@ class Session:
 
 
 def verify_webhook(secret: str, header: str, body: bytes, now: int) -> bool:
-    """Kiểm chữ ký ``F-Eco-Signature: t=<giây>,v1=<hex>`` (HMAC-SHA256, lệch tối đa 5 phút)."""
+    """Kiểm chữ ký ``V-Eco-Signature: t=<giây>,v1=<hex>`` (HMAC-SHA256, lệch tối đa 5 phút)."""
     import hashlib
     import hmac
 

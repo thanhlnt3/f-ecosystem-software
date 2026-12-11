@@ -167,7 +167,7 @@ pub async fn create(
     Ok(Started { code, request })
 }
 
-/// Người dùng đã có app có giá này chưa (mua bằng ₫ hay bằng F-Coin).
+/// Người dùng đã có app có giá này chưa (mua bằng ₫ hay bằng V-Coin).
 pub async fn owns(state: &AppState, buyer: Uuid, app_id: &str) -> sqlx::Result<bool> {
     sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM app_purchases WHERE app_id = $1 AND buyer = $2)",
@@ -283,7 +283,7 @@ pub async fn settled(state: &AppState, request: Uuid, now: OffsetDateTime) -> Or
     let note = Note::vi(
         format!("Đã mua {name}"),
         format!(
-            "F-Eco đã nhận {} cho đơn {code}. Mở F-Launcher để cài {name}.",
+            "V-Eco đã nhận {} cho đơn {code}. Mở V-Launcher để cài {name}.",
             vnd(price)
         ),
         &link,
@@ -291,7 +291,7 @@ pub async fn settled(state: &AppState, request: Uuid, now: OffsetDateTime) -> Or
     .en(
         format!("You bought {name}"),
         format!(
-            "F-Eco received {} for order {code}. Open F-Launcher to install {name}.",
+            "V-Eco received {} for order {code}. Open V-Launcher to install {name}.",
             vnd(price)
         ),
     );

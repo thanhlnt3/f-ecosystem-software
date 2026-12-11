@@ -53,7 +53,7 @@ impl From<zalopay::ZaloPayError> for GatewayError {
     }
 }
 
-/// Địa chỉ IP F-Eco khai với VNPAY khi gọi API từ máy chủ.
+/// Địa chỉ IP V-Eco khai với VNPAY khi gọi API từ máy chủ.
 const SERVER_IP: &str = "127.0.0.1";
 
 /// Các lựa chọn thanh toán của những cổng đã cấu hình, theo thứ tự hiện trên trang.
@@ -88,11 +88,11 @@ pub fn provider_label(p: &str) -> &'static str {
         "vnpay" => "VNPAY",
         "momo" => "MoMo",
         "zalopay" => "ZaloPay",
-        _ => "F-Eco",
+        _ => "V-Eco",
     }
 }
 
-/// Mã giao dịch phía F-Eco theo quy định của từng cổng: ZaloPay cần tiền tố `yymmdd_`, VNPAY chỉ
+/// Mã giao dịch phía V-Eco theo quy định của từng cổng: ZaloPay cần tiền tố `yymmdd_`, VNPAY chỉ
 /// nhận chữ và số.
 pub fn new_ref(provider: &str, now: OffsetDateTime, id: Uuid) -> String {
     let short = &id.simple().to_string()[..20];

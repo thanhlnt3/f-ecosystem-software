@@ -267,7 +267,7 @@ the same variable, lost its own provider settings, and failed with "unsupported 
 `config.toml` and restore it after the run instead, and leave the agent's environment as it is.
 
 **A renamed CLI can't start the builder's tools.** To keep a live run's binary from being locked, it
-was copied as `cli-r25.exe`; the CLI finds itself by name (`f-builder-cli`) to start the
+was copied as `cli-r25.exe`; the CLI finds itself by name (`v-builder-cli`) to start the
 builder's MCP server, so Claude Code saw no tools and stopped. Copy it under its own name into a
 folder of its own.
 It happened again in a release: the macOS app bundle had only `f-builder`, with the CLI in

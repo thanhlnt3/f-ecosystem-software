@@ -1,5 +1,5 @@
 /**
- * F-SDK cho TypeScript / JavaScript (spec app-sdk; design D7). License MIT OR Apache-2.0.
+ * V-SDK cho TypeScript / JavaScript (spec app-sdk; design D7). License MIT OR Apache-2.0.
  *
  * Viết thuần trên chuẩn OAuth 2.0 / OpenID Connect và `fetch`, không phụ thuộc lõi Rust, nên chạy
  * được ở Node.js 18+ và trình duyệt. Chỉ dùng cú pháp TypeScript "xóa được" (Node 22.6+ chạy thẳng
@@ -19,13 +19,13 @@ export interface Config {
   clientId: string;
   /** Máy chủ OAuth 2.0 / OIDC (issuer). */
   issuer: string;
-  /** API F-Eco. */
+  /** API V-Eco. */
   server: string;
   redirectUri?: string;
   scopes?: string;
 }
 
-/** Lỗi API F-Eco theo định dạng thống nhất, hoặc lỗi của F-SDK. */
+/** Lỗi API V-Eco theo định dạng thống nhất, hoặc lỗi của V-SDK. */
 export class FsdkError extends Error {
   readonly error: string;
   readonly messageVi: string;
@@ -86,7 +86,7 @@ function slash(url: string): string {
   return url.endsWith("/") ? url : `${url}/`;
 }
 
-/** Cấu hình từ biến môi trường mà F-Launcher đặt khi mở app (Node.js). */
+/** Cấu hình từ biến môi trường mà V-Launcher đặt khi mở app (Node.js). */
 export function configFromEnv(env: Env = processEnv()): Config {
   const need = (k: string): string => {
     const v = env[k];
@@ -150,7 +150,7 @@ async function tokenRequest(endpoint: string, form: Record<string, string>): Pro
   return body as unknown as TokenResponse;
 }
 
-/** Phiên đăng nhập: tự làm mới access token, gọi API F-Eco. */
+/** Phiên đăng nhập: tự làm mới access token, gọi API V-Eco. */
 export class Session {
   #config: Required<Config>;
   #discovery: Discovery;
@@ -180,7 +180,7 @@ export class Session {
     };
   }
 
-  /** Phiên từ mã khởi chạy mà F-Launcher truyền (`FECO_LAUNCH_CODE`). */
+  /** Phiên từ mã khởi chạy mà V-Launcher truyền (`FECO_LAUNCH_CODE`). */
   static async fromLaunchCode(config: Config, code: string): Promise<Session> {
     const c = Session.#full(config);
     const discovery = await discover(c.issuer);
@@ -202,10 +202,10 @@ export class Session {
     return new Session(c, discovery, t);
   }
 
-  /** Phiên khi được F-Launcher mở (Node.js; đọc biến môi trường). */
+  /** Phiên khi được V-Launcher mở (Node.js; đọc biến môi trường). */
   static async fromLauncher(env: Env = processEnv()): Promise<Session> {
     const code = env.FECO_LAUNCH_CODE;
-    if (!code) throw new FsdkError("not_launched", "the app was not started by F-Launcher", "app không được F-Launcher khởi chạy");
+    if (!code) throw new FsdkError("not_launched", "the app was not started by V-Launcher", "app không được V-Launcher khởi chạy");
     return Session.fromLaunchCode(configFromEnv(env), code);
   }
 
@@ -359,7 +359,7 @@ async function openBrowser(url: string): Promise<void> {
   spawn(cmd, args, { stdio: "ignore", detached: true }).unref();
 }
 
-/** Kiểm chữ ký webhook `F-Eco-Signature: t=<giây>,v1=<hex>` (HMAC-SHA256, lệch tối đa 5 phút). */
+/** Kiểm chữ ký webhook `V-Eco-Signature: t=<giây>,v1=<hex>` (HMAC-SHA256, lệch tối đa 5 phút). */
 export async function verifyWebhook(secret: string, header: string, body: Uint8Array | string, nowSeconds = Math.floor(Date.now() / 1000)): Promise<boolean> {
   const parts = new Map(header.split(",").map((p) => p.trim().split("=", 2) as [string, string]));
   const t = Number(parts.get("t"));

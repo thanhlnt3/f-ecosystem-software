@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Cổng nhà phát triển giúp lập trình viên và công ty bên thứ ba đăng ký, khai báo app, nộp phiên bản, theo dõi kiểm duyệt và phát hành app con trên F-Eco.
+Cổng nhà phát triển giúp lập trình viên và công ty bên thứ ba đăng ký, khai báo app, nộp phiên bản, theo dõi kiểm duyệt và phát hành app con trên V-Eco.
 
 ## ADDED Requirements
 
@@ -37,14 +37,14 @@ Mỗi phiên bản SHALL kèm file `f-app.toml` khai báo: mã app duy nhất, t
 - **THEN** việc nộp bị từ chối vì phiên bản phải lớn hơn bản đã phát hành
 
 ### Requirement: Nộp gói phiên bản
-Nhà phát triển SHALL tải gói lên cho từng hệ điều hành và kiến trúc qua cổng web hoặc CLI `f-dev publish`, kèm SHA-256. Gói cho Windows MUST được ký Authenticode, và gói cho macOS MUST được ký Developer ID và notarize, bằng chứng thư của chính nhà phát triển. Gói tối đa 2 GB.
+Nhà phát triển SHALL tải gói lên cho từng hệ điều hành và kiến trúc qua cổng web hoặc CLI `v-dev publish`, kèm SHA-256. Gói cho Windows MUST được ký Authenticode, và gói cho macOS MUST được ký Developer ID và notarize, bằng chứng thư của chính nhà phát triển. Gói tối đa 2 GB.
 
 #### Scenario: Gói Windows chưa ký
 - **WHEN** nhà phát triển nộp gói `.exe` cho Windows chưa được ký
 - **THEN** việc nộp bị từ chối với lỗi "Gói Windows phải được ký Authenticode"
 
 #### Scenario: Nộp bằng CLI
-- **WHEN** chạy `f-dev publish --manifest f-app.toml --package dist/` với token nhà phát triển hợp lệ
+- **WHEN** chạy `v-dev publish --manifest f-app.toml --package dist/` với token nhà phát triển hợp lệ
 - **THEN** phiên bản được tạo ở trạng thái "Chờ duyệt" và lệnh in ra mã phiên bản
 
 ### Requirement: Kênh phát hành và phát hành dần
@@ -62,7 +62,7 @@ Mỗi app SHALL có client ID và các địa chỉ chuyển hướng đã đăn
 - **THEN** máy chủ xác thực từ chối và không cấp mã
 
 ### Requirement: Số liệu cho nhà phát triển
-Cổng SHALL hiện số lượt cài, số người dùng hoạt động trong 7 và 30 ngày, phân bố phiên bản, số lần app bị lỗi khi chạy (nếu app dùng F-SDK để báo), và điểm đánh giá. Số liệu MUST là số tổng hợp, không cho nhà phát triển thấy danh tính người dùng.
+Cổng SHALL hiện số lượt cài, số người dùng hoạt động trong 7 và 30 ngày, phân bố phiên bản, số lần app bị lỗi khi chạy (nếu app dùng V-SDK để báo), và điểm đánh giá. Số liệu MUST là số tổng hợp, không cho nhà phát triển thấy danh tính người dùng.
 
 #### Scenario: Xem số liệu
 - **WHEN** nhà phát triển mở trang số liệu của SoundLab

@@ -60,7 +60,7 @@ fn main() -> ExitCode {
                 && secrets::secrets(&root, false)
                 && run("cargo", &["fmt", "--all", "--check"])
                 && run("cargo", &["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"])
-                // Tests that start a builder look for f-builder-cli next to the test binaries
+                // Tests that start a builder look for v-builder-cli next to the test binaries
                 // (target/debug), so it has to be built first, not left to a warm cache.
                 && run("cargo", &["build", "-p", "f-builder-cli"])
                 && run("cargo", &["test", "--workspace"])
@@ -494,7 +494,7 @@ fn pending(root: &Path, count_only: bool) -> bool {
 mod tests {
     use super::workspace_root;
 
-    /// F-Builder is based on Craft Anything (MIT OR Apache-2.0): the README names its origin and the
+    /// V-Builder is based on Craft Anything (MIT OR Apache-2.0): the README names its origin and the
     /// NOTICE keeps the original one, and neither ships the ArtCraft brand files.
     #[test]
     fn readme_and_notice_credit_the_origin_without_its_brand() {
@@ -502,8 +502,8 @@ mod tests {
         let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
         assert!(readme.contains("Craft Anything 0.6.0") && readme.contains("NOTICE"), "README must name its origin");
         let notice = std::fs::read_to_string(root.join("NOTICE")).unwrap();
-        assert!(notice.starts_with("F-Builder\n"), "F-Builder's notice comes first");
+        assert!(notice.starts_with("V-Builder\n"), "V-Builder's notice comes first");
         assert!(notice.contains("Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors."), "original NOTICE kept");
-        assert!(!root.join("docs/brand").exists(), "the ArtCraft brand files are not part of F-Builder");
+        assert!(!root.join("docs/brand").exists(), "the ArtCraft brand files are not part of V-Builder");
     }
 }

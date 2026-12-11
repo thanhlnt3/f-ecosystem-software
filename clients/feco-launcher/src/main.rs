@@ -1,4 +1,4 @@
-//! Giao diện F-Launcher (egui). Mọi logic nằm trong thư viện `feco_launcher`; tệp này chỉ vẽ
+//! Giao diện V-Launcher (egui). Mọi logic nằm trong thư viện `feco_launcher`; tệp này chỉ vẽ
 //! giao diện và chạy các thao tác trên một runtime tokio riêng để giao diện không bị treo.
 //!
 //! Bố cục: thanh bên (Thư viện, Cửa hàng, Tin nhắn, Thông báo, Cài đặt, tài khoản) và vùng chính. Thư viện
@@ -39,7 +39,7 @@ const SYNC_OFFLINE: Duration = Duration::from_secs(5 * 60);
 /// Thời điểm tiến trình bắt đầu, để đo thời gian khởi động (tasks.md 15.2).
 static STARTED: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 
-/// Logo của F-Launcher (assets/logos), nhúng trong tệp chạy.
+/// Logo của V-Launcher (assets/logos), nhúng trong tệp chạy.
 const LAUNCHER_LOGO: &[u8] = include_bytes!("../../../assets/logos/f-launcher-256.png");
 
 /// Ảnh PNG giải mã thành RGBA 8 bit: (rộng, cao, điểm ảnh). Ảnh lớn hơn
@@ -77,7 +77,7 @@ fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     ))
 }
 
-/// Biểu tượng cửa sổ (thanh tác vụ, Alt+Tab) từ logo F-Launcher.
+/// Biểu tượng cửa sổ (thanh tác vụ, Alt+Tab) từ logo V-Launcher.
 fn window_icon() -> Option<Arc<egui::IconData>> {
     let (width, height, rgba) = decode_png(LAUNCHER_LOGO)?;
     Some(Arc::new(egui::IconData {
@@ -157,16 +157,16 @@ fn main() -> eframe::Result {
     let config = match Config::from_env() {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("F-Launcher: {e}");
+            eprintln!("V-Launcher: {e}");
             std::process::exit(2);
         }
     };
-    // Cài bản F-Launcher đã tải xong (thay đổi launcher-self-update, design S3) rồi chạy bản mới.
+    // Cài bản V-Launcher đã tải xong (thay đổi launcher-self-update, design S3) rồi chạy bản mới.
     if let Ok(exe) = std::env::current_exe() {
         let dir = Paths::new(&config.data_dir).self_update();
         match feco_launcher::selfupdate::apply_pending(&dir, &exe, env!("CARGO_PKG_VERSION")) {
             Ok(Some(version)) => {
-                eprintln!("đã cài F-Launcher {version}, đang chạy bản mới");
+                eprintln!("đã cài V-Launcher {version}, đang chạy bản mới");
                 match std::process::Command::new(&exe)
                     .args(std::env::args_os().skip(1))
                     .spawn()
@@ -176,11 +176,11 @@ fn main() -> eframe::Result {
                 }
             }
             Ok(None) => {}
-            Err(e) => eprintln!("không cài được bản F-Launcher mới (vẫn dùng bản cũ): {e}"),
+            Err(e) => eprintln!("không cài được bản V-Launcher mới (vẫn dùng bản cũ): {e}"),
         }
     }
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("F-Launcher")
+        .with_title("V-Launcher")
         .with_inner_size([1280.0, 800.0])
         .with_min_inner_size([720.0, 480.0]);
     if let Some(icon) = window_icon() {
@@ -193,7 +193,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "F-Launcher",
+        "V-Launcher",
         options,
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx)?;
@@ -320,11 +320,11 @@ impl Identity {
 struct Shared {
     /// Trung tâm thông báo (lấy từ máy chủ khi đồng bộ).
     notifications: std::sync::Mutex<Vec<feco_launcher::auth::Notification>>,
-    /// Ví F-Coin của người đang đăng nhập (fcoin-wallet-and-marketplace).
+    /// Ví V-Coin của người đang đăng nhập (fcoin-wallet-and-marketplace).
     wallet: std::sync::Mutex<Option<WalletInfo>>,
-    /// Giá F-Coin của app có giá (danh mục công khai).
+    /// Giá V-Coin của app có giá (danh mục công khai).
     prices: std::sync::Mutex<std::collections::HashMap<String, i64>>,
-    /// F-Coin có bật trên máy chủ (hide-fcoin); `false` tới khi hỏi được `/v1/catalog`.
+    /// V-Coin có bật trên máy chủ (hide-fcoin); `false` tới khi hỏi được `/v1/catalog`.
     fcoin: std::sync::atomic::AtomicBool,
     /// Giá bằng ₫ của app có giá (vnd-prices-and-device-licenses).
     prices_vnd: std::sync::Mutex<std::collections::HashMap<String, i64>>,
@@ -345,7 +345,7 @@ struct View {
     online: bool,
     /// Metadata phân phối bị từ chối dù kết nối được máy chủ (distribution-upkeep-and-real-email).
     distribution_error: Option<&'static str>,
-    /// Bản F-Launcher đã tải, chờ khởi động lại để cài (launcher-self-update).
+    /// Bản V-Launcher đã tải, chờ khởi động lại để cài (launcher-self-update).
     self_update_ready: Option<String>,
     my_apps: Vec<MyApp>,
     catalog: Vec<CatalogEntry>,
@@ -358,7 +358,7 @@ struct View {
     notifications: Vec<feco_launcher::auth::Notification>,
     wallet: Option<WalletInfo>,
     prices: std::collections::HashMap<String, i64>,
-    /// F-Coin có bật trên máy chủ (hide-fcoin): `false` thì ẩn ví, giá, nút Mua.
+    /// V-Coin có bật trên máy chủ (hide-fcoin): `false` thì ẩn ví, giá, nút Mua.
     fcoin: bool,
     /// Giá bằng ₫ của app có giá.
     prices_vnd: std::collections::HashMap<String, i64>,
@@ -403,9 +403,9 @@ enum Acquire {
     Buy(i64),
     /// App có giá, chưa đăng nhập.
     SignInToBuy(i64),
-    /// App có giá, chưa mua, khi F-Coin đang ẩn (hide-fcoin) và chưa có giá bằng ₫.
+    /// App có giá, chưa mua, khi V-Coin đang ẩn (hide-fcoin) và chưa có giá bằng ₫.
     NotForSale,
-    /// App có giá bằng ₫, chưa mua: mua trên trang F-Store (vnd-prices-and-device-licenses).
+    /// App có giá bằng ₫, chưa mua: mua trên trang V-Store (vnd-prices-and-device-licenses).
     BuyVnd(i64),
     /// Miễn phí hoặc đã mua, nhưng chưa đăng nhập: cài app cần đăng nhập.
     SignInToInstall,
@@ -487,19 +487,19 @@ fn admin_section_label(key: &str) -> &str {
         "orders" => t("Đơn xây app"),
         "refunds" => t("Hoàn tiền"),
         "members" => t("Phân quyền"),
-        "wallet" => t("Ví F-Coin"),
+        "wallet" => t("Ví V-Coin"),
         "projects" => t("Dự án phần mềm"),
         "chat-reports" => t("Báo cáo tin nhắn"),
         other => other,
     }
 }
 
-/// Số F-Coin còn thiếu để mua (None: đủ).
+/// Số V-Coin còn thiếu để mua (None: đủ).
 fn shortfall(balance: i64, price: i64) -> Option<i64> {
     (balance < price).then_some(price - balance)
 }
 
-/// "1.250 F-Coin" theo ngôn ngữ giao diện.
+/// "1.250 V-Coin" theo ngôn ngữ giao diện.
 fn coins(n: i64) -> String {
     let digits = n.unsigned_abs().to_string();
     let sep = if i18n::language() == Language::Vi {
@@ -514,7 +514,7 @@ fn coins(n: i64) -> String {
         }
         out.push(c);
     }
-    format!("{}{out} F-Coin", if n < 0 { "-" } else { "" })
+    format!("{}{out} V-Coin", if n < 0 { "-" } else { "" })
 }
 
 struct Done {
@@ -592,14 +592,14 @@ impl ChatState {
 enum Action {
     Login,
     Logout,
-    /// Khởi động lại để cài bản F-Launcher đã tải (launcher-self-update).
+    /// Khởi động lại để cài bản V-Launcher đã tải (launcher-self-update).
     RestartForUpdate,
     Sync,
     AskInstall(Box<CatalogEntry>),
     Install(Box<CatalogEntry>),
-    /// Hỏi xác nhận mua app có giá (giá F-Coin).
+    /// Hỏi xác nhận mua app có giá (giá V-Coin).
     AskBuy(Box<CatalogEntry>, i64),
-    /// Mua bằng F-Coin rồi cài ngay.
+    /// Mua bằng V-Coin rồi cài ngay.
     Buy(Box<CatalogEntry>, i64),
     /// Mở hộp thoại gợi ý cập nhật.
     ShowUpdates,
@@ -679,7 +679,7 @@ struct LauncherApp {
     update_prompt: bool,
     /// Bản cập nhật đã gợi ý trong phiên này (`app@phiên bản`), để không hỏi lại mỗi lần đồng bộ.
     prompted: std::collections::BTreeSet<String>,
-    /// Hộp thoại mua app (app, giá F-Coin).
+    /// Hộp thoại mua app (app, giá V-Coin).
     confirm_buy: Option<(CatalogEntry, i64)>,
     confirm_uninstall: Option<(MyApp, bool)>,
     next_sync: Instant,
@@ -919,13 +919,13 @@ impl LauncherApp {
                             .await
                             .map_err(|e| match e {
                                 PurchaseError::Api { code, .. } if code == "insufficient_funds" => {
-                                    t("Không đủ F-Coin. Hãy nạp thêm trong Ví F-Coin.").to_owned()
+                                    t("Không đủ V-Coin. Hãy nạp thêm trong Ví V-Coin.").to_owned()
                                 }
                                 PurchaseError::Api { code, .. } if code == "price_changed" => {
                                     t("Giá app vừa thay đổi. Hãy đồng bộ rồi thử lại.").to_owned()
                                 }
                                 PurchaseError::Api { code, .. } if code == "wallet_frozen" => {
-                                    t("Ví F-Coin của bạn đang bị khóa.").to_owned()
+                                    t("Ví V-Coin của bạn đang bị khóa.").to_owned()
                                 }
                                 other => other.to_string(),
                             })?;
@@ -1168,7 +1168,7 @@ impl LauncherApp {
             ui.set_max_width(560.0);
             ui.heading(t("Có bản cập nhật mới"));
             ui.weak(t(
-                "Bản mới được F-Eco ký và kiểm tra trước khi cài. Dữ liệu của app được giữ nguyên.",
+                "Bản mới được V-Eco ký và kiểm tra trước khi cài. Dữ liệu của app được giữ nguyên.",
             ));
             ui.add_space(6.0);
             egui::ScrollArea::vertical()
@@ -1236,12 +1236,12 @@ impl LauncherApp {
                 }
                 if let Some(url) = entry.info.web_url.as_deref().filter(|_| entry.is_web()) {
                     ui.label(tf(
-                        "App web mở bằng trình duyệt tại {} và đăng nhập bằng tài khoản F-Eco.",
+                        "App web mở bằng trình duyệt tại {} và đăng nhập bằng tài khoản V-Eco.",
                         &[&url],
                     ));
                 } else {
                     ui.label(tf(
-                        "Dung lượng tải về: {} MB. Gói được kiểm tra chữ ký của F-Eco trước khi cài.",
+                        "Dung lượng tải về: {} MB. Gói được kiểm tra chữ ký của V-Eco trước khi cài.",
                         &[&format!("{:.1}", entry.length as f64 / 1_048_576.0)],
                     ));
                     ui.colored_label(egui::Color32::from_rgb(200, 120, 0), t(ISOLATION_NOTICE));
@@ -1293,7 +1293,7 @@ impl LauncherApp {
                     Some(short) => {
                         ui.colored_label(warn_color(ui), tf("Còn thiếu {}", &[&coins(short)]));
                         ui.horizontal(|ui| {
-                            if primary_button(ui, &self.prefs, true, Icon::Wallet, t("Nạp F-Coin"))
+                            if primary_button(ui, &self.prefs, true, Icon::Wallet, t("Nạp V-Coin"))
                             {
                                 actions.push(Action::OpenLink(wallet_url.clone()));
                             }
@@ -1533,7 +1533,7 @@ impl LauncherApp {
         }
         let size = egui::vec2(760.0, 700.0);
         let mut builder = egui::ViewportBuilder::default()
-            .with_title(format!("{} · F-Launcher", t("Cài đặt")))
+            .with_title(format!("{} · V-Launcher", t("Cài đặt")))
             .with_inner_size(size)
             .with_min_inner_size([520.0, 420.0]);
         if let Some(pos) = self.child_position(ctx, settings_viewport(), size) {
@@ -1562,7 +1562,7 @@ impl LauncherApp {
             let id = detail.viewport();
             let size = egui::vec2(840.0, 720.0);
             let mut builder = egui::ViewportBuilder::default()
-                .with_title(format!("{} · F-Launcher", self.title_of(&detail.app)))
+                .with_title(format!("{} · V-Launcher", self.title_of(&detail.app)))
                 .with_inner_size(size)
                 .with_min_inner_size([560.0, 420.0]);
             if let Some(pos) = self.child_position(ctx, id, size) {
@@ -2173,7 +2173,7 @@ impl LauncherApp {
         }))
     }
 
-    /// Nút icon dưới cùng: đồng bộ, F-Eco trên web, lối tắt theo vai trò, đăng xuất. Thứ tự gọi
+    /// Nút icon dưới cùng: đồng bộ, V-Eco trên web, lối tắt theo vai trò, đăng xuất. Thứ tự gọi
     /// là thứ tự hiện (từ trái sang phải ở chế độ đầy đủ, từ dưới lên ở chế độ thu gọn).
     fn tool_buttons(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         let idle = self.busy.is_none();
@@ -2190,10 +2190,10 @@ impl LauncherApp {
         if icons::button(ui, Icon::Sync, &sync_tip, false, idle).clicked() {
             actions.push(Action::Sync);
         }
-        // Bản F-Launcher mới đã tải và kiểm tra xong (launcher-self-update).
+        // Bản V-Launcher mới đã tải và kiểm tra xong (launcher-self-update).
         if let Some(version) = &self.view.self_update_ready {
             let tip = tf(
-                "F-Launcher {} đã tải xong. Khởi động lại để cập nhật.",
+                "V-Launcher {} đã tải xong. Khởi động lại để cập nhật.",
                 &[version],
             );
             if icons::button(ui, Icon::ArrowUp, &tip, true, true).clicked() {
@@ -2202,11 +2202,11 @@ impl LauncherApp {
         }
         // Tính năng tài khoản trên web (đồng bộ tính năng launcher và web).
         let server = self.shared.config.server.clone();
-        let web = icons::button(ui, Icon::Globe, t("F-Eco trên web"), false, true);
+        let web = icons::button(ui, Icon::Globe, t("V-Eco trên web"), false, true);
         egui::Popup::menu(&web).show(|ui| {
             for (label, path) in [
                 (t("Hồ sơ và vai trò"), ""),
-                (t("Ví F-Coin"), "wallet"),
+                (t("Ví V-Coin"), "wallet"),
                 (t("Ứng dụng của tôi"), "library"),
                 (t("Dự án phần mềm"), "projects"),
                 (t("Đơn xây app"), "orders"),
@@ -2269,8 +2269,8 @@ impl LauncherApp {
 
     fn wallet_tip(&self) -> &'static str {
         match &self.view.wallet {
-            Some(w) if w.frozen => t("Ví F-Coin đang bị khóa"),
-            _ => t("Số dư F-Coin · bấm để nạp hoặc rút"),
+            Some(w) if w.frozen => t("Ví V-Coin đang bị khóa"),
+            _ => t("Số dư V-Coin · bấm để nạp hoặc rút"),
         }
     }
 
@@ -2278,8 +2278,8 @@ impl LauncherApp {
     fn sidebar(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            app_icon(ui, "f-launcher", "F Launcher", 34.0);
-            ui.label(egui::RichText::new("F-Launcher").size(19.0).strong());
+            app_icon(ui, "f-launcher", "V Launcher", 34.0);
+            ui.label(egui::RichText::new("V-Launcher").size(19.0).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if icons::button(
                     ui,
@@ -2390,7 +2390,7 @@ impl LauncherApp {
         let badge_fill = accent(&self.prefs);
         ui.add_space(8.0);
         ui.vertical_centered(|ui| {
-            app_icon(ui, "f-launcher", "F Launcher", 28.0).on_hover_text("F-Launcher");
+            app_icon(ui, "f-launcher", "V Launcher", 28.0).on_hover_text("V-Launcher");
             ui.add_space(4.0);
             if icons::button(ui, Icon::Menu, t("Mở rộng thanh bên (Ctrl+B)"), false, true).clicked()
             {
@@ -2805,7 +2805,7 @@ impl LauncherApp {
             .as_deref()
             .filter(|name| !name.trim().is_empty())
             .map(|name| tf("Chào mừng trở lại, {}", &[&name]))
-            .unwrap_or_else(|| t("Chào mừng đến với F-Eco").to_owned());
+            .unwrap_or_else(|| t("Chào mừng đến với V-Eco").to_owned());
         let background = egui::Color32::from_rgb(18, 35, 59);
         let foreground = egui::Color32::from_rgb(241, 246, 253);
         let muted = egui::Color32::from_rgb(190, 204, 223);
@@ -3019,7 +3019,7 @@ impl LauncherApp {
         }
     }
 
-    /// Nút Cài, Mua · N F-Coin, hoặc Đăng nhập để mua cho app chưa cài.
+    /// Nút Cài, Mua · N V-Coin, hoặc Đăng nhập để mua cho app chưa cài.
     fn acquire_button(
         &self,
         ui: &mut egui::Ui,
@@ -3379,7 +3379,7 @@ impl LauncherApp {
                         ui.end_row();
                     });
                     ui.weak(tf(
-                        "{}. Mọi gói cài đặt được kiểm tra chữ ký của F-Eco trước khi cài.",
+                        "{}. Mọi gói cài đặt được kiểm tra chữ ký của V-Eco trước khi cài.",
                         &[&t(ISOLATION_NOTICE)],
                     ));
                 });
@@ -3732,9 +3732,9 @@ impl LauncherApp {
                                 .unwrap_or(false);
                             row(
                                 ui,
-                                t("Tài khoản F-Eco"),
+                                t("Tài khoản V-Eco"),
                                 if sso {
-                                    t("Đăng nhập một lần qua F-Launcher").into()
+                                    t("Đăng nhập một lần qua V-Launcher").into()
                                 } else {
                                     t("Không dùng").into()
                                 },
@@ -3753,14 +3753,14 @@ impl LauncherApp {
                 });
                 ui.add_space(6.0);
                 ui.weak(tf(
-                    "{}. Gói được kiểm tra chữ ký của F-Eco trước khi cài.",
+                    "{}. Gói được kiểm tra chữ ký của V-Eco trước khi cài.",
                     &[&t(ISOLATION_NOTICE)],
                 ));
             });
     }
 }
 
-// ---- Tin nhắn (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong F-Launcher").
+// ---- Tin nhắn (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong V-Launcher").
 
 /// Giờ địa phương của thời điểm RFC 3339 máy chủ trả: hôm nay thì chỉ giờ, ngày khác kèm ngày.
 fn chat_time(at: &str) -> String {
@@ -3834,7 +3834,7 @@ fn chat_bubble(ui: &mut egui::Ui, m: &Message, prefs: &Prefs, actions: &mut Vec<
                 ui.set_max_width(max);
                 if admin {
                     ui.label(
-                        egui::RichText::new(t("Quản trị F-Eco"))
+                        egui::RichText::new(t("Quản trị V-Eco"))
                             .small()
                             .strong()
                             .color(warn),
@@ -4460,7 +4460,7 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
         }
         Err(e) => return Err(e.to_string()),
     }
-    // Giá F-Coin công khai (hiện giá cả khi chưa đăng nhập); lỗi thì giữ lần trước.
+    // Giá V-Coin công khai (hiện giá cả khi chưa đăng nhập); lỗi thì giữ lần trước.
     match s.identity.auth.catalog_prices().await {
         Ok(p) => {
             *s.prices.lock().expect("khóa") = p.coin;
@@ -4483,10 +4483,10 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
                 Ok(n) => *s.notifications.lock().expect("khóa") = n,
                 Err(e) => eprintln!("không lấy được thông báo: {e}"),
             }
-            // Ví F-Coin: số dư, app đã mua, giá; không hỏi được thì giữ lần trước.
+            // Ví V-Coin: số dư, app đã mua, giá; không hỏi được thì giữ lần trước.
             match s.identity.auth.wallet(&token).await {
                 Ok(w) => *s.wallet.lock().expect("khóa") = Some(w),
-                Err(e) => eprintln!("không lấy được ví F-Coin: {e}"),
+                Err(e) => eprintln!("không lấy được ví V-Coin: {e}"),
             }
             // Vai trò nền tảng; không hỏi được thì giữ lần trước.
             match s.identity.auth.account_role(&token).await {
@@ -4531,13 +4531,13 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             }
         }
     }
-    // Bản F-Launcher mới trong kho phân phối: tải và kiểm tra nền, cài khi khởi động lại
+    // Bản V-Launcher mới trong kho phân phối: tải và kiểm tra nền, cài khi khởi động lại
     // (launcher-self-update, design S4). Lỗi chỉ ghi nhật ký.
     if let Some(entry) = l.self_update(env!("CARGO_PKG_VERSION")).cloned() {
         if l.pending_self_update().as_deref() != Some(entry.version.as_str()) {
             if let Err(e) = l.stage_self_update(&entry).await {
                 let (version, detail) = (&entry.version, e.detail());
-                eprintln!("không tải được F-Launcher {version}: {detail}");
+                eprintln!("không tải được V-Launcher {version}: {detail}");
             }
         }
     }
@@ -4570,7 +4570,7 @@ async fn report_updates(
     }
 }
 
-/// Báo F-Store đã gỡ app (rời "Ứng dụng của tôi", không nhận thông báo cập nhật nữa). Không chặn
+/// Báo V-Store đã gỡ app (rời "Ứng dụng của tôi", không nhận thông báo cập nhật nữa). Không chặn
 /// việc gỡ nếu thất bại.
 async fn report_uninstall(s: &Shared, app: &str) {
     if let Ok(token) = s.identity.access_token().await {
@@ -4580,7 +4580,7 @@ async fn report_uninstall(s: &Shared, app: &str) {
     }
 }
 
-/// Báo F-Store phiên bản đang cài sau khi cài, cập nhật hay quay lại bản trước (để được đánh giá
+/// Báo V-Store phiên bản đang cài sau khi cài, cập nhật hay quay lại bản trước (để được đánh giá
 /// app, và để "Ứng dụng của tôi" trên web và di động biết đã có bản mới). Không chặn việc cài nếu
 /// thất bại.
 async fn report_install(s: &Shared, app: &str, version: &str) {
@@ -4617,7 +4617,7 @@ async fn obtain_license(s: &Shared, entry: &CatalogEntry) -> Result<(), String> 
         .await
         .map_err(|e| match e {
             LicenseError::PurchaseRequired => {
-                t("App này có giá. Hãy mua trong F-Store trước khi cài.").to_owned()
+                t("App này có giá. Hãy mua trong V-Store trước khi cài.").to_owned()
             }
             other => other.to_string(),
         })?;
@@ -4694,7 +4694,7 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
         .prepare_launch(app)
         .map_err(|e| e.to_string())?;
     if let Some(url) = &plan.web_url {
-        // App web: mở bằng trình duyệt, app tự đăng nhập F-Eco bằng OIDC (không cấp mã khởi chạy).
+        // App web: mở bằng trình duyệt, app tự đăng nhập V-Eco bằng OIDC (không cấp mã khởi chạy).
         open::that(url).map_err(|e| tf("Không mở được trình duyệt: {}", &[&e]))?;
         if let Err(e) = s.launcher.lock().await.mark_opened(app, Timestamp::now()) {
             eprintln!("không ghi được lần mở {app}: {e}");
@@ -4803,7 +4803,7 @@ mod tests {
         }
     }
 
-    /// Scenario "Mua rồi cài": app có giá chưa mua thì nút chính là Mua; đủ F-Coin thì không thiếu.
+    /// Scenario "Mua rồi cài": app có giá chưa mua thì nút chính là Mua; đủ V-Coin thì không thiếu.
     #[test]
     fn paid_app_needs_purchase_before_install() {
         let v = wallet_view(120, &[], true);
@@ -4846,7 +4846,7 @@ mod tests {
     }
 
     /// Scenario "Mua qua cổng", "Cài app cần đăng nhập" (vnd-prices-and-device-licenses): app có
-    /// giá bằng ₫ mua trên trang F-Store; chưa đăng nhập thì cài cũng cần đăng nhập.
+    /// giá bằng ₫ mua trên trang V-Store; chưa đăng nhập thì cài cũng cần đăng nhập.
     #[test]
     fn vnd_price_buys_on_web_and_install_needs_sign_in() {
         let vnd_view = |owned: &[&str], signed_in: bool, fcoin: bool| {
@@ -4861,12 +4861,12 @@ mod tests {
         let anon = vnd_view(&[], false, false);
         assert_eq!(acquire(&anon, "so-tay-pro"), Acquire::BuyVnd(49_000));
         assert_eq!(acquire(&anon, "free-app"), Acquire::SignInToInstall);
-        // Đã mua (bằng ₫ hay F-Coin) thì cài.
+        // Đã mua (bằng ₫ hay V-Coin) thì cài.
         assert_eq!(
             acquire(&vnd_view(&["so-tay-pro"], true, false), "so-tay-pro"),
             Acquire::Install
         );
-        // F-Coin bật: người đã đăng nhập vẫn mua được bằng F-Coin trong launcher.
+        // V-Coin bật: người đã đăng nhập vẫn mua được bằng V-Coin trong launcher.
         assert_eq!(
             acquire(&vnd_view(&[], true, true), "so-tay-pro"),
             Acquire::Buy(49)
@@ -4975,10 +4975,10 @@ mod tests {
         );
     }
 
-    /// Logo F-Launcher và logo app (PNG trong metadata TUF) giải mã được.
+    /// Logo V-Launcher và logo app (PNG trong metadata TUF) giải mã được.
     #[test]
     fn logos_decode() {
-        let (w, h, rgba) = decode_png(LAUNCHER_LOGO).expect("logo F-Launcher");
+        let (w, h, rgba) = decode_png(LAUNCHER_LOGO).expect("logo V-Launcher");
         assert_eq!((w, h, rgba.len()), (256, 256, 256 * 256 * 4));
         assert!(window_icon().is_some());
         use base64::Engine;
@@ -5035,13 +5035,13 @@ mod tests {
         assert!(decode_png(&png(1025, 1)).is_none());
     }
 
-    /// Scenario "Không đủ F-Coin trong launcher": còn thiếu 39 F-Coin.
+    /// Scenario "Không đủ V-Coin trong launcher": còn thiếu 39 V-Coin.
     #[test]
     fn shortfall_when_balance_is_low() {
         assert_eq!(shortfall(10, 49), Some(39));
         i18n::set_language(Language::Vi);
-        assert_eq!(coins(1250), "1.250 F-Coin");
-        assert_eq!(tf("Còn thiếu {}", &[&coins(39)]), "Còn thiếu 39 F-Coin");
+        assert_eq!(coins(1250), "1.250 V-Coin");
+        assert_eq!(tf("Còn thiếu {}", &[&coins(39)]), "Còn thiếu 39 V-Coin");
     }
 
     #[test]

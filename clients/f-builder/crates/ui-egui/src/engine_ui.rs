@@ -2,7 +2,7 @@
 //! Godot" dialog, the engines list in Settings, and the download progress shown everywhere. Also a
 //! game's generated-assets switch and the fal.ai key it needs.
 //!
-//! F-Builder downloads only what it can check (Godot against its official checksums; Unity
+//! V-Builder downloads only what it can check (Godot against its official checksums; Unity
 //! Hub and the Epic Games Launcher against their vendors' signatures). Sign-in, licences and the
 //! engines themselves stay in the vendors' own apps, with the person.
 
@@ -178,7 +178,7 @@ pub fn deep_needed(app: &mut BuilderApp, ui: &mut Ui) {
         ui,
         "shield-check",
         "Looking inside needs Deep mode",
-        "Clean room never reads the original's code, files or page source. Deep mode reads them with every tool F-Builder has.",
+        "Clean room never reads the original's code, files or page source. Deep mode reads them with every tool V-Builder has.",
     );
     ui.vertical_centered(|ui| {
         if widgets::primary_icon(ui, Some("microscope"), "Turn on Deep mode", true).clicked() {
@@ -240,7 +240,7 @@ pub fn ghidra_modal(app: &mut BuilderApp, ui: &mut Ui, close: &mut bool) {
         body(
             ui,
             trf(
-                "It isn't on this computer yet. F-Builder can download Ghidra {version} and the Java runtime it needs (about {mb} MB), check both against their publishers' checksums, and set them up in its own folder. Nothing else on your computer changes.",
+                "It isn't on this computer yet. V-Builder can download Ghidra {version} and the Java runtime it needs (about {mb} MB), check both against their publishers' checksums, and set them up in its own folder. Nothing else on your computer changes.",
                 &[("version", get::VERSION), ("mb", &get::DOWNLOAD_MB.to_string())],
             ),
         );
@@ -251,7 +251,7 @@ pub fn ghidra_modal(app: &mut BuilderApp, ui: &mut Ui, close: &mut bool) {
         }
     }
     if !ready && downloading.is_none() {
-        body(ui, tr("Without it, Deep mode uses F-Builder's own decompiler, which is rougher."));
+        body(ui, tr("Without it, Deep mode uses V-Builder's own decompiler, which is rougher."));
     }
     ui.add_space(14.0);
     ui.horizontal(|ui| {
@@ -623,7 +623,7 @@ pub fn build_with(app: &mut BuilderApp, ui: &mut Ui) {
         });
         if !matches!(f.engine, game::Made::Unity | game::Made::Unreal | game::Made::Godot) {
             ui.label(
-                RichText::new(trf("F-Builder can't build with {engine}, so Unity is the closest match.", &[("engine", f.engine.name())]))
+                RichText::new(trf("V-Builder can't build with {engine}, so Unity is the closest match.", &[("engine", f.engine.name())]))
                     .color(t.text_dim)
                     .size(theme::SMALL),
             );

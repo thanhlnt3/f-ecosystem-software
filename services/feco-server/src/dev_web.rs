@@ -1,7 +1,7 @@
 //! Trang web và API của cổng nhà phát triển (spec developer-portal).
 //!
-//! Web (phiên đăng nhập F-Eco): `/developer`, `/developer/apps/{id}` và các biểu mẫu của chúng.
-//! API cho CLI `f-dev` (token nhà phát triển `Authorization: Bearer fdev_...`):
+//! Web (phiên đăng nhập V-Eco): `/developer`, `/developer/apps/{id}` và các biểu mẫu của chúng.
+//! API cho CLI `v-dev` (token nhà phát triển `Authorization: Bearer fdev_...`):
 //! - `POST /v1/dev/apps/{app}/versions`: thân là `f-app.toml` → phiên bản nháp.
 //! - `PUT /v1/dev/versions/{id}/packages/{platform}`: thân là gói zip, header `X-Feco-Sha256`.
 //! - `PUT /v1/dev/versions/{id}/source`: thân là zip mã nguồn (tối đa 200 MB), header
@@ -119,7 +119,7 @@ struct AppPage {
     crashes_30d: i64,
     rating: String,
     distribution: Vec<(String, i64)>,
-    /// Giá trên F-Store (F-Coin), nhà phát triển đặt (thay đổi fcoin-wallet-and-marketplace).
+    /// Giá trên V-Store (V-Coin), nhà phát triển đặt (thay đổi fcoin-wallet-and-marketplace).
     price_coin: i64,
 }
 
@@ -738,10 +738,10 @@ pub async fn account_action(
                 let role = Role::parse(form.get("role")).unwrap_or(Role::Viewer);
                 dev::invite(&state.db, &m, form.get("email"), role).await?;
                 let (subject_line, body) = (
-                    "Lời mời vào nhóm nhà phát triển F-Eco / F-Eco developer team invitation",
+                    "Lời mời vào nhóm nhà phát triển V-Eco / V-Eco developer team invitation",
                     format!(
-                        "{name} mời bạn tham gia nhóm nhà phát triển trên F-Eco với vai trò {role}.\nMở {url}developer để chấp nhận.\n\n\
-                         {name} invited you to their F-Eco developer team as {role_en}.\nOpen {url}developer to accept.\n",
+                        "{name} mời bạn tham gia nhóm nhà phát triển trên V-Eco với vai trò {role}.\nMở {url}developer để chấp nhận.\n\n\
+                         {name} invited you to their V-Eco developer team as {role_en}.\nOpen {url}developer to accept.\n",
                         name = m.account.display_name,
                         role = role.label_vi(),
                         role_en = role.label_en(),
@@ -1220,7 +1220,7 @@ pub async fn upload_source(
     }
 }
 
-// ---------- API cho CLI f-dev ----------
+// ---------- API cho CLI v-dev ----------
 
 fn api_problem(e: DevError) -> Response {
     match e {

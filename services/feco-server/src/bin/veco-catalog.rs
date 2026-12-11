@@ -1,4 +1,4 @@
-//! Công cụ quản trị danh mục và kiểm duyệt tạm thời, cho tới khi có bảng quản trị (nhóm 14). Đọc cấu hình giống `feco-server` (`FECO_ENV`,
+//! Công cụ quản trị danh mục và kiểm duyệt tạm thời, cho tới khi có bảng quản trị (nhóm 14). Đọc cấu hình giống `veco-server` (`FECO_ENV`,
 //! `FECO_DATABASE_URL`...).
 
 use std::process::ExitCode;
@@ -23,69 +23,69 @@ async fn subject_by_email(state: &AppState, email: &str) -> Result<uuid::Uuid, S
 }
 
 const USAGE: &str = "\
-feco-catalog: quản trị danh mục F-Store (tạm thời)
+veco-catalog: quản trị danh mục V-Store (tạm thời)
 
-  feco-catalog add-app <app.json>                 thêm hoặc cập nhật app (xem docs/catalog-app.example.json)
-  feco-catalog release <app> <version> <platform> <size-bytes> <tuf-target> [changelog]
-  feco-catalog remove <app> <lý do>               gỡ app khỏi danh mục (không đụng tới TUF)
-  feco-catalog reports                            hàng chờ báo cáo vi phạm
-  feco-catalog resolve <report-id> upheld|rejected <ghi chú>
+  veco-catalog add-app <app.json>                 thêm hoặc cập nhật app (xem docs/catalog-app.example.json)
+  veco-catalog release <app> <version> <platform> <size-bytes> <tuf-target> [changelog]
+  veco-catalog remove <app> <lý do>               gỡ app khỏi danh mục (không đụng tới TUF)
+  veco-catalog reports                            hàng chờ báo cáo vi phạm
+  veco-catalog resolve <report-id> upheld|rejected <ghi chú>
 
 Kiểm duyệt (người duyệt ghi tên bằng FECO_REVIEWER, mặc định admin):
-  feco-catalog scan                               chạy hàng đợi kiểm tra tự động, xếp lịch quét lại 7 ngày
-  feco-catalog queue                              hàng chờ duyệt thủ công
-  feco-catalog approve <app> <version> [ghi chú]
-  feco-catalog reject <app> <version> <điều khoản> <ghi chú>   điều khoản: malware, undeclared_data,
+  veco-catalog scan                               chạy hàng đợi kiểm tra tự động, xếp lịch quét lại 7 ngày
+  veco-catalog queue                              hàng chờ duyệt thủ công
+  veco-catalog approve <app> <version> [ghi chú]
+  veco-catalog reject <app> <version> <điều khoản> <ghi chú>   điều khoản: malware, undeclared_data,
                                                   hidden_mining, drm_copyright, brand_impersonation,
                                                   illegal_content, misleading, technical
-  feco-catalog appeals                            kháng nghị đang mở
-  feco-catalog appeal <app> <version> uphold|overturn <ghi chú>
-  feco-catalog emergency <app> <version|all> <lý do>   thu hồi khẩn cấp (danh mục, TUF, email)
-  feco-catalog alerts                             cảnh báo kiểm duyệt chưa xử lý
-  feco-catalog add-signature <sha256> <tên>       thêm vào cơ sở dữ liệu mã độc
+  veco-catalog appeals                            kháng nghị đang mở
+  veco-catalog appeal <app> <version> uphold|overturn <ghi chú>
+  veco-catalog emergency <app> <version|all> <lý do>   thu hồi khẩn cấp (danh mục, TUF, email)
+  veco-catalog alerts                             cảnh báo kiểm duyệt chưa xử lý
+  veco-catalog add-signature <sha256> <tên>       thêm vào cơ sở dữ liệu mã độc
 
 Quyền sử dụng (tạm, tới nhóm 12-13):
-  feco-catalog grant <app|client ID> <email> owner|license|subscription <nguồn>
-  feco-catalog ungrant <app|client ID> <email> owner|license|subscription
+  veco-catalog grant <app|client ID> <email> owner|license|subscription <nguồn>
+  veco-catalog ungrant <app|client ID> <email> owner|license|subscription
 
-Đơn xây app (đội F-Eco ghi tên bằng FECO_REVIEWER; mã đơn dạng DH-000001):
-  feco-catalog orders [trạng thái]                 danh sách đơn (submitted, quoted, in_progress...)
-  feco-catalog order <mã đơn>                      chi tiết: mốc, yêu cầu thanh toán, tin nhắn, lịch sử
-  feco-catalog order-quote <mã đơn> <quote.json>   gửi báo giá (xem docs/order-quote.example.json)
-  feco-catalog order-paid <payment-request-id>     ghi nhận đã trả bằng tay (chỉ dev/staging, khi chưa nối cổng)
-  feco-catalog private <app> <email|none>          đặt app thành app riêng tư của một khách hàng
-  feco-catalog order-deliver <mã đơn> <mốc> <app> <phiên bản> <kết-quả-kiểm-tra.txt> [ghi chú]
-  feco-catalog order-message <mã đơn> <nội dung>
-  feco-catalog order-resolve <mã đơn> continue|full|partial <số tiền>   giải quyết tranh chấp
-  feco-catalog order-handover <mã đơn> <bàn-giao.zip>   gói bàn giao cuối (mã nguồn, spec, tài liệu, build)
-  feco-catalog order-due                           chạy ngay việc theo thời gian (nhắc, tự nghiệm thu)
+Đơn xây app (đội V-Eco ghi tên bằng FECO_REVIEWER; mã đơn dạng DH-000001):
+  veco-catalog orders [trạng thái]                 danh sách đơn (submitted, quoted, in_progress...)
+  veco-catalog order <mã đơn>                      chi tiết: mốc, yêu cầu thanh toán, tin nhắn, lịch sử
+  veco-catalog order-quote <mã đơn> <quote.json>   gửi báo giá (xem docs/order-quote.example.json)
+  veco-catalog order-paid <payment-request-id>     ghi nhận đã trả bằng tay (chỉ dev/staging, khi chưa nối cổng)
+  veco-catalog private <app> <email|none>          đặt app thành app riêng tư của một khách hàng
+  veco-catalog order-deliver <mã đơn> <mốc> <app> <phiên bản> <kết-quả-kiểm-tra.txt> [ghi chú]
+  veco-catalog order-message <mã đơn> <nội dung>
+  veco-catalog order-resolve <mã đơn> continue|full|partial <số tiền>   giải quyết tranh chấp
+  veco-catalog order-handover <mã đơn> <bàn-giao.zip>   gói bàn giao cuối (mã nguồn, spec, tài liệu, build)
+  veco-catalog order-due                           chạy ngay việc theo thời gian (nhắc, tự nghiệm thu)
 
 Email:
-  feco-catalog mail-dns <tên miền> <selector DKIM> [include SPF] [email nhận báo cáo DMARC]
+  veco-catalog mail-dns <tên miền> <selector DKIM> [include SPF] [email nhận báo cáo DMARC]
                                                   kiểm tra SPF, DKIM, DMARC và gợi ý bản ghi
 
 Bảng quản trị:
-  feco-catalog admin-set <email> <vai trò,...|none>   vai trò: reviewer, support, project_manager,
+  veco-catalog admin-set <email> <vai trò,...|none>   vai trò: reviewer, support, project_manager,
                                                   finance, sysadmin (cần passkey khi đăng nhập /admin)
 
 Thanh toán (quản trị viên ghi tên bằng FECO_REVIEWER):
-  feco-catalog payments <mã đơn>                   giao dịch, lệnh hoàn của một đơn
-  feco-catalog payment-check <mã giao dịch>        truy vấn chủ động cổng thanh toán
-  feco-catalog payment-link <payment-request-id> <cổng:phương thức>   tạo liên kết trả thay khách (chỉ dev/staging)
-  feco-catalog refund <transaction-id> <số tiền> <lý do>   hoàn toàn bộ hoặc một phần
-  feco-catalog refunds                             lệnh hoàn chờ phê duyệt hoặc đang xử lý
-  feco-catalog refund-approve <refund-id>          phê duyệt (từ 10.000.000 ₫ cần hai người khác nhau)
-  feco-catalog refund-resolve <refund-id> refunded|not_refunded <mã hoàn của cổng hoặc lý do>
+  veco-catalog payments <mã đơn>                   giao dịch, lệnh hoàn của một đơn
+  veco-catalog payment-check <mã giao dịch>        truy vấn chủ động cổng thanh toán
+  veco-catalog payment-link <payment-request-id> <cổng:phương thức>   tạo liên kết trả thay khách (chỉ dev/staging)
+  veco-catalog refund <transaction-id> <số tiền> <lý do>   hoàn toàn bộ hoặc một phần
+  veco-catalog refunds                             lệnh hoàn chờ phê duyệt hoặc đang xử lý
+  veco-catalog refund-approve <refund-id>          phê duyệt (từ 10.000.000 ₫ cần hai người khác nhau)
+  veco-catalog refund-resolve <refund-id> refunded|not_refunded <mã hoàn của cổng hoặc lý do>
                                                    kết thúc lệnh hoàn đang xử lý sau khi đối chiếu với cổng
-  feco-catalog payments-due                        chạy ngay truy vấn giao dịch quá 15 phút, lệnh hoàn
-  feco-catalog reconcile [yyyy-mm-dd]              đối soát một ngày (mặc định hôm qua)
-  feco-catalog role-set <email> user|customer|business_customer|developer|dev_company|admin:<vai trò con,...> <lý do>
-  feco-catalog wallet-check              kiểm tra sổ cái F-Coin (tổng bằng 0, số dư khớp các dòng)
+  veco-catalog payments-due                        chạy ngay truy vấn giao dịch quá 15 phút, lệnh hoàn
+  veco-catalog reconcile [yyyy-mm-dd]              đối soát một ngày (mặc định hôm qua)
+  veco-catalog role-set <email> user|customer|business_customer|developer|dev_company|admin:<vai trò con,...> <lý do>
+  veco-catalog wallet-check              kiểm tra sổ cái V-Coin (tổng bằng 0, số dư khớp các dòng)
                                                    đổi vai trò nền tảng (Người sử dụng ứng dụng,
                                                    Lập trình viên, Quản trị viên)
-  feco-catalog role-requests                       yêu cầu quyền Lập trình viên đang chờ
-  feco-catalog role-decide <id> approve|reject [ghi chú]   duyệt hoặc từ chối một yêu cầu
-  feco-catalog payments-check                      kiểm khóa ZaloPay, VNPAY, MoMo và tài khoản MISA
+  veco-catalog role-requests                       yêu cầu quyền Lập trình viên đang chờ
+  veco-catalog role-decide <id> approve|reject [ghi chú]   duyệt hoặc từ chối một yêu cầu
+  veco-catalog payments-check                      kiểm khóa ZaloPay, VNPAY, MoMo và tài khoản MISA
                                                    bằng truy vấn vô hại (không tạo đơn, không phát
                                                    hành hóa đơn); xem docs/payments-setup.md
 ";
@@ -268,7 +268,7 @@ async fn run(args: Vec<String>) -> Result<(), String> {
             .fetch_optional(&state.db)
             .await
             .map_err(e)?
-            // App chưa có trong danh mục hay cổng (ví dụ app mẫu F-SDK): nhận thẳng client ID.
+            // App chưa có trong danh mục hay cổng (ví dụ app mẫu V-SDK): nhận thẳng client ID.
             .or_else(|| app.parse::<uuid::Uuid>().ok().map(|_| app.to_owned()))
             .ok_or("không có app này (nhập mã app hoặc client ID)")?;
             let email = arg(&args, 2)?;
@@ -646,7 +646,7 @@ Bản ghi gợi ý:"
                 c.unbalanced.len()
             );
             if !c.ok() {
-                return Err("sổ cái F-Coin không khớp".into());
+                return Err("sổ cái V-Coin không khớp".into());
             }
             println!("đạt");
         }
@@ -790,7 +790,7 @@ Bản ghi gợi ý:"
             println!("đối soát {day}: {} chênh lệch", m.len());
             for x in m {
                 println!(
-                    "  {} {} F-Eco {} / cổng {}",
+                    "  {} {} V-Eco {} / cổng {}",
                     x.gateway_ref, x.kind, x.local_amount, x.gateway_amount
                 );
             }

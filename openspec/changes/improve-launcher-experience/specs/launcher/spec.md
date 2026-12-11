@@ -7,7 +7,7 @@ Bổ sung cho capability `launcher` (thay đổi `add-f-ecosystem-platform`): c�
 ## ADDED Requirements
 
 ### Requirement: Bố cục lưới và danh sách
-F-Launcher SHALL hiện "Thư viện" (app đã cài) và "Cửa hàng" (danh mục) theo một trong hai bố cục:
+V-Launcher SHALL hiện "Thư viện" (app đã cài) và "Cửa hàng" (danh mục) theo một trong hai bố cục:
 - **Lưới**: mỗi app là một ô có biểu tượng, tên, nhóm và nút chính (Mở, Cài hoặc Cập nhật);
 - **Danh sách**: mỗi app là một hàng có biểu tượng, tên, mô tả ngắn, nhóm, phiên bản, dung lượng và các nút.
 
@@ -24,7 +24,7 @@ Người dùng MUST đổi được bố cục bằng một nút trên thanh cô
 - **THEN** Thư viện vẫn ở bố cục danh sách
 
 ### Requirement: Tìm, lọc và sắp xếp app
-F-Launcher SHALL cho tìm app theo tên, mô tả ngắn, nhà phát triển hoặc nhóm. Tìm kiếm MUST không phân biệt hoa thường và không phân biệt dấu tiếng Việt.
+V-Launcher SHALL cho tìm app theo tên, mô tả ngắn, nhà phát triển hoặc nhóm. Tìm kiếm MUST không phân biệt hoa thường và không phân biệt dấu tiếng Việt.
 
 Launcher SHALL cho lọc theo nhóm, và sắp xếp theo:
 - tên (A–Z);
@@ -54,7 +54,7 @@ Kiểu sắp xếp MUST được nhớ cho lần mở sau.
 - **THEN** launcher báo "Không có app nào khớp" kèm nút xóa bộ lọc
 
 ### Requirement: Cài đặt giao diện của launcher
-F-Launcher SHALL có trang Cài đặt cho người dùng chỉnh:
+V-Launcher SHALL có trang Cài đặt cho người dùng chỉnh:
 - chủ đề: theo hệ thống, sáng hoặc tối;
 - màu nhấn;
 - cỡ chữ: 80–150%;
@@ -71,7 +71,7 @@ Trang cũng gom tùy chọn tự động cập nhật, tài khoản, và thông 
 - **THEN** giao diện chuyển sang nền tối ngay, và vẫn tối khi mở lại launcher
 
 ### Requirement: Lưu cài đặt giao diện trên máy
-F-Launcher SHALL lưu cài đặt giao diện trên máy người dùng và MUST không gửi lên máy chủ. Trang Cài đặt MUST có nút khôi phục mặc định. File cài đặt hỏng hoặc có giá trị ngoài khoảng MUST không làm launcher lỗi: launcher dùng giá trị mặc định cho trường đó.
+V-Launcher SHALL lưu cài đặt giao diện trên máy người dùng và MUST không gửi lên máy chủ. Trang Cài đặt MUST có nút khôi phục mặc định. File cài đặt hỏng hoặc có giá trị ngoài khoảng MUST không làm launcher lỗi: launcher dùng giá trị mặc định cho trường đó.
 
 #### Scenario: Khôi phục mặc định
 - **GIVEN** người dùng đã đổi cỡ chữ thành 140% và màu nhấn thành cam
@@ -84,21 +84,21 @@ F-Launcher SHALL lưu cài đặt giao diện trên máy người dùng và MUST
 - **THEN** launcher mở bình thường với giá trị mặc định cho phần hỏng, và cỡ chữ nằm trong khoảng 80–150%
 
 ### Requirement: Thông tin hiển thị của app
-F-Launcher SHALL hiện mô tả ngắn, nhóm, nhà phát triển và liên kết mã nguồn của app. Các thông tin này MUST lấy từ metadata TUF đã được nền tảng ký, không lấy từ nguồn chưa ký.
+V-Launcher SHALL hiện mô tả ngắn, nhóm, nhà phát triển và liên kết mã nguồn của app. Các thông tin này MUST lấy từ metadata TUF đã được nền tảng ký, không lấy từ nguồn chưa ký.
 
 Mỗi app SHALL có một biểu tượng chữ cái đầu với màu cố định theo mã app. App thiếu thông tin thì hiện nhóm "Khác" và không có mô tả.
 
 #### Scenario: App có thông tin đầy đủ
-- **GIVEN** bản phát hành của "Ghi chú" có mô tả ngắn, nhóm "Năng suất" và nhà phát triển "F-Eco"
+- **GIVEN** bản phát hành của "Ghi chú" có mô tả ngắn, nhóm "Năng suất" và nhà phát triển "V-Eco"
 - **WHEN** người dùng xem Cửa hàng ở bố cục danh sách
-- **THEN** hàng của "Ghi chú" hiện mô tả ngắn, nhóm "Năng suất" và "F-Eco"
+- **THEN** hàng của "Ghi chú" hiện mô tả ngắn, nhóm "Năng suất" và "V-Eco"
 
 #### Scenario: Biểu tượng ổn định
 - **WHEN** launcher vẽ biểu tượng của cùng một app ở hai lần mở khác nhau
 - **THEN** chữ cái đầu và màu nền giống hệt nhau
 
 ### Requirement: Mở app chạy trong terminal
-Với app có metadata đã ký đánh dấu `terminal`, F-Launcher SHALL mở app trong một cửa sổ terminal riêng:
+Với app có metadata đã ký đánh dấu `terminal`, V-Launcher SHALL mở app trong một cửa sổ terminal riêng:
 - Windows: một cửa sổ console mới;
 - macOS: Terminal.
 
@@ -110,7 +110,7 @@ Launcher MUST không mở terminal cho app không có cờ này.
 - **THEN** kibi chạy trong một cửa sổ console mới, và launcher vẫn dùng được
 
 ### Requirement: Trang chi tiết app trong launcher
-Khi người dùng bấm vào một app trong Thư viện hoặc Cửa hàng, F-Launcher SHALL mở trang chi tiết của app. Trang gồm phần đầu (biểu tượng, tên, nhà phát triển, nhóm, mô tả ngắn, nút hành động), giới thiệu chung, tính năng, các thay đổi trong bản phát hành mới nhất, và bảng thông tin. Mọi thông tin MUST lấy từ metadata TUF đã ký. Phần không có thì ẩn.
+Khi người dùng bấm vào một app trong Thư viện hoặc Cửa hàng, V-Launcher SHALL mở trang chi tiết của app. Trang gồm phần đầu (biểu tượng, tên, nhà phát triển, nhóm, mô tả ngắn, nút hành động), giới thiệu chung, tính năng, các thay đổi trong bản phát hành mới nhất, và bảng thông tin. Mọi thông tin MUST lấy từ metadata TUF đã ký. Phần không có thì ẩn.
 
 #### Scenario: Mở trang chi tiết từ Cửa hàng
 - **GIVEN** app "bottom" có giới thiệu, ba tính năng, liên kết GitHub và ghi chú phát hành

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
-#   $DIST/f-builder-<version>-macos-<arch>.dmg          F-Builder.app on a drag-to-Applications DMG
+#   $DIST/f-builder-<version>-macos-<arch>.dmg          V-Builder.app on a drag-to-Applications DMG
 #   $DIST/f-builder-cli-<version>-macos-<arch>.zip      the headless CLI (when apps/f-builder-cli exists)
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
@@ -39,7 +39,7 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
-APP="$WORK/F-Builder.app"
+APP="$WORK/V-Builder.app"
 DMG="$DIST/f-builder-$VERSION-macos-$ARCH.dmg"
 CLI_ZIP="$DIST/f-builder-cli-$VERSION-macos-$ARCH.zip"
 
@@ -52,7 +52,7 @@ else
   warn "macOS: APPLE_ID / APPLE_PASSWORD / APPLE_TEAM_ID incomplete; signed but not notarized"
 fi
 
-echo "==> F-Builder $VERSION for macOS ($ARCH; ${BINS[*]}), identity: $IDENTITY, notarize: $NOTARIZE"
+echo "==> V-Builder $VERSION for macOS ($ARCH; ${BINS[*]}), identity: $IDENTITY, notarize: $NOTARIZE"
 
 # ---- build -------------------------------------------------------------------------------------
 if [ "$SKIP_BUILD" = 0 ]; then
@@ -101,14 +101,14 @@ notarize() {
 # The committed .icns (assets/app-icon/f-builder.icns, rendered from the icon source).
 ICNS="$ROOT/assets/app-icon/f-builder.icns"
 
-# ---- F-Builder.app ----------------------------------------------------------------------
+# ---- V-Builder.app ----------------------------------------------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # The executable keeps the machine name (CFBundleExecutable); the bundle carries the display name.
-cp "$WORK/bin/f-builder" "$APP/Contents/MacOS/f-builder"
+cp "$WORK/bin/v-builder" "$APP/Contents/MacOS/v-builder"
 # The CLI goes beside it: the app starts it as the MCP server its coding agents use, and finds it
 # next to its own executable (`self_cli_path`). Without it every Claude Code build fails (#91).
-if [ "$HAS_CLI" = 1 ]; then cp "$WORK/bin/f-builder-cli" "$APP/Contents/MacOS/f-builder-cli"; fi
+if [ "$HAS_CLI" = 1 ]; then cp "$WORK/bin/v-builder-cli" "$APP/Contents/MacOS/v-builder-cli"; fi
 cp "$ICNS" "$APP/Contents/Resources/f-builder.icns"
 # Licences of the embedded fonts (assets/fonts, OFL-1.1).
 mkdir -p "$APP/Contents/Resources/Licenses"
@@ -123,9 +123,9 @@ printf 'APPL????' >"$APP/Contents/PkgInfo"
 # The nested code is the main executable and the CLI; frameworks/helpers would be signed here too.
 # The CLI keeps the identifier its zip has.
 if [ "$HAS_CLI" = 1 ]; then
-  sign --options runtime --identifier io.github.thanhlnt3.f-builder-cli "$APP/Contents/MacOS/f-builder-cli"
+  sign --options runtime --identifier io.github.thanhlnt3.f-builder-cli "$APP/Contents/MacOS/v-builder-cli"
 fi
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/f-builder"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/v-builder"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 
@@ -141,12 +141,12 @@ fi
 echo "==> building $DMG"
 STAGE="$WORK/dmg"
 mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/F-Builder.app"
+ditto "$APP" "$STAGE/V-Builder.app"
 ln -s /Applications "$STAGE/Applications"
 # Finder window layout: background, icon size and positions (packaging/macos/dmg/README.md).
 mkdir -p "$STAGE/.background"
 cp "$HERE/dmg/background.tiff" "$STAGE/.background/background.tiff"
-# DS_Store phải dựng lại bằng dmg/generate.py (cần resvg, ds_store) sau khi đổi tên F-Builder.
+# DS_Store phải dựng lại bằng dmg/generate.py (cần resvg, ds_store) sau khi đổi tên V-Builder.
 if [[ -f "$HERE/dmg/DS_Store" ]]; then cp "$HERE/dmg/DS_Store" "$STAGE/.DS_Store"; fi
 rm -f "$DMG"
 # `hdiutil create -srcfolder` writes the files as they are. `makehybrid -hfs` gives every file a
@@ -168,7 +168,7 @@ hdiutil_retry() {
     sleep $((attempt * 10))
   done
 }
-hdiutil_retry create create -srcfolder "$STAGE" -volname "F-Builder" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG"
+hdiutil_retry create create -srcfolder "$STAGE" -volname "V-Builder" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG"
 sign "$DMG"
 codesign --verify --strict --verbose=2 "$DMG"
 # The app inside the image must still pass --strict, so a makehybrid-style regression can't ship.
@@ -176,12 +176,12 @@ MOUNT="$WORK/dmg-check"
 rm -rf "$MOUNT"
 mkdir -p "$MOUNT"
 hdiutil_retry attach attach -nobrowse -readonly -mountpoint "$MOUNT" "$DMG" >/dev/null
-if ! codesign --verify --strict --deep --verbose=2 "$MOUNT/F-Builder.app"; then
+if ! codesign --verify --strict --deep --verbose=2 "$MOUNT/V-Builder.app"; then
   hdiutil_retry detach detach "$MOUNT" >/dev/null || true
   exit 1
 fi
-if [ "$HAS_CLI" = 1 ] && ! "$MOUNT/F-Builder.app/Contents/MacOS/f-builder-cli" --version; then
-  echo "error: the app in the DMG has no working f-builder-cli beside its executable" >&2
+if [ "$HAS_CLI" = 1 ] && ! "$MOUNT/V-Builder.app/Contents/MacOS/v-builder-cli" --version; then
+  echo "error: the app in the DMG has no working v-builder-cli beside its executable" >&2
   hdiutil_retry detach detach "$MOUNT" >/dev/null || true
   exit 1
 fi
@@ -198,23 +198,23 @@ if [ "$HAS_CLI" = 1 ]; then
   echo "==> building $CLI_ZIP"
   CLI_DIR="$WORK/f-builder-cli-$VERSION-macos-$ARCH"
   mkdir -p "$CLI_DIR"
-  cp "$WORK/bin/f-builder-cli" "$CLI_DIR/"
+  cp "$WORK/bin/v-builder-cli" "$CLI_DIR/"
   copy_docs "$CLI_DIR"
   # Same Developer ID and hardened runtime as the app, with an explicit reverse-DNS identifier
   # (codesign would otherwise use the bare file name).
-  sign --options runtime --identifier io.github.thanhlnt3.f-builder-cli "$CLI_DIR/f-builder-cli"
-  codesign --verify --strict --verbose=2 "$CLI_DIR/f-builder-cli"
+  sign --options runtime --identifier io.github.thanhlnt3.f-builder-cli "$CLI_DIR/v-builder-cli"
+  codesign --verify --strict --verbose=2 "$CLI_DIR/v-builder-cli"
   rm -f "$CLI_ZIP"
   ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
   # notarytool accepts a zip of the bare binary. A bare Mach-O can't carry a stapled ticket, so
   # Gatekeeper looks the notarization up online when a quarantined copy first runs.
   if [ "$NOTARIZE" = 1 ]; then notarize "$CLI_ZIP"; fi
-  "$WORK/bin/f-builder-cli" --version
+  "$WORK/bin/v-builder-cli" --version
 else
   warn "apps/f-builder-cli is not in this workspace: no CLI zip"
   rm -f "$CLI_ZIP"
 fi
 
-"$WORK/bin/f-builder" --version
+"$WORK/bin/v-builder" --version
 echo "==> done (check the artifacts as shipped with packaging/macos/verify.sh --arch $ARCH)"
 ls -lh "$DIST"/f-builder*-"$VERSION"-macos-"$ARCH".*

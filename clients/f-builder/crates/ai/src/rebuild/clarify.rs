@@ -1,4 +1,4 @@
-//! Questions F-Builder asks before building a project that was described in words only (tasks.md
+//! Questions V-Builder asks before building a project that was described in words only (tasks.md
 //! 11.2, spec app-builder "Tạo từ mô tả"): which platform and which interface language, when the
 //! request doesn't say. The answers are added to the request in words the stack and kind choice
 //! already read ("website", "desktop app"), so the build follows them.
@@ -75,7 +75,7 @@ pub fn questions(ws: &Workspace, language: &str) -> Vec<Question> {
             choices: vec![
                 (if vi { "Ứng dụng máy tính (Windows, macOS)" } else { "A desktop app (Windows, macOS)" }.into(), "It is a desktop app for Windows and macOS."),
                 (if vi { "Trang web, mở bằng trình duyệt" } else { "A website, opened in a browser" }.into(), "It is a website that runs in the browser."),
-                (if vi { "Để F-Builder chọn" } else { "Let F-Builder choose" }.into(), ""),
+                (if vi { "Để V-Builder chọn" } else { "Let V-Builder choose" }.into(), ""),
             ],
         });
     }
@@ -169,7 +169,7 @@ mod tests {
         let (_d, ws) = project("Sổ ghi chép");
         let qs = questions(&ws, "vi");
         assert_eq!(added(&qs[0], None, Some("Chạy trên máy tính bảng")), "Platform: Chạy trên máy tính bảng.");
-        assert_eq!(added(&qs[0], Some("Để F-Builder chọn"), None), "");
+        assert_eq!(added(&qs[0], Some("Để V-Builder chọn"), None), "");
         assert_eq!(with_answers("Sổ ghi chép", &[String::new()]), "Sổ ghi chép", "nothing added when nothing was said");
     }
 }

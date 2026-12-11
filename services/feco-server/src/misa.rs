@@ -53,7 +53,7 @@ pub struct Misa {
 }
 
 fn num_words(n: i64) -> String {
-    // Số tiền bằng chữ do MISA tự sinh khi để trống; F-Eco gửi kèm dạng số cho dễ đối chiếu.
+    // Số tiền bằng chữ do MISA tự sinh khi để trống; V-Eco gửi kèm dạng số cho dễ đối chiếu.
     format!("{} đồng", crate::orders::vnd(n).trim_end_matches(" ₫"))
 }
 
@@ -70,7 +70,7 @@ impl Misa {
     }
 
     /// Kiểm cấu hình: lấy token mới bằng ClientID, ClientSecret và tài khoản
-    /// (`feco-catalog payments-check`). Không phát hành hóa đơn nào.
+    /// (`veco-catalog payments-check`). Không phát hành hóa đơn nào.
     pub async fn check(&self) -> Result<(), MisaError> {
         self.token(true).await.map(|_| ())
     }
@@ -586,7 +586,7 @@ mod tests {
             .is_err());
     }
 
-    /// `feco-catalog payments-check`: lấy được token thì đạt; ClientSecret sai thì lỗi.
+    /// `veco-catalog payments-check`: lấy được token thì đạt; ClientSecret sai thì lỗi.
     #[tokio::test]
     async fn check_fetches_a_token() {
         let fake = testing::FakeMisa::serve("cid", "csecret").await.unwrap();

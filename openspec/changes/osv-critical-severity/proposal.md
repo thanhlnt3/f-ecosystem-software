@@ -13,7 +13,7 @@ Nguyên nhân: design S1 của chat-and-source-scan đổi lỗ hổng CRITICAL 
 - **Quét tích hợp**: lỗ hổng CRITICAL chưa được cho phép làm `integration-scan` thất bại. Lỗ hổng thư viện thật chỉ được cho phép theo đúng mã lỗ hổng (`contains`), kèm lý do và mục QUESTIONS.md đề nghị tác giả sửa.
 - **ThesisAI**:
   - ghim thesisai-fe `5ef6f33`: upstream đã tự nâng Next.js lên 16.4.6 và bỏ `shadcn`;
-  - `thesisai-fe.patch` chỉ còn phần đăng nhập F-Eco.
+  - `thesisai-fe.patch` chỉ còn phần đăng nhập V-Eco.
 - **`cross-spawn` 7.0.6** (CRITICAL, công bố 01/12/2026) còn trong thesisai-fe và BinhAI Office, chỉ dùng khi dựng hoặc phát triển. Chủ dự án cho phép theo mã GHSA ngày 09/12/2026; đề nghị tác giả nâng lên 7.1.0 (QUESTIONS.md 142).
 
 ## Capabilities

@@ -1,8 +1,8 @@
 //! Trang đăng ký, đăng nhập, xác minh, khôi phục, cài đặt (spec account-identity).
 //!
-//! Mỗi trang là một luồng tự phục vụ của Kratos. feco-server dựng trang, nhận biểu
+//! Mỗi trang là một luồng tự phục vụ của Kratos. veco-server dựng trang, nhận biểu
 //! mẫu, rồi chuyển tiếp tới Kratos kèm cookie của trình duyệt. Những quy tắc riêng
-//! của F-Eco được chèn ở giữa:
+//! của V-Eco được chèn ở giữa:
 //! - đăng nhập sai: làm chậm dần, bắt buộc thử thách chống bot từ lần sai thứ 5
 //!   trong 15 phút, và gửi email cảnh báo cho chủ tài khoản;
 //! - đăng ký bằng email đã có tài khoản: hiện cùng thông báo như đăng ký mới, và gửi
@@ -213,7 +213,7 @@ fn flow_page_with(
 }
 
 /// Ghi lại giá trị người dùng đã nhập vào các ô của luồng (trừ mật khẩu), để hiện lại trang khi
-/// F-Eco từ chối biểu mẫu trước khi gửi tới Kratos.
+/// V-Eco từ chối biểu mẫu trước khi gửi tới Kratos.
 fn keep_values(flow: &mut Value, form: &[(String, String)]) {
     let Some(nodes) = flow["ui"]["nodes"].as_array_mut() else {
         return;
@@ -338,7 +338,7 @@ pub async fn submit_flow(
     let challenge_answer = field(&form, challenge::FIELD).map(str::to_owned);
     // Vai trò chọn khi đăng ký (role-at-registration).
     let role_choice = (kind == FlowKind::Registration).then(|| RoleChoice::from_form(&form));
-    // Trường của F-Eco không được chuyển tới Kratos.
+    // Trường của V-Eco không được chuyển tới Kratos.
     form.retain(|(k, _)| !k.starts_with("feco_"));
     let cookie = cookie(&headers);
 
@@ -416,7 +416,7 @@ pub async fn submit_flow(
 }
 
 /// Địa chỉ Kratos muốn đưa trình duyệt tới sau khi đăng nhập (`return_to`), nếu nó
-/// nằm trong chính feco-server.
+/// nằm trong chính veco-server.
 fn post_login_target(state: &AppState, body: &Value) -> Option<String> {
     body["continue_with"]
         .as_array()?
@@ -681,7 +681,7 @@ pub struct AfterLoginQuery {
     pub next: Option<String>,
 }
 
-/// Đích sau đăng nhập: chỉ nhận đường dẫn trong F-Eco, còn lại về trang chủ.
+/// Đích sau đăng nhập: chỉ nhận đường dẫn trong V-Eco, còn lại về trang chủ.
 fn safe_next(public_url: &url::Url, next: Option<&str>) -> String {
     let Some(next) = next.filter(|n| !n.is_empty()) else {
         return "/".into();

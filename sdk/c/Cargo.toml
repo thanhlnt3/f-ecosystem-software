@@ -1,6 +1,6 @@
 [package]
 name = "fsdk-c"
-description = "F-SDK cho C (ABI ổn định) và cho các ngôn ngữ gọi được C, như Python qua ctypes"
+description = "V-SDK cho C (ABI ổn định) và cho các ngôn ngữ gọi được C, như Python qua ctypes"
 version.workspace = true
 edition.workspace = true
 license = "MIT OR Apache-2.0"

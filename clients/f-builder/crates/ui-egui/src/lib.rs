@@ -1,4 +1,4 @@
-//! The F-Builder egui interface: Simple mode (make something from a prompt, or ask about a
+//! The V-Builder egui interface: Simple mode (make something from a prompt, or ask about a
 //! target) and Advanced mode (the full workbench). Both drive the same engine.
 //!
 //! Threading: the UI thread never waits. Engine tools, AI detection, file dialogs and file writes
@@ -1378,7 +1378,7 @@ impl BuilderApp {
         if self.headless {
             return;
         }
-        let name = self.view.active_target().map(|t| format!("{} report.md", t.name)).unwrap_or_else(|| "F-Builder report.md".into());
+        let name = self.view.active_target().map(|t| format!("{} report.md", t.name)).unwrap_or_else(|| "V-Builder report.md".into());
         let engine = self.engine.clone();
         #[cfg(not(target_arch = "wasm32"))]
         self.jobs.spawn("Export report", true, move |_| {

@@ -9,11 +9,11 @@
     - E2E `default_admin_is_always_on`: tạo tài khoản đã xác minh, đủ năm vai trò, có `admin.bootstrap`; đăng nhập được bằng mật khẩu đã sinh; lượt sau không đổi gì; tài khoản `inactive` được bật lại; hạ vai trò hoặc bỏ Quản trị hệ thống trả `ProtectedAccount`;
     - test khởi động (`tests/startup.rs`) chạy với biến quản trị viên đặt sẵn.
 
-## 2. Chuyển F-Coin
+## 2. Chuyển V-Coin
 
-- [x] 2.1 Migration 0018, `wallet::admin_transfer`, yêu cầu cấp F-Coin và duyệt, biểu mẫu ở `/admin/wallet`; xác minh bằng E2E scenario "Chuyển từ ví của quản trị viên", "Ví của quản trị viên không đủ", "Cấp từ quỹ nền tảng", "Cấp lớn cần người thứ hai", "Gửi lại biểu mẫu", "Chuyển cho chính mình"
+- [x] 2.1 Migration 0018, `wallet::admin_transfer`, yêu cầu cấp V-Coin và duyệt, biểu mẫu ở `/admin/wallet`; xác minh bằng E2E scenario "Chuyển từ ví của quản trị viên", "Ví của quản trị viên không đủ", "Cấp từ quỹ nền tảng", "Cấp lớn cần người thứ hai", "Gửi lại biểu mẫu", "Chuyển cho chính mình"
   - Xác minh:
-    - E2E `admin_transfers_f_coin`: chuyển 50 từ ví (gửi hai lần cùng biểu mẫu vẫn chỉ chuyển một lần, email "Bạn nhận được 50 F-Coin" có lý do); chuyển 190 khi còn 150 trả 402 "còn thiếu 40 F-Coin"; tự cấp cho mình trả 400; cấp 100 từ quỹ ghi ngay; cấp 2.000 tạo yêu cầu chờ, người tạo duyệt bị 403, quản trị viên thứ hai duyệt thì người nhận có tiền; nhật ký kiểm toán đủ; `check_ledger` cân;
+    - E2E `admin_transfers_f_coin`: chuyển 50 từ ví (gửi hai lần cùng biểu mẫu vẫn chỉ chuyển một lần, email "Bạn nhận được 50 V-Coin" có lý do); chuyển 190 khi còn 150 trả 402 "còn thiếu 40 V-Coin"; tự cấp cho mình trả 400; cấp 100 từ quỹ ghi ngay; cấp 2.000 tạo yêu cầu chờ, người tạo duyệt bị 403, quản trị viên thứ hai duyệt thì người nhận có tiền; nhật ký kiểm toán đủ; `check_ledger` cân;
     - unit test `transfer_checks`.
 
 ## 3. Các task còn lại
@@ -28,7 +28,7 @@
     - gọi thẳng API công khai của Kratos (QUESTIONS.md 96);
     - kho TUF phục vụ gói app có giá và app riêng tư cho mọi người (97);
     - lệnh hoàn chưa rõ kết quả cần thao tác xử lý tay, VNPAY mã 94 (98);
-    - đăng xuất từ app con chưa kết thúc phiên F-Eco (100);
+    - đăng xuất từ app con chưa kết thúc phiên V-Eco (100);
     - lệnh rút đang chờ giữ tỷ giá lúc tạo khi tỷ giá giảm. Lệnh rút cần duyệt, và mỗi lần đổi tỷ giá chỉ tối đa 20%, nên chưa sửa.
 
     Test:

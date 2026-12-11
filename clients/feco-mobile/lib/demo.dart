@@ -31,7 +31,7 @@ class DemoBackend implements Backend {
 
   int balance;
 
-  /// F-Coin có bật không; mặc định ẩn như máy chủ (thay đổi hide-fcoin).
+  /// V-Coin có bật không; mặc định ẩn như máy chủ (thay đổi hide-fcoin).
   @override
   bool fcoin;
 
@@ -72,7 +72,7 @@ class DemoBackend implements Backend {
     CatalogApp(
       id: 'so-tay-pro',
       name: 'Sổ tay Pro',
-      developer: 'F-Eco',
+      developer: 'V-Eco',
       summary: 'Ghi chú có đồng bộ và mẫu trang.',
       category: 'productivity',
       priceCoin: 49,
@@ -106,7 +106,7 @@ class DemoBackend implements Backend {
   @override
   Future<PurchaseResult> purchase(String appId, int expectedPrice) async {
     if (expectedPrice > balance) {
-      return PurchaseFailed('insufficient_funds', 'Không đủ F-Coin');
+      return PurchaseFailed('insufficient_funds', 'Không đủ V-Coin');
     }
     balance -= expectedPrice;
     _owned.add(appId);
@@ -138,7 +138,7 @@ class DemoBackend implements Backend {
   Future<List<NotificationItem>> notifications() async => [
     NotificationItem(
       id: 1,
-      title: 'Chào mừng tới F-Eco',
+      title: 'Chào mừng tới V-Eco',
       body: 'Tài khoản của bạn đã sẵn sàng.',
       link: '/',
       createdAt: DateTime(2026, 11, 17, 9),

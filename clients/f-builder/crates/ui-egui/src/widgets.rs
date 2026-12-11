@@ -151,7 +151,7 @@ pub fn panel(t: &Tokens) -> Frame {
     Frame::new().fill(t.card).stroke(Stroke::new(1.0, t.card_border)).corner_radius(t.r()).inner_margin(Margin::same(10))
 }
 
-/// The main action: a button filled with F-Eco's colour and white text, as F-Launcher's "Open".
+/// The main action: a button filled with V-Eco's colour and white text, as V-Launcher's "Open".
 pub fn primary(ui: &mut Ui, label: &str) -> Response {
     primary_icon(ui, None, label, true)
 }

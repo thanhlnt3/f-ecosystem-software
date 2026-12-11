@@ -1,16 +1,16 @@
-# Bringing an open-source app from GitHub into F-Eco
+# Bringing an open-source app from GitHub into V-Eco
 
 > English translation of [the Vietnamese original](../github-apps.md). If they differ, the Vietnamese version is authoritative.
 
 This guide is for people who want to bring an existing open-source app (usually on GitHub) into
-F-Store, so users can install and open it with F-Launcher. The app goes through exactly the same
+V-Store, so users can install and open it with V-Launcher. The app goes through exactly the same
 process as every other sub-app: manifest, package submission, review, TUF signing. The differences
 are in three places:
 - it is built from someone else's source code;
 - the original license is kept;
 - it may be an app that runs in a terminal.
 
-The general concepts (developer account, manifest, `f-dev`, review) are in
+The general concepts (developer account, manifest, `v-dev`, review) are in
 [`integration-guide.md`](integration-guide.md). This document covers only what is specific to apps
 from GitHub.
 
@@ -30,15 +30,15 @@ The running examples are three open-source apps that used to be in the dev catal
 4. [Package with the original license](#4-package-with-the-original-license)
 5. [Write the manifest](#5-write-the-manifest)
 6. [Sign, validate and submit](#6-sign-validate-and-submit)
-7. [Review and display in F-Launcher](#7-review-and-display-in-f-launcher)
+7. [Review and display in V-Launcher](#7-review-and-display-in-v-launcher)
 8. [Update when the upstream project releases a new version](#8-update-when-the-upstream-project-releases-a-new-version)
-9. [Add F-Eco sign-in to the app (optional)](#9-add-f-eco-sign-in-to-the-app-optional)
+9. [Add V-Eco sign-in to the app (optional)](#9-add-v-eco-sign-in-to-the-app-optional)
 10. [Try it on a dev machine with one command](#10-try-it-on-a-dev-machine-with-one-command)
 11. [Checklist](#11-checklist)
 
 ## 1. Choose an app
 
-- The **license** must be on F-Eco's allow list:
+- The **license** must be on V-Eco's allow list:
   - allowed: MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, 0BSD, Zlib, BSL-1.0, MPL-2.0 (unmodified files), and the other licenses in the `dependency-licensing` spec;
   - not accepted: GPL, AGPL, SSPL, and licenses that prohibit commercial use.
 
@@ -48,7 +48,7 @@ The running examples are three open-source apps that used to be in the dev catal
 - **Name and logo** belong to the upstream project:
   - keep the app's name;
   - state clearly "built from the source code of …" in the description;
-  - do not present the app as a product made by F-Eco;
+  - do not present the app as a product made by V-Eco;
   - do not use the project's logo as your own logo.
 
 ## 2. Fetch the right source version
@@ -64,7 +64,7 @@ curl -sSfL https://codeload.github.com/ilai-deutel/kibi/tar.gz/refs/tags/v0.3.3 
 
 - Put the source **outside** your project folder, and outside any other git repository. There are two reasons:
   - inside another Cargo workspace, Cargo reports the error "believes it's in a workspace";
-  - many projects get their version number from `git describe` at build time. Inside your git repository, this command reads your repository's tag by mistake. For example: kibi 0.3.3 built inside the F-Eco repository reports itself as "Kibi 1.0.0".
+  - many projects get their version number from `git describe` at build time. Inside your git repository, this command reads your repository's tag by mistake. For example: kibi 0.3.3 built inside the V-Eco repository reports itself as "Kibi 1.0.0".
 - **Before building, read the scripts that run at build time**, because they run on your machine with your privileges:
   - Rust: `build.rs`;
   - Node: `scripts` in `package.json`;
@@ -89,11 +89,11 @@ For a project written in another language, follow that project's build instructi
 - Go: `go build`;
 - Electron or Node: `npm ci && npm run build`, then package with the project's tooling.
 
-The package submitted to F-Eco must run without requiring users to install an extra interpreter.
+The package submitted to V-Eco must run without requiring users to install an extra interpreter.
 
 ## 4. Package with the original license
 
-When the manifest has `source`, **the package must contain at least one original license file**: `LICENSE*`, `LICENCE*`, `COPYING*` or `NOTICE*`, in any folder within the package. `f-dev pack` and `f-dev publish` reject a package missing this file.
+When the manifest has `source`, **the package must contain at least one original license file**: `LICENSE*`, `LICENCE*`, `COPYING*` or `NOTICE*`, in any folder within the package. `v-dev pack` and `v-dev publish` reject a package missing this file.
 
 Recommended structure:
 
@@ -110,7 +110,7 @@ If the project's license requires including the notices of dependencies, copy th
 
 ## 5. Write the manifest
 
-A terminal app that does not use F-Eco sign-in (kibi):
+A terminal app that does not use V-Eco sign-in (kibi):
 
 ```toml
 id = "kibi"
@@ -144,17 +144,17 @@ A windowed app (eframe template): drop `terminal`; the remaining fields are simi
 
 Explanation of the fields:
 - **`source`**:
-  - appears as the "Source" button in F-Launcher and F-Store;
+  - appears as the "Source" button in V-Launcher and V-Store;
   - enables the check for the original license in the package;
   - is where reviewers cross-check the license.
 - **`terminal = true`**:
   - Windows: the launcher opens the app in a new console window;
-  - macOS: the launcher opens the app in Terminal. Environment variables do not pass through Terminal, so a terminal app cannot receive the launch code. If a terminal app needs to sign in, it must sign in itself through the browser (`fsdk::session`). `f-dev validate` warns about this case.
-- **Do not declare `[scopes]`** when the app does not sign in with F-Eco. In that case:
+  - macOS: the launcher opens the app in Terminal. Environment variables do not pass through Terminal, so a terminal app cannot receive the launch code. If a terminal app needs to sign in, it must sign in itself through the browser (`fsdk::session`). `v-dev validate` warns about this case.
+- **Do not declare `[scopes]`** when the app does not sign in with V-Eco. In that case:
   - users do not see a consent screen;
   - the TUF target has no `client_id`;
   - the launcher opens the app without requesting a launch code.
-- **`category`**: use one of the following codes so F-Launcher groups the app and shows the Vietnamese display name:
+- **`category`**: use one of the following codes so V-Launcher groups the app and shows the Vietnamese display name:
 
   | Code | Display name |
   |---|---|
@@ -170,7 +170,7 @@ Explanation of the fields:
   | `business` | Kinh doanh (Business) |
 
   Other values are shown verbatim.
-- **`privacy_policy`** is **your** page, as the publisher on F-Eco. This page states clearly whether the app collects data. For an app with no network connection, a short page saying "the app does not collect data" is enough.
+- **`privacy_policy`** is **your** page, as the publisher on V-Eco. This page states clearly whether the app collects data. For an app with no network connection, a short page saying "the app does not collect data" is enough.
 
 ## 6. Sign, validate and submit
 
@@ -181,13 +181,13 @@ Sign the executable **you built**:
 An unsigned package is rejected, like any other app. The signing key is yours, not the upstream project's.
 
 ```bash
-f-dev validate --manifest f-app.toml          # errors and warnings (for example a terminal app on macOS)
-f-dev pack     --manifest f-app.toml --package build/ --out dist/
+v-dev validate --manifest f-app.toml          # errors and warnings (for example a terminal app on macOS)
+v-dev pack     --manifest f-app.toml --package build/ --out dist/
                                               # creates dist/windows-x64.zip, checks the original license
-f-dev publish  --manifest f-app.toml --package dist/
+v-dev publish  --manifest f-app.toml --package dist/
 ```
 
-## 7. Review and display in F-Launcher
+## 7. Review and display in V-Launcher
 
 In addition to the usual review steps (malware scan, code signature, permissions), reviewers:
 - open the `source` link;
@@ -198,7 +198,7 @@ After release, the server signs the following information into the version's TUF
 - short description, category, `source`, `terminal`: taken from the manifest;
 - developer name: taken from the catalog.
 
-F-Launcher only shows information from this signed metadata. In addition, the server also signs the introduction,
+V-Launcher only shows information from this signed metadata. In addition, the server also signs the introduction,
 `features`, `website`, `release_notes`, license and release time, so the launcher can build the app's
 detail page:
 - **Library and Store**, in grid or list layout: first-letter icon, name, developer, category, short description;
@@ -215,20 +215,20 @@ state clearly whether it is the original or a modified build.
 1. Read the project's changelog. Check whether the license and dependencies have changed.
 2. Fetch the new tag (section 2), re-read the build-time scripts, then rebuild.
 3. Change `version` in the manifest to the new version. The version must be greater than the released one.
-4. Sign, run `f-dev pack`, then `f-dev publish`. An update that adds no scope or permission is usually approved automatically.
+4. Sign, run `v-dev pack`, then `v-dev publish`. An update that adds no scope or permission is usually approved automatically.
 
-## 9. Add F-Eco sign-in to the app (optional)
+## 9. Add V-Eco sign-in to the app (optional)
 
-If you want the app to use F-Eco accounts (for example to sync data per user):
-1. Fork the project and add F-SDK. Keep the original license; what you add may use that same license.
+If you want the app to use V-Eco accounts (for example to sync data per user):
+1. Fork the project and add V-SDK. Keep the original license; what you add may use that same license.
 2. Declare `[scopes]` in the manifest. From that version on, the launcher issues launch codes to the app.
 3. Change `source` to your fork's repository.
 
-See how to use F-SDK in [`integration-guide.md`](integration-guide.md#5-sign-in-within-the-app-with-f-sdk), and the sample apps in `sdk/*/examples`.
+See how to use V-SDK in [`integration-guide.md`](integration-guide.md#5-sign-in-within-the-app-with-v-sdk), and the sample apps in `sdk/*/examples`.
 
 ## 10. Try it on a dev machine with one command
 
-In the F-Eco repository, after running the infrastructure, `feco-server` and `scripts/dev-launcher.sh setup` (README steps 2, 3 and 6):
+In the V-Eco repository, after running the infrastructure, `veco-server` and `scripts/dev-launcher.sh setup` (README steps 2, 3 and 6):
 
 ```bash
 # any app from GitHub
@@ -245,9 +245,9 @@ The script does the following in order:
 2. builds with `cargo build --release --locked`;
 3. packages `bin/`, `licenses/`, `SOURCE.txt`;
 4. signs into the dev TUF repository;
-5. writes the app into the dev F-Store catalog.
+5. writes the app into the dev V-Store catalog.
 
-Reopen the dev F-Launcher (or click Sync) to see the app in the Store. The script is for dev only. Real releases always go through `f-dev`, review, and server signing.
+Reopen the dev V-Launcher (or click Sync) to see the app in the Store. The script is for dev only. Real releases always go through `v-dev`, review, and server signing.
 
 ## 11. Checklist
 
@@ -256,6 +256,6 @@ Reopen the dev F-Launcher (or click Sync) to see the app in the Store. The scrip
 - [ ] The package has the original license file, and `SOURCE.txt` records the repository and the tag or commit.
 - [ ] `license` matches the upstream project; `source` is the repository's https:// address.
 - [ ] `terminal = true` for apps that run in a terminal.
-- [ ] No scopes declared if the app does not sign in with F-Eco.
+- [ ] No scopes declared if the app does not sign in with V-Eco.
 - [ ] The description states whose source code the app is built from; the project's logo is not used as your logo.
 - [ ] The executable is code-signed with your key.

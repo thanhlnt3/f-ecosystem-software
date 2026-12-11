@@ -1,4 +1,4 @@
-//! Trang tài khoản do chính feco-server xử lý (spec account-identity):
+//! Trang tài khoản do chính veco-server xử lý (spec account-identity):
 //! - "Phiên đăng nhập": danh sách thiết bị, đăng xuất từng thiết bị hoặc mọi thiết bị khác;
 //! - "Xóa tài khoản": chờ 30 ngày, đăng nhập lại để hủy, chặn khi còn đơn hàng.
 
@@ -148,7 +148,7 @@ pub fn describe_user_agent(ua: &str) -> String {
         ("Firefox/", "Firefox"),
         ("Chrome/", "Chrome"),
         ("Safari/", "Safari"),
-        ("F-Launcher", "F-Launcher"),
+        ("V-Launcher", "V-Launcher"),
     ]
     .iter()
     .find(|(k, _)| ua.contains(k))
@@ -403,11 +403,11 @@ pub fn is_privileged(session: &Value, now: SystemTime) -> bool {
 const ORDER_FINAL: &[&str] = &["completed", "cancelled"];
 /// Trạng thái cuối của dự án phần mềm (migration 0015).
 const PROJECT_FINAL: &[&str] = &["completed", "resolved", "cancelled", "refunded"];
-/// Lệnh rút F-Coin còn đang xử lý (migration 0015).
+/// Lệnh rút V-Coin còn đang xử lý (migration 0015).
 const WITHDRAWAL_OPEN: &[&str] = &["pending", "approved", "processing"];
 
 /// Người dùng còn việc dở dang không, nếu có thì chưa được xóa tài khoản: đơn xây app chưa
-/// xong, dự án (khách hoặc người nhận việc) chưa xong hoặc còn ký quỹ, ví còn F-Coin, lệnh rút
+/// xong, dự án (khách hoặc người nhận việc) chưa xong hoặc còn ký quỹ, ví còn V-Coin, lệnh rút
 /// đang xử lý. Lỗi CSDL coi như còn (không xóa nhầm).
 async fn has_open_orders(state: &AppState, identity_id: &str) -> bool {
     let Ok(subject) = identity_id.parse::<uuid::Uuid>() else {
@@ -599,7 +599,7 @@ fn deletion_due(identity: &Value, now: SystemTime) -> bool {
 
 /// Xóa hẳn các tài khoản đã chờ đủ 30 ngày. Trả về số tài khoản đã xóa.
 ///
-/// Phần dữ liệu ngoài Kratos (đồng ý cho app con, dự án F-Builder, đơn hàng; hóa đơn
+/// Phần dữ liệu ngoài Kratos (đồng ý cho app con, dự án V-Builder, đơn hàng; hóa đơn
 /// được giữ) sẽ được xóa ở đây khi các nhóm task tương ứng có dữ liệu.
 pub async fn purge_due(state: &AppState, now: SystemTime) -> Result<usize, String> {
     let kratos = &state.kratos;

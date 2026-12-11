@@ -1,10 +1,10 @@
 /*
- * F-SDK cho C (spec app-sdk). License MIT OR Apache-2.0.
+ * V-SDK cho C (spec app-sdk). License MIT OR Apache-2.0.
  *
  * - Hàm trả con trỏ: NULL khi lỗi; đọc lỗi bằng fsdk_last_error() (JSON gồm
  *   "error", "message", "message_vi", "request_id", "status").
  * - Hàm trả int: 0 khi thành công.
- * - Chuỗi trả về do F-SDK cấp phát: giải phóng bằng fsdk_string_free().
+ * - Chuỗi trả về do V-SDK cấp phát: giải phóng bằng fsdk_string_free().
  * - Mọi chuỗi là UTF-8 kết thúc bằng '\0'. Tham số chuỗi NULL thì lấy từ biến môi trường
  *   (FECO_LAUNCH_CODE, FECO_CLIENT_ID, FECO_ISSUER_URL, FECO_SERVER_URL, FSDK_REDIRECT_URI,
  *   FSDK_SCOPES).
@@ -25,7 +25,7 @@ typedef struct FsdkSession fsdk_session;
 uint32_t fsdk_abi_version(void);
 const char *fsdk_last_error(void);
 
-/* Phiên từ mã khởi chạy mà F-Launcher truyền cho app. */
+/* Phiên từ mã khởi chạy mà V-Launcher truyền cho app. */
 fsdk_session *fsdk_session_from_launch_code(const char *code, const char *client_id,
                                             const char *issuer, const char *server,
                                             const char *redirect_uri, const char *scopes);

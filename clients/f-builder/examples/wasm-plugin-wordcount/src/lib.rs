@@ -1,4 +1,4 @@
-//! An example F-Builder plugin: one tool, `count_words`, that counts the words, lines and
+//! An example V-Builder plugin: one tool, `count_words`, that counts the words, lines and
 //! characters of a text. It implements `f-builder:plugin/tools` from
 //! `crates/engines/wit/plugin.wit` and imports nothing.
 

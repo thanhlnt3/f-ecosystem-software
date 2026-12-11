@@ -2,7 +2,7 @@
 
 ## Why
 
-Chủ dự án muốn người dùng chọn vai trò ngay khi đăng ký tài khoản F-Eco, gồm năm vai trò:
+Chủ dự án muốn người dùng chọn vai trò ngay khi đăng ký tài khoản V-Eco, gồm năm vai trò:
 - Người dùng phổ thông;
 - Khách hàng cá nhân;
 - Khách hàng doanh nghiệp;
@@ -18,10 +18,10 @@ Hiện trạng (bản 1.6.0, thay đổi fcoin-wallet-and-marketplace):
 ## What Changes
 
 - **Trang đăng ký** có thêm ô "Vai trò" với năm lựa chọn, mặc định Người dùng phổ thông. Có thêm hai ô "Tên pháp lý" và "Mã số thuế", bắt buộc với Khách hàng doanh nghiệp và Công ty phát triển phần mềm.
-  - Thiếu hoặc sai mã số thuế: F-Eco báo lỗi ngay trên trang đăng ký và không tạo tài khoản.
-  - Các ô này là trường của F-Eco (`feco_role`, `feco_legal_name`, `feco_tax_code`), không gửi tới Kratos và không lưu vào hồ sơ Kratos.
+  - Thiếu hoặc sai mã số thuế: V-Eco báo lỗi ngay trên trang đăng ký và không tạo tài khoản.
+  - Các ô này là trường của V-Eco (`feco_role`, `feco_legal_name`, `feco_tax_code`), không gửi tới Kratos và không lưu vào hồ sơ Kratos.
 - **Đăng ký thành công với vai trò khác Người dùng phổ thông**:
-  - F-Eco tạo yêu cầu vai trò đang chờ, ghi chú "Chọn khi đăng ký";
+  - V-Eco tạo yêu cầu vai trò đang chờ, ghi chú "Chọn khi đăng ký";
   - quản trị viên nhận cảnh báo như yêu cầu gửi từ trang Vai trò;
   - trong lúc chờ, tài khoản là Người dùng phổ thông.
 - **Trang "Đã gửi email xác minh"**: khi chọn vai trò cần duyệt thì trang này nói thêm vai trò đó cần quản trị viên duyệt. Email đã có tài khoản cũng thấy đúng trang đó, để không lộ email nào đã đăng ký; trường hợp này không tạo yêu cầu.

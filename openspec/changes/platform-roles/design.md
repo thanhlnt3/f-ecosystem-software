@@ -3,14 +3,14 @@
 ## Context
 
 - Bảng quản trị (`admin.rs`, migration 0012) cho phép thành viên trong `admin_members` vào, với 5 vai trò con: Người duyệt app, Hỗ trợ, Quản lý dự án, Tài chính, Quản trị hệ thống. Phiên phải có passkey.
-- Cổng nhà phát triển (`dev_web.rs`, migration 0005) cho mọi người dùng đã xác minh email và bật hai lớp tự đăng ký tài khoản nhà phát triển. Token `f-dev` gắn với thành viên của tài khoản đó.
-- F-Launcher đăng nhập bằng client OAuth của nền tảng. Máy chủ đã nhận diện token của launcher (dùng cho mã khởi chạy).
+- Cổng nhà phát triển (`dev_web.rs`, migration 0005) cho mọi người dùng đã xác minh email và bật hai lớp tự đăng ký tài khoản nhà phát triển. Token `v-dev` gắn với thành viên của tài khoản đó.
+- V-Launcher đăng nhập bằng client OAuth của nền tảng. Máy chủ đã nhận diện token của launcher (dùng cho mã khởi chạy).
 
 ## Goals / Non-Goals
 
 **Goals**
 - Mỗi tài khoản có đúng một vai trò nền tảng, tính được ở mọi nơi bằng một hàm.
-- Thu hồi quyền có hiệu lực ngay, cả với token `f-dev` đã cấp.
+- Thu hồi quyền có hiệu lực ngay, cả với token `v-dev` đã cấp.
 - Không làm mất quyền của nhà phát triển và quản trị viên hiện có.
 
 **Non-Goals**
@@ -31,7 +31,7 @@ Quản trị viên có mọi quyền của Lập trình viên (`can_develop`). P
 
 ### R2. Đổi vai trò
 
-Chỉ thực hiện qua `roles::set_role`. Hàm này được gọi từ trang Phân quyền (vai trò con Quản trị hệ thống) và từ `feco-catalog role-set`.
+Chỉ thực hiện qua `roles::set_role`. Hàm này được gọi từ trang Phân quyền (vai trò con Quản trị hệ thống) và từ `veco-catalog role-set`.
 - **Lý do** là bắt buộc. Mỗi lần đổi ghi `audit` với hành động `role.set`, kèm vai trò cũ, vai trò mới, lý do.
 - **Đặt Quản trị viên** cần ít nhất một vai trò con; ghi vào `admin_members`.
 - **Đặt Lập trình viên** xóa dòng `admin_members` (nếu có) và ghi `role_grants`.
@@ -50,12 +50,12 @@ Chỉ thực hiện qua `roles::set_role`. Hàm này được gọi từ trang P
 
 - **`/developer`**: người chưa có quyền thấy trang "Cần quyền Lập trình viên", kèm trạng thái yêu cầu hoặc nút gửi yêu cầu. Trang không hiện biểu mẫu đăng ký tài khoản nhà phát triển.
 - **Đăng ký, thao tác trên tài khoản, app, phiên bản**: kiểm `can_develop` ở `member()` và `register`.
-- **API `f-dev`** (`token_member`): kiểm `can_develop` của chủ token ở mỗi lần gọi. Token của người bị thu hồi quyền trả `403 developer_role_required`.
+- **API `v-dev`** (`token_member`): kiểm `can_develop` của chủ token ở mỗi lần gọi. Token của người bị thu hồi quyền trả `403 developer_role_required`.
 - **Migration** cấp `developer` cho mọi `subject` đang là thành viên của một tài khoản nhà phát triển.
 
-### R5. F-Launcher
+### R5. V-Launcher
 
-- **`GET /v1/account/role`**: chỉ nhận access token của chính F-Launcher (cùng cách kiểm như `POST /v1/launch-codes`). Trả `{"role": "user"|"developer"|"admin", "admin_roles": […]}`.
+- **`GET /v1/account/role`**: chỉ nhận access token của chính V-Launcher (cùng cách kiểm như `POST /v1/launch-codes`). Trả `{"role": "user"|"developer"|"admin", "admin_roles": […]}`.
 - Launcher hỏi vai trò khi đồng bộ, rồi hiện nhãn vai trò dưới tên người dùng ở thanh bên:
   - Lập trình viên có nút "Cổng nhà phát triển";
   - Quản trị viên có thêm nút "Bảng quản trị".
@@ -72,8 +72,8 @@ Chỉ thực hiện qua `roles::set_role`. Hàm này được gọi từ trang P
 
 ### R7. Gỡ Demo App
 
-- **F-Store**: `feco-catalog remove feco-demo-app` (đã có, ẩn app khỏi danh mục).
-- **Kho TUF**: lệnh mới `feco-tuf remove --repo … --app …` gỡ mọi target của app khỏi `targets.json`, rồi ký lại targets, snapshot, timestamp.
+- **V-Store**: `veco-catalog remove feco-demo-app` (đã có, ẩn app khỏi danh mục).
+- **Kho TUF**: lệnh mới `veco-tuf remove --repo … --app …` gỡ mọi target của app khỏi `targets.json`, rồi ký lại targets, snapshot, timestamp.
   - Khác với thu hồi: app gỡ không còn trong danh mục launcher.
   - Máy đã cài vẫn giữ app (launcher không tự xóa app đã cài).
   - Bản phát hành thật vẫn dùng thu hồi khi có lý do an toàn. `remove` dùng để dọn app thử nghiệm.

@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-evidence"
-description = "Evidence records, canonical ids, confidence, unknowns and the error contract for F-Builder"
+description = "Evidence records, canonical ids, confidence, unknowns and the error contract for V-Builder"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

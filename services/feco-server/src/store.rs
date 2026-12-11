@@ -231,7 +231,7 @@ pub struct PendingDelivery {
     pub secret: String,
 }
 
-/// Lấy các webhook đến hạn gửi, khóa dòng để nhiều bản feco-server không gửi trùng.
+/// Lấy các webhook đến hạn gửi, khóa dòng để nhiều bản veco-server không gửi trùng.
 pub async fn due_deliveries(
     tx: &mut sqlx::PgConnection,
     limit: i64,

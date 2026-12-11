@@ -2,9 +2,9 @@
 
 VPdf (https://github.com/thanhlnt3/vpdf) được phát hành theo **MIT hoặc Apache-2.0**, tùy người dùng chọn (`LICENSE-MIT`, `LICENSE-APACHE` trong gói).
 
-Gói VPdf trên F-Store có kèm thư viện native của bên thứ ba. Giấy phép của từng thành phần nằm trong `licenses/` của gói:
+Gói VPdf trên V-Store có kèm thư viện native của bên thứ ba. Giấy phép của từng thành phần nằm trong `licenses/` của gói:
 
-| Thành phần | Giấy phép | Trong danh sách cho phép của F-Eco |
+| Thành phần | Giấy phép | Trong danh sách cho phép của V-Eco |
 |---|---|---|
 | PDFium (bblanchon/pdfium-binaries `chromium/8138`) | BSD-3-Clause | có |
 | Abseil, Highway (trong PDFium) | Apache-2.0 | có |
@@ -24,7 +24,7 @@ Gói VPdf trên F-Store có kèm thư viện native của bên thứ ba. Giấy 
 
 ## Ngoại lệ đã duyệt
 
-- **Người duyệt**: chủ dự án F-Eco, cũng là chủ VPdf (tài khoản GitHub `thanhlnt3`).
+- **Người duyệt**: chủ dự án V-Eco, cũng là chủ VPdf (tài khoản GitHub `thanhlnt3`).
 - **Ngày duyệt**: 23/11/2026.
-- **Phạm vi**: tám ngoại lệ trong `third_party/license-exceptions.toml` của VPdf (đi kèm gói, thư mục `licenses/`), để phân phối VPdf trên F-Store. Lý do từng mục ghi trong tệp đó. Các giấy phép này đều kiểu BSD/MIT/zlib, hoặc là giấy phép phân phối lại của Microsoft; không có điều khoản copyleft.
+- **Phạm vi**: tám ngoại lệ trong `third_party/license-exceptions.toml` của VPdf (đi kèm gói, thư mục `licenses/`), để phân phối VPdf trên V-Store. Lý do từng mục ghi trong tệp đó. Các giấy phép này đều kiểu BSD/MIT/zlib, hoặc là giấy phép phân phối lại của Microsoft; không có điều khoản copyleft.
 - **Việc còn lại ở repo VPdf**: điền `reviewer` và `date` trong `third_party/license-exceptions.toml`, để `vpdf-license-check` của VPdf qua.

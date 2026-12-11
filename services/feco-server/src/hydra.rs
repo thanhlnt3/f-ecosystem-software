@@ -1,5 +1,5 @@
-//! Client cho API quản trị của Ory Hydra (design D2). feco-server là "login & consent
-//! provider" của Hydra: Hydra lo OAuth 2.0/OIDC, feco-server quyết định ai đăng nhập
+//! Client cho API quản trị của Ory Hydra (design D2). veco-server là "login & consent
+//! provider" của Hydra: Hydra lo OAuth 2.0/OIDC, veco-server quyết định ai đăng nhập
 //! và người dùng đồng ý cho app những scope nào.
 
 use reqwest::StatusCode;
@@ -98,7 +98,7 @@ impl HydraClient {
             "admin/oauth2/auth/requests/login/accept?login_challenge={}",
             enc(challenge)
         ));
-        // remember=false: Hydra luôn hỏi lại feco-server, nên phiên Kratos (đăng xuất,
+        // remember=false: Hydra luôn hỏi lại veco-server, nên phiên Kratos (đăng xuất,
         // thu hồi thiết bị) luôn là nguồn sự thật.
         let mut body = json!({
             "subject": subject,

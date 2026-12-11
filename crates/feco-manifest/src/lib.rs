@@ -1,7 +1,7 @@
 //! `f-app.toml`: manifest của một phiên bản app con (spec developer-portal, "Manifest app").
 //!
 //! [`parse`] đọc và kiểm tra manifest, trả về **mọi** lỗi tìm thấy, mỗi lỗi chỉ rõ trường sai
-//! (ví dụ `scopes.email.purpose là bắt buộc`). Cổng nhà phát triển, CLI `f-dev` và khâu kiểm
+//! (ví dụ `scopes.email.purpose là bắt buộc`). Cổng nhà phát triển, CLI `v-dev` và khâu kiểm
 //! duyệt dùng chung hàm này.
 //!
 //! ```toml

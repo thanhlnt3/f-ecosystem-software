@@ -7,9 +7,9 @@ Bổ sung cho capability `account-identity`: vai trò nền tảng của tài kh
 ## ADDED Requirements
 
 ### Requirement: Vai trò nền tảng
-Mỗi tài khoản F-Eco SHALL có đúng một vai trò nền tảng:
+Mỗi tài khoản V-Eco SHALL có đúng một vai trò nền tảng:
 - **Người sử dụng ứng dụng** (mặc định): đăng nhập, cài và dùng app, đặt đơn xây app;
-- **Lập trình viên**: có thêm quyền vào Cổng nhà phát triển, tạo app, nộp và phát hành phiên bản, dùng `f-dev`;
+- **Lập trình viên**: có thêm quyền vào Cổng nhà phát triển, tạo app, nộp và phát hành phiên bản, dùng `v-dev`;
 - **Quản trị viên**: có thêm quyền vào bảng quản trị theo vai trò con, và mọi quyền của Lập trình viên.
 
 #### Scenario: Nhà phát triển có từ trước
@@ -18,7 +18,7 @@ Mỗi tài khoản F-Eco SHALL có đúng một vai trò nền tảng:
 - **THEN** người đó có vai trò Lập trình viên và vẫn vào được Cổng nhà phát triển
 
 ### Requirement: Chặn theo vai trò ở Cổng nhà phát triển
-Người chưa là Lập trình viên hoặc Quản trị viên MUST không tạo được tài khoản nhà phát triển, app hay phiên bản. API `f-dev` MUST kiểm vai trò của chủ token ở mỗi lần gọi.
+Người chưa là Lập trình viên hoặc Quản trị viên MUST không tạo được tài khoản nhà phát triển, app hay phiên bản. API `v-dev` MUST kiểm vai trò của chủ token ở mỗi lần gọi.
 
 #### Scenario: Người dùng mở Cổng nhà phát triển
 - **GIVEN** tài khoản chỉ là Người sử dụng ứng dụng
@@ -26,7 +26,7 @@ Người chưa là Lập trình viên hoặc Quản trị viên MUST không tạ
 - **THEN** trang báo "Cần quyền Lập trình viên" kèm nút gửi yêu cầu, không hiện biểu mẫu đăng ký tài khoản nhà phát triển
 
 #### Scenario: Thu hồi quyền khi đang có token
-- **GIVEN** một Lập trình viên đã tạo token `f-dev`
+- **GIVEN** một Lập trình viên đã tạo token `v-dev`
 - **WHEN** quản trị viên đổi tài khoản đó về Người sử dụng ứng dụng
 - **THEN** lần gọi API tiếp theo bằng token đó trả `403` với mã `developer_role_required`
 

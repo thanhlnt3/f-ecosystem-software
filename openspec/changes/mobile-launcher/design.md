@@ -3,7 +3,7 @@
 ## M1. Vì sao là ứng dụng đồng hành
 
 - **iOS**: chỉ cài app qua App Store. App không tải được tệp chạy khác, cũng không chạy được tệp đó.
-- **Android**: app tự cài APK khác cần quyền `REQUEST_INSTALL_PACKAGES`, quyền này Google Play hạn chế. Hơn nữa, các app trong danh mục F-Eco hiện là app desktop.
+- **Android**: app tự cài APK khác cần quyền `REQUEST_INSTALL_PACKAGES`, quyền này Google Play hạn chế. Hơn nữa, các app trong danh mục V-Eco hiện là app desktop.
 - **Kết luận**: bản di động không có kho TUF, không cài và không chạy app con. Bản di động làm những việc không cần cài app:
   - tài khoản và đăng nhập;
   - danh mục;
@@ -39,7 +39,7 @@ Khi danh mục có app Android hay iOS thật, bản di động sẽ mở trang 
 
 | Biến | Mặc định | Ghi chú |
 |---|---|---|
-| `FECO_SERVER` | `http://10.0.2.2:8080/` | Máy chủ F-Eco. `10.0.2.2` là máy chủ của Android emulator. Bản phát hành phải là HTTPS |
+| `FECO_SERVER` | `http://10.0.2.2:8080/` | Máy chủ V-Eco. `10.0.2.2` là máy chủ của Android emulator. Bản phát hành phải là HTTPS |
 | `FECO_ISSUER` | `http://10.0.2.2:4444/` | Hydra |
 | `FECO_CLIENT_ID` | `feco-mobile` | Client OAuth của app di động |
 | `FECO_DEMO` | `false` | `true`: dữ liệu mẫu, không gọi mạng. Dùng cho integration test trên emulator và Simulator và để xem giao diện |
@@ -51,9 +51,9 @@ Cho phép HTTP chỉ với `10.0.2.2`, `localhost`, `127.0.0.1`:
 ## M4. Máy chủ
 
 - **`FECO_MOBILE_CLIENT_ID`** (tùy chọn): client công khai, PKCE.
-  - `launch::launcher_subject` nhận token của cả F-Launcher desktop lẫn app di động.
+  - `launch::launcher_subject` nhận token của cả V-Launcher desktop lẫn app di động.
   - Màn hình đồng ý bỏ qua cho cả hai, vì đều là app bên thứ nhất.
-  - `POST /v1/launch-codes` vẫn chỉ cho F-Launcher desktop.
+  - `POST /v1/launch-codes` vẫn chỉ cho V-Launcher desktop.
 - **`GET /v1/library`** (token launcher hoặc di động) trả từng mục:
   - `id`, `name`, `has_icon`, `installed_version`, `purchased`, `latest`, `web_url`;
   - `update_available`: có bản mới.
@@ -64,10 +64,10 @@ Cho phép HTTP chỉ với `10.0.2.2`, `localhost`, `127.0.0.1`:
 - **Trên máy dev** (Windows, đã có Flutter SDK): `flutter analyze`, unit test và widget test chạy với API giả:
   - phân tích JSON danh mục, ví, thư viện;
   - `validWebUrl`;
-  - tính số F-Coin còn thiếu;
+  - tính số V-Coin còn thiếu;
   - đủ chuỗi bốn thứ tiếng;
   - năm tab hiện đúng;
-  - mua app khi thiếu F-Coin.
+  - mua app khi thiếu V-Coin.
 - **Trên CI**:
   - Ubuntu: dựng APK, chạy `integration_test` trên Android emulator API 29 và API 36 (chế độ `FECO_DEMO`);
   - macOS: dựng cho iOS Simulator và chạy `integration_test` trên Simulator mới nhất của runner. Mục tiêu dựng iOS 18 bảo đảm app chạy được từ iOS 18.

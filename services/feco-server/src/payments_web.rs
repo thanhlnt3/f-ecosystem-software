@@ -351,7 +351,7 @@ pub struct RefundView {
 }
 
 pub struct HistoryView {
-    /// `/orders/{id}`, hoặc `/wallet` cho lệnh nạp F-Coin.
+    /// `/orders/{id}`, hoặc `/wallet` cho lệnh nạp V-Coin.
     pub link: String,
     pub code: String,
     pub topup: bool,

@@ -35,28 +35,28 @@ Lập trình viên hiện có giữ mã `developer`, nay mang tên "Lập trình
 
   | Mã | Ý nghĩa |
   |---|---|
-  | `issuance` | đối ứng của F-Coin phát hành; âm bằng tổng F-Coin đang lưu hành |
+  | `issuance` | đối ứng của V-Coin phát hành; âm bằng tổng V-Coin đang lưu hành |
   | `escrow` | ký quỹ dự án |
-  | `withdrawals` | F-Coin đang chờ rút |
+  | `withdrawals` | V-Coin đang chờ rút |
   | `fees` | phí nền tảng |
 
 - `wallet_txns` là một bút toán, gồm loại, mã `GD-000001`, ghi chú, tham chiếu, người tạo và khóa idempotency (duy nhất).
-- `wallet_entries` là các dòng của bút toán: tài khoản, số F-Coin (có dấu), số dư sau dòng.
+- `wallet_entries` là các dòng của bút toán: tài khoản, số V-Coin (có dấu), số dư sau dòng.
 - Mỗi bút toán có tổng các dòng bằng 0. `wallet::post` kiểm tra điều này trước khi ghi.
 - Số dư tài khoản người dùng có ràng buộc `CHECK (kind <> 'user' OR balance >= 0)`. Vì vậy dù mã có lỗi, cơ sở dữ liệu vẫn không cho số dư âm.
 - `post` khóa các tài khoản liên quan (`FOR UPDATE`, theo thứ tự id) trong cùng giao dịch Postgres với thay đổi nghiệp vụ, như đổi trạng thái dự án. Như vậy không có nửa thao tác.
-- Đơn vị là nguyên F-Coin (`BIGINT`):
-  - người dùng chọn số F-Coin cần nạp, số tiền phải trả = F-Coin × tỷ giá, không phải làm tròn;
+- Đơn vị là nguyên V-Coin (`BIGINT`):
+  - người dùng chọn số V-Coin cần nạp, số tiền phải trả = V-Coin × tỷ giá, không phải làm tròn;
   - phí tính theo phần vạn (bps) rồi làm tròn xuống. Phần lẻ thuộc về người nhận.
-- Kiểm tra bất biến (unit test và `feco-catalog wallet-check`): tổng số dư mọi tài khoản bằng 0; số dư mỗi tài khoản bằng tổng các dòng của nó.
+- Kiểm tra bất biến (unit test và `veco-catalog wallet-check`): tổng số dư mọi tài khoản bằng 0; số dư mỗi tài khoản bằng tổng các dòng của nó.
 
 ## R3. Tỷ giá
 
-- `coin_rates` lưu lịch sử tỷ giá: số đồng cho 1 F-Coin, người đặt, lý do, thời điểm. Migration thêm dòng 1.000 ₫.
+- `coin_rates` lưu lịch sử tỷ giá: số đồng cho 1 V-Coin, người đặt, lý do, thời điểm. Migration thêm dòng 1.000 ₫.
 - Tỷ giá hiện hành là dòng mới nhất.
 - Chỉ quản trị viên có vai trò con Tài chính được đổi. Lý do là bắt buộc, giá trị trong khoảng 1–1.000.000 ₫, và mỗi lần đổi ghi nhật ký kiểm toán.
 - Lệnh nạp và lệnh rút lưu tỷ giá lúc tạo. Đổi tỷ giá không làm thay đổi lệnh đang chờ.
-- Giá app và giá dự án tính bằng F-Coin nên không đổi theo tỷ giá.
+- Giá app và giá dự án tính bằng V-Coin nên không đổi theo tỷ giá.
 
 ## R4. Nạp qua cổng thanh toán
 
@@ -66,7 +66,7 @@ Lập trình viên hiện có giữ mã `developer`, nay mang tên "Lập trình
 - thêm ràng buộc: có đúng một trong hai cột.
 
 Luồng nạp:
-1. Người dùng chọn số F-Coin (10–50.000).
+1. Người dùng chọn số V-Coin (10–50.000).
 2. `wallet_topups` (mã `NAP-000001`, trạng thái `pending`) và một `payment_request` loại `charge` được tạo trong cùng giao dịch.
 3. Người dùng được chuyển tới trang thanh toán sẵn có (`/payments/{id}/pay`). Trang này dùng chung chọn cổng, liên kết 15 phút, truy vấn chủ động, đối soát và hóa đơn.
 4. `payments::settle` gặp yêu cầu nạp thì gọi `wallet::topup_settled`. Hàm này ghi bút toán `issuance → user` với khóa idempotency `topup:<id>`, nên callback lặp lại không cộng hai lần.
@@ -75,7 +75,7 @@ Các phần khác của module thanh toán (`charge`, `owner`, thư, trang kết
 
 ## R5. Rút tiền
 
-1. Người dùng tạo lệnh rút (mã `RUT-000001`, tối thiểu 10 F-Coin). Bút toán `user → withdrawals` giữ F-Coin ngay, nên không tiêu được hai lần.
+1. Người dùng tạo lệnh rút (mã `RUT-000001`, tối thiểu 10 V-Coin). Bút toán `user → withdrawals` giữ V-Coin ngay, nên không tiêu được hai lần.
 2. Chọn cách nhận tiền:
    - **Hoàn về giao dịch nạp**: chọn một lần nạp thành công của chính mình, qua cổng thật, còn hoàn được đủ số tiền. Phần còn hoàn được = số đã thu − tổng lệnh hoàn chưa thất bại. Khi được duyệt, máy chủ tạo lệnh hoàn sẵn có của module thanh toán (`refunds.kind = 'withdrawal'`, `withdrawal_id`). Lệnh hoàn này coi như đã được duyệt, nên cổng nhận lệnh ngay.
    - **Chuyển khoản ngân hàng**: tên ngân hàng, số tài khoản, tên chủ tài khoản. Số tài khoản được mã hóa bằng `crypto::DataKey` (AAD `withdrawal-account:<id>`); trang quản trị chỉ hiện 4 số cuối, trừ khi người Tài chính bấm "Hiện" (ghi kiểm toán). Khi được duyệt, Tài chính chuyển khoản bên ngoài rồi bấm "Đã chuyển" kèm mã chuyển khoản.
@@ -86,7 +86,7 @@ Các phần khác của module thanh toán (`charge`, `owner`, thư, trang kết
 
    | Kết quả | Bút toán | Trạng thái |
    |---|---|---|
-   | Thành công | `withdrawals → issuance` (F-Coin bị hủy) | `paid` |
+   | Thành công | `withdrawals → issuance` (V-Coin bị hủy) | `paid` |
    | Bị từ chối, bị hủy hoặc hoàn thất bại | `withdrawals → user` | `rejected`, `cancelled` hoặc `failed` |
 
 5. Công tắc `FECO_WALLET_WITHDRAWALS` (mặc định bật) cho phép tắt việc tạo lệnh rút mới khi pháp lý chưa rõ. Lệnh đang chờ vẫn xử lý được.
@@ -102,7 +102,7 @@ Các phần khác của module thanh toán (`charge`, `owner`, thư, trang kết
   4. cấp `entitlements` loại `license`, nguồn `fcoin:<mã giao dịch>`.
 
   Khóa idempotency `purchase:<người mua>:<app>`.
-- Người bán là chủ (`owner`) tài khoản nhà phát triển của app. App của F-Eco (không có nhà phát triển) ghi vào `fees`.
+- Người bán là chủ (`owner`) tài khoản nhà phát triển của app. App của V-Eco (không có nhà phát triển) ghi vào `fees`.
 - App giá 0 không cần mua.
 - Giá thay đổi giữa lúc xem và lúc bấm: yêu cầu mua mang `expected_price`, khác thì trả `409 price_changed`.
 
@@ -143,7 +143,7 @@ Không ai tự chấp nhận đề nghị của chính mình. Người nhận vi
 
 `project_contracts` gồm:
 - số `HD-000001`;
-- nội dung (mẫu điền sẵn các bên, phạm vi, giá F-Coin và quy ra đồng theo tỷ giá lúc lập, thời hạn, bàn giao, nghiệm thu, sở hữu mã nguồn, tranh chấp, cộng điều khoản bổ sung);
+- nội dung (mẫu điền sẵn các bên, phạm vi, giá V-Coin và quy ra đồng theo tỷ giá lúc lập, thời hạn, bàn giao, nghiệm thu, sở hữu mã nguồn, tranh chấp, cộng điều khoản bổ sung);
 - `sha256` của nội dung;
 - trạng thái `draft`, `signed` hoặc `void`;
 - người ký và thời điểm ký của từng bên.
@@ -159,26 +159,26 @@ Quy tắc:
 
 ## R9. Phí, khóa ví, thống kê
 
-- **Phí**: `wallet_settings` lưu `app_fee_bps` và `project_fee_bps`, mặc định 0. Tài chính sửa ở trang Ví F-Coin, mỗi lần sửa ghi kiểm toán.
+- **Phí**: `wallet_settings` lưu `app_fee_bps` và `project_fee_bps`, mặc định 0. Tài chính sửa ở trang Ví V-Coin, mỗi lần sửa ghi kiểm toán.
 - **Khóa ví** (`wallet_accounts.frozen_at`, lý do): Tài chính hoặc Quản trị hệ thống khóa.
   - Ví bị khóa không nạp, rút, mua hay ký quỹ được (`423 wallet_frozen`).
-  - Ví vẫn nhận được F-Coin từ dự án và bán app, để không làm hỏng việc của người khác.
+  - Ví vẫn nhận được V-Coin từ dự án và bán app, để không làm hỏng việc của người khác.
 - **Thống kê**:
   - Người dùng: tổng theo loại và theo tháng (12 tháng gần nhất), tính từ `wallet_entries` của chính mình.
     - Chi: mua app, ký quỹ (trừ phần ký quỹ được hoàn), rút, chuyển đi.
     - Thu: nạp, bán app, nhận từ dự án, nhận chuyển hoặc cấp từ quản trị viên.
-    - Hoàn ký quỹ trả lại F-Coin của chính người dùng nên được trừ vào nhóm chi "Dự án", không tính là thu (thay đổi `fcoin-payments-hardening`, D7). Tổng theo nhóm khớp biểu đồ theo tháng.
-  - Quản trị: số dư các tài khoản hệ thống, số lệnh rút chờ duyệt, nạp và rút 30 ngày (bằng F-Coin và đồng), biểu đồ nạp và rút theo ngày.
+    - Hoàn ký quỹ trả lại V-Coin của chính người dùng nên được trừ vào nhóm chi "Dự án", không tính là thu (thay đổi `fcoin-payments-hardening`, D7). Tổng theo nhóm khớp biểu đồ theo tháng.
+  - Quản trị: số dư các tài khoản hệ thống, số lệnh rút chờ duyệt, nạp và rút 30 ngày (bằng V-Coin và đồng), biểu đồ nạp và rút theo ngày.
 
-## R10. F-Launcher
+## R10. V-Launcher
 
 - `GET /v1/wallet` (chỉ token của launcher) trả `{balance, rate_vnd, frozen, owned: [app], prices: {app: coin}}`.
-- `POST /v1/wallet/purchases {app_id, expected_price}` trả `201 {balance}`. `expected_price` bắt buộc (thiếu thì `400 invalid_request`). Trừ F-Coin và cấp quyền `license` trong cùng một giao dịch CSDL. Các mã lỗi:
-  - `402 insufficient_funds`, thân lỗi có thêm `shortfall` (số F-Coin còn thiếu) và `topup_url` (trang nạp);
+- `POST /v1/wallet/purchases {app_id, expected_price}` trả `201 {balance}`. `expected_price` bắt buộc (thiếu thì `400 invalid_request`). Trừ V-Coin và cấp quyền `license` trong cùng một giao dịch CSDL. Các mã lỗi:
+  - `402 insufficient_funds`, thân lỗi có thêm `shortfall` (số V-Coin còn thiếu) và `topup_url` (trang nạp);
   - `409 already_owned` hoặc `409 price_changed`;
   - `423 wallet_frozen`.
 - Launcher đọc ví mỗi lần đồng bộ:
-  - thanh bên hiện số dư (icon Ví, tooltip "Số dư F-Coin · bấm để nạp hoặc rút"), bấm vào thì mở `/wallet` trên trình duyệt;
+  - thanh bên hiện số dư (icon Ví, tooltip "Số dư V-Coin · bấm để nạp hoặc rút"), bấm vào thì mở `/wallet` trên trình duyệt;
   - ô và trang chi tiết hiện giá;
-  - app có giá mà chưa mua thì nút chính là "Mua · N F-Coin", mở hộp thoại xác nhận (giá, số dư sau khi mua). Mua xong thì cài ngay.
+  - app có giá mà chưa mua thì nút chính là "Mua · N V-Coin", mở hộp thoại xác nhận (giá, số dư sau khi mua). Mua xong thì cài ngay.
 - Chưa đăng nhập: không hiện số dư; nút của app có giá là "Đăng nhập để mua".

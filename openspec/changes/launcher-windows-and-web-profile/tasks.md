@@ -1,11 +1,11 @@
 # Tasks
 
-## 1. F-Launcher
+## 1. V-Launcher
 
 - [x] 1.1 `icons.rs`: 21 icon vẽ bằng nét, `icons::button` (bắt buộc tooltip), `icons::labeled`, `icons::filled`; thay chữ bằng icon ở các nút công cụ; xác minh bằng unit test scenario "Icon vẽ trong ô của nó" và chạy thử scenario "Chuyển lưới bằng icon"
   - Xác minh: unit test `every_icon_paints_inside_its_box` (mọi icon vẽ ra hình, nằm trong ô); chạy thử launcher 1.5.0 trên Windows 10: tooltip "Lưới"/"Danh sách", bấm icon đổi bố cục.
 - [x] 1.2 Cửa sổ riêng cho Cài đặt và chi tiết app (`show_viewport_immediate`, tối đa 6 cửa sổ chi tiết, đưa lên trước khi bấm lại, Esc đóng, hộp thoại ở cửa sổ nơi bấm); xác minh bằng chạy thử scenario "Mở chi tiết trong cửa sổ mới", "Bấm lại app đang mở"
-  - Xác minh: chạy thử launcher 1.5.0: bấm app mở cửa sổ "<tên app> · F-Launcher", cửa sổ chính giữ Cửa hàng; bấm lại app đưa cửa sổ lên trước; Cài đặt mở cửa sổ riêng.
+  - Xác minh: chạy thử launcher 1.5.0: bấm app mở cửa sổ "<tên app> · V-Launcher", cửa sổ chính giữ Cửa hàng; bấm lại app đưa cửa sổ lên trước; Cài đặt mở cửa sổ riêng.
 - [x] 1.3 Ô lưới đều nhau (`grid_columns`, `tile_height`, vẽ ô vào hình chữ nhật cố định); xác minh bằng unit test scenario "Ô lưới đều nhau"
   - Xác minh: unit test `grid_tiles_fill_rows_evenly` (900 điểm, ô 180, khoảng 12 → 4 cột đều, không tràn).
 

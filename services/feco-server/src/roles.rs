@@ -93,7 +93,7 @@ impl PlatformRole {
         })
     }
 
-    /// Được vào Cổng nhà phát triển, gửi app mới lên kho và dùng `f-dev`.
+    /// Được vào Cổng nhà phát triển, gửi app mới lên kho và dùng `v-dev`.
     pub fn can_develop(self) -> bool {
         matches!(
             self,
@@ -654,21 +654,21 @@ pub async fn decide(
     let message = match (approve, role) {
         (true, PlatformRole::Developer) => Note::vi(
             "Đã được cấp quyền Lập trình viên",
-            "Bạn đã được cấp quyền Lập trình viên trên F-Eco. Mở Cổng nhà phát triển để tạo tài khoản nhà phát triển và app đầu tiên.",
+            "Bạn đã được cấp quyền Lập trình viên trên V-Eco. Mở Cổng nhà phát triển để tạo tài khoản nhà phát triển và app đầu tiên.",
             link,
         )
         .en(
             "Developer access granted",
-            "You now have Developer access on F-Eco. Open the developer portal to create your developer account and first app.",
+            "You now have Developer access on V-Eco. Open the developer portal to create your developer account and first app.",
         ),
         (true, _) => Note::vi(
             format!("Đã được cấp vai trò {vi_name}"),
-            format!("Bạn đã được cấp vai trò {vi_name} trên F-Eco."),
+            format!("Bạn đã được cấp vai trò {vi_name} trên V-Eco."),
             link,
         )
         .en(
             format!("{en_name} role granted"),
-            format!("You now have the {en_name} role on F-Eco."),
+            format!("You now have the {en_name} role on V-Eco."),
         ),
         (false, _) => Note::vi(
             format!("Yêu cầu vai trò {vi_name} chưa được duyệt"),

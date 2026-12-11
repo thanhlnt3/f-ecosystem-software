@@ -12,7 +12,7 @@ This document satisfies the "Data breach handling" requirement in `openspec/chan
 
 ## 1. Scope
 
-Applies when there are signs that personal data stored or processed by F-Eco has been accessed, copied, modified, deleted or disclosed without authorization. This data includes: accounts (Kratos), consents and access logs (PostgreSQL), OAuth tokens (Hydra), data export files, email, invoice and order information (when present). The scope also covers incidents at providers to which F-Eco transfers data (email, payment gateways, AI).
+Applies when there are signs that personal data stored or processed by V-Eco has been accessed, copied, modified, deleted or disclosed without authorization. This data includes: accounts (Kratos), consents and access logs (PostgreSQL), OAuth tokens (Hydra), data export files, email, invoice and order information (when present). The scope also covers incidents at providers to which V-Eco transfers data (email, payment gateways, AI).
 
 Examples: a leaked database backup; leaked `FECO_DATA_KEY`, `FECO_PAIRWISE_SECRET`, or Kratos or Hydra secrets; a sub-app found collecting data contrary to its declaration; an employee accessing profiles without a reason.
 
@@ -106,9 +106,9 @@ Hold a review meeting, without looking for someone to blame. Record the root cau
 
 ## 6. User email template
 
-> **Subject:** Notice of a security incident involving your F-Eco account
+> **Subject:** Notice of a security incident involving your V-Eco account
 >
-> On [date], F-Eco discovered [a short, easy-to-understand description]. Data that may be affected: [list]. Your password [was / was not] stored in plain form (F-Eco only stores an Argon2id hash).
+> On [date], V-Eco discovered [a short, easy-to-understand description]. Data that may be affected: [list]. Your password [was / was not] stored in plain form (V-Eco only stores an Argon2id hash).
 >
 > We have [measures]. You should: reset your password, turn on two-factor authentication, and check the "Signed-in devices" and "Connected apps" pages.
 >

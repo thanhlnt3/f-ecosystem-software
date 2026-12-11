@@ -1,4 +1,4 @@
-//! API chat cho F-Launcher máy tính và di động (thay đổi chat-and-source-scan, design C4):
+//! API chat cho V-Launcher máy tính và di động (thay đổi chat-and-source-scan, design C4):
 //! - `GET /v1/chat/unread`;
 //! - `GET /v1/chat/conversations`, `POST /v1/chat/conversations`;
 //! - `GET /v1/chat/conversations/{id}/messages?after=&limit=`,

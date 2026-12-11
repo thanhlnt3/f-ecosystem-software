@@ -1,4 +1,4 @@
-//! feco-server là "login & consent provider" của Hydra (spec account-identity, "Đăng
+//! veco-server là "login & consent provider" của Hydra (spec account-identity, "Đăng
 //! nhập một lần cho app con"; spec user-data-consent, "Đồng ý theo từng app và từng scope").
 //!
 //! - `/oauth/login`: dùng phiên Kratos sẵn có; chưa đăng nhập thì chuyển sang trang
@@ -355,7 +355,7 @@ pub async fn consent(
     let app = AppInfo::from_client(&request["client"]);
     let subject = request["subject"].as_str().unwrap_or_default().to_owned();
     let requested = requested_scopes(&request);
-    // F-Launcher (desktop và di động) là app bên thứ nhất của nền tảng: không hỏi đồng ý.
+    // V-Launcher (desktop và di động) là app bên thứ nhất của nền tảng: không hỏi đồng ý.
     if state.is_launcher_client(&app.client_id) {
         return match accept_and_record(
             &state,

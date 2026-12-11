@@ -1,10 +1,10 @@
-//! Chạy chính tệp `feco-server` để kiểm tra nó từ chối khởi động khi cấu hình sai
+//! Chạy chính tệp `veco-server` để kiểm tra nó từ chối khởi động khi cấu hình sai
 //! (spec payments, scenario "Staging dùng khóa thật").
 
 use std::process::Command;
 
 fn server() -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_feco-server"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_veco-server"));
     // Không để biến môi trường của máy chạy test ảnh hưởng kết quả.
     for (k, _) in std::env::vars() {
         if k.starts_with("FECO_") {

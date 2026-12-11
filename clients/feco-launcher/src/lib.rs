@@ -1,11 +1,11 @@
-//! F-Launcher (spec `launcher`, design D4).
+//! V-Launcher (spec `launcher`, design D4).
 //!
 //! Thư viện chứa toàn bộ phần logic để kiểm thử được mà không cần giao diện; `main.rs` chỉ là
 //! giao diện egui gọi vào đây.
 //!
 //! - [`auth`]: đăng nhập qua trình duyệt hệ thống bằng OAuth 2.0 + PKCE với địa chỉ loopback;
 //!   refresh token nằm trong kho bảo mật của hệ điều hành (`keyring-core` cùng kho gốc của Windows và macOS).
-//! - [`install::Launcher`]: đồng bộ danh mục qua TUF (`feco-tuf`/`tough`), cài, cập nhật nguyên
+//! - [`install::Launcher`]: đồng bộ danh mục qua TUF (`veco-tuf`/`tough`), cài, cập nhật nguyên
 //!   tử, quay lại bản trước, gỡ app, chặn mở phiên bản bị thu hồi; "App của tôi" vẫn dùng được
 //!   khi ngoại tuyến.
 //! - [`launch`] và [`broker`]: mở app con với mã khởi chạy dùng một lần; API cục bộ chỉ cấp mã

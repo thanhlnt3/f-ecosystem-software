@@ -6,7 +6,7 @@
 
 - `Launcher::self_update(current)` trả bản `feco-launcher` mới nhất cho đúng nền tảng, khi bản đó mới hơn `current` (`CARGO_PKG_VERSION`).
 - `catalog_latest` loại `SELF_APP`, nên gói không hiện trong Cửa hàng.
-- Thu hồi một bản F-Launcher dùng chung cơ chế thu hồi của app con: bản đã thu hồi không được tải.
+- Thu hồi một bản V-Launcher dùng chung cơ chế thu hồi của app con: bản đã thu hồi không được tải.
 
 ## S2. Tải và chờ cài (`stage_self_update`)
 
@@ -43,4 +43,4 @@ Khi có chứng thư:
 - trước bước 3 của S3, kiểm Authenticode (Windows, `WinVerifyTrust`) hoặc chữ ký Developer ID và notarize (macOS) của tệp mới;
 - không đạt thì từ chối và ghi sự kiện bảo mật.
 
-Hiện bước này thay bằng chuỗi tin cậy TUF: chỉ gói được F-Eco ký mới tải về được.
+Hiện bước này thay bằng chuỗi tin cậy TUF: chỉ gói được V-Eco ký mới tải về được.

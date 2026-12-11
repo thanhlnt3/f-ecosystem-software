@@ -1,4 +1,4 @@
-# Gói desktop Mentor do tác giả dựng (integrations/feco/build.ps1 trong repo Mentor), F-Eco ghim
+# Gói desktop Mentor do tác giả dựng (integrations/feco/build.ps1 trong repo Mentor), V-Eco ghim
 # đúng tệp này và mã băm SHA-256 do GitHub công bố. fetch-desktop.sh tải và kiểm trước khi dùng.
 version=0.2.4
 tag=v0.2.4

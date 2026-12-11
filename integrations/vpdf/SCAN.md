@@ -1,6 +1,6 @@
 # Quét VPdf trước khi tích hợp
 
-Quét bằng `feco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
+Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
 
 - **Ngày quét**: 23/11/2026
 - **Repo**: https://github.com/thanhlnt3/vpdf, tag `v0.2.0`
@@ -38,8 +38,8 @@ Năm phát hiện medium đều là thư viện trong `Cargo.lock`:
 - **Thư viện native**:
   - VPdf tải PDFium `chromium/8138` (bblanchon/pdfium-binaries) và qpdf 12.4.2 từ GitHub Releases của hai dự án;
   - `scripts/fetch-native.sh` so SHA-256 với giá trị ghim cứng, sai thì dừng;
-  - F-Eco dựng gói bằng chính script này (`build.sh`), không dùng gói trên Releases của VPdf.
-- **Nạp thư viện**: PDFium và qpdf được tìm theo thứ tự biến môi trường `VPDF_*_DIR`, thư mục chứa `vpdf-app.exe`, rồi `third_party/` khi chạy từ mã nguồn. Bản trong F-Launcher đặt DLL cạnh tệp chạy. qpdf được nạp bằng `LOAD_WITH_ALTERED_SEARCH_PATH`, nên DLL phụ thuộc cũng lấy cạnh `qpdf30.dll`.
+  - V-Eco dựng gói bằng chính script này (`build.sh`), không dùng gói trên Releases của VPdf.
+- **Nạp thư viện**: PDFium và qpdf được tìm theo thứ tự biến môi trường `VPDF_*_DIR`, thư mục chứa `vpdf-app.exe`, rồi `third_party/` khi chạy từ mã nguồn. Bản trong V-Launcher đặt DLL cạnh tệp chạy. qpdf được nạp bằng `LOAD_WITH_ALTERED_SEARCH_PATH`, nên DLL phụ thuộc cũng lấy cạnh `qpdf30.dll`.
 - **Mạng**: VPdf chạy offline. Mã nguồn không gọi mạng; chỉ các script `fetch-*` tải tệp lúc dựng và lúc kiểm thử.
 - **Bí mật**: không có khóa, token hay tệp `.env`.
 - **Giấy phép**:

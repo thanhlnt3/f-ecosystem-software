@@ -1,28 +1,28 @@
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/io.github.thanhlnt3.f-builder.png" width="128" height="128" alt="Biểu tượng F-Builder: chữ F trắng và tia sáng trên nền xanh F-Eco">
+  <img src="assets/app-icon/hicolor/256x256/apps/io.github.thanhlnt3.f-builder.png" width="128" height="128" alt="Biểu tượng V-Builder: chữ F trắng và tia sáng trên nền xanh V-Eco">
 </p>
 
-# F-Builder
+# V-Builder
 
-F-Builder là app con có sẵn của **F-EcoSystem-Software (F-Eco)**: giúp bạn tự xây một app mới từ
+V-Builder là app con có sẵn của **V-EcoSystem-Software (V-Eco)**: giúp bạn tự xây một app mới từ
 mô tả bằng lời, từ một bộ spec (ví dụ OpenSpec) hoặc từ một trang web, ứng dụng để tham khảo, bằng
 coding agent và tài khoản AI của chính bạn. Mỗi lượt xây đi qua bốn bước **Tìm hiểu → Xây → Kiểm
-tra → Sẵn sàng**; khi xong, bạn chạy thử app ngay trong F-Builder hoặc nộp lên F-Store.
+tra → Sẵn sàng**; khi xong, bạn chạy thử app ngay trong V-Builder hoặc nộp lên V-Store.
 
-Yêu cầu của F-Builder nằm trong spec `app-builder` của F-Eco
+Yêu cầu của V-Builder nằm trong spec `app-builder` của V-Eco
 (`openspec/changes/add-f-ecosystem-platform/specs/app-builder/spec.md`, nhóm task 11).
 
 ## Nguồn gốc
 
-F-Builder phát triển tiếp từ **Craft Anything 0.6.0** của nhóm ArtCraft và các người đóng góp
-(https://github.com/storytold/craft-anything, MIT OR Apache-2.0). F-Builder giữ nguyên `LICENSE-MIT`,
+V-Builder phát triển tiếp từ **Craft Anything 0.6.0** của nhóm ArtCraft và các người đóng góp
+(https://github.com/storytold/craft-anything, MIT OR Apache-2.0). V-Builder giữ nguyên `LICENSE-MIT`,
 `LICENSE-APACHE` và `NOTICE` gốc (trong `NOTICE`), ghi rõ các thay đổi, và không dùng tên, logo hay
-biểu tượng của ArtCraft hay Craft Anything. F-Builder không liên kết với và không được nhóm
+biểu tượng của ArtCraft hay Craft Anything. V-Builder không liên kết với và không được nhóm
 ArtCraft bảo trợ.
 
 ## Đã có
 
-- App desktop (egui), CLI `f-builder-cli` và máy chủ MCP, cùng một engine.
+- App desktop (egui), CLI `v-builder-cli` và máy chủ MCP, cùng một engine.
 - Tạo dự án từ mô tả, từ thư mục có sẵn hoặc từ một trang web hay ứng dụng tham khảo; mỗi dự án
   một thư mục (`Documents\F-Builder\<tên>`) có yêu cầu, dữ liệu thu thập, `app/`, kết quả kiểm tra,
   câu hỏi mở và nhật ký.
@@ -32,25 +32,25 @@ ArtCraft bảo trợ.
   bằng khóa API, khóa lưu trong kho bảo mật của hệ điều hành.
 - Hỏi trước khi chạy lệnh có rủi ro, ghi nhớ lựa chọn "luôn cho phép" theo dự án.
 
-F-Eco thêm (nhóm task 11.2–11.6):
+V-Eco thêm (nhóm task 11.2–11.6):
 
 - Xây theo OpenSpec: chọn thư mục có `openspec/changes/<tên>/`, spec là nguồn yêu cầu bắt buộc, app
   dựng trong `app/` bên cạnh. Dự án chỉ có mô tả thì được hỏi nền tảng và ngôn ngữ trước khi xây.
   Mỗi dự án có lịch sử các lượt (`runs.jsonl`).
 - Không bị treo im lặng: một bước 10 phút không có tiến triển (nhật ký, tệp, CPU) thì báo kèm Tiếp
   tục chờ, Chạy lại bước, Dừng; lượt kết thúc khi agent đã bàn giao kết quả.
-- Đọc sâu cần xác nhận quyền phân tích (ghi vào dự án) và dự án đọc sâu không nộp được lên F-Store;
+- Đọc sâu cần xác nhận quyền phân tích (ghi vào dự án) và dự án đọc sâu không nộp được lên V-Store;
   bước Kiểm tra cảnh báo khi app mới chứa tên sản phẩm tham khảo.
 - Khóa API chỉ ở kho bảo mật của hệ điều hành. Cài thư viện, lệnh mạng, chạy app luôn hỏi trước (kể
   cả chế độ tự động) trừ khi dự án cho phép; không ghi ngoài thư mục dự án.
-- Nộp lên F-Store (manifest nháp để xem lại, rồi nộp qua cổng nhà phát triển, "Chờ duyệt") và "Nhờ
-  F-Eco xây hộ" (đơn nháp kèm spec).
+- Nộp lên V-Store (manifest nháp để xem lại, rồi nộp qua cổng nhà phát triển, "Chờ duyệt") và "Nhờ
+  V-Eco xây hộ" (đơn nháp kèm spec).
 
 Việc còn mở: `docs/ROADMAP.md`.
 
 ## Dựng và chạy
 
-F-Builder là một Cargo workspace riêng trong repo F-Eco (edition 2024, cần Rust 1.97 trở lên).
+V-Builder là một Cargo workspace riêng trong repo V-Eco (edition 2024, cần Rust 1.97 trở lên).
 
 ```bash
 cd clients/f-builder
@@ -61,7 +61,7 @@ cargo xtask ci                     # mọi kiểm tra như CI
 ```
 
 Trên Linux cần thêm thư viện hệ thống cho cửa sổ: `libxkbcommon-dev libwayland-dev libx11-dev
-libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev`. F-Eco phát hành F-Builder cho Windows và
+libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev`. V-Eco phát hành V-Builder cho Windows và
 macOS.
 
 Dữ liệu: cài đặt trong thư mục cấu hình (`%APPDATA%\f-builder`, đổi bằng `F_BUILDER_CONFIG_DIR`),

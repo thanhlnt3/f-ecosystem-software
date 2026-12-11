@@ -1,7 +1,7 @@
-F-Builder portable mode
+V-Builder portable mode
 
-While this file sits next to f-builder.exe, F-Builder keeps its settings, logs, projects
+While this file sits next to v-builder.exe, V-Builder keeps its settings, logs, projects
 index and engine store in the FBuilderData folder beside it, and writes nothing to %APPDATA%.
-Copy the whole folder to move F-Builder with its settings.
+Copy the whole folder to move V-Builder with its settings.
 
 Delete this file to use the normal per-user settings folder (%APPDATA%\f-builder) instead.

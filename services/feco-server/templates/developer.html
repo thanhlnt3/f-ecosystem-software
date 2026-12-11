@@ -140,10 +140,10 @@
 <form method="post" action="/developer/tokens" id="token-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
   <label for="token_name">{{ i18n.t("dev.token_name") }}</label>
-  <input type="text" name="name" id="token_name" value="f-dev" required>
+  <input type="text" name="name" id="token_name" value="v-dev" required>
   <button type="submit" class="secondary">{{ i18n.t("dev.create_token") }}</button>
 </form>
 {% endif %}
-<div class="links"><a href="/developer/docs">{{ i18n.t("dev.docs") }}</a><a href="/store">F-Store</a></div>
+<div class="links"><a href="/developer/docs">{{ i18n.t("dev.docs") }}</a><a href="/store">V-Store</a></div>
 {% endif %}
 {% endblock %}

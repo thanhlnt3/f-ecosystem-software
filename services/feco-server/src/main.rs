@@ -49,7 +49,7 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    tracing::info!(environment = %config.environment, addr = %config.http_addr, "feco-server đang chạy");
+    tracing::info!(environment = %config.environment, addr = %config.http_addr, "veco-server đang chạy");
 
     spawn_background_jobs(state.clone());
     {
@@ -145,7 +145,7 @@ fn spawn_background_jobs(state: Arc<AppState>) {
         }
     });
     // Lúc khởi động và mỗi 5 phút: ký lại metadata TUF trước khi hết hạn (timestamp chỉ có hạn
-    // 1 giờ), để F-Launcher không gặp metadata hết hạn (thay đổi distribution-upkeep-and-real-email).
+    // 1 giờ), để V-Launcher không gặp metadata hết hạn (thay đổi distribution-upkeep-and-real-email).
     let s = state.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(300));
@@ -158,7 +158,7 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             }
         }
     });
-    // Mỗi 10 phút: báo bản cập nhật chưa báo, gồm bản phát hành bằng `feco-catalog release`
+    // Mỗi 10 phút: báo bản cập nhật chưa báo, gồm bản phát hành bằng `veco-catalog release`
     // (thay đổi app-update-notices, design U1).
     let s = state.clone();
     tokio::spawn(async move {

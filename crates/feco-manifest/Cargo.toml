@@ -1,6 +1,6 @@
 [package]
 name = "feco-manifest"
-description = "Lược đồ và trình kiểm tra f-app.toml (manifest của app con F-Eco)"
+description = "Lược đồ và trình kiểm tra f-app.toml (manifest của app con V-Eco)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

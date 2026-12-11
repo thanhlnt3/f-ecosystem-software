@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Diễn tập kỹ thuật chuỗi tin cậy TUF (tasks.md 5.1–5.3) bằng công cụ feco-tuf, trên một kho tạm
+# Diễn tập kỹ thuật chuỗi tin cậy TUF (tasks.md 5.1–5.3) bằng công cụ veco-tuf, trên một kho tạm
 # với khóa tạm (xóa khi xong). In biên bản dạng Markdown ra stdout; dừng với mã lỗi nếu có bước
 # không đúng kết quả mong đợi.
 #
 #   scripts/tuf-drill.sh > docs/security/drills/<ngày>-tuf-drill.md
 #
-# Đặt FECO_TUF_BIN để dùng một bản feco-tuf đã build sẵn.
+# Đặt FECO_TUF_BIN để dùng một bản veco-tuf đã build sẵn.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ -z "${FECO_TUF_BIN:-}" ]]; then
-  cargo build -q -p feco-tuf --bin feco-tuf --manifest-path "$ROOT/Cargo.toml" >&2
-  FECO_TUF_BIN="${CARGO_TARGET_DIR:-$ROOT/target}/debug/feco-tuf"
+  cargo build -q -p feco-tuf --bin veco-tuf --manifest-path "$ROOT/Cargo.toml" >&2
+  FECO_TUF_BIN="${CARGO_TARGET_DIR:-$ROOT/target}/debug/veco-tuf"
   [[ -f "$FECO_TUF_BIN.exe" ]] && FECO_TUF_BIN="$FECO_TUF_BIN.exe"
 fi
 
@@ -21,7 +21,7 @@ cd "$WORK"
 
 tuf() { "$FECO_TUF_BIN" "$@"; }
 
-# step ok|fail <mô tả> <tham số feco-tuf...>
+# step ok|fail <mô tả> <tham số veco-tuf...>
 step() {
   local expect="$1" title="$2"
   shift 2
@@ -34,7 +34,7 @@ step() {
   echo "**$title**"
   echo
   echo '```text'
-  echo "\$ feco-tuf $*"
+  echo "\$ veco-tuf $*"
   echo "$out"
   echo '```'
   if [[ "$expect" == ok && $code -ne 0 ]] || [[ "$expect" == fail && $code -eq 0 ]]; then

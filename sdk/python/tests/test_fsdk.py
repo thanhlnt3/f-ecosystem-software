@@ -1,5 +1,5 @@
 """Test của binding Python (không cần máy chủ): nạp thư viện, báo lỗi đúng định dạng, kiểm chữ ký
-webhook. Luồng đăng nhập thật được kiểm ở E2E `sdk_end_to_end` của feco-server.
+webhook. Luồng đăng nhập thật được kiểm ở E2E `sdk_end_to_end` của veco-server.
 
     FSDK_LIBRARY=target/debug/fsdk_c.dll python -m unittest discover -s sdk/python/tests
 """

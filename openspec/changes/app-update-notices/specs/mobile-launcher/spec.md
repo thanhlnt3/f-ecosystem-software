@@ -7,7 +7,7 @@ Bổ sung cho capability `mobile-launcher`: điện thoại báo app có bản m
 ## ADDED Requirements
 
 ### Requirement: Báo bản mới trên điện thoại
-App di động SHALL hiện nhãn "Có bản mới" cho app máy tính có bản mới, cùng một dòng tóm tắt "Số app có bản mới: N. Mở F-Launcher trên máy tính để cập nhật." và một huy hiệu trên tab "Ứng dụng của tôi". App web MUST không có nhãn này, vì app web luôn mở bản mới nhất. Khi người dùng quay lại app từ nền, app di động SHALL tải lại "Ứng dụng của tôi" và thông báo.
+App di động SHALL hiện nhãn "Có bản mới" cho app máy tính có bản mới, cùng một dòng tóm tắt "Số app có bản mới: N. Mở V-Launcher trên máy tính để cập nhật." và một huy hiệu trên tab "Ứng dụng của tôi". App web MUST không có nhãn này, vì app web luôn mở bản mới nhất. Khi người dùng quay lại app từ nền, app di động SHALL tải lại "Ứng dụng của tôi" và thông báo.
 
 #### Scenario: App máy tính có bản mới
 - **GIVEN** máy chủ báo app máy tính có bản mới

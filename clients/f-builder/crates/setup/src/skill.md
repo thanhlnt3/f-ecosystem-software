@@ -1,13 +1,13 @@
 ---
 name: f-builder
-description: Investigate how shipped software works (programs, apps, packages, firmware, web bundles) with evidence-backed answers through the F-Builder MCP tools, keeping a durable brief, plan, hypotheses, findings and handoff in the project.
+description: Investigate how shipped software works (programs, apps, packages, firmware, web bundles) with evidence-backed answers through the V-Builder MCP tools, keeping a durable brief, plan, hypotheses, findings and handoff in the project.
 metadata:
   version: "2"
 ---
 
-# F-Builder: evidence-first investigation
+# V-Builder: evidence-first investigation
 
-Use F-Builder when an answer depends on something that was *built and shipped*: an executable, a
+Use V-Builder when an answer depends on something that was *built and shipped*: an executable, a
 library, an app bundle, an APK, an Electron app, a WebAssembly module, firmware, a crash dump or a
 network capture. If you have the source code and the question is about the source, read the source
 instead; that is faster and more direct.
@@ -17,8 +17,8 @@ instead; that is faster and more direct.
 - If the `f-builder` tools are already in your tool list, go straight to work. Don't run setup or
   doctor first.
 - Trust the live tool list and its schemas over this file; the server may be newer or older.
-- If the tools are missing or failing to start, run `f-builder-cli doctor` and then
-  `f-builder-cli setup --dry-run` and show the user the plan before applying anything. After a
+- If the tools are missing or failing to start, run `v-builder-cli doctor` and then
+  `v-builder-cli setup --dry-run` and show the user the plan before applying anything. After a
   successful setup the user must restart or reconnect their app.
 - **Never run `setup --yes` (or `setup --client …`) on an entry that already lists every tool.**
   `setup` writes the plain `mcp` command, so it drops an `--all-tools` that is already in the entry

@@ -28,7 +28,7 @@ fn fixture() -> Fx {
     std::fs::create_dir_all(home.join(".hermes")).unwrap();
     std::fs::write(home.join(".hermes/config.yaml"), HERMES).unwrap();
     std::fs::create_dir_all(home.join(".cursor")).unwrap(); // detected, no config yet
-    let cli = home.join("bin").join("f-builder-cli");
+    let cli = home.join("bin").join("v-builder-cli");
     std::fs::create_dir_all(cli.parent().unwrap()).unwrap();
     std::fs::write(&cli, "#!/bin/sh\n").unwrap();
     Fx { _dir: dir, host, cli }
@@ -118,9 +118,9 @@ fn full_setup_preserves_comments_backs_up_and_is_idempotent() {
     let u = uninstall(&fx.host);
     assert_eq!(u.status, "removed", "{u:?}");
     let claude = read(h.join(".claude.json"));
-    assert!(claude.contains("// theirs") && claude.contains("other-server") && !claude.contains("f-builder-cli"));
+    assert!(claude.contains("// theirs") && claude.contains("other-server") && !claude.contains("v-builder-cli"));
     let codex = read(h.join(".codex/config.toml"));
-    assert!(codex.contains("# theirs") && !codex.contains("f-builder-cli"));
+    assert!(codex.contains("# theirs") && !codex.contains("v-builder-cli"));
     let hermes = read(h.join(".hermes/config.yaml"));
     assert_eq!(hermes, HERMES);
     assert!(!h.join(".agents/skills/f-builder/SKILL.md").exists());
@@ -141,7 +141,7 @@ fn malformed_config_blocks_plan_and_uninstall() {
     assert_eq!(read(h.join(".claude.json")), CLAUDE);
     let u = uninstall(&fx.host);
     assert_eq!(u.status, "blocked");
-    assert!(read(h.join(".cursor/mcp.json")).contains("f-builder-cli"));
+    assert!(read(h.join(".cursor/mcp.json")).contains("v-builder-cli"));
 }
 
 /// #238: Pi's folder exists but its mcp.json doesn't yet; setup creates it. An empty file is

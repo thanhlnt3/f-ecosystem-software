@@ -1,9 +1,9 @@
 # Cấu hình cổng thanh toán, hóa đơn điện tử và email
 
-Tài liệu cho người vận hành F-Eco. Nội dung gồm:
+Tài liệu cho người vận hành V-Eco. Nội dung gồm:
 - đăng ký tài khoản thử (sandbox) của ZaloPay, VNPAY, MoMo, MISA meInvoice;
-- đặt biến môi trường cho `feco-server`;
-- kiểm cấu hình bằng `feco-catalog payments-check`;
+- đặt biến môi trường cho `veco-server`;
+- kiểm cấu hình bằng `veco-catalog payments-check`;
 - thử callback thật qua tunnel;
 - cấu hình tên miền gửi email (SPF, DKIM, DMARC).
 
@@ -12,7 +12,7 @@ Mã đã có sẵn adapter cho cả bốn dịch vụ (tasks.md 13.2, 13.4, 14.3
 > Không đưa khóa vào mã nguồn hay commit. Khóa chỉ nằm trong biến môi trường hoặc kho bí mật.
 > Mỗi cổng phải đặt **đủ mọi biến** trong bảng của cổng đó (trừ biến ghi "không bắt buộc"), hoặc
 > không đặt biến nào. Đặt thiếu thì máy chủ báo thiếu biến nào và không khởi động.
-> Ngoài môi trường `production`, `feco-server` chỉ nhận địa chỉ sandbox của cổng: trỏ nhầm sang
+> Ngoài môi trường `production`, `veco-server` chỉ nhận địa chỉ sandbox của cổng: trỏ nhầm sang
 > cổng thật thì máy chủ không khởi động.
 
 ## 1. Kiểm cấu hình bằng một lệnh
@@ -20,7 +20,7 @@ Mã đã có sẵn adapter cho cả bốn dịch vụ (tasks.md 13.2, 13.4, 14.3
 Đặt biến môi trường như các mục dưới, rồi chạy:
 
 ```bash
-cargo run -p feco-server --bin feco-catalog -- payments-check
+cargo run -p feco-server --bin veco-catalog -- payments-check
 ```
 
 Lệnh gửi tới mỗi cổng một truy vấn vô hại bằng mã đơn ngẫu nhiên: không tạo đơn, không trừ tiền, không phát hành hóa đơn. Mỗi dòng in ra một trong ba kết quả:
@@ -45,7 +45,7 @@ Lệnh trả mã thoát khác 0 nếu có dòng `LỖI`, nên dùng được tro
   | `FECO_ZALOPAY_KEY2` | kiểm chữ ký callback |
   | `FECO_ZALOPAY_ENDPOINT` | sandbox: `https://sb-openapi.zalopay.vn/` |
 
-- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. F-Eco gửi địa chỉ này cùng từng đơn, không phải khai trước.
+- **Callback**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/zalopay/callback`. V-Eco gửi địa chỉ này cùng từng đơn, không phải khai trước.
 - **Thử thật**:
   ```bash
   FECO_ZALOPAY_SANDBOX_APP_ID=… FECO_ZALOPAY_SANDBOX_KEY1=… FECO_ZALOPAY_SANDBOX_KEY2=… \
@@ -83,7 +83,7 @@ Lệnh trả mã thoát khác 0 nếu có dòng `LỖI`, nên dùng được tro
   | `FECO_MOMO_SECRET_KEY` | khóa ký HMAC-SHA256 |
   | `FECO_MOMO_ENDPOINT` | sandbox: `https://test-payment.momo.vn/v2/gateway/api/create` |
 
-- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; F-Eco trả 204). F-Eco gửi địa chỉ này cùng từng đơn.
+- **IPN**: `{FECO_PAYMENT_CALLBACK_BASE}v1/payments/momo/ipn` (POST; V-Eco trả 204). V-Eco gửi địa chỉ này cùng từng đơn.
 - **Kiểm**: `payments-check` truy vấn một đơn không tồn tại.
   - `resultCode` 42 (đơn không tồn tại): đạt.
   - 11 (sai chữ ký hoặc truy cập bị từ chối): lỗi.
@@ -98,37 +98,37 @@ Lệnh trả mã thoát khác 0 nếu có dòng `LỖI`, nên dùng được tro
 
 - **Đăng ký**: tài khoản meInvoice của doanh nghiệp, cùng ứng dụng ở `developer.misa.vn` để lấy `ClientID` và `ClientSecret`. Cần thêm:
   - ký hiệu hóa đơn đã đăng ký với cơ quan thuế;
-  - chứng thư ký số HSM (F-Eco phát hành với `SignType` 2).
+  - chứng thư ký số HSM (V-Eco phát hành với `SignType` 2).
 - **Biến môi trường**:
 
   | Biến | Giá trị |
   |---|---|
   | `FECO_MISA_CLIENT_ID`, `FECO_MISA_CLIENT_SECRET` | ứng dụng ở MISA Developer |
-  | `FECO_MISA_TAX_CODE` | mã số thuế của F-Eco |
+  | `FECO_MISA_TAX_CODE` | mã số thuế của V-Eco |
   | `FECO_MISA_USERNAME`, `FECO_MISA_PASSWORD` | tài khoản meInvoice |
   | `FECO_MISA_INV_SERIES` | ký hiệu hóa đơn, ví dụ `1C26TFE` |
   | `FECO_MISA_VAT_RATE` | thuế suất, kế toán xác nhận (QUESTIONS.md 62) |
   | `FECO_MISA_ENDPOINT` | địa chỉ API meInvoice của tài khoản |
 
-  Thiếu các biến này thì F-Eco vẫn lập **hóa đơn nháp** (HTML) gửi kèm email.
+  Thiếu các biến này thì V-Eco vẫn lập **hóa đơn nháp** (HTML) gửi kèm email.
 - **Kiểm**: `payments-check` lấy token mới. Không phát hành hóa đơn nào.
 - **Cần thử thật** (QUESTIONS.md 67): hóa đơn điều chỉnh giảm, định dạng `OrgInvDate`.
 
 ## 6. Thử callback thật qua tunnel
 
-Cổng cần gọi được về máy chủ F-Eco, nên ở máy phát triển phải mở một tunnel tạm:
+Cổng cần gọi được về máy chủ V-Eco, nên ở máy phát triển phải mở một tunnel tạm:
 
 ```bash
 ~/.local/feco-devtools/cloudflared tunnel --url http://127.0.0.1:8080
-# lấy địa chỉ https://….trycloudflare.com in ra, rồi chạy feco-server với
+# lấy địa chỉ https://….trycloudflare.com in ra, rồi chạy veco-server với
 FECO_PAYMENT_CALLBACK_BASE=https://….trycloudflare.com/
 ```
 
 Sau đó:
-1. Tạo yêu cầu thanh toán cho một đơn thử (`feco-catalog payment-link <mã đơn>`), rồi mở trang thanh toán của cổng **trên trình duyệt của bạn**. Trình duyệt tích hợp của môi trường phát triển chặn một số tài nguyên của trang cổng.
+1. Tạo yêu cầu thanh toán cho một đơn thử (`veco-catalog payment-link <mã đơn>`), rồi mở trang thanh toán của cổng **trên trình duyệt của bạn**. Trình duyệt tích hợp của môi trường phát triển chặn một số tài nguyên của trang cổng.
 2. Trả bằng ví sandbox hoặc thẻ thử của cổng.
 3. Xem `/payments`: giao dịch phải chuyển "Thành công" nhờ callback, không cần đợi truy vấn chủ động.
-4. Hoàn một phần bằng `feco-catalog refund <transaction-id> <số tiền> <lý do>`, rồi chạy `feco-catalog payments-due` để truy vấn kết quả hoàn.
+4. Hoàn một phần bằng `veco-catalog refund <transaction-id> <số tiền> <lý do>`, rồi chạy `veco-catalog payments-due` để truy vấn kết quả hoàn.
 
 ## 7. Tên miền gửi email (SPF, DKIM, DMARC)
 
@@ -136,7 +136,7 @@ Sau đó:
 2. Đặt `FECO_SMTP_URL=smtps://user:pass@smtp.example:465`. Production bắt buộc TLS.
 3. Thêm bản ghi DNS. Kiểm bằng lệnh sau, chạy lại cho tới khi mọi dòng báo "đạt":
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- mail-dns <tên miền> <selector DKIM>
+   cargo run -p feco-server --bin veco-catalog -- mail-dns <tên miền> <selector DKIM>
    ```
 
 ## 8. Ngôn ngữ của thông báo

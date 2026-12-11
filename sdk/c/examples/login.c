@@ -1,5 +1,5 @@
 /*
- * App mẫu C dùng F-SDK: được F-Launcher mở thì đăng nhập bằng mã khởi chạy, không thì mở trình
+ * App mẫu C dùng V-SDK: được V-Launcher mở thì đăng nhập bằng mã khởi chạy, không thì mở trình
  * duyệt (PKCE); rồi in /v1/me.
  *
  *   cargo build -p fsdk-c

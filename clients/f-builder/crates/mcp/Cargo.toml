@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-mcp"
-description = "The F-Builder MCP server"
+description = "The V-Builder MCP server"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

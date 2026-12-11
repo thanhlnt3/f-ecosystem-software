@@ -90,8 +90,8 @@ impl BuildProgress {
             }
         };
         if found > BUILD_PROGRESS_VERSION {
-            return Err(ToolError::unsupported(format!("{BUILD_PROGRESS_FILE} was written by a newer F-Builder, so this build is left alone."))
-                .with_remediation("Update F-Builder to continue this build."));
+            return Err(ToolError::unsupported(format!("{BUILD_PROGRESS_FILE} was written by a newer V-Builder, so this build is left alone."))
+                .with_remediation("Update V-Builder to continue this build."));
         }
         let version = crate::versioned::upgrade(&mut doc, found, 0, STEPS)
             .map_err(|e| ToolError::invalid(format!("Couldn't bring {BUILD_PROGRESS_FILE} up to date: {e}")))?;

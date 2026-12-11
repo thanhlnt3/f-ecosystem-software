@@ -1,4 +1,4 @@
-//! Chống CSRF cho các biểu mẫu do chính feco-server xử lý (đăng xuất thiết bị, xóa
+//! Chống CSRF cho các biểu mẫu do chính veco-server xử lý (đăng xuất thiết bị, xóa
 //! tài khoản). Biểu mẫu của luồng Kratos đã có token CSRF riêng của Kratos.
 //!
 //! Cách làm "double submit": một token ngẫu nhiên nằm trong cookie (HttpOnly,

@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use std::time::Duration;
 
 fn cli(args: &[&str], config: &std::path::Path) -> Output {
-    Process::new(env!("CARGO_BIN_EXE_f-builder-cli")).args(args).env("F_BUILDER_CONFIG_DIR", config).timeout(Duration::from_secs(60)).run().unwrap()
+    Process::new(env!("CARGO_BIN_EXE_v-builder-cli")).args(args).env("F_BUILDER_CONFIG_DIR", config).timeout(Duration::from_secs(60)).run().unwrap()
 }
 
 /// The CLI lists installation-specific depths and refuses unsupported selections using an isolated agent fixture.
@@ -91,7 +91,7 @@ fn the_cli_inside_an_agent_cant_loosen_a_projects_approvals() {
     let project = ws.root.to_str().unwrap().to_string();
     let args = ["project-approvals-set", "--project", project.as_str(), "--kind", "publish", "--mode", "allow"];
     let run = |agent: bool| {
-        let p = Process::new(env!("CARGO_BIN_EXE_f-builder-cli")).args(args).env("F_BUILDER_CONFIG_DIR", cfg.path());
+        let p = Process::new(env!("CARGO_BIN_EXE_v-builder-cli")).args(args).env("F_BUILDER_CONFIG_DIR", cfg.path());
         let p = if agent { p.env(f_builder_engine::AGENT_ENV, "1") } else { p };
         p.timeout(Duration::from_secs(60)).run().unwrap()
     };
@@ -150,7 +150,7 @@ fn mcp_over_stdio() {
     .iter()
     .map(|v| format!("{v}\n"))
     .collect::<String>();
-    let out = Process::new(env!("CARGO_BIN_EXE_f-builder-cli"))
+    let out = Process::new(env!("CARGO_BIN_EXE_v-builder-cli"))
         .arg("mcp")
         .env("F_BUILDER_CONFIG_DIR", cfg.path())
         .stdin_bytes(input)
@@ -228,7 +228,7 @@ fn raw_binary_open_params_tool_format_and_project_evidence_across_processes() {
 }
 
 fn cli_with_stdin(args: &[&str], config: &std::path::Path, input: &[u8]) -> Output {
-    Process::new(env!("CARGO_BIN_EXE_f-builder-cli"))
+    Process::new(env!("CARGO_BIN_EXE_v-builder-cli"))
         .args(args)
         .env("F_BUILDER_CONFIG_DIR", config)
         .stdin_bytes(input.to_vec())
@@ -305,7 +305,7 @@ fn mcp_restricted_mode_cli() {
     .map(|v| format!("{v}\n"))
     .collect::<String>();
 
-    let out = Process::new(env!("CARGO_BIN_EXE_f-builder-cli"))
+    let out = Process::new(env!("CARGO_BIN_EXE_v-builder-cli"))
         .arg("mcp")
         .arg("--restricted")
         .arg("--all-tools")

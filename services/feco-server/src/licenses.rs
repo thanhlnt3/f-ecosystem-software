@@ -1,6 +1,6 @@
 //! Giấy phép cài theo máy (thay đổi vnd-prices-and-device-licenses, design D4, D5).
 //!
-//! F-Launcher xin giấy phép trước khi tải gói. Giấy phép gắn người dùng, app và mã máy (băm
+//! V-Launcher xin giấy phép trước khi tải gói. Giấy phép gắn người dùng, app và mã máy (băm
 //! SHA-256 của mã máy do hệ điều hành cấp, 32 ký tự hex), được ký Ed25519 bằng khóa dẫn xuất từ
 //! `FECO_DATA_KEY`. Máy chủ chỉ cấp mã khởi chạy cho app desktop trong danh mục khi máy gửi yêu
 //! cầu có giấy phép còn hiệu lực.
@@ -41,7 +41,7 @@ fn keypair(state: &AppState) -> Ed25519KeyPair {
     Ed25519KeyPair::from_seed_unchecked(&seed).expect("hạt giống Ed25519 32 byte")
 }
 
-/// Khóa công khai (base64url) để F-Launcher kiểm tra chữ ký.
+/// Khóa công khai (base64url) để V-Launcher kiểm tra chữ ký.
 pub fn public_key(state: &AppState) -> String {
     B64.encode(keypair(state).public_key().as_ref())
 }
@@ -67,7 +67,7 @@ pub fn sign(
     (B64.encode(payload.as_bytes()), B64.encode(sig.as_ref()))
 }
 
-/// Kiểm tra chữ ký (dùng trong test và để đối chiếu với F-Launcher).
+/// Kiểm tra chữ ký (dùng trong test và để đối chiếu với V-Launcher).
 pub fn verify(public_key: &str, payload: &str, signature: &str) -> Option<serde_json::Value> {
     let key = B64.decode(public_key).ok()?;
     let body = B64.decode(payload).ok()?;
@@ -105,7 +105,7 @@ fn bad_device() -> Response {
     )
 }
 
-/// POST /v1/licenses (chỉ token của F-Launcher): cấp giấy phép cài app cho máy này.
+/// POST /v1/licenses (chỉ token của V-Launcher): cấp giấy phép cài app cho máy này.
 pub async fn api_issue(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -145,8 +145,8 @@ pub async fn api_issue(
                 return api_error(
                     StatusCode::PAYMENT_REQUIRED,
                     "purchase_required",
-                    "Buy this app in F-Store before installing it.",
-                    "Hãy mua app này trong F-Store trước khi cài.",
+                    "Buy this app in V-Store before installing it.",
+                    "Hãy mua app này trong V-Store trước khi cài.",
                 )
             }
             Err(e) => return unavailable(e),
@@ -198,8 +198,8 @@ pub struct ListQuery {
     pub device: String,
 }
 
-/// GET /v1/licenses?device= (chỉ token của F-Launcher): các app có giấy phép còn hiệu lực của
-/// máy này. F-Launcher dùng để biết máy đã bị gỡ trên web.
+/// GET /v1/licenses?device= (chỉ token của V-Launcher): các app có giấy phép còn hiệu lực của
+/// máy này. V-Launcher dùng để biết máy đã bị gỡ trên web.
 pub async fn api_list(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

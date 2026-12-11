@@ -1,4 +1,4 @@
-// Chat của F-Eco (design C3): nhận sự kiện qua Server-Sent Events, tải phần tin mới và chèn vào
+// Chat của V-Eco (design C3): nhận sự kiện qua Server-Sent Events, tải phần tin mới và chèn vào
 // cuối luồng tin; trang danh sách thì tải lại danh sách. Không có JavaScript thì trang vẫn dùng
 // được (gửi tin rồi chuyển hướng).
 (function () {

@@ -1,13 +1,13 @@
-# Đưa app mã nguồn mở từ GitHub vào F-Eco
+# Đưa app mã nguồn mở từ GitHub vào V-Eco
 
 Hướng dẫn này dành cho người muốn đưa một app mã nguồn mở có sẵn (thường là trên GitHub) vào
-F-Store, để người dùng cài và mở bằng F-Launcher. App đi qua đúng quy trình như mọi app con khác:
+V-Store, để người dùng cài và mở bằng V-Launcher. App đi qua đúng quy trình như mọi app con khác:
 manifest, nộp gói, kiểm duyệt, ký TUF. Phần khác biệt nằm ở ba chỗ:
 - dựng từ mã nguồn của người khác;
 - giữ giấy phép gốc;
 - có thể là app chạy trong terminal.
 
-Các khái niệm chung (tài khoản nhà phát triển, manifest, `f-dev`, kiểm duyệt) có trong
+Các khái niệm chung (tài khoản nhà phát triển, manifest, `v-dev`, kiểm duyệt) có trong
 [`integration-guide.md`](integration-guide.md). Tài liệu này chỉ nói phần riêng cho app từ GitHub.
 
 Ví dụ xuyên suốt là ba app mã nguồn mở từng có trong danh mục dev (đã gỡ khỏi kho từ thay đổi remove-store-apps; cách làm vẫn đúng cho app bất kỳ):
@@ -26,15 +26,15 @@ Ví dụ xuyên suốt là ba app mã nguồn mở từng có trong danh mục d
 4. [Đóng gói kèm giấy phép gốc](#4-đóng-gói-kèm-giấy-phép-gốc)
 5. [Viết manifest](#5-viết-manifest)
 6. [Ký mã, kiểm tra và nộp](#6-ký-mã-kiểm-tra-và-nộp)
-7. [Kiểm duyệt và hiển thị trong F-Launcher](#7-kiểm-duyệt-và-hiển-thị-trong-f-launcher)
+7. [Kiểm duyệt và hiển thị trong V-Launcher](#7-kiểm-duyệt-và-hiển-thị-trong-v-launcher)
 8. [Cập nhật khi dự án gốc ra bản mới](#8-cập-nhật-khi-dự-án-gốc-ra-bản-mới)
-9. [Thêm đăng nhập F-Eco vào app (tùy chọn)](#9-thêm-đăng-nhập-f-eco-vào-app-tùy-chọn)
+9. [Thêm đăng nhập V-Eco vào app (tùy chọn)](#9-thêm-đăng-nhập-v-eco-vào-app-tùy-chọn)
 10. [Thử trên máy dev bằng một lệnh](#10-thử-trên-máy-dev-bằng-một-lệnh)
 11. [Danh sách kiểm tra](#11-danh-sách-kiểm-tra)
 
 ## 1. Chọn app
 
-- **Giấy phép** phải nằm trong danh sách cho phép của F-Eco:
+- **Giấy phép** phải nằm trong danh sách cho phép của V-Eco:
   - được phép: MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, 0BSD, Zlib, BSL-1.0, MPL-2.0 (không sửa file), và các giấy phép khác trong spec `dependency-licensing`;
   - không nhận: GPL, AGPL, SSPL và giấy phép cấm dùng thương mại.
 
@@ -44,7 +44,7 @@ Ví dụ xuyên suốt là ba app mã nguồn mở từng có trong danh mục d
 - **Tên và logo** thuộc về dự án gốc:
   - giữ tên app;
   - ghi rõ "dựng từ mã nguồn của …" trong mô tả;
-  - không trình bày app như sản phẩm do F-Eco làm ra;
+  - không trình bày app như sản phẩm do V-Eco làm ra;
   - không dùng logo của dự án làm logo của bạn.
 
 ## 2. Tải đúng phiên bản mã nguồn
@@ -60,7 +60,7 @@ curl -sSfL https://codeload.github.com/ilai-deutel/kibi/tar.gz/refs/tags/v0.3.3 
 
 - Đặt mã nguồn **ngoài** thư mục dự án của bạn, và ngoài mọi kho git khác. Có hai lý do:
   - nằm trong một Cargo workspace khác thì Cargo báo lỗi "believes it's in a workspace";
-  - nhiều dự án lấy số phiên bản bằng `git describe` lúc dựng. Nằm trong kho git của bạn thì lệnh này đọc nhầm tag của kho bạn. Ví dụ: kibi 0.3.3 dựng trong kho F-Eco tự báo là "Kibi 1.0.0".
+  - nhiều dự án lấy số phiên bản bằng `git describe` lúc dựng. Nằm trong kho git của bạn thì lệnh này đọc nhầm tag của kho bạn. Ví dụ: kibi 0.3.3 dựng trong kho V-Eco tự báo là "Kibi 1.0.0".
 - **Trước khi dựng, đọc các script chạy lúc dựng**, vì chúng chạy trên máy bạn với quyền của bạn:
   - Rust: `build.rs`;
   - Node: `scripts` trong `package.json`;
@@ -85,11 +85,11 @@ Dự án viết bằng ngôn ngữ khác thì làm theo hướng dẫn dựng c�
 - Go: `go build`;
 - Electron hoặc Node: `npm ci && npm run build`, rồi đóng gói bằng công cụ của dự án.
 
-Gói nộp cho F-Eco phải chạy được mà không cần người dùng cài thêm trình thông dịch.
+Gói nộp cho V-Eco phải chạy được mà không cần người dùng cài thêm trình thông dịch.
 
 ## 4. Đóng gói kèm giấy phép gốc
 
-Khi manifest có `source`, **gói phải chứa ít nhất một file giấy phép gốc**: `LICENSE*`, `LICENCE*`, `COPYING*` hoặc `NOTICE*`, ở thư mục nào trong gói cũng được. `f-dev pack` và `f-dev publish` từ chối gói thiếu file này.
+Khi manifest có `source`, **gói phải chứa ít nhất một file giấy phép gốc**: `LICENSE*`, `LICENCE*`, `COPYING*` hoặc `NOTICE*`, ở thư mục nào trong gói cũng được. `v-dev pack` và `v-dev publish` từ chối gói thiếu file này.
 
 Cấu trúc nên dùng:
 
@@ -106,7 +106,7 @@ Nếu giấy phép của dự án yêu cầu kèm thông báo của thư viện 
 
 ## 5. Viết manifest
 
-App terminal không dùng đăng nhập F-Eco (kibi):
+App terminal không dùng đăng nhập V-Eco (kibi):
 
 ```toml
 id = "kibi"
@@ -140,17 +140,17 @@ App cửa sổ (eframe template): bỏ `terminal`, các trường còn lại tư
 
 Giải thích các trường:
 - **`source`**:
-  - hiện thành nút "Mã nguồn" trong F-Launcher và F-Store;
+  - hiện thành nút "Mã nguồn" trong V-Launcher và V-Store;
   - bật kiểm tra giấy phép gốc trong gói;
   - là nơi người duyệt đối chiếu giấy phép.
 - **`terminal = true`**:
   - Windows: launcher mở app trong một cửa sổ console mới;
-  - macOS: launcher mở app trong Terminal. Biến môi trường không đi qua Terminal, nên app terminal không nhận được mã khởi chạy. Nếu app terminal cần đăng nhập, app phải tự đăng nhập qua trình duyệt (`fsdk::session`). `f-dev validate` cảnh báo trường hợp này.
-- **Không khai `[scopes]`** khi app không đăng nhập bằng F-Eco. Khi đó:
+  - macOS: launcher mở app trong Terminal. Biến môi trường không đi qua Terminal, nên app terminal không nhận được mã khởi chạy. Nếu app terminal cần đăng nhập, app phải tự đăng nhập qua trình duyệt (`fsdk::session`). `v-dev validate` cảnh báo trường hợp này.
+- **Không khai `[scopes]`** khi app không đăng nhập bằng V-Eco. Khi đó:
   - người dùng không thấy màn hình đồng ý;
   - target TUF không có `client_id`;
   - launcher mở app mà không xin mã khởi chạy.
-- **`category`**: nên dùng một mã sau để F-Launcher gom nhóm và hiện tên tiếng Việt:
+- **`category`**: nên dùng một mã sau để V-Launcher gom nhóm và hiện tên tiếng Việt:
 
   | Mã | Tên hiển thị |
   |---|---|
@@ -166,7 +166,7 @@ Giải thích các trường:
   | `business` | Kinh doanh |
 
   Giá trị khác được hiện nguyên văn.
-- **`privacy_policy`** là trang của **bạn**, người phát hành trên F-Eco. Trang này nói rõ app có thu thập dữ liệu hay không. Với app không kết nối mạng, một trang ngắn ghi "app không thu thập dữ liệu" là đủ.
+- **`privacy_policy`** là trang của **bạn**, người phát hành trên V-Eco. Trang này nói rõ app có thu thập dữ liệu hay không. Với app không kết nối mạng, một trang ngắn ghi "app không thu thập dữ liệu" là đủ.
 
 ## 6. Ký mã, kiểm tra và nộp
 
@@ -177,13 +177,13 @@ Ký tệp chạy **bạn đã dựng**:
 Gói chưa ký bị từ chối, như mọi app khác. Khóa ký là của bạn, không phải của dự án gốc.
 
 ```bash
-f-dev validate --manifest f-app.toml          # lỗi và cảnh báo (ví dụ app terminal trên macOS)
-f-dev pack     --manifest f-app.toml --package build/ --out dist/
+v-dev validate --manifest f-app.toml          # lỗi và cảnh báo (ví dụ app terminal trên macOS)
+v-dev pack     --manifest f-app.toml --package build/ --out dist/
                                               # tạo dist/windows-x64.zip, kiểm tra giấy phép gốc
-f-dev publish  --manifest f-app.toml --package dist/
+v-dev publish  --manifest f-app.toml --package dist/
 ```
 
-## 7. Kiểm duyệt và hiển thị trong F-Launcher
+## 7. Kiểm duyệt và hiển thị trong V-Launcher
 
 Ngoài các bước kiểm duyệt thường (quét mã độc, chữ ký mã, quyền), người duyệt:
 - mở liên kết `source`;
@@ -194,7 +194,7 @@ Sau khi phát hành, máy chủ ký vào metadata TUF của phiên bản các th
 - mô tả ngắn, nhóm, `source`, `terminal`: lấy từ manifest;
 - tên nhà phát triển: lấy từ danh mục.
 
-F-Launcher chỉ hiện thông tin từ metadata đã ký này. Ngoài ra, máy chủ còn ký giới thiệu,
+V-Launcher chỉ hiện thông tin từ metadata đã ký này. Ngoài ra, máy chủ còn ký giới thiệu,
 `features`, `website`, `release_notes`, giấy phép và thời điểm phát hành, để launcher dựng trang
 chi tiết của app:
 - **Thư viện và Cửa hàng**, ở bố cục lưới hoặc danh sách: biểu tượng chữ cái đầu, tên, nhà phát triển, nhóm, mô tả ngắn;
@@ -211,20 +211,20 @@ hay đã sửa đổi.
 1. Đọc changelog của dự án. Kiểm tra giấy phép và thư viện phụ thuộc có đổi không.
 2. Tải tag mới (mục 2), xem lại script chạy lúc dựng, rồi dựng lại.
 3. Đổi `version` trong manifest theo phiên bản mới. Phiên bản phải lớn hơn bản đã phát hành.
-4. Ký mã, chạy `f-dev pack`, rồi `f-dev publish`. Bản cập nhật không thêm scope hay quyền thường được duyệt tự động.
+4. Ký mã, chạy `v-dev pack`, rồi `v-dev publish`. Bản cập nhật không thêm scope hay quyền thường được duyệt tự động.
 
-## 9. Thêm đăng nhập F-Eco vào app (tùy chọn)
+## 9. Thêm đăng nhập V-Eco vào app (tùy chọn)
 
-Muốn app dùng tài khoản F-Eco (ví dụ đồng bộ dữ liệu theo người dùng):
-1. Fork dự án và thêm F-SDK. Giữ nguyên giấy phép gốc; phần bạn thêm có thể dùng cùng giấy phép đó.
+Muốn app dùng tài khoản V-Eco (ví dụ đồng bộ dữ liệu theo người dùng):
+1. Fork dự án và thêm V-SDK. Giữ nguyên giấy phép gốc; phần bạn thêm có thể dùng cùng giấy phép đó.
 2. Khai `[scopes]` trong manifest. Từ phiên bản đó, launcher cấp mã khởi chạy cho app.
 3. Đổi `source` sang kho fork của bạn.
 
-Xem cách dùng F-SDK trong [`integration-guide.md`](integration-guide.md#5-đăng-nhập-trong-app-bằng-f-sdk), và app mẫu trong `sdk/*/examples`.
+Xem cách dùng V-SDK trong [`integration-guide.md`](integration-guide.md#5-đăng-nhập-trong-app-bằng-v-sdk), và app mẫu trong `sdk/*/examples`.
 
 ## 10. Thử trên máy dev bằng một lệnh
 
-Trong kho F-Eco, sau khi đã chạy hạ tầng, `feco-server` và `scripts/dev-launcher.sh setup` (README bước 2, 3 và 6):
+Trong kho V-Eco, sau khi đã chạy hạ tầng, `veco-server` và `scripts/dev-launcher.sh setup` (README bước 2, 3 và 6):
 
 ```bash
 # một app bất kỳ từ GitHub
@@ -241,9 +241,9 @@ Script làm lần lượt các việc sau:
 2. dựng bằng `cargo build --release --locked`;
 3. đóng gói `bin/`, `licenses/`, `SOURCE.txt`;
 4. ký vào kho TUF dev;
-5. ghi app vào danh mục F-Store dev.
+5. ghi app vào danh mục V-Store dev.
 
-Mở lại F-Launcher dev (hoặc bấm Đồng bộ) để thấy app trong Cửa hàng. Script chỉ dành cho dev. Bản phát hành thật luôn đi qua `f-dev`, kiểm duyệt, và máy chủ ký.
+Mở lại V-Launcher dev (hoặc bấm Đồng bộ) để thấy app trong Cửa hàng. Script chỉ dành cho dev. Bản phát hành thật luôn đi qua `v-dev`, kiểm duyệt, và máy chủ ký.
 
 ## 11. Danh sách kiểm tra
 
@@ -252,6 +252,6 @@ Mở lại F-Launcher dev (hoặc bấm Đồng bộ) để thấy app trong C�
 - [ ] Gói có file giấy phép gốc, và `SOURCE.txt` ghi kho cùng tag hoặc commit.
 - [ ] `license` khớp dự án gốc; `source` là địa chỉ https:// của kho.
 - [ ] `terminal = true` cho app chạy trong terminal.
-- [ ] Không khai scope nếu app không đăng nhập bằng F-Eco.
+- [ ] Không khai scope nếu app không đăng nhập bằng V-Eco.
 - [ ] Mô tả ghi rõ app dựng từ mã nguồn của ai; không dùng logo dự án như logo của bạn.
 - [ ] Tệp chạy đã ký mã bằng khóa của bạn.

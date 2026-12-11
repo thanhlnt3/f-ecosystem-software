@@ -129,7 +129,7 @@ pub async fn admin_roles(
 }
 
 fn page_status(lang: Lang, status: StatusCode, key: &str) -> Response {
-    (status, Html(format!("<!doctype html><meta charset=\"utf-8\"><title>F-Eco</title><p>{}</p><p><a href=\"/\">F-Eco</a></p>", lang.t(key)))).into_response()
+    (status, Html(format!("<!doctype html><meta charset=\"utf-8\"><title>V-Eco</title><p>{}</p><p><a href=\"/\">V-Eco</a></p>", lang.t(key)))).into_response()
 }
 
 fn see_other(to: &str) -> Response {
@@ -667,7 +667,7 @@ struct AdminPage {
     alerts: Vec<AlertRow>,
 }
 
-/// Mục điều hướng của bảng quản trị theo vai trò con. Ví F-Coin cho Tài chính và Quản trị hệ
+/// Mục điều hướng của bảng quản trị theo vai trò con. Ví V-Coin cho Tài chính và Quản trị hệ
 /// thống, Dự án cho Quản lý dự án (thay đổi fcoin-wallet-and-marketplace).
 /// Các mục quản trị mà một tập vai trò được vào: (khóa, đường dẫn, khóa nhãn). Nguồn chung cho
 /// thanh điều hướng và `GET /v1/account/role` (thay đổi admin-list-tools, design L4).
@@ -2205,7 +2205,7 @@ async fn render_members_q(
             email_verified: verified == Some(true),
             id: r.id.to_string(),
             email: r.email,
-            // Ghi chú tự động của F-Eco đã hiện thành nhãn nguồn.
+            // Ghi chú tự động của V-Eco đã hiện thành nhãn nguồn.
             note: if from_registration {
                 String::new()
             } else {
@@ -2315,7 +2315,7 @@ pub async fn members(
     .await
 }
 
-/// Thêm hoặc đổi vai trò của một thành viên quản trị (dùng chung cho web và `feco-catalog`).
+/// Thêm hoặc đổi vai trò của một thành viên quản trị (dùng chung cho web và `veco-catalog`).
 pub async fn set_member(
     state: &AppState,
     by: &str,

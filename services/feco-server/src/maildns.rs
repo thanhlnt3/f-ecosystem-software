@@ -1,9 +1,9 @@
 //! Kiểm tra SPF, DKIM, DMARC của tên miền gửi email (spec notifications, "Không lộ thông tin nhạy
 //! cảm qua thông báo": email MUST gửi từ tên miền có SPF, DKIM và DMARC).
 //!
-//! F-Eco gửi email qua một máy chủ chuyển tiếp SMTP có TLS (nhà cung cấp email giao dịch, hoặc
+//! V-Eco gửi email qua một máy chủ chuyển tiếp SMTP có TLS (nhà cung cấp email giao dịch, hoặc
 //! Postfix kèm OpenDKIM) ký DKIM cho tên miền; ở đây chỉ kiểm tra bản ghi DNS và gợi ý bản ghi
-//! cần thêm. `feco-catalog mail-dns <tên miền> <selector>` chạy kiểm tra này.
+//! cần thêm. `veco-catalog mail-dns <tên miền> <selector>` chạy kiểm tra này.
 
 use std::net::SocketAddr;
 

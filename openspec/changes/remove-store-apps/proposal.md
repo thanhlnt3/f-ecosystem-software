@@ -2,12 +2,12 @@
 
 ## Why
 
-Chủ dự án yêu cầu (09/12/2026) gỡ khỏi kho ứng dụng (F-Store) app ThesisAI (frontend và backend) và các app nhỏ: Ghi chú (`f-notes`), Bấm giờ (`f-timer`), kibi, bottom, eframe template. Kho chỉ giữ các app tích hợp chính: Mentor, VPdf, BinhAI Office. Sau đó dựng lại toàn bộ hệ thống: máy tính, web, di động.
+Chủ dự án yêu cầu (09/12/2026) gỡ khỏi kho ứng dụng (V-Store) app ThesisAI (frontend và backend) và các app nhỏ: Ghi chú (`f-notes`), Bấm giờ (`f-timer`), kibi, bottom, eframe template. Kho chỉ giữ các app tích hợp chính: Mentor, VPdf, BinhAI Office. Sau đó dựng lại toàn bộ hệ thống: máy tính, web, di động.
 
 ## What Changes
 
-- **Kho dev** (danh mục F-Store và kho TUF):
-  - gỡ `thesisai`, `f-notes`, `f-timer`, `kibi`, `bottom`, `eframe-template` bằng `feco-catalog remove` và `feco-tuf remove`, như cách gỡ Demo App;
+- **Kho dev** (danh mục V-Store và kho TUF):
+  - gỡ `thesisai`, `f-notes`, `f-timer`, `kibi`, `bottom`, `eframe-template` bằng `veco-catalog remove` và `veco-tuf remove`, như cách gỡ Demo App;
   - máy đã cài vẫn mở được bản đã cài, vì không thu hồi.
 - **Mã nguồn và tích hợp**:
   - xóa `integrations/thesisai/` (bản vá, hướng dẫn, kết quả quét, danh sách cho phép);
@@ -19,7 +19,7 @@ Chủ dự án yêu cầu (09/12/2026) gỡ khỏi kho ứng dụng (F-Store) ap
 - **CI**:
   - bỏ job `thesisai-fe`;
   - `scan-integrations-all.sh` (job `integration-scan` và workflow hằng tuần) không quét ThesisAI nữa.
-- **F-Launcher di động**: danh mục mẫu (`FECO_DEMO`) thay ThesisAI bằng BinhAI Office (app web) và kibi bằng VPdf (app desktop).
+- **V-Launcher di động**: danh mục mẫu (`FECO_DEMO`) thay ThesisAI bằng BinhAI Office (app web) và kibi bằng VPdf (app desktop).
 - **Tài liệu**: README hai thứ tiếng, `docs/github-apps.md`, `docs/integration-guide.md`, `assets/logos/README.md`, QUESTIONS.md.
 - **Không đổi**: tính năng chung của nền tảng (app web, client OAuth phía máy chủ, app terminal, `dev-apps.sh github`). Test của các tính năng này vẫn dùng tên ThesisAI, kibi làm dữ liệu giả.
 

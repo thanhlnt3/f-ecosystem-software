@@ -1,4 +1,4 @@
-/// Gọi API của F-Eco (design M4 của thay đổi mobile-launcher).
+/// Gọi API của V-Eco (design M4 của thay đổi mobile-launcher).
 library;
 
 import 'dart:convert';
@@ -26,7 +26,7 @@ class ApiException implements Exception {
 abstract class Backend {
   Future<List<CatalogApp>> catalog();
 
-  /// F-Coin có bật trên máy chủ (thay đổi hide-fcoin): `false` thì ẩn tab Ví, giá và nút Mua.
+  /// V-Coin có bật trên máy chủ (thay đổi hide-fcoin): `false` thì ẩn tab Ví, giá và nút Mua.
   /// Đọc từ lần tải danh mục gần nhất.
   bool get fcoin;
   Future<Wallet> wallet();

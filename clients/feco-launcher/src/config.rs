@@ -4,7 +4,7 @@
 //! | Biến | Mặc định | Ý nghĩa |
 //! |---|---|---|
 //! | `FECO_LAUNCHER_CLIENT_ID` | (bắt buộc) | Client ID của launcher trong Hydra |
-//! | `FECO_LAUNCHER_SERVER` | `http://127.0.0.1:8080/` (chỉ bản dev) | feco-server |
+//! | `FECO_LAUNCHER_SERVER` | `http://127.0.0.1:8080/` (chỉ bản dev) | veco-server |
 //! | `FECO_LAUNCHER_HYDRA` | `http://127.0.0.1:4444/` (chỉ bản dev) | Hydra (OAuth 2.0) |
 //! | `FECO_LAUNCHER_DEV` | | `1`: bản release vẫn dùng địa chỉ mặc định của máy dev |
 //! | `FECO_LAUNCHER_TUF` | (bắt buộc) | Gốc kho TUF (có `metadata/` và `targets/`): HTTPS, hoặc thư mục cục bộ khi dev |

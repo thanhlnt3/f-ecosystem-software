@@ -73,7 +73,7 @@ pub fn append(root: &Path, record: &RunRecord) -> Result<(), ToolError> {
     writeln!(f, "{line}").map_err(|e| ToolError::io(path.display(), e))
 }
 
-/// The project's runs, oldest first. Lines this version can't read (a newer F-Builder's, or a line
+/// The project's runs, oldest first. Lines this version can't read (a newer V-Builder's, or a line
 /// cut short by a crash) are left out, never written over.
 pub fn read(root: &Path) -> Vec<RunRecord> {
     let Ok(text) = std::fs::read_to_string(root.join(RUNS_FILE)) else { return Vec::new() };
@@ -94,7 +94,7 @@ mod tests {
         first.outcome = "Ready.".into();
         first.status = Some("Ready".into());
         append(d.path(), &first).unwrap();
-        // A crash cut a line short, and a newer F-Builder wrote one this version doesn't know.
+        // A crash cut a line short, and a newer V-Builder wrote one this version doesn't know.
         std::fs::OpenOptions::new().append(true).open(d.path().join(RUNS_FILE)).unwrap().write_all(b"{\"version\":1,\"start\n").unwrap();
         std::fs::OpenOptions::new().append(true).open(d.path().join(RUNS_FILE)).unwrap().write_all(b"{\"version\":9}\n").unwrap();
         let mut change = RunRecord::new(6000, RunKind::Change, Some("Thêm nút xuất Excel"));

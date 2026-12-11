@@ -1,8 +1,8 @@
-# Phát hiện của feco-codescan trong BinhAI Office đã được người xem xét (xem SCAN.md).
+# Phát hiện của veco-codescan trong BinhAI Office đã được người xem xét (xem SCAN.md).
 # scripts/scan-integrations-all.sh, job CI integration-scan và workflow integration-scan.yml dùng
 # tệp này. Mỗi mục: rule (tên luật), path (glob theo đường dẫn trong repo), reason (bắt buộc).
 # Ghi phát hiện sai (không phải vấn đề thật). Lỗ hổng thư viện thật chỉ được ghi theo đúng mã lỗ
-# hổng (`contains`), khi đã xem xét là không ảnh hưởng tới bản F-Eco tích hợp, kèm mục QUESTIONS.md
+# hổng (`contains`), khi đã xem xét là không ảnh hưởng tới bản V-Eco tích hợp, kèm mục QUESTIONS.md
 # đề nghị tác giả sửa (thay đổi osv-critical-severity).
 #
 # Lần quét 23/11/2026: không có phát hiện nào.

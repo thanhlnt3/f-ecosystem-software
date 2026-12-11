@@ -221,13 +221,13 @@ pub struct McpCommand {
 }
 
 impl McpCommand {
-    /// Our installed CLI (`f-builder-cli mcp [--project <dir>] [--inbox <dir>]`). Remote runs
+    /// Our installed CLI (`v-builder-cli mcp [--project <dir>] [--inbox <dir>]`). Remote runs
     /// use the name on the remote PATH and have no local project or inbox.
     pub fn local_or_remote(remote: bool, project: Option<PathBuf>, inbox: Option<PathBuf>) -> McpCommand {
         let command = if remote {
-            "f-builder-cli".to_string()
+            "v-builder-cli".to_string()
         } else {
-            f_builder_platform::self_cli_path().map(|p| p.display().to_string()).unwrap_or_else(|| "f-builder-cli".to_string())
+            f_builder_platform::self_cli_path().map(|p| p.display().to_string()).unwrap_or_else(|| "v-builder-cli".to_string())
         };
         let mut args = vec!["mcp".to_string()];
         if let Some(p) = project.filter(|_| !remote) {
@@ -243,19 +243,19 @@ impl McpCommand {
     }
 }
 
-/// Whether the `f-builder-cli` a builder's tool server runs from (None: there isn't one) can
+/// Whether the `v-builder-cli` a builder's tool server runs from (None: there isn't one) can
 /// start. Without it Claude Code stops at its first approval with a stack trace (#91). A check
 /// that ran out of time says nothing about the program, so the build goes ahead. Stopping the
 /// build ends the check, as `ErrorCode::Cancelled`.
 pub fn cli_can_start(cli: Option<&Path>, stop: &CancelToken) -> Result<(), ToolError> {
     const REINSTALL: &str =
-        "Install the latest F-Builder again: it keeps this helper next to the app. If you built the app yourself, run `cargo build -p f-builder-cli` too.";
+        "Install the latest V-Builder again: it keeps this helper next to the app. If you built the app yourself, run `cargo build -p f-builder-cli` too.";
     let Some(cli) = cli else {
-        return Err(ToolError::new(ErrorCode::EngineMissing, "F-Builder's helper program (f-builder-cli) is missing, so the builder can't start.")
+        return Err(ToolError::new(ErrorCode::EngineMissing, "V-Builder's helper program (v-builder-cli) is missing, so the builder can't start.")
             .with_remediation(REINSTALL));
     };
     let failed = |why: String| {
-        ToolError::new(ErrorCode::EngineMissing, format!("F-Builder's helper program at {} wouldn't start: {why}", cli.display())).with_remediation(REINSTALL)
+        ToolError::new(ErrorCode::EngineMissing, format!("V-Builder's helper program at {} wouldn't start: {why}", cli.display())).with_remediation(REINSTALL)
     };
     let stop = stop.clone();
     match Process::new(cli.as_os_str()).arg("--version").timeout(Duration::from_secs(30)).stdout_cap(64 * 1024).cancel_when(move || stop.is_cancelled()).run() {
@@ -429,7 +429,7 @@ pub(crate) fn claude_code_failure_in(why: &str, folder: Option<&Path>) -> (Strin
     (format!("Claude Code stopped: {why}"), sign_in_hint_in(why, adapters::in_flatpak(), folder))
 }
 
-/// Variables a Claude Code session sets for its own child processes. When F-Builder itself
+/// Variables a Claude Code session sets for its own child processes. When V-Builder itself
 /// runs inside such a session, they'd make the person's `claude` act as part of that session
 /// instead of as their own install, so they're removed. The person's own settings (provider
 /// choice `CLAUDE_CODE_USE_*`, `CLAUDE_CONFIG_DIR`, `ANTHROPIC_*`) are kept.
@@ -984,7 +984,7 @@ fn run_cli(spec: &CliSpec, text: &str, retry: bool, tx: &Sender<AgentEvent>, sto
     };
     let _ =
         tx.send(AgentEvent::Status { text: format!("Asking {}{}…", display_for(&agent), remote.as_ref().map(|h| format!(" on {h}")).unwrap_or_default()) });
-    // Sessions earlier turns left behind when F-Builder was killed mid-turn (#1115). Off this
+    // Sessions earlier turns left behind when V-Builder was killed mid-turn (#1115). Off this
     // thread: a delete over SSH may wait on a host that's away.
     let records = spec.logs.as_deref().map(unfinished::dir_in);
     if let Some(dir) = records.clone() {
@@ -1091,7 +1091,7 @@ fn run_cli(spec: &CliSpec, text: &str, retry: bool, tx: &Sender<AgentEvent>, sto
         _ if handed_off => {
             let _ = tx.send(AgentEvent::Status {
                 text: format!(
-                    "{} handed over its result but was still running {} s later, so F-Builder stopped it and ended the turn.",
+                    "{} handed over its result but was still running {} s later, so V-Builder stopped it and ended the turn.",
                     display_for(&agent),
                     AFTER_RESULT_GRACE.as_secs()
                 ),
@@ -1104,7 +1104,7 @@ fn run_cli(spec: &CliSpec, text: &str, retry: bool, tx: &Sender<AgentEvent>, sto
                 Ok(out) => (Some(out), None),
                 Err(e) => (None, Some(e.message.as_str())),
             };
-            if let Some(path) = shown.save_with(&agent, out, Some("F-Builder's tools did not start."), error).0 {
+            if let Some(path) = shown.save_with(&agent, out, Some("V-Builder's tools did not start."), error).0 {
                 let _ = tx.send(AgentEvent::Status { text: format!("The details are in {}", path.display()) });
             }
         }
@@ -1620,7 +1620,7 @@ mod tests {
                 assert!(adapter.check_native_options(&options, None).is_ok());
             }
         }
-        let mcp = McpCommand { command: "f-builder-cli".into(), args: vec![], notes: None };
+        let mcp = McpCommand { command: "v-builder-cli".into(), args: vec![], notes: None };
         assert!(adapter.mcp_env(&mcp).unwrap().is_some());
     }
 
@@ -2186,7 +2186,7 @@ mod tests {
     #[test]
     fn a_claude_code_session_is_found_by_its_id_alone() {
         let config = tempfile::tempdir().unwrap();
-        let folder = config.path().join("projects").join("-Users-someone-Documents-F-Builder-notes");
+        let folder = config.path().join("projects").join("-Users-someone-Documents-V-Builder-notes");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("0e4a6b1c-1111-4222-8333-944455556666.jsonl"), "{}\n").unwrap();
         std::fs::write(config.path().join("projects").join("stray.jsonl"), "{}\n").unwrap();
@@ -2206,9 +2206,9 @@ mod tests {
         let config = tempfile::tempdir().unwrap();
         let id = "0e4a6b1c-1111-4222-8333-944455556666";
         let saved = format!("{{\"type\":\"user\",\"sessionId\":\"{id}\",\"message\":{{\"content\":\"Make a notes app.\"}}}}\n");
-        let cwd = Path::new("/home/someone/F-Builder/notes.app");
+        let cwd = Path::new("/home/someone/V-Builder/notes.app");
         assert!(adapters::claude_restore(config.path(), id, saved.as_bytes(), cwd).unwrap());
-        let put = config.path().join("projects").join("-home-someone-F-Builder-notes-app").join(format!("{id}.jsonl"));
+        let put = config.path().join("projects").join("-home-someone-V-Builder-notes-app").join(format!("{id}.jsonl"));
         assert_eq!(std::fs::read_to_string(&put).unwrap(), saved);
         assert_eq!(adapters::claude_session_file(config.path(), id), Some(put.clone()), "Claude Code finds it by its id");
         // There already: left as it is (it may have moved on since the copy was kept).
@@ -2243,7 +2243,7 @@ mod tests {
         let all = adapters::claude_handoff(&saved, 10_000).unwrap();
         assert_eq!(
             all,
-            "F-Builder asked you: Make a notes app.\n\nYou answered: Built a notes app with a sidebar.\n\nF-Builder asked you: The person asks: \"make it blue\"\n\nYou answered: Made it blue."
+            "V-Builder asked you: Make a notes app.\n\nYou answered: Built a notes app with a sidebar.\n\nV-Builder asked you: The person asks: \"make it blue\"\n\nYou answered: Made it blue."
         );
         // Short of room, the newest is kept.
         let short = adapters::claude_handoff(&saved, 80).unwrap();
@@ -2666,11 +2666,11 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
     fn a_missing_or_broken_helper_is_said_plainly() {
         let stop = CancelToken::default();
         let none = cli_can_start(None, &stop).unwrap_err();
-        assert!(none.message.contains("f-builder-cli") && none.message.contains("missing"), "{none:?}");
+        assert!(none.message.contains("v-builder-cli") && none.message.contains("missing"), "{none:?}");
         assert!(none.remediation.as_deref().is_some_and(|r| r.contains("Install the latest")), "{none:?}");
 
         let dir = tempfile::tempdir().unwrap();
-        let gone = cli_can_start(Some(&dir.path().join("f-builder-cli")), &stop).unwrap_err();
+        let gone = cli_can_start(Some(&dir.path().join("v-builder-cli")), &stop).unwrap_err();
         assert!(gone.message.contains("wouldn't start"), "{gone:?}");
         assert!(gone.remediation.is_some());
     }
@@ -2827,7 +2827,7 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
         assert!(acp_for(&spec).is_some());
     }
 
-    /// A remote host runs whichever f-builder-cli it has, of any release. Every release, from
+    /// A remote host runs whichever v-builder-cli it has, of any release. Every release, from
     /// 0.1.0 on, knows the global `--deep` and `--clean-room` and applies them in `mcp`, and has
     /// `mcp --all-tools`, so a remote tool server gets only those (adapters add nothing else, Codex
     /// only `--all-tools`). A flag outside them needs the remote CLI checked first, or an older one
@@ -2851,7 +2851,7 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
                 spec.builder = builder.then(|| Builder { investigation: Some(PathBuf::from("/p/investigation")), inbox: PathBuf::from("/p/inbox") });
                 spec.targets = vec![TargetContext { path: PathBuf::from("/p/original.bin"), sha256: "0".repeat(64), kind: TargetKind::Elf, raw: None }];
                 let mcp = mcp_for(&spec, true);
-                assert_eq!(mcp.command, "f-builder-cli", "the remote PATH's");
+                assert_eq!(mcp.command, "v-builder-cli", "the remote PATH's");
                 assert!(mcp.args.iter().all(|a| ["mcp", "--deep", "--clean-room", "--all-tools"].contains(&a.as_str())), "{deep} {builder}: {:?}", mcp.args);
                 assert!(mcp.args.contains(&if deep { "--deep" } else { "--clean-room" }.to_string()), "the run's mode, whatever the remote settings say");
             }
@@ -2877,11 +2877,11 @@ echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
             .unwrap();
         assert_eq!(out.code, Some(127));
         let err = adapters::remote_failure("build-box", &out);
-        assert!(err.message.contains("f-builder-cli wasn't found on build-box"), "{}", err.message);
+        assert!(err.message.contains("v-builder-cli wasn't found on build-box"), "{}", err.message);
         assert!(err.remediation.unwrap_or_default().contains("PATH"));
     }
 
-    /// Claude Code and Codex hand a remote host's own f-builder-cli the tool server, so a build
+    /// Claude Code and Codex hand a remote host's own v-builder-cli the tool server, so a build
     /// over SSH asks the host for it first, as one here checks this computer's.
     #[cfg(unix)]
     #[test]

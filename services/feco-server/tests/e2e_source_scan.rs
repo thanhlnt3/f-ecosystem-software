@@ -2,7 +2,7 @@
 //! spec source-scan "Quét mã nguồn khi duyệt app", app-review "Kiểm tra tự động gồm mã nguồn").
 //!
 //! Chỉ chạy khi đặt `FECO_E2E=1`, với Kratos, Hydra, Mailpit và Postgres của môi trường dev (như
-//! `e2e_auth.rs`). feco-server chạy ngay trong test ở 127.0.0.1:8080; OSV.dev và codeload.github.com
+//! `e2e_auth.rs`). veco-server chạy ngay trong test ở 127.0.0.1:8080; OSV.dev và codeload.github.com
 //! được thay bằng máy chủ giả trên loopback.
 
 use std::{
@@ -572,7 +572,7 @@ fn write_files(root: &std::path::Path, files: &[(&str, Vec<u8>)]) -> std::path::
     root.to_path_buf()
 }
 
-/// Nộp một phiên bản bằng `f-dev publish` (có thể kèm `--source`); trả mã phiên bản và đầu ra.
+/// Nộp một phiên bản bằng `v-dev publish` (có thể kèm `--source`); trả mã phiên bản và đầu ra.
 async fn publish(
     work: &std::path::Path,
     token: &str,
@@ -662,7 +662,7 @@ fn findings_on(page: &str, scope: &str) -> Vec<(String, String, String, String)>
 }
 
 /// Scenario "Bí mật lộ bị từ chối", "Lỗ hổng cần người duyệt", "Không kèm mã nguồn", "Thứ tự kiểm
-/// tra"; nộp mã nguồn qua web, API và `f-dev publish --source`; tải repo lỗi mạng thì xếp hàng lại.
+/// tra"; nộp mã nguồn qua web, API và `v-dev publish --source`; tải repo lỗi mạng thì xếp hàng lại.
 /// Quét lại định kỳ ngay (dependency-rescan): bỏ mốc quét gần nhất, xếp lịch rồi chạy hàng đợi.
 async fn rescan_now(st: &AppState, version: uuid::Uuid) {
     sqlx::query("UPDATE app_versions SET last_scanned_at = NULL WHERE id = $1")
@@ -897,7 +897,7 @@ async fn source_scan_end_to_end() {
     );
     NEW_VULN.store(false, Ordering::SeqCst);
 
-    // --- Scenario "Bí mật lộ bị từ chối": `f-dev publish --source` với token GitHub thật trong mã.
+    // --- Scenario "Bí mật lộ bị từ chối": `v-dev publish --source` với token GitHub thật trong mã.
     let token_value = ["ghp_", "Zq3Lm9Xc2Vb7Nn1Kk5Hh8Gg4Ff6Dd0Ss2Aa9"].concat();
     let src = write_files(
         &work.path().join("src-secret"),

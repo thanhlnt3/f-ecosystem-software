@@ -326,7 +326,7 @@ pub fn ai(cli: &Cli, c: &AiCommand, f: Format) -> u8 {
         },
         AiCommand::Effort { name, level: None } => {
             let Some(b) = hub.backends().into_iter().find(|b| b.name == *name) else {
-                return fail(&ToolError::invalid(format!("No AI backend named {name:?}")).with_remediation("See `f-builder-cli ai list`."), f);
+                return fail(&ToolError::invalid(format!("No AI backend named {name:?}")).with_remediation("See `v-builder-cli ai list`."), f);
             };
             let options = hub.options();
             match f_builder_ai::effort_in_use(&b, options.get(name)) {
@@ -405,14 +405,14 @@ pub fn doctor_checks() -> Vec<f_builder_setup::Check> {
     let hub = AiHub::new(engine);
     let results = hub.check_reachability();
     if results.is_empty() {
-        return vec![Check::new("ai", CheckStatus::Info, "No AI backend is set up (optional).").fix("Run `f-builder-cli ai detect`, then `ai add`.")];
+        return vec![Check::new("ai", CheckStatus::Info, "No AI backend is set up (optional).").fix("Run `v-builder-cli ai detect`, then `ai add`.")];
     }
     results
         .into_iter()
         .map(|(name, r)| match r {
             Ok(ms) => Check::new(format!("ai:{name}"), CheckStatus::Ok, format!("{name} answered in {ms} ms.")),
             Err(why) => Check::new(format!("ai:{name}"), CheckStatus::Warn, format!("{name} isn't reachable: {why}"))
-                .fix(format!("Run `f-builder-cli ai test {name}` for details.")),
+                .fix(format!("Run `v-builder-cli ai test {name}` for details.")),
         })
         .collect()
 }

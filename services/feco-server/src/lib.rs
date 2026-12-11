@@ -1,4 +1,4 @@
-//! Dịch vụ HTTP của F-Eco: sức khỏe, trang tài khoản (nhóm 2), đồng ý dữ liệu và
+//! Dịch vụ HTTP của V-Eco: sức khỏe, trang tài khoản (nhóm 2), đồng ý dữ liệu và
 //! đăng nhập một lần cho app con qua Hydra (nhóm 3).
 //! Các API khác (danh mục, đơn hàng, thanh toán) được thêm theo từng nhóm task.
 
@@ -106,11 +106,11 @@ pub struct AppState {
     pub mailer: Mailer,
     pub db: Db,
     pub hydra: HydraClient,
-    /// API công khai của Hydra (feco-server tự đi luồng ủy quyền khi đổi mã khởi chạy).
+    /// API công khai của Hydra (veco-server tự đi luồng ủy quyền khi đổi mã khởi chạy).
     pub hydra_public: Url,
-    /// Client ID của F-Launcher (xem `feco_config::AuthConfig::launcher_client_id`).
+    /// Client ID của V-Launcher (xem `feco_config::AuthConfig::launcher_client_id`).
     pub launcher_client_id: Option<String>,
-    /// Client ID của F-Launcher di động (`feco_config::AuthConfig::mobile_client_id`).
+    /// Client ID của V-Launcher di động (`feco_config::AuthConfig::mobile_client_id`).
     pub mobile_client_id: Option<String>,
     pub pairwise: Pairwise,
     /// HTTP client gửi webhook cho app con.
@@ -149,9 +149,9 @@ pub struct AppState {
     pub misa: Option<misa::Misa>,
     /// Gốc địa chỉ cổng thanh toán gọi callback (mặc định `public_url`).
     pub payment_callback_base: Url,
-    /// Cho phép tạo lệnh rút F-Coin mới (`FECO_WALLET_WITHDRAWALS`).
+    /// Cho phép tạo lệnh rút V-Coin mới (`FECO_WALLET_WITHDRAWALS`).
     pub withdrawals_enabled: bool,
-    /// Hiện F-Coin (`FECO_FCOIN`); `false` thì `fcoin::gate` ẩn ví, giá và ký quỹ.
+    /// Hiện V-Coin (`FECO_FCOIN`); `false` thì `fcoin::gate` ẩn ví, giá và ký quỹ.
     pub fcoin_enabled: bool,
     /// Proxy được tin `X-Forwarded-For` (`FECO_TRUSTED_PROXIES`).
     pub trusted_proxies: Vec<std::net::IpAddr>,
@@ -188,7 +188,7 @@ pub enum StartError {
 }
 
 impl AppState {
-    /// Client là F-Launcher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
+    /// Client là V-Launcher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
     /// launcher (thay đổi mobile-launcher).
     pub fn is_launcher_client(&self, client_id: &str) -> bool {
         [&self.launcher_client_id, &self.mobile_client_id]

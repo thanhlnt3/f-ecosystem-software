@@ -1,4 +1,4 @@
-//! App con mẫu cho môi trường dev: đăng nhập bằng tài khoản F-Eco qua Ory Hydra
+//! App con mẫu cho môi trường dev: đăng nhập bằng tài khoản V-Eco qua Ory Hydra
 //! (OAuth 2.0 Authorization Code + PKCE, client công khai), rồi gọi `GET /v1/me`.
 //!
 //! ```text
@@ -9,8 +9,8 @@
 //! Chỉ dùng cho dev: app tự đăng ký qua API quản trị của Hydra. App thật được đăng ký qua
 //! cổng nhà phát triển (nhóm task 8).
 //!
-//! Khi được F-Launcher mở (có biến `FECO_LAUNCH_CODE`), app không mở trình duyệt: nó đăng nhập
-//! bằng F-SDK (`fsdk::session_from_launch`), F-SDK đổi mã khởi chạy lấy token bằng PKCE.
+//! Khi được V-Launcher mở (có biến `FECO_LAUNCH_CODE`), app không mở trình duyệt: nó đăng nhập
+//! bằng V-SDK (`fsdk::session_from_launch`), V-SDK đổi mã khởi chạy lấy token bằng PKCE.
 
 use std::{process::ExitCode, sync::Arc, time::Duration};
 
@@ -49,7 +49,7 @@ fn parse_args() -> Result<Opts, String> {
             "--scope" => o.scope = val()?,
             "-h" | "--help" => {
                 return Err(
-                    "dùng: feco-demo-app [--client-id ID] [--scope \"openid profile email\"] \
+                    "dùng: veco-demo-app [--client-id ID] [--scope \"openid profile email\"] \
                             [--hydra URL] [--hydra-admin URL] [--api URL]"
                         .into(),
                 )
@@ -78,7 +78,7 @@ async fn register(http: &reqwest::Client, admin: &str) -> Result<String, String>
         "subject_type": "pairwise",
         "policy_uri": "https://demo.example/privacy",
         "metadata": {
-            "developer": "F-Eco (app mẫu)",
+            "developer": "V-Eco (app mẫu)",
             "scopes": {
                 "profile": {"required": true, "purpose_vi": "Hiển thị tên của bạn trong app", "purpose_en": "Show your name in the app"},
                 "email": {"required": false, "purpose_vi": "Gửi thông báo về tài khoản", "purpose_en": "Send account notifications"},
@@ -102,14 +102,14 @@ async fn register(http: &reqwest::Client, admin: &str) -> Result<String, String>
         .ok_or(format!("Hydra không trả client_id: {res}"))
 }
 
-/// Được F-Launcher mở: đăng nhập bằng F-SDK với mã khởi chạy dùng một lần, không cần trình duyệt.
+/// Được V-Launcher mở: đăng nhập bằng V-SDK với mã khởi chạy dùng một lần, không cần trình duyệt.
 async fn run_from_launcher(opts: &Opts, launch_code: &str) -> Result<(), String> {
     let env = |k: &str, default: String| std::env::var(k).unwrap_or(default);
     let client_id =
         std::env::var("FECO_CLIENT_ID").map_err(|_| "thiếu FECO_CLIENT_ID".to_owned())?;
     let issuer = env("FECO_ISSUER_URL", format!("{}/", opts.hydra_public));
     let server = env("FECO_SERVER_URL", format!("{}/", opts.api));
-    println!("Demo App được F-Launcher mở (client_id = {client_id}), đăng nhập bằng F-SDK.");
+    println!("Demo App được V-Launcher mở (client_id = {client_id}), đăng nhập bằng V-SDK.");
     let config = fsdk::Config::new(&client_id, &issuer, &server)
         .map_err(|e| e.to_string())?
         .redirect_uri(CALLBACK)
@@ -213,7 +213,7 @@ async fn run(opts: Opts) -> Result<(), String> {
         let _ = axum::serve(listener, app).await;
     });
 
-    println!("Mở địa chỉ sau trong trình duyệt để đăng nhập bằng tài khoản F-Eco:\n\n{auth}\n");
+    println!("Mở địa chỉ sau trong trình duyệt để đăng nhập bằng tài khoản V-Eco:\n\n{auth}\n");
     println!("Đang chờ (tối đa 10 phút)...");
     let (code, got_state, error) = tokio::time::timeout(Duration::from_secs(600), rx)
         .await

@@ -1,6 +1,6 @@
 //! Kiểm tra tự động một gói (spec app-review, "Kiểm tra tự động"; design D6).
 //!
-//! - Quét mã độc bằng nhiều engine ([`Engine`]): engine chữ ký của F-Eco (mẫu thử EICAR và cơ sở
+//! - Quét mã độc bằng nhiều engine ([`Engine`]): engine chữ ký của V-Eco (mẫu thử EICAR và cơ sở
 //!   dữ liệu SHA-256 trong bảng `malware_signatures`) và ClamAV qua giao thức `clamd` (INSTREAM).
 //!   Production cấu hình thêm dịch vụ quét thương mại (xem QUESTIONS.md).
 //! - So manifest với gói: tệp chạy phải có, kiến trúc phải khớp ([`executable_archs`]).
@@ -42,7 +42,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 #[derive(Debug, Clone)]
 pub enum Engine {
-    /// Engine chữ ký của F-Eco: (SHA-256, tên mã độc).
+    /// Engine chữ ký của V-Eco: (SHA-256, tên mã độc).
     Signatures(Vec<(String, String)>),
     /// ClamAV (`clamd`) qua TCP.
     Clamd(SocketAddr),
@@ -408,7 +408,7 @@ pub async fn check_package(
             }
             if let Some(p) = packer(&bytes) {
                 report.problems.push(format!(
-                    "{name} đã bị nén hoặc làm rối bằng {p}; F-Eco không nhận tệp chạy bị làm rối"
+                    "{name} đã bị nén hoặc làm rối bằng {p}; V-Eco không nhận tệp chạy bị làm rối"
                 ));
             }
         }

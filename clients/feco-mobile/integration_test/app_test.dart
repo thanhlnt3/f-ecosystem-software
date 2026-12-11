@@ -42,7 +42,7 @@ void main() {
     await state.start();
     await tester.pumpAndSettle();
 
-    // Năm tab: F-Coin đang ẩn nên không có tab Ví (thay đổi hide-fcoin).
+    // Năm tab: V-Coin đang ẩn nên không có tab Ví (thay đổi hide-fcoin).
     expect(find.byKey(const Key('tab-wallet')), findsNothing);
     for (final k in [
       'library',
@@ -58,7 +58,7 @@ void main() {
     await tapKey(tester, 'open-binhai-office');
     expect(opened.last.host, 'binhai-office.example');
 
-    // Đăng nhập (dữ liệu mẫu); app có giá bằng ₫ mua trên trang F-Store.
+    // Đăng nhập (dữ liệu mẫu); app có giá bằng ₫ mua trên trang V-Store.
     await tapKey(tester, 'tab-library');
     await tapKey(tester, 'sign-in');
     await tapKey(tester, 'tab-store');

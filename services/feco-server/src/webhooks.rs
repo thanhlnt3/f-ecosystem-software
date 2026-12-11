@@ -1,7 +1,7 @@
 //! Gửi sự kiện cho app con (spec user-data-consent, "Trách nhiệm của app con với dữ
 //! liệu"; spec app-sdk, "Sự kiện cho app"; spec platform-security, "Bảo mật webhook").
 //!
-//! - Mỗi yêu cầu có header `F-Eco-Signature: t=<giây unix>,v1=<hex>`, trong đó
+//! - Mỗi yêu cầu có header `V-Eco-Signature: t=<giây unix>,v1=<hex>`, trong đó
 //!   `v1 = HMAC-SHA256(khóa của app, "<t>.<thân yêu cầu>")`.
 //! - App không trả 2xx: gửi lại sau 1, 5, 30 phút rồi giãn dần, trong tối đa 72 giờ.
 
@@ -47,7 +47,7 @@ pub fn sign(secret: &str, timestamp: i64, body: &[u8]) -> String {
     format!("t={timestamp},v1={hex}")
 }
 
-/// Kiểm tra chữ ký (dùng trong F-SDK và test). Chấp nhận lệch đồng hồ tối đa 5 phút.
+/// Kiểm tra chữ ký (dùng trong V-SDK và test). Chấp nhận lệch đồng hồ tối đa 5 phút.
 pub fn verify(secret: &str, header: &str, body: &[u8], now: i64) -> bool {
     let mut t = None;
     let mut v1 = None;

@@ -1,4 +1,4 @@
-//! Công cụ dòng lệnh quản lý kho TUF của F-Eco. Xem `docs/security/tuf-keys.md`.
+//! Công cụ dòng lệnh quản lý kho TUF của V-Eco. Xem `docs/security/tuf-keys.md`.
 
 use feco_tuf::{
     keys, Client, Expiry, InitKeys, Key, Repo, RoleType, RootChange, SyncState, TargetMeta,
@@ -10,26 +10,26 @@ use std::process::ExitCode;
 use tough::key_source::KeySource;
 
 const USAGE: &str = "\
-feco-tuf: quản lý kho TUF của F-Eco
+veco-tuf: quản lý kho TUF của V-Eco
 
-  feco-tuf keygen <file>                     tạo khóa Ed25519 mới (không ghi đè)
-  feco-tuf keyid <file>                      in key ID của một khóa
-  feco-tuf init --repo DIR --root A,B,C --targets T --snapshot S --timestamp TS --sign K,...
-  feco-tuf publish --repo DIR --file F --name N --app A --version V --platform P --sign T,S,TS
+  veco-tuf keygen <file>                     tạo khóa Ed25519 mới (không ghi đè)
+  veco-tuf keyid <file>                      in key ID của một khóa
+  veco-tuf init --repo DIR --root A,B,C --targets T --snapshot S --timestamp TS --sign K,...
+  veco-tuf publish --repo DIR --file F --name N --app A --version V --platform P --sign T,S,TS
                    [--title TÊN] [--entry FILE-CHẠY] [--client-id ID] [--private true]
                    [--summary MÔ-TẢ] [--category NHÓM] [--developer TÊN] [--source URL]
                    [--terminal true] [--description TEXT] [--features A|B|C] [--website URL]
                    [--release-notes TEXT] [--license SPDX] [--released-at RFC3339]
                    [--icon LOGO.png] [--web-url URL (nền tảng web)]
-  feco-tuf set-icon --repo DIR --app A --icon LOGO.png --sign T,S,TS   đặt logo cho mọi phiên bản
-  feco-tuf revoke --repo DIR --name N --reason TEXT --sign T,S,TS
-  feco-tuf remove --repo DIR --app A --sign T,S,TS   gỡ mọi phiên bản của app khỏi danh mục
+  veco-tuf set-icon --repo DIR --app A --icon LOGO.png --sign T,S,TS   đặt logo cho mọi phiên bản
+  veco-tuf revoke --repo DIR --name N --reason TEXT --sign T,S,TS
+  veco-tuf remove --repo DIR --app A --sign T,S,TS   gỡ mọi phiên bản của app khỏi danh mục
                                              (không thu hồi: máy đã cài vẫn mở được)
-  feco-tuf refresh --repo DIR --sign S,TS    ký lại snapshot và timestamp (chạy định kỳ)
-  feco-tuf resign --repo DIR --sign T,S,TS   gia hạn targets khi không có phát hành mới
-  feco-tuf rotate --repo DIR --role root|targets|snapshot|timestamp --keys K,... [--threshold N]
+  veco-tuf refresh --repo DIR --sign S,TS    ký lại snapshot và timestamp (chạy định kỳ)
+  veco-tuf resign --repo DIR --sign T,S,TS   gia hạn targets khi không có phát hành mới
+  veco-tuf rotate --repo DIR --role root|targets|snapshot|timestamp --keys K,... [--threshold N]
                   --sign <khóa root đủ ngưỡng cũ và mới>,T,S,TS
-  feco-tuf status --repo DIR [--trusted-root FILE] [--datastore DIR]
+  veco-tuf status --repo DIR [--trusted-root FILE] [--datastore DIR]
 
 --sign: danh sách file khóa dùng để ký, ngăn bởi dấu phẩy. Khóa root chỉ dùng trên máy ngoại tuyến.
 ";

@@ -1,4 +1,4 @@
-//! Windows only: mark `f-builder-cli.exe` DPI-aware (an application manifest), so window
+//! Windows only: mark `v-builder-cli.exe` DPI-aware (an application manifest), so window
 //! pictures (`native_window_capture`) and screen coordinates are in real pixels at any display
 //! scaling. On every other target this does nothing. A missing resource compiler is a warning,
 //! unless `F_BUILDER_REQUIRE_WINRES=1` (the release workflow) makes it an error.
@@ -19,12 +19,12 @@ fn main() {
         return;
     }
     let mut res = winresource::WindowsResource::new();
-    res.set_manifest(MANIFEST).set("OriginalFilename", "f-builder-cli.exe").set("InternalName", "f-builder-cli");
+    res.set_manifest(MANIFEST).set("OriginalFilename", "v-builder-cli.exe").set("InternalName", "v-builder-cli");
     if let Err(e) = res.compile() {
         if std::env::var_os("F_BUILDER_REQUIRE_WINRES").is_some() {
             println!("cargo::error=embedding Windows resources failed: {e}");
             return;
         }
-        println!("cargo:warning=f-builder-cli.exe built without its DPI-aware manifest: {e}");
+        println!("cargo:warning=v-builder-cli.exe built without its DPI-aware manifest: {e}");
     }
 }

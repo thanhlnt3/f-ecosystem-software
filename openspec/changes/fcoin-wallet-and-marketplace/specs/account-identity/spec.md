@@ -17,7 +17,7 @@ Mỗi tài khoản SHALL có đúng một trong sáu vai trò nền tảng: Ngư
 - **THEN** vai trò của Lan là "Lập trình viên cá nhân" và Lan vẫn vào được Cổng nhà phát triển
 
 ### Requirement: Quyền theo vai trò
-Mọi vai trò SHALL có ví F-Coin và mua được app. Thêm vào đó:
+Mọi vai trò SHALL có ví V-Coin và mua được app. Thêm vào đó:
 - Khách hàng (cá nhân, doanh nghiệp): gửi yêu cầu làm phần mềm, thương lượng, ký quỹ, trả tiền.
 - Lập trình viên cá nhân, Công ty: Cổng nhà phát triển, nhận yêu cầu làm phần mềm.
 - Doanh nghiệp, Công ty: lập và ký hợp đồng.

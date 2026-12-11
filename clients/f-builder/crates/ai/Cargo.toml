@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-ai"
-description = "AI backends, the agent loop and crews for F-Builder"
+description = "AI backends, the agent loop and crews for V-Builder"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -21,14 +21,14 @@ serde_json = { workspace = true }
 log = { workspace = true }
 toml = { workspace = true }
 # Kho chứng thư của hệ điều hành (platform-verifier), không kèm webpki-roots: license của nó
-# (CDLA-Permissive-2.0) không có trong danh sách của F-Eco. `_ring` là nhà cung cấp mật mã mà
+# (CDLA-Permissive-2.0) không có trong danh sách của V-Eco. `_ring` là nhà cung cấp mật mã mà
 # tính năng `rustls` mặc định của ureq vẫn dùng.
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "_ring", "platform-verifier", "gzip"] }
 dirs = "6"
-# Gói và đơn gửi F-Eco (tasks.md 11.6).
+# Gói và đơn gửi V-Eco (tasks.md 11.6).
 zip = { version = "9", default-features = false, features = ["deflate"] }
 sha2 = { workspace = true }
-# Trình kiểm tra f-app.toml mà cổng nhà phát triển F-Eco dùng.
+# Trình kiểm tra f-app.toml mà cổng nhà phát triển V-Eco dùng.
 feco-manifest = { path = "../../../../crates/feco-manifest" }
 
 [target.'cfg(target_os = "linux")'.dependencies]

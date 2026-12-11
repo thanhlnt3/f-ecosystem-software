@@ -9,10 +9,10 @@
 - [x] 1.3 `admin_sections` trong `GET /v1/account/role`; xác minh bằng E2E scenario "Người duyệt app"
   - Xác minh: cùng E2E: Người duyệt app nhận `admin_sections` = `[{"key": "reviews", "url": ".../admin/reviews"}]`; người dùng thường nhận `[]`.
 
-## 2. F-Launcher máy tính
+## 2. V-Launcher máy tính
 
 - [x] 2.1 `AccountRole.admin_sections`, menu "Bảng quản trị"; xác minh bằng unit test và scenario "Mở hàng chờ duyệt"
-  - Xác minh: unit test `auth::notification_tests::admin_sections_are_parsed_safely` (bỏ khóa lạ, `javascript:`, mục thiếu khóa; máy chủ cũ không có trường) và `tests::admin_section_labels`; menu dùng `egui::Popup::menu` như menu "F-Eco trên web", mỗi dòng gửi `Action::OpenLink`.
+  - Xác minh: unit test `auth::notification_tests::admin_sections_are_parsed_safely` (bỏ khóa lạ, `javascript:`, mục thiếu khóa; máy chủ cũ không có trường) và `tests::admin_section_labels`; menu dùng `egui::Popup::menu` như menu "V-Eco trên web", mỗi dòng gửi `Action::OpenLink`.
 
 ## 3. Di động
 

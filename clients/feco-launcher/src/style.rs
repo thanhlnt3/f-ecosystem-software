@@ -3,7 +3,7 @@
 //!
 //! Dữ liệu thuần: bảng màu, bo góc, dải họa tiết. `main.rs` chuyển thành `egui::Style`.
 //! Phong cách có bảng màu riêng (Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ, Phố cổ,
-//! Sơn mài) chỉ là bảng màu do F-Eco tự chọn; không dùng hình ảnh hay bản sao tác phẩm nào. Tên
+//! Sơn mài) chỉ là bảng màu do V-Eco tự chọn; không dùng hình ảnh hay bản sao tác phẩm nào. Tên
 //! là tên phổ thông (thay đổi platform-roles); mã cũ của bản 1.2 vẫn đọc được (serde alias).
 
 use crate::i18n::t;

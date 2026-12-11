@@ -15,7 +15,7 @@ use std::time::Duration;
 /// Run the built CLI with only what the test gives it: no provider keys or installed agents leak in.
 fn cli(args: &[&str], config: &Path, home: &Path, bin: &Path) -> Output {
     let path = format!("{}:/usr/bin:/bin", bin.display());
-    Process::new(env!("CARGO_BIN_EXE_f-builder-cli"))
+    Process::new(env!("CARGO_BIN_EXE_v-builder-cli"))
         .args(args)
         .env_clear()
         .env("F_BUILDER_CONFIG_DIR", config)

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Quét lại app tích hợp định kỳ
-App tích hợp từ bên ngoài (Mentor, BinhAI Office, VPdf) SHALL được quét lại ở commit đã ghi mỗi tuần, kể cả khi repo F-Eco không có thay đổi. Phát hiện `critical` chưa được cho phép MUST làm lần quét thất bại để chủ repo được báo. App đã gỡ khỏi kho MUST không còn được quét.
+App tích hợp từ bên ngoài (Mentor, BinhAI Office, VPdf) SHALL được quét lại ở commit đã ghi mỗi tuần, kể cả khi repo V-Eco không có thay đổi. Phát hiện `critical` chưa được cho phép MUST làm lần quét thất bại để chủ repo được báo. App đã gỡ khỏi kho MUST không còn được quét.
 
 #### Scenario: Quét hằng tuần
 - **WHEN** tới thứ Hai hằng tuần

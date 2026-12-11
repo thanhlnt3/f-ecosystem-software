@@ -1,4 +1,4 @@
-//! Tệp chạy của `f-dev`; xem thư viện `f_dev` cho cách dùng.
+//! Tệp chạy của `v-dev`; xem thư viện `f_dev` cho cách dùng.
 
 use std::process::ExitCode;
 

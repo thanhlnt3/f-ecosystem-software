@@ -12,19 +12,19 @@
 
 ## 2. App web
 
-- [x] 2.1 `TargetMeta::web_url`, `valid_web_url`, `feco-tuf publish --web-url`; xác minh bằng test scenario "Địa chỉ không an toàn"
+- [x] 2.1 `TargetMeta::web_url`, `valid_web_url`, `veco-tuf publish --web-url`; xác minh bằng test scenario "Địa chỉ không an toàn"
   - Xác minh: test `web_app_url_is_signed_and_checked` (crates/feco-tuf). Từ chối `http://example.com/app`, `javascript:`, `file:`, `user:pass@`, target `web` thiếu địa chỉ, và địa chỉ web trên target desktop; kho không đổi. `http://localhost:3000/auth/feco` được ký và client đọc được sau khi xác minh.
 - [x] 2.2 Launcher: catalog nhận nền tảng `web`, nhãn "App web", "Thêm", mở bằng trình duyệt; xác minh bằng unit test scenario "App web trên Windows", "Mở app web"
   - Xác minh:
     - test `web_apps_show_everywhere_and_open_their_url` (clients/feco-launcher/tests): app web hiện trên nền tảng Windows; app có cả gói Windows và bản web thì dùng gói Windows; "Thêm" tải, kiểm và ghi vào Thư viện; `prepare_launch` trả `web_url` mà không cần tệp chạy;
     - `platform_labels_and_dates`: nền tảng `web` ghi "Trình duyệt web".
-- [x] 2.3 F-Store: migration `0017_web_apps.sql`, `web_url` trong danh mục, trang app, bộ lọc nền tảng, "Ứng dụng của tôi", `feco-catalog add-app`; xác minh bằng E2E scenario "Trang app web", "Lọc theo Windows", "Ứng dụng của tôi"
+- [x] 2.3 V-Store: migration `0017_web_apps.sql`, `web_url` trong danh mục, trang app, bộ lọc nền tảng, "Ứng dụng của tôi", `veco-catalog add-app`; xác minh bằng E2E scenario "Trang app web", "Lọc theo Windows", "Ứng dụng của tôi"
   - Xác minh: E2E `web_apps_and_server_side_login`:
     - trang app có nút "Mở ứng dụng web" tới `web_url`, nền tảng "Web", không có hướng dẫn cài;
     - địa chỉ không an toàn bị bỏ qua, địa chỉ cũ giữ nguyên;
     - lọc Windows, macOS, Linux đều có app web; JSON danh mục có `web_url`;
     - `/library` có nút "Mở" tới `web_url` sau khi launcher báo đã thêm.
-- [x] 2.4 Đăng nhập bằng F-Eco cho client phía máy chủ; xác minh bằng E2E scenario "ThesisAI đăng nhập bằng F-Eco", "Sai client secret", "Chuyển hướng lạ"
+- [x] 2.4 Đăng nhập bằng V-Eco cho client phía máy chủ; xác minh bằng E2E scenario "ThesisAI đăng nhập bằng V-Eco", "Sai client secret", "Chuyển hướng lạ"
   - Xác minh: E2E `web_apps_and_server_side_login`:
     - client `client_secret_basic` đi hết luồng authorization code + PKCE, về `http://localhost:8000/api/auth/feco/callback` đúng `state`;
     - `sub` pairwise khác mã danh tính; `/v1/me` trả tên, email, `email_verified`;

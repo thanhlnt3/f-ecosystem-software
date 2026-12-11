@@ -30,7 +30,7 @@ Quét lại định kỳ (dependency-rescan R1) đã báo phát hiện `high` ho
 
 Lỗ hổng thư viện thật chỉ được cho phép khi đủ ba điều kiện:
 - mục `scan-allow.toml` có `contains` là mã lỗ hổng;
-- `reason` nêu vì sao lỗ hổng không ảnh hưởng tới bản F-Eco tích hợp;
+- `reason` nêu vì sao lỗ hổng không ảnh hưởng tới bản V-Eco tích hợp;
 - có mục QUESTIONS.md đề nghị tác giả sửa.
 
 Lỗ hổng CRITICAL khác của cùng thư viện vẫn làm job thất bại.
@@ -50,4 +50,4 @@ Quét lại 09/12/2026 với mức mới:
 - Hai tệp mà bản vá sửa (`src/app/auth/feco/page.tsx`, `src/app/login/page.tsx`) không đổi giữa hai commit. Bản vá mới đúng bằng phần `src/` của bản vá cũ.
 - `cross-spawn` 7.0.6: lỗi chỉ xảy ra trên Windows khi gọi tệp `.bat`/`.cmd`. Ở cả hai app, thư viện chỉ chạy lúc phát triển hoặc dựng (CI dựng trên Linux) và không có trong bản phục vụ người dùng.
   - Chủ dự án chọn cho phép theo mã GHSA (09/12/2026) thay vì để CI đỏ chờ tác giả.
-  - F-Eco không sửa repo của tác giả (QUESTIONS.md 142).
+  - V-Eco không sửa repo của tác giả (QUESTIONS.md 142).

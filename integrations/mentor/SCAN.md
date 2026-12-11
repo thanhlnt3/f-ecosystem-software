@@ -1,6 +1,6 @@
 # Quét mã nguồn Mentor trước khi tích hợp
 
-Thay đổi chat-and-source-scan (design S3). Quét bằng `feco-codescan` qua `scripts/scan-integration.sh`;
+Thay đổi chat-and-source-scan (design S3). Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`;
 job CI `integration-scan` và `build-desktop.sh` quét lại mỗi lần chạy với `scan-allow.toml`.
 
 - **Ngày quét**: 19/11/2026
@@ -18,9 +18,9 @@ job CI `integration-scan` và `build-desktop.sh` quét lại mỗi lần chạy 
 
 ## Cập nhật lên Mentor 0.2.2 (23/11/2026)
 
-- **Commit mới**: `5ad3c9fd7f1bb6344c874ec6707787d661db6ee6` (App 0.2.2; 3 commit, 11 tệp so với `0a3b8b7`). Hai bản vá của F-Eco áp được không cần sửa.
+- **Commit mới**: `5ad3c9fd7f1bb6344c874ec6707787d661db6ee6` (App 0.2.2; 3 commit, 11 tệp so với `0a3b8b7`). Hai bản vá của V-Eco áp được không cần sửa.
 - **Quét commit gốc** (`scripts/scan-integration.sh`): critical 0, high 5, medium 10. Vẫn là các lỗ hổng thư viện của bản cũ.
-- **Bản vá của F-Eco nâng thư viện có lỗ hổng**:
+- **Bản vá của V-Eco nâng thư viện có lỗ hổng**:
 
   | Thư viện | Trước | Sau | Lỗ hổng vá |
   |---|---|---|---|
@@ -30,7 +30,7 @@ job CI `integration-scan` và `build-desktop.sh` quét lại mỗi lần chạy 
   | `url` (`apps/app/src-tauri/Cargo.lock`) | 2.5.8 | 2.5.9 | RUSTSEC-2026-0592 |
 
 - **Quét bản đã áp bản vá**: critical 0, high 2, medium 9.
-- **Còn lại**: `soupsieve` 2.10, chỉ dùng khi chạy bằng Python dưới 3.11.5 (soupsieve 3 trở lên đòi Python mới hơn). F-Eco dựng và chạy Mentor bằng Python 3.14, nên dùng 4.1.3 đã vá. Cách hết hẳn: Mentor nâng `requires-python` lên `>=3.11.5`. Đề nghị tác giả Mentor làm việc này.
+- **Còn lại**: `soupsieve` 2.10, chỉ dùng khi chạy bằng Python dưới 3.11.5 (soupsieve 3 trở lên đòi Python mới hơn). V-Eco dựng và chạy Mentor bằng Python 3.14, nên dùng 4.1.3 đã vá. Cách hết hẳn: Mentor nâng `requires-python` lên `>=3.11.5`. Đề nghị tác giả Mentor làm việc này.
 - Workflow `integration-scan.yml` quét lại commit này mỗi thứ Hai.
 
 ## Số phát hiện
@@ -70,13 +70,13 @@ hoặc unsound, phụ thuộc của Tauri trên Linux), `opentelemetry-api` và 
 
 | Luật | Tệp | Lý do |
 |---|---|---|
-| `suspicious.download_exec` (high) | `infra/linux-app.Dockerfile:24` | Cài Rust bằng trình cài chính thức `https://sh.rustup.rs` trong image dựng bản Linux; chỉ chạy lúc dựng, F-Eco không dùng Dockerfile này. |
+| `suspicious.download_exec` (high) | `infra/linux-app.Dockerfile:24` | Cài Rust bằng trình cài chính thức `https://sh.rustup.rs` trong image dựng bản Linux; chỉ chạy lúc dựng, V-Eco không dùng Dockerfile này. |
 | `suspicious.download_exec` (info) | `README.md:35` | Hướng dẫn cài uv bằng trình cài chính thức của Astral trong tài liệu. |
 
 ## Giấy phép
 
 Không có tệp `LICENSE` ở gốc repo và không manifest gói nào ở gốc khai `license` (khớp
-`NOTICE.md`: quyền dùng do tác giả xác nhận với chủ dự án F-Eco).
+`NOTICE.md`: quyền dùng do tác giả xác nhận với chủ dự án V-Eco).
 
 ## Mentor 0.2.4: gói desktop tự chứa (25/11/2026)
 
@@ -93,6 +93,6 @@ Thay đổi `mentor-desktop-0.2.4`. Chủ dự án yêu cầu tích hợp gói
   - 948 tệp, giải nén 197 MB: `Mentor.exe`, `gateway/` (gateway PyInstaller, 105 tệp `.exe`, `.dll`, `.pyd`), `THIRD_PARTY_NOTICES.md`. Không có đường dẫn tuyệt đối hay `..`.
   - Windows Defender (`MpCmdRun -Scan -ScanType 3`): không phát hiện mối đe dọa.
   - **Chưa ký Authenticode** (`Mentor.exe`, `gateway\mentor-gateway.exe`).
-- **Kết nối mạng của gói** (theo `integrations/feco/README.md` của Mentor): tải khóa học từ danh mục công khai trên Google Drive của chủ dự án Mentor (`MENTOR_REMOTE_CATALOG_URL`, kiểm mã băm); gọi nhà cung cấp AI bằng khóa do người dùng nhập. Không có đăng nhập bằng F-Eco.
-- **Giấy phép**: repo Mentor chưa có tệp LICENSE (`f-app.toml` của tác giả ghi `license = "TODO"`). F-Eco ghi như bản trước: "Chưa công bố giấy phép (tác giả cho phép F-Eco tích hợp)".
-- **Chưa làm**: dựng lại gói từ mã nguồn để so (cần PyInstaller và Tauri trên Windows). F-Eco dùng nguyên gói của tác giả, ghim bằng SHA-256.
+- **Kết nối mạng của gói** (theo `integrations/feco/README.md` của Mentor): tải khóa học từ danh mục công khai trên Google Drive của chủ dự án Mentor (`MENTOR_REMOTE_CATALOG_URL`, kiểm mã băm); gọi nhà cung cấp AI bằng khóa do người dùng nhập. Không có đăng nhập bằng V-Eco.
+- **Giấy phép**: repo Mentor chưa có tệp LICENSE (`f-app.toml` của tác giả ghi `license = "TODO"`). V-Eco ghi như bản trước: "Chưa công bố giấy phép (tác giả cho phép V-Eco tích hợp)".
+- **Chưa làm**: dựng lại gói từ mã nguồn để so (cần PyInstaller và Tauri trên Windows). V-Eco dùng nguyên gói của tác giả, ghim bằng SHA-256.

@@ -1,11 +1,11 @@
-//! Dữ liệu danh mục F-Store (spec app-catalog).
+//! Dữ liệu danh mục V-Store (spec app-catalog).
 //!
 //! - Chỉ hiện app ở trạng thái `listed` có ít nhất một phiên bản `released` (đã qua kiểm duyệt).
 //! - Tìm theo tên, mô tả, nhà phát triển, không phân biệt dấu tiếng Việt và hoa thường
 //!   ([`normalize`]); lọc theo danh mục, hệ điều hành, miễn phí/trả phí, nhà phát triển đã
 //!   xác minh.
 //! - Kết quả tìm kiếm được giữ trong bộ nhớ tối đa [`CACHE_TTL`]; mọi thao tác ghi xóa bộ nhớ
-//!   đệm ngay. Khi chạy nhiều bản feco-server, app bị gỡ biến khỏi danh mục chậm nhất sau
+//!   đệm ngay. Khi chạy nhiều bản veco-server, app bị gỡ biến khỏi danh mục chậm nhất sau
 //!   `CACHE_TTL` (dưới mức 5 phút của spec).
 
 use std::{
@@ -92,7 +92,7 @@ pub struct Listing {
     pub summary: String,
     pub category: String,
     pub price_vnd: u64,
-    /// Giá bằng F-Coin (0: miễn phí).
+    /// Giá bằng V-Coin (0: miễn phí).
     pub price_coin: u64,
     /// Có logo (lấy ở `/store/{id}/icon.png`).
     pub has_icon: bool,
@@ -564,7 +564,7 @@ pub async fn set_private(
     Ok(n > 0)
 }
 
-/// Người dùng đã gỡ app trong F-Launcher (thay đổi app-update-notices design U3).
+/// Người dùng đã gỡ app trong V-Launcher (thay đổi app-update-notices design U3).
 pub async fn remove_install(db: &Db, subject: Uuid, app: &str) -> sqlx::Result<()> {
     sqlx::query("DELETE FROM catalog_installs WHERE subject = $1 AND app_id = $2")
         .bind(subject)
@@ -595,7 +595,7 @@ pub async fn record_install(
     Ok(n > 0 || has_installed(db, subject, app).await?)
 }
 
-/// Một app trong "Ứng dụng của tôi" trên web: đã cài qua F-Launcher hoặc đã mua bằng F-Coin.
+/// Một app trong "Ứng dụng của tôi" trên web: đã cài qua V-Launcher hoặc đã mua bằng V-Coin.
 #[derive(Debug, Clone, Serialize)]
 pub struct LibraryItem {
     pub id: String,

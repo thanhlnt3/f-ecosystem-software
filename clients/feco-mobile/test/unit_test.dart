@@ -1,4 +1,4 @@
-// Unit test của F-Launcher di động (thay đổi mobile-launcher, design M5).
+// Unit test của V-Launcher di động (thay đổi mobile-launcher, design M5).
 
 import 'dart:convert';
 import 'dart:io';
@@ -64,7 +64,7 @@ void main() {
       }
     }
     expect(tr(Lang.ja, 'tab.store'), 'ストア');
-    expect(tr(Lang.vi, 'buy', {'n': 49}), 'Mua · 49 F-Coin');
+    expect(tr(Lang.vi, 'buy', {'n': 49}), 'Mua · 49 V-Coin');
     expect(fmt.group(1234567, Lang.vi), '1.234.567');
     expect(fmt.group(1000, Lang.en), '1,000');
   });
@@ -185,7 +185,7 @@ void main() {
           jsonEncode({
             'error': 'insufficient_funds',
             'message': 'Not enough',
-            'message_vi': 'Không đủ F-Coin: còn thiếu 39.',
+            'message_vi': 'Không đủ V-Coin: còn thiếu 39.',
           }),
         ),
         402,
@@ -199,7 +199,7 @@ void main() {
     ).purchase('so-tay-pro', 49);
     expect(r, isA<PurchaseFailed>());
     expect((r as PurchaseFailed).code, 'insufficient_funds');
-    expect(r.message, 'Không đủ F-Coin: còn thiếu 39.');
+    expect(r.message, 'Không đủ V-Coin: còn thiếu 39.');
   });
 
   // ---- Tin nhắn (`/v1/chat`, design C4 của thay đổi chat-and-source-scan).

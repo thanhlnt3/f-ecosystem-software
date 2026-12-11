@@ -9,7 +9,7 @@ CREATE TABLE conversations (
   customer UUID NOT NULL,           -- người bắt đầu (trực tiếp) hoặc khách hàng của dự án
   developer UUID NOT NULL,          -- nhà phát triển (trực tiếp) hoặc bên nhận dự án
   project_id UUID UNIQUE REFERENCES projects(id) ON DELETE CASCADE,  -- chỉ loại project
-  app_id TEXT,                      -- app trong F-Store mà khách hàng bấm "Nhắn nhà phát triển" (ngữ cảnh)
+  app_id TEXT,                      -- app trong V-Store mà khách hàng bấm "Nhắn nhà phát triển" (ngữ cảnh)
   blocked_at TIMESTAMPTZ,           -- nhà phát triển chặn (chỉ loại direct)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_message_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -53,7 +53,7 @@ CREATE TABLE chat_reports (
   - `customer_read` và `developer_read` đặt bằng tin cuối, để tin cũ không thành "chưa đọc".
 
   Bảng `project_messages` giữ lại, nhưng không ghi thêm.
-- **Ai là "nhà phát triển" trong hội thoại trực tiếp**: người có vai trò `developer` hoặc `dev_company` (`can_take_projects`), hoặc chủ (owner đang hoạt động) của tài khoản nhà phát triển sở hữu app trong F-Store.
+- **Ai là "nhà phát triển" trong hội thoại trực tiếp**: người có vai trò `developer` hoặc `dev_company` (`can_take_projects`), hoặc chủ (owner đang hoạt động) của tài khoản nhà phát triển sở hữu app trong V-Store.
 - **Ai bắt đầu hội thoại**: người dùng đăng nhập, email đã xác minh. Người bắt đầu là phía `customer`. Không nhắn cho chính mình.
 
 ## C2. Quy tắc
@@ -91,7 +91,7 @@ Mã lỗi mới (thêm vào `errors::CODES`): `chat_not_found`, `chat_forbidden`
   - launcher mỗi 60 giây (`GET /v1/chat/unread`);
   - di động khi kéo làm mới hoặc khi mở app.
 
-## C4. API `/v1/chat` (token của F-Launcher máy tính hoặc di động)
+## C4. API `/v1/chat` (token của V-Launcher máy tính hoặc di động)
 
 | Phương thức, đường dẫn | Vào | Ra |
 |---|---|---|
@@ -130,7 +130,7 @@ Message = {"id": 42, "side": "customer|developer|admin|system", "mine": true, "b
   - Phía nhà phát triển có nút "Chặn" và "Bỏ chặn" (`POST /messages/{id}/block`, `/unblock`).
   - Có nút "Báo cáo" (`POST /messages/{id}/report`).
   - Tệp đính kèm tải qua `GET /messages/{id}/files/{att}`.
-- **`POST /messages/start`** (`developer` hoặc `app_id`): tạo hoặc mở hội thoại trực tiếp. Nút "Nhắn nhà phát triển" ở trang app F-Store và ở danh sách nhà phát triển trong Dự án.
+- **`POST /messages/start`** (`developer` hoặc `app_id`): tạo hoặc mở hội thoại trực tiếp. Nút "Nhắn nhà phát triển" ở trang app V-Store và ở danh sách nhà phát triển trong Dự án.
 - **Trang dự án**: luồng tin thay bằng hội thoại dự án, dùng cùng mẫu.
 - **Thanh trên cùng**: mục "Tin nhắn" kèm số chưa đọc.
 - **Quản trị**: `/admin/chat-reports` (support) xem báo cáo, mở hội thoại bị báo cáo ở chế độ chỉ đọc, đánh dấu đã xử lý.
@@ -146,7 +146,7 @@ Message = {"id": 42, "side": "customer|developer|admin|system", "mine": true, "b
 - **Email**: theo cài đặt của nhóm `messages`.
 - **Thông báo tin nhắn dự án cũ** (`projects::message`) bỏ phần trích nội dung.
 
-## S1. `feco-codescan`
+## S1. `veco-codescan`
 
 ```rust
 pub struct ScanOptions { pub osv: Option<OsvClient>, pub max_bytes: u64, pub max_files: usize, pub allow: AllowList }
@@ -184,12 +184,12 @@ Finding { rule: "secret.aws_access_key", category: secret|vulnerability|suspicio
   | MODERATE, LOW, không rõ | `medium` |
 
   Lỗ hổng thư viện không tự từ chối app, vì có thể không dùng tới đoạn mã lỗi; người duyệt quyết định (S2: lỗ hổng thư viện `critical` chuyển duyệt tay, thay đổi osv-critical-severity).
-- **Giấy phép**: nhận dạng SPDX từ tệp LICENSE (MIT, Apache-2.0, BSD-2/3, ISC, MPL-2.0, GPL-2/3, AGPL-3, LGPL, Unlicense) và từ trường `license` của manifest gói. Giấy phép của F-Eco manifest không khớp với mã nguồn thì phát hiện `high` `license.mismatch`.
+- **Giấy phép**: nhận dạng SPDX từ tệp LICENSE (MIT, Apache-2.0, BSD-2/3, ISC, MPL-2.0, GPL-2/3, AGPL-3, LGPL, Unlicense) và từ trường `license` của manifest gói. Giấy phép của V-Eco manifest không khớp với mã nguồn thì phát hiện `high` `license.mismatch`.
 - **`AllowList`** (`scan-allow.toml`): mỗi mục có `rule`, `path` (glob) và `reason` (bắt buộc), để bỏ phát hiện đã xem xét.
 - **Lệnh**:
 
   ```bash
-  feco-codescan <thư-mục|tệp.zip|github:owner/repo@commit> [--allow scan-allow.toml] [--json out.json] [--markdown out.md] [--no-osv] [--fail-on critical|high]
+  veco-codescan <thư-mục|tệp.zip|github:owner/repo@commit> [--allow scan-allow.toml] [--json out.json] [--markdown out.md] [--no-osv] [--fail-on critical|high]
   ```
 
   Mã thoát 0 khi không vượt ngưỡng, 2 khi vượt.
@@ -238,7 +238,7 @@ CREATE TABLE source_submissions (
 ## S3. Quét trước khi tích hợp app bên ngoài
 
 - `scripts/scan-integration.sh <owner/repo> <commit> [allow.toml]`:
-  1. dựng `feco-codescan`;
+  1. dựng `veco-codescan`;
   2. quét `github:owner/repo@commit`;
   3. ghi `scan-report.json` và `scan-report.md` vào `.dev/scans/<repo>-<commit>/`;
   4. thoát mã 2 nếu có phát hiện `critical` chưa nằm trong `allow.toml`.

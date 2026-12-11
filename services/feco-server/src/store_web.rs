@@ -1,4 +1,4 @@
-//! F-Store trên web và API danh mục (spec app-catalog).
+//! V-Store trên web và API danh mục (spec app-catalog).
 //!
 //! - `GET /store`, `GET /store/{id}`: danh mục, tìm kiếm, bộ lọc, trang chi tiết (scope dữ liệu
 //!   kèm mục đích trước nút cài, license, chính sách quyền riêng tư, lịch sử thay đổi).
@@ -43,7 +43,7 @@ pub struct CatalogQuery {
     pub verified: Option<String>,
     /// Thông báo sau khi gửi biểu mẫu (khóa cố định, không phản chiếu nội dung người dùng).
     pub ok: Option<String>,
-    /// Kết quả mua bằng F-Coin (`ok` hoặc mã lỗi), xem [`crate::wallet_web::buy`].
+    /// Kết quả mua bằng V-Coin (`ok` hoặc mã lỗi), xem [`crate::wallet_web::buy`].
     pub buy: Option<String>,
 }
 
@@ -81,7 +81,7 @@ pub struct Card {
     pub first_party: bool,
     pub summary: String,
     pub price: String,
-    /// App có giá (F-Coin): khi F-Coin ẩn thì hiện "Chưa mở bán" thay cho giá.
+    /// App có giá (V-Coin): khi V-Coin ẩn thì hiện "Chưa mở bán" thay cho giá.
     pub paid: bool,
     pub rating: String,
     pub platforms: String,
@@ -142,7 +142,7 @@ struct AppPage {
     messages: Vec<Msg>,
     signed_in: bool,
     is_owner: bool,
-    /// Giá F-Coin, số tiền quy đổi, đã mua chưa (thay đổi fcoin-wallet-and-marketplace).
+    /// Giá V-Coin, số tiền quy đổi, đã mua chưa (thay đổi fcoin-wallet-and-marketplace).
     price_coin: u64,
     price_note: String,
     /// Có cổng thanh toán để mua bằng ₫ (vnd-prices-and-device-licenses).
@@ -153,7 +153,7 @@ struct AppPage {
     /// Nút "Nhắn nhà phát triển": app có chủ tài khoản nhà phát triển, người xem không phải chủ
     /// (thay đổi chat-and-source-scan).
     can_message: bool,
-    /// Số F-Coin còn thiếu để mua (đã định dạng), trống khi đủ (fcoin-payments-hardening).
+    /// Số V-Coin còn thiếu để mua (đã định dạng), trống khi đủ (fcoin-payments-hardening).
     shortfall: String,
 }
 
@@ -375,7 +375,7 @@ async fn app_page(
     );
     page.pay_ready = crate::gateways::any(state);
     if page.card.paid {
-        // Giá bằng ₫ (card.price); giá F-Coin chỉ hiện khi F-Coin bật.
+        // Giá bằng ₫ (card.price); giá V-Coin chỉ hiện khi V-Coin bật.
         if page.price_coin > 0 {
             page.price_note = crate::wallet::coin(page.price_coin as i64, lang);
         }
@@ -503,7 +503,7 @@ fn display_name(identity: &Value) -> String {
                 .and_then(|e| e.split('@').next())
                 .map(str::to_owned)
         })
-        .unwrap_or_else(|| "F-Eco".into())
+        .unwrap_or_else(|| "V-Eco".into())
 }
 
 /// POST /store/{id}/reviews
@@ -525,7 +525,7 @@ pub async fn submit_review(
     };
     let name = match state.kratos.get_identity(&subject.to_string()).await {
         Ok(Some(identity)) => display_name(&identity),
-        Ok(None) => "F-Eco".into(),
+        Ok(None) => "V-Eco".into(),
         Err(e) => return unavailable(lang, e),
     };
     let rating = field(&f, "rating")
@@ -611,7 +611,7 @@ pub async fn submit_report(
 }
 
 /// Quản trị viên xử lý một báo cáo và gửi email kết quả cho người báo cáo. Giao diện quản trị
-/// ở nhóm 14; tạm gọi qua công cụ `feco-catalog`.
+/// ở nhóm 14; tạm gọi qua công cụ `veco-catalog`.
 pub async fn resolve_and_notify(
     state: &AppState,
     report: Uuid,
@@ -704,7 +704,7 @@ struct LibraryPage {
     messages: Vec<Msg>,
 }
 
-/// GET /library: "Ứng dụng của tôi" trên web, cùng nội dung với Thư viện của F-Launcher (app đã
+/// GET /library: "Ứng dụng của tôi" trên web, cùng nội dung với Thư viện của V-Launcher (app đã
 /// cài, app đã mua, bản mới).
 pub async fn library(
     State(state): State<Arc<AppState>>,
@@ -845,7 +845,7 @@ pub async fn pay_app(
     (StatusCode::SEE_OTHER, [(header::LOCATION, to)]).into_response()
 }
 
-/// GET /v1/library: "Ứng dụng của tôi" dạng JSON cho F-Launcher desktop và di động (thay đổi
+/// GET /v1/library: "Ứng dụng của tôi" dạng JSON cho V-Launcher desktop và di động (thay đổi
 /// mobile-launcher).
 pub async fn api_library(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
@@ -944,7 +944,7 @@ pub struct InstallRequest {
     pub version: Option<String>,
 }
 
-/// GET /v1/catalog/private (access token của F-Launcher): app riêng tư của người dùng, ví dụ
+/// GET /v1/catalog/private (access token của V-Launcher): app riêng tư của người dùng, ví dụ
 /// bản build bàn giao của đơn xây app (spec custom-build-orders, "Bàn giao mốc và nghiệm thu").
 pub async fn api_private(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
@@ -957,7 +957,7 @@ pub async fn api_private(State(state): State<Arc<AppState>>, headers: HeaderMap)
     }
 }
 
-/// POST /v1/catalog/installs (chỉ token của F-Launcher): đã cài, cập nhật hay quay lại một bản.
+/// POST /v1/catalog/installs (chỉ token của V-Launcher): đã cài, cập nhật hay quay lại một bản.
 pub async fn api_install(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -979,7 +979,7 @@ pub async fn api_install(
     }
 }
 
-/// DELETE /v1/catalog/installs/{app} (chỉ token của F-Launcher): người dùng đã gỡ app (thay đổi
+/// DELETE /v1/catalog/installs/{app} (chỉ token của V-Launcher): người dùng đã gỡ app (thay đổi
 /// app-update-notices design U3). Không có bản ghi nào cũng trả 204.
 pub async fn api_uninstall(
     State(state): State<Arc<AppState>>,

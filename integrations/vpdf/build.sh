@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Dựng VPdf (Windows x64) từ mã nguồn tại tag và commit trong README.md, rồi sắp gói vào THƯ-MỤC-GÓI
 # (thay đổi vpdf-integration). Gói gồm vpdf-app.exe, pdfium.dll, các DLL của qpdf và mọi tệp giấy
-# phép; F-Eco ký thư mục này thành gói TUF bằng scripts/dev-apps.sh vpdf.
+# phép; V-Eco ký thư mục này thành gói TUF bằng scripts/dev-apps.sh vpdf.
 #
 #   integrations/vpdf/build.sh THƯ-MỤC-GÓI
 #
@@ -47,6 +47,6 @@ if ! ls "$out/licenses/qpdf/"* >/dev/null 2>&1; then
   exit 1
 fi
 cp "$src/third_party/native.toml" "$src/third_party/license-exceptions.toml" "$out/licenses/"
-cp "$here/NOTICE.md" "$out/licenses/F-ECO-NOTICE.md"
+cp "$here/NOTICE.md" "$out/licenses/V-ECO-NOTICE.md"
 echo "đã dựng VPdf $repo@$tag (${commit:0:12}) vào $out:" >&2
 ls "$out" >&2

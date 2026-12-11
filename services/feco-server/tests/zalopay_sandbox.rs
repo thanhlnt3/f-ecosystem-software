@@ -43,7 +43,7 @@ async fn create_and_query_against_the_real_sandbox() {
         app_trans_id: id,
         app_user: "feco-sandbox-test",
         amount: 10_000,
-        description: "F-Eco - kiem thu sandbox",
+        description: "V-Eco - kiem thu sandbox",
         method: "vietqr",
         redirect_url: "https://f-eco.invalid/payments/return",
         callback_url: "https://f-eco.invalid/v1/payments/zalopay/callback",

@@ -1,7 +1,7 @@
-//! Lệnh `feco-codescan` (design S1):
+//! Lệnh `veco-codescan` (design S1):
 //!
 //! ```text
-//! feco-codescan <thư-mục|tệp.zip|github:owner/repo@commit> [--allow scan-allow.toml]
+//! veco-codescan <thư-mục|tệp.zip|github:owner/repo@commit> [--allow scan-allow.toml]
 //!     [--json out.json] [--markdown out.md] [--no-osv] [--fail-on critical|high] [--license SPDX]
 //! ```
 //!
@@ -17,9 +17,9 @@ use std::{path::PathBuf, process::ExitCode};
 use feco_codescan::{markdown, AllowList, OsvClient, ScanOptions, Severity};
 
 const USAGE: &str = "\
-feco-codescan: quét mã nguồn (bí mật lộ, thư viện có lỗ hổng, mã đáng ngờ, giấy phép)
+veco-codescan: quét mã nguồn (bí mật lộ, thư viện có lỗ hổng, mã đáng ngờ, giấy phép)
 
-  feco-codescan <thư-mục|tệp.zip|github:owner/repo@commit> [tùy chọn]
+  veco-codescan <thư-mục|tệp.zip|github:owner/repo@commit> [tùy chọn]
 
   --allow FILE       danh sách phát hiện đã xem xét (scan-allow.toml)
   --json FILE        ghi báo cáo JSON

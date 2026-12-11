@@ -1,10 +1,10 @@
-# Hạ tầng phát triển của F-Eco (tasks.md 1.4). CHỈ dùng cho máy phát triển và CI:
+# Hạ tầng phát triển của V-Eco (tasks.md 1.4). CHỈ dùng cho máy phát triển và CI:
 # mọi mật khẩu và bí mật dưới đây là giá trị giả cho dev, không dùng ở staging/production.
 #
 #   docker compose -f infra/docker-compose.yml up -d --wait
 #
 # Mỗi ảnh container phải được khai báo license trong third_party/native.toml
-# (feco-license-check kiểm tra điều này trong CI).
+# (veco-license-check kiểm tra điều này trong CI).
 name: feco-dev
 
 services:
@@ -33,7 +33,7 @@ services:
   mailpit:
     # Nhận email của Kratos (xác minh, khôi phục) để xem ở http://127.0.0.1:8025
     image: axllent/mailpit:v1.21
-    # 1025: SMTP cho feco-server (email cảnh báo); 8025: giao diện và API xem email.
+    # 1025: SMTP cho veco-server (email cảnh báo); 8025: giao diện và API xem email.
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
 
   kratos:

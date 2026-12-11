@@ -132,7 +132,7 @@ pub async fn ensure_admin(state: &AppState, cfg: &AdminBootstrapConfig) -> Resul
             let body = json!({
                 "schema_id": "default",
                 "state": "active",
-                "traits": {"email": email, "name": "Quản trị viên F-Eco", "locale": "vi"},
+                "traits": {"email": email, "name": "Quản trị viên V-Eco", "locale": "vi"},
                 "credentials": {"password": {"config": {"password": password}}},
                 "verifiable_addresses": [
                     {"value": email, "verified": true, "via": "email", "status": "completed"}

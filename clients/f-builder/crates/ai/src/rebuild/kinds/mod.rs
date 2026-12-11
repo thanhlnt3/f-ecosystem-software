@@ -94,7 +94,7 @@ pub struct KindWords {
     pub change_hint: &'static str,
 }
 
-/// A kind of thing F-Builder can make.
+/// A kind of thing V-Builder can make.
 pub trait TargetKind: Send + Sync {
     /// Stable id, stored with the project: `"website"`, `"app"`, `"game"`.
     fn id(&self) -> &'static str;

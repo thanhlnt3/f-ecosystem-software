@@ -1,4 +1,4 @@
-//! `feco-codescan`: quét mã nguồn trước khi duyệt app và trước khi tích hợp app bên ngoài
+//! `veco-codescan`: quét mã nguồn trước khi duyệt app và trước khi tích hợp app bên ngoài
 //! (spec source-scan; design S1).
 //!
 //! - **Bí mật lộ** ([`rules`]): khóa riêng PEM, khóa AWS, token GitHub/GitLab/Slack/Stripe, tệp

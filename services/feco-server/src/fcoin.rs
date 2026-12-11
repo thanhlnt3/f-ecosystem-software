@@ -1,7 +1,7 @@
-//! Tạm ẩn F-Coin (thay đổi hide-fcoin): công tắc `FECO_FCOIN`, mặc định tắt.
+//! Tạm ẩn V-Coin (thay đổi hide-fcoin): công tắc `FECO_FCOIN`, mặc định tắt.
 //!
 //! Template đánh dấu phần chỉ hiện khi bật bằng `<!--fcoin-->...<!--/fcoin-->` và phần chỉ hiện
-//! khi ẩn bằng `<!--nofcoin-->...<!--/nofcoin-->`. [`gate`] chặn đường dẫn của F-Coin bằng 404
+//! khi ẩn bằng `<!--nofcoin-->...<!--/nofcoin-->`. [`gate`] chặn đường dẫn của V-Coin bằng 404
 //! khi ẩn và lọc các phần đánh dấu trong trang HTML (design D2, D3).
 
 use std::sync::Arc;
@@ -21,12 +21,12 @@ use crate::AppState;
 const ON: (&[u8], &[u8]) = (b"<!--fcoin-->", b"<!--/fcoin-->");
 const OFF: (&[u8], &[u8]) = (b"<!--nofcoin-->", b"<!--/nofcoin-->");
 
-/// Đường dẫn chỉ dùng được khi F-Coin bật (design D3).
+/// Đường dẫn chỉ dùng được khi V-Coin bật (design D3).
 pub fn blocked(method: &Method, path: &str) -> bool {
     let segs: Vec<&str> = path.trim_end_matches('/').split('/').skip(1).collect();
     match segs.as_slice() {
         ["wallet", ..] => true,
-        // Giá app tính bằng ₫ (vnd-prices-and-device-licenses): đặt giá không còn là của F-Coin.
+        // Giá app tính bằng ₫ (vnd-prices-and-device-licenses): đặt giá không còn là của V-Coin.
         ["store", _, "buy"] | ["projects", _, "fund"] => true,
         ["v1", "wallet", "purchases"] => method == Method::POST,
         _ => false,
@@ -75,7 +75,7 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
 
-/// Middleware: 404 cho đường dẫn của F-Coin khi ẩn; lọc phần đánh dấu trong trang HTML.
+/// Middleware: 404 cho đường dẫn của V-Coin khi ẩn; lọc phần đánh dấu trong trang HTML.
 pub async fn gate(State(state): State<Arc<AppState>>, req: Request, next: Next) -> Response {
     let enabled = state.fcoin_enabled;
     if !enabled && blocked(req.method(), req.uri().path()) {
@@ -84,8 +84,8 @@ pub async fn gate(State(state): State<Arc<AppState>>, req: Request, next: Next) 
                 StatusCode::NOT_FOUND,
                 Json(json!({
                     "error": "fcoin_hidden",
-                    "message": "F-Coin is temporarily hidden on this server.",
-                    "message_vi": "F-Coin đang tạm ẩn trên máy chủ này.",
+                    "message": "V-Coin is temporarily hidden on this server.",
+                    "message_vi": "V-Coin đang tạm ẩn trên máy chủ này.",
                     "request_id": uuid::Uuid::new_v4().to_string(),
                 })),
             )
@@ -106,7 +106,7 @@ pub async fn gate(State(state): State<Arc<AppState>>, req: Request, next: Next) 
     let bytes = match axum::body::to_bytes(body, 16 * 1024 * 1024).await {
         Ok(b) => b,
         Err(e) => {
-            tracing::warn!(error = %e, "không đọc được trang để lọc phần F-Coin");
+            tracing::warn!(error = %e, "không đọc được trang để lọc phần V-Coin");
             return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         }
     };

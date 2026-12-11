@@ -1,9 +1,9 @@
-//! Kiểu dữ liệu dùng chung của F-Eco.
+//! Kiểu dữ liệu dùng chung của V-Eco.
 //!
 //! - [`Vnd`]: số tiền VND, luôn là số nguyên (spec `payments`, "Phương thức thanh toán").
 //! - [`Scope`]: danh mục scope dữ liệu cố định (spec `user-data-consent`).
 //! - [`Environment`]: môi trường chạy (dev, staging, production).
-//! - [`ui_palette`]: bảng màu 10 phong cách giao diện (F-Launcher và web).
+//! - [`ui_palette`]: bảng màu 10 phong cách giao diện (V-Launcher và web).
 
 mod environment;
 mod money;

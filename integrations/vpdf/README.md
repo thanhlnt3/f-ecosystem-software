@@ -1,4 +1,4 @@
-# Tích hợp VPdf với F-Eco
+# Tích hợp VPdf với V-Eco
 
 VPdf là ứng dụng đọc PDF desktop (Rust, egui, PDFium), chạy offline. Các tính năng chính:
 - mở file, kể cả file có mật khẩu hoặc file hỏng;
@@ -6,7 +6,7 @@ VPdf là ứng dụng đọc PDF desktop (Rust, egui, PDFium), chạy offline. C
 - sao chép chữ;
 - tìm chữ khi đang gõ, gõ không dấu vẫn tìm ra chữ có dấu.
 
-VPdf là app của chủ dự án F-Eco.
+VPdf là app của chủ dự án V-Eco.
 
 ## Mã nguồn
 
@@ -15,12 +15,12 @@ VPdf là app của chủ dự án F-Eco.
 | App desktop Windows x64 | https://github.com/thanhlnt3/vpdf | `v0.2.0` | `2b5971bf5a6cb6a2457e4e64a477dcc0f76ebbff` |
 
 - Bản hiện tại chỉ hỗ trợ Windows 10/11 x64; macOS đang tạm hoãn ở repo VPdf.
-- Trong F-Eco, VPdf là **app desktop**: F-Launcher trên Windows cài, mở, cập nhật và gỡ VPdf như mọi app con.
-- VPdf không cần tài khoản nên chưa đăng nhập bằng F-Eco.
+- Trong V-Eco, VPdf là **app desktop**: V-Launcher trên Windows cài, mở, cập nhật và gỡ VPdf như mọi app con.
+- VPdf không cần tài khoản nên chưa đăng nhập bằng V-Eco.
 
 ## Dựng gói
 
-F-Eco tự dựng gói từ mã nguồn, không dùng gói trên Releases của VPdf. Cần Windows, Rust và Git Bash.
+V-Eco tự dựng gói từ mã nguồn, không dùng gói trên Releases của VPdf. Cần Windows, Rust và Git Bash.
 
 ```bash
 integrations/vpdf/build.sh ~/.feco-dev-ext/vpdf/pkg
@@ -33,7 +33,7 @@ scripts/dev-apps.sh vpdf
 3. chạy `cargo build --release --locked -p vpdf-app`;
 4. sắp gói gồm `vpdf-app.exe`, `pdfium.dll`, các DLL của qpdf, và thư mục `licenses/`.
 
-`scripts/dev-apps.sh vpdf` ký gói vào kho TUF dev và ghi danh mục F-Store. Job CI `vpdf` dựng gói trên Windows ở mỗi lần chạy.
+`scripts/dev-apps.sh vpdf` ký gói vào kho TUF dev và ghi danh mục V-Store. Job CI `vpdf` dựng gói trên Windows ở mỗi lần chạy.
 
 ## Quét bảo mật và giấy phép
 

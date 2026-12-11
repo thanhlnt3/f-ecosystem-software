@@ -31,7 +31,7 @@ pub fn start() {
                 options,
                 Box::new(|cc| {
                     if let Some(rs) = &cc.wgpu_render_state {
-                        log::info!("f-builder-web: wgpu backend {:?}", rs.adapter.get_info().backend);
+                        log::info!("v-builder-web: wgpu backend {:?}", rs.adapter.get_info().backend);
                     }
                     Viewer::setup(&cc.egui_ctx);
                     let inbox = Inbox::default();
@@ -44,7 +44,7 @@ pub fn start() {
         if let Some(el) = document.get_element_by_id(LOADING_ID) {
             match result {
                 Ok(()) => el.remove(),
-                Err(e) => el.set_inner_html(&format!("<p>F-Builder failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
+                Err(e) => el.set_inner_html(&format!("<p>V-Builder failed to start: {e:?}</p><p>A browser with WebGPU or WebGL2 is required.</p>")),
             }
         }
     });

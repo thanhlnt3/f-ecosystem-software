@@ -1,6 +1,6 @@
-//! Client mỏng cho Ory Kratos (design D2). feco-server không tự xử lý mật khẩu hay
+//! Client mỏng cho Ory Kratos (design D2). veco-server không tự xử lý mật khẩu hay
 //! phiên: nó chỉ chuyển yêu cầu của trình duyệt sang Kratos (kèm cookie) và trả lại
-//! cookie Kratos đặt, để chèn được các bước của F-Eco (làm chậm, chống bot, không lộ
+//! cookie Kratos đặt, để chèn được các bước của V-Eco (làm chậm, chống bot, không lộ
 //! email đã tồn tại) vào giữa.
 
 use axum::http::{header, HeaderValue, StatusCode};
@@ -8,7 +8,7 @@ use reqwest::redirect::Policy;
 use serde_json::Value;
 use url::Url;
 
-/// Các luồng tự phục vụ của Kratos mà F-Eco hiển thị.
+/// Các luồng tự phục vụ của Kratos mà V-Eco hiển thị.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlowKind {
     Login,
@@ -61,7 +61,7 @@ pub fn message_ids(flow: &Value) -> Vec<i64> {
 }
 
 /// Thông tin trình duyệt gửi kèm cho Kratos, để Kratos ghi đúng thiết bị và địa chỉ IP
-/// của người dùng vào phiên (thay vì của chính feco-server).
+/// của người dùng vào phiên (thay vì của chính veco-server).
 ///
 /// IP lấy từ địa chỉ kết nối; chỉ khi kết nối tới từ proxy trong `FECO_TRUSTED_PROXIES` mới
 /// dùng `X-Forwarded-For` (xem [`crate::security::client_ip`]).
@@ -137,7 +137,7 @@ pub struct KratosClient {
     http: reqwest::Client,
     public: Url,
     admin: Url,
-    /// `/auth/after-login` của feco-server: đích sau đăng nhập và đăng ký (thay đổi
+    /// `/auth/after-login` của veco-server: đích sau đăng nhập và đăng ký (thay đổi
     /// oidc-login-and-token-reuse, design O3). `None` thì giữ nguyên `return_to`.
     after_login: Option<Url>,
 }
@@ -160,7 +160,7 @@ impl KratosClient {
 
     /// Đưa trình duyệt qua `after_login` sau khi đăng nhập hoặc đăng ký, kèm đích cũ ở
     /// tham số `next`. Đăng nhập bằng Google/GitHub về thẳng Kratos, không qua bước gửi
-    /// biểu mẫu của feco-server, nên các việc sau đăng nhập được làm ở đó.
+    /// biểu mẫu của veco-server, nên các việc sau đăng nhập được làm ở đó.
     pub fn with_after_login(mut self, url: Url) -> Self {
         self.after_login = Some(url);
         self

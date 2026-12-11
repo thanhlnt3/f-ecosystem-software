@@ -1,4 +1,4 @@
-//! Cài bản F-Launcher đã tải về khi khởi động (thay đổi launcher-self-update, design S3).
+//! Cài bản V-Launcher đã tải về khi khởi động (thay đổi launcher-self-update, design S3).
 //!
 //! [`crate::Launcher::stage_self_update`] tải gói `feco-launcher` qua kho phân phối (TUF: chữ ký,
 //! hash, độ dài), giải nén vào `self-update/<phiên bản>/` và ghi `self-update/pending.json`.
@@ -17,7 +17,7 @@ use crate::paths::{safe_component, safe_relative};
 /// Tên tệp ghi bản đang chờ cài trong thư mục `self-update`.
 pub const PENDING_FILE: &str = "pending.json";
 
-/// Bản F-Launcher đã tải về, chờ cài khi khởi động lại.
+/// Bản V-Launcher đã tải về, chờ cài khi khởi động lại.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pending {
     pub version: String,
@@ -39,7 +39,7 @@ pub fn write_pending(dir: &Path, pending: &Pending) -> std::io::Result<()> {
     )
 }
 
-/// Đường dẫn bản cũ được giữ tạm trong lúc cài: `feco-launcher.exe` → `feco-launcher.exe.old`.
+/// Đường dẫn bản cũ được giữ tạm trong lúc cài: `v-launcher.exe` → `v-launcher.exe.old`.
 pub fn old_path(exe: &Path) -> PathBuf {
     let mut name = exe.as_os_str().to_owned();
     name.push(".old");
@@ -101,8 +101,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let dir = tmp.path().join("self-update");
         std::fs::create_dir_all(dir.join("99.0.0")).unwrap();
-        std::fs::write(dir.join("99.0.0").join("feco-launcher.exe"), b"ban moi").unwrap();
-        let exe = tmp.path().join("bin").join("feco-launcher.exe");
+        std::fs::write(dir.join("99.0.0").join("v-launcher.exe"), b"ban moi").unwrap();
+        let exe = tmp.path().join("bin").join("v-launcher.exe");
         std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
         std::fs::write(&exe, b"ban cu").unwrap();
         (tmp, dir, exe)
@@ -121,7 +121,7 @@ mod tests {
             &dir,
             &Pending {
                 version: "99.0.0".into(),
-                entry: "feco-launcher.exe".into(),
+                entry: "v-launcher.exe".into(),
             },
         )
         .unwrap();
@@ -145,7 +145,7 @@ mod tests {
             &dir,
             &Pending {
                 version: "99.0.0".into(),
-                entry: "feco-launcher.exe".into(),
+                entry: "v-launcher.exe".into(),
             },
         )
         .unwrap();
@@ -168,7 +168,7 @@ mod tests {
         let (_tmp, dir, exe) = setup();
         let pending = Pending {
             version: "99.0.0".into(),
-            entry: "feco-launcher.exe".into(),
+            entry: "v-launcher.exe".into(),
         };
         write_pending(&dir, &pending).unwrap();
         let err = apply_pending_with(&dir, &exe, "1.17.0", |_, to| {

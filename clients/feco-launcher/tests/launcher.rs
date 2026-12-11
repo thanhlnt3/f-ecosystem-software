@@ -1,4 +1,4 @@
-//! Scenario của spec launcher, chạy với kho TUF thật (feco-tuf + tough) trên đĩa và gói zip thật.
+//! Scenario của spec launcher, chạy với kho TUF thật (veco-tuf + tough) trên đĩa và gói zip thật.
 
 use feco_launcher::broker::{Broker, Issuer, LaunchCode};
 use feco_launcher::events::EventLog;
@@ -293,7 +293,7 @@ async fn package_with_path_traversal_is_rejected() {
 }
 
 /// Thay đổi distribution-upkeep-and-real-email: scenario "Metadata hết hạn" và "Máy chủ đã gia
-/// hạn". Metadata hết hạn không làm F-Launcher báo ngoại tuyến; ký lại thì hết thông báo.
+/// hạn". Metadata hết hạn không làm V-Launcher báo ngoại tuyến; ký lại thì hết thông báo.
 #[tokio::test]
 async fn expired_metadata_is_not_offline_and_clears_after_renewal() {
     let f = Fixture::new().await;
@@ -875,7 +875,7 @@ async fn web_apps_show_everywhere_and_open_their_url() {
 }
 
 /// Thay đổi launcher-self-update: scenario "Có bản launcher mới", "Gói bị sửa", "Không hiện trong
-/// Cửa hàng". Gói F-Launcher được tải qua kho phân phối, kiểm tra, chờ cài, rồi thay tệp đang chạy
+/// Cửa hàng". Gói V-Launcher được tải qua kho phân phối, kiểm tra, chờ cài, rồi thay tệp đang chạy
 /// lúc khởi động lại.
 #[tokio::test]
 async fn self_update_downloads_verifies_and_installs_on_restart() {
@@ -893,7 +893,7 @@ async fn self_update_downloads_verifies_and_installs_on_restart() {
     let update = l
         .self_update("1.17.0")
         .cloned()
-        .expect("có bản F-Launcher mới");
+        .expect("có bản V-Launcher mới");
     assert_eq!(update.version, "99.0.0");
 
     // Gói bị sửa sau khi ký: từ chối, không có gì chờ cài, ghi sự kiện bảo mật.

@@ -43,5 +43,5 @@ Mỗi danh sách của bảng quản trị SHALL có tìm kiếm, lọc theo kho
 
 #### Scenario: Người duyệt app
 - **GIVEN** tài khoản chỉ có vai trò Người duyệt app
-- **WHEN** F-Launcher hỏi vai trò tài khoản
+- **WHEN** V-Launcher hỏi vai trò tài khoản
 - **THEN** `admin_sections` chỉ có mục `reviews` với địa chỉ `/admin/reviews`

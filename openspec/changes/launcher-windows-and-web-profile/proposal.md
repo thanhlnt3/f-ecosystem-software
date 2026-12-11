@@ -3,21 +3,21 @@
 ## Why
 
 Chủ dự án yêu cầu tinh chỉnh tiếp giao diện:
-- **F-Launcher**:
+- **V-Launcher**:
   - nhiều nút còn là chữ, chiếm chỗ và khó nhận ra (nút Cài đặt, nút chuyển Lưới/Danh sách, menu "...");
   - Cài đặt và trang chi tiết app chiếm vùng chính, nên người dùng mất danh sách đang xem;
   - ô trong lưới cao thấp khác nhau theo nội dung, hàng trông lởm chởm.
 - **Trang web**: trang chủ của người đã đăng nhập chỉ là lời chào và một dãy liên kết, chưa ra dáng trang hồ sơ.
 
 Ngoài ra còn hai câu hỏi đã có hướng xử lý:
-- **QUESTIONS 79**: thêm tiếng Pháp cho web để đồng nhất với F-Launcher.
+- **QUESTIONS 79**: thêm tiếng Pháp cho web để đồng nhất với V-Launcher.
 - **QUESTIONS 80**: dashboard quản trị không nên đếm lại toàn bộ danh tính mỗi lần mở.
 
 Môi trường dev cũng mất mọi tài khoản mỗi lần khởi động lại, vì Kratos và Hydra chạy trong bộ nhớ.
 
 ## What Changes
 
-- **F-Launcher**:
+- **V-Launcher**:
   - Nút công cụ dùng **icon kèm tooltip** thay cho chữ: Cài đặt, Lưới, Danh sách, Xóa bộ lọc, Đồng bộ, Đăng xuất, Bảng quản trị, Cổng nhà phát triển, menu thao tác, Mã nguồn, Website, Quay lại bản trước, Gỡ, app trước và sau.
   - Mục thanh bên và nút hành động chính (Mở, Cài, Cập nhật, Đăng nhập) có icon đi kèm chữ.
   - Icon vẽ bằng nét (không phông, không ảnh), theo màu của phong cách đang chọn.

@@ -1,7 +1,7 @@
 //! Adapter VNPAY (tài liệu sandbox.vnpayment.vn/apis, phiên bản 2.1.0):
 //! - Thanh toán: chuyển khách tới `vpcpay.html` với các tham số `vnp_*` sắp tăng dần theo tên,
 //!   mã hóa kiểu form (dấu cách thành `+`), ký HMAC-SHA512 bằng `vnp_HashSecret`.
-//! - IPN: VNPAY gọi GET tới máy chủ F-Eco với cùng cách ký; F-Eco trả JSON `RspCode`.
+//! - IPN: VNPAY gọi GET tới máy chủ V-Eco với cùng cách ký; V-Eco trả JSON `RspCode`.
 //! - Truy vấn (`querydr`) và hoàn tiền (`refund`): POST JSON tới `merchant_webapi/api/transaction`,
 //!   chữ ký là HMAC-SHA512 của các trường nối bằng `|` theo thứ tự trong tài liệu.
 //!

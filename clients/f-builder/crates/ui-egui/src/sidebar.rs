@@ -143,7 +143,7 @@ pub(crate) fn row(ui: &mut Ui, icon: &str, label: &str, status: Option<(egui::Co
     let fold = ui.data(|d| d.get_temp::<bool>(egui::Id::new("sidebar-folded")).unwrap_or(false));
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW_H), Sense::click());
     let h = widgets::hover_t(ui, &resp);
-    // The open row is filled with F-Eco's colour and written in white, as F-Launcher's sidebar.
+    // The open row is filled with V-Eco's colour and written in white, as V-Launcher's sidebar.
     let fill = if on { t.accent } else { theme::mix(egui::Color32::TRANSPARENT, t.hover, h) };
     ui.painter().rect_filled(rect, t.radius, fill);
     let ink = if on { t.on_accent } else { theme::mix(t.text_dim, t.text, h) };

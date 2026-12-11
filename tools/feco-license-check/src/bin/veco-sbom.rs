@@ -1,10 +1,10 @@
-//! `feco-sbom`: SBOM (CycloneDX 1.5 JSON) và `THIRD_PARTY_NOTICES.md` cho một sản phẩm phát hành
+//! `veco-sbom`: SBOM (CycloneDX 1.5 JSON) và `THIRD_PARTY_NOTICES.md` cho một sản phẩm phát hành
 //! (task 15.5), lấy từ cây phụ thuộc thật mà Cargo phân giải cho nền tảng đích.
 //!
 //! ```bash
-//! feco-sbom <gói> <target triple> <thư mục ra> [đường dẫn Cargo.toml]
-//! feco-sbom feco-launcher x86_64-pc-windows-msvc dist/sbom
-//! feco-sbom f-builder x86_64-pc-windows-msvc dist/sbom clients/f-builder/Cargo.toml
+//! veco-sbom <gói> <target triple> <thư mục ra> [đường dẫn Cargo.toml]
+//! veco-sbom feco-launcher x86_64-pc-windows-msvc dist/sbom
+//! veco-sbom f-builder x86_64-pc-windows-msvc dist/sbom clients/f-builder/Cargo.toml
 //! ```
 //!
 //! Chỉ tính phụ thuộc thường (bỏ dev và build-dependencies, vì không đi kèm sản phẩm). Toàn văn
@@ -155,7 +155,7 @@ fn purl(p: &Value) -> String {
 
 fn run(args: &[String]) -> Result<String, String> {
     let [name, target, out_dir, rest @ ..] = args else {
-        return Err("cách dùng: feco-sbom <gói> <target triple> <thư mục ra> [Cargo.toml]".into());
+        return Err("cách dùng: veco-sbom <gói> <target triple> <thư mục ra> [Cargo.toml]".into());
     };
     let meta = metadata(rest.first().map(String::as_str), target)?;
     let pkgs = closure(&meta, rest.first().map(String::as_str), name, target)?;

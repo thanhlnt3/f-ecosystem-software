@@ -1,6 +1,6 @@
 # Quét BinhAI Office trước khi tích hợp
 
-Quét bằng `feco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
+Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
 
 - **Ngày quét**: 23/11/2026
 - **Repo**: https://github.com/binhtran89/Demo_CraftAnything
@@ -36,13 +36,13 @@ Quét bằng `feco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 - **Tệp dự án của công cụ dựng app** (`craft.json`, `investigation.cany/`, `checks/`, `feed.json`, `questions.json`):
   - không có email hay dữ liệu cá nhân;
   - các địa chỉ WhatsApp, Teams, FPT Chat chỉ nằm trong mô tả một ý tưởng app khác, không phải phiên trình duyệt bị chụp lại;
-  - F-Eco không dùng các tệp này.
+  - V-Eco không dùng các tệp này.
   - `app/README.md` có đường dẫn trên máy của tác giả (`/Users/…`). Không ảnh hưởng bảo mật.
-- **Bản dựng sẵn `app/dist`**: F-Eco dựng lại từ mã nguồn (`npm ci --ignore-scripts`, `npm run build`). Bản tự dựng trùng từng tệp với `app/dist` của tác giả: `index-Bg1nCOme.js`, `Office-DsSJV5HI.js`, `index-6yEMx81e.css` và phông chữ. Nghĩa là bản dựng sẵn khớp mã nguồn. Job CI `binhai-office` kiểm lại mỗi lần chạy (`build.sh --verify-dist`).
+- **Bản dựng sẵn `app/dist`**: V-Eco dựng lại từ mã nguồn (`npm ci --ignore-scripts`, `npm run build`). Bản tự dựng trùng từng tệp với `app/dist` của tác giả: `index-Bg1nCOme.js`, `Office-DsSJV5HI.js`, `index-6yEMx81e.css` và phông chữ. Nghĩa là bản dựng sẵn khớp mã nguồn. Job CI `binhai-office` kiểm lại mỗi lần chạy (`build.sh --verify-dist`).
 
 ## Giấy phép
 
-- **Repo**: chưa có tệp giấy phép. Tác giả cho phép F-Eco tích hợp (`NOTICE.md`).
+- **Repo**: chưa có tệp giấy phép. Tác giả cho phép V-Eco tích hợp (`NOTICE.md`).
 - **Thư viện**:
 
   | Giấy phép | Số thư viện |
@@ -55,7 +55,7 @@ Quét bằng `feco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
   | OFL-1.1 | 1 (phông Be Vietnam Pro) |
 
   - `webgl-constants` 1.1.1 không ghi giấy phép trong lockfile, nhưng gói có tệp LICENSE là MIT.
-- **Ngoài danh sách cho phép của F-Eco**, chỉ dùng lúc dựng, không có trong bản phục vụ:
+- **Ngoài danh sách cho phép của V-Eco**, chỉ dùng lúc dựng, không có trong bản phục vụ:
   - `caniuse-lite` (CC-BY-4.0, dữ liệu trình duyệt của công cụ dựng);
   - `graceful-fs` (BlueOak-1.0.0).
 

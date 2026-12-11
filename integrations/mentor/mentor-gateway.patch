@@ -6,8 +6,8 @@ index f550ebf..f783e94 100644
      "httpx>=0.27",
      "arxiv>=2.1",
      "defusedxml>=0.7.1",
-+    "authlib>=1.6",  # BSD-3-Clause; Sign in with F-Eco (OIDC client)
-+    "itsdangerous>=2.2",  # BSD-3-Clause; signed cookie of Starlette's SessionMiddleware (F-Eco sign-in state)
++    "authlib>=1.6",  # BSD-3-Clause; Sign in with V-Eco (OIDC client)
++    "itsdangerous>=2.2",  # BSD-3-Clause; signed cookie of Starlette's SessionMiddleware (V-Eco sign-in state)
      "pypdf>=6.21.3",  # text of paper PDFs for questions (same library as the sandbox pdf_extract script)
  ]
  
@@ -23,7 +23,7 @@ index 125c593..a7b5369 100644
 +
 +
 +async def issue_session(gw: Gateway, user: User) -> dict:
-+    """`{token, user}` for a signed-in user (password or F-Eco). A student's workspace is created first if needed."""
++    """`{token, user}` for a signed-in user (password or V-Eco). A student's workspace is created first if needed."""
      if user.role == "student" and user.provisioned_at is None:
          # the learner workspace (practice evidence lives in it) is created on the first login
          warnings = await asyncio.to_thread(
@@ -33,15 +33,15 @@ index 0000000..0b3e75f
 --- /dev/null
 +++ b/services/gateway/src/mentor_gateway/api/feco_auth.py
 @@ -0,0 +1,176 @@
-+"""Sign in with an F-Eco account: `/api/auth/feco/*`.
++"""Sign in with an V-Eco account: `/api/auth/feco/*`.
 +
 +OIDC authorization code + PKCE with a confidential client. Authlib does the OAuth part (state, nonce, PKCE, code
 +exchange with the client secret, ID token signature through the issuer's JWKS); its state lives in a short signed
 +cookie (Starlette `SessionMiddleware`, see `app.py`).
 +
-+1. The app (web or desktop webview) or F-Launcher opens `GET /api/auth/feco/login?return=<app origin>`.
-+2. F-Eco signs the person in and returns to `GET /api/auth/feco/callback`.
-+3. The callback finds the Mentor account linked to the F-Eco subject, or creates a student account, and sends the
++1. The app (web or desktop webview) or V-Launcher opens `GET /api/auth/feco/login?return=<app origin>`.
++2. V-Eco signs the person in and returns to `GET /api/auth/feco/callback`.
++3. The callback finds the Mentor account linked to the V-Eco subject, or creates a student account, and sends the
 +   browser back to `<app origin>/?feco_code=<one-time code>` (or `?feco_error=<code>`).
 +4. The app trades the code for the usual session token: `POST /api/auth/feco/exchange`.
 +
@@ -85,7 +85,7 @@ index 0000000..0b3e75f
 +
 +
 +def _oauth(request: Request):
-+    """The registered Authlib client, or None when F-Eco sign-in is off."""
++    """The registered Authlib client, or None when V-Eco sign-in is off."""
 +    settings: Settings = request.app.state.gw.settings
 +    if not settings.feco_enabled:
 +        return None
@@ -118,7 +118,7 @@ index 0000000..0b3e75f
 +
 +@router.get("/status")
 +def status(gw: Gateway = Depends(get_gw)) -> dict:
-+    """Whether the sign-in screen shows "Sign in with F-Eco"."""
++    """Whether the sign-in screen shows "Sign in with V-Eco"."""
 +    return {"enabled": gw.settings.feco_enabled}
 +
 +
@@ -134,8 +134,8 @@ index 0000000..0b3e75f
 +    request.session["feco_return"] = origin
 +    try:
 +        return await client.authorize_redirect(request, gw.settings.feco_callback_url)
-+    except Exception:  # F-Eco unreachable (discovery document)
-+        log.exception("F-Eco sign-in: authorize redirect failed")
++    except Exception:  # V-Eco unreachable (discovery document)
++        log.exception("V-Eco sign-in: authorize redirect failed")
 +        return _back(origin, feco_error="feco_unavailable")
 +
 +
@@ -146,13 +146,13 @@ index 0000000..0b3e75f
 +    client = _oauth(request)
 +    if origin is None or client is None:
 +        return JSONResponse({"error": "feco_state"}, status_code=400)
-+    if request.query_params.get("error"):  # the person declined, or F-Eco refused the request
++    if request.query_params.get("error"):  # the person declined, or V-Eco refused the request
 +        request.session.clear()
 +        return _back(origin, feco_error="feco_denied")
 +    try:
 +        token = await client.authorize_access_token(request)
 +    except OAuthError as exc:
-+        log.warning("F-Eco sign-in failed: %s", exc.error)
++        log.warning("V-Eco sign-in failed: %s", exc.error)
 +        request.session.clear()
 +        return _back(origin, feco_error="feco_state" if exc.error == "mismatching_state" else "feco_failed")
 +    request.session.clear()
@@ -165,7 +165,7 @@ index 0000000..0b3e75f
 +        if me.status_code == 200:
 +            name = str(me.json().get("name") or "").strip()
 +    except Exception:  # the name is only a nicety; the account works without it
-+        log.warning("F-Eco sign-in: GET /v1/me failed", exc_info=True)
++        log.warning("V-Eco sign-in: GET /v1/me failed", exc_info=True)
 +    user = _account(gw, subject, name)
 +    code = new_token()
 +    now = gw.clock()
@@ -177,14 +177,14 @@ index 0000000..0b3e75f
 +
 +
 +def _account(gw: Gateway, subject: str, name: str) -> User:
-+    """The account linked to this F-Eco subject; a new student account on the first sign-in."""
++    """The account linked to this V-Eco subject; a new student account on the first sign-in."""
 +    user = gw.users.by_feco_subject(subject)
 +    if user is not None:
 +        return user
 +    username = "feco-" + hashlib.sha256(subject.encode()).hexdigest()[:12]
 +    try:
 +        user = gw.users.create(username=username, password=secrets.token_urlsafe(32), role="student",
-+                               display_name=(name or "F-Eco")[:200])
++                               display_name=(name or "V-Eco")[:200])
 +        return gw.users.update(user.id, feco_subject=subject)
 +    except IntegrityError:  # two first sign-ins at once: the other one created it
 +        found = gw.users.by_feco_subject(subject) or gw.users.by_username(username)
@@ -228,7 +228,7 @@ index a524ad0..345b9e5 100644
          expose_headers=["ETag", "Content-Range", "Accept-Ranges", "Content-Length"],  # the app reads ETag (catalog revalidation)
      )
  
-+    # Short signed cookie (state, nonce, PKCE verifier, where to return) for "Sign in with F-Eco" only.
++    # Short signed cookie (state, nonce, PKCE verifier, where to return) for "Sign in with V-Eco" only.
 +    app.add_middleware(
 +        SessionMiddleware, secret_key=feco_auth.session_secret(settings), session_cookie="mentor_feco",
 +        max_age=600, same_site="lax", https_only=settings.public_base_url.startswith("https://"),
@@ -236,7 +236,7 @@ index a524ad0..345b9e5 100644
 +
      api = APIRouter(prefix="/api")
      api.include_router(auth.router)
-+    api.include_router(feco_auth.router)  # /api/auth/feco (Sign in with F-Eco)
++    api.include_router(feco_auth.router)  # /api/auth/feco (Sign in with V-Eco)
      api.include_router(account.router)
      api.include_router(workspace.router)
      api.include_router(practice_api.router)  # /api/practice
@@ -249,7 +249,7 @@ index eb490df..d0a5517 100644
  
  
 +def _set_role(settings: Settings, username: str, role: str) -> None:
-+    """Teacher accounts are never created by F-Eco sign-in: an admin promotes the account here. Sessions of the
++    """Teacher accounts are never created by V-Eco sign-in: an admin promotes the account here. Sessions of the
 +    account end, so the app signs in again with the new role."""
 +    from sqlalchemy import delete
 +
@@ -279,7 +279,7 @@ index eb490df..d0a5517 100644
      cu.add_argument("--display-name")
      cu.add_argument("--birth-year", type=int)
      cu.add_argument("--language", choices=["vi", "en"])
-+    sr = sub.add_parser("set-role", help="change an account's role (F-Eco accounts start as student)")
++    sr = sub.add_parser("set-role", help="change an account's role (V-Eco accounts start as student)")
 +    sr.add_argument("--username", required=True)
 +    sr.add_argument("--role", required=True, choices=["student", "teacher"])
      sb = sub.add_parser("set-birth-year")
@@ -310,7 +310,7 @@ index 5435a49..cf9cd88 100644
      theme: Mapped[str] = mapped_column(String(8), default="system")  # light | dark | system
      quiet_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # no notifications before this
      provisioned_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)  # learner workspace created
-+    # `sub` of the linked F-Eco account (pairwise per client); set by "Sign in with F-Eco"
++    # `sub` of the linked V-Eco account (pairwise per client); set by "Sign in with V-Eco"
 +    feco_subject: Mapped[str | None] = mapped_column(String(255), nullable=True, unique=True, index=True)
      created_at: Mapped[datetime] = mapped_column(UTCDateTime)
  
@@ -320,7 +320,7 @@ index 5435a49..cf9cd88 100644
  
  
 +class FecoLoginCode(Base):
-+    """One-time code from "Sign in with F-Eco": the callback hands it to the app in the URL, the app trades it
++    """One-time code from "Sign in with V-Eco": the callback hands it to the app in the URL, the app trades it
 +    (POST /api/auth/feco/exchange) for a session token, so the long-lived token never appears in a URL."""
 +
 +    __tablename__ = "feco_login_codes"
@@ -356,10 +356,10 @@ index c8e09de..a7de879 100644
      backup_keep_daily: int = 14
      backup_keep_weekly: int = 8
  
-+    # Sign in with an F-Eco account (OIDC authorization code + PKCE, confidential client). Off unless
-+    # FECO_CLIENT_ID and FECO_CLIENT_SECRET are set (integrations/mentor in the F-Eco repository).
++    # Sign in with an V-Eco account (OIDC authorization code + PKCE, confidential client). Off unless
++    # FECO_CLIENT_ID and FECO_CLIENT_SECRET are set (integrations/mentor in the V-Eco repository).
 +    feco_issuer_url: str = "http://127.0.0.1:4444/"  # FECO_ISSUER_URL: Hydra public URL
-+    feco_server_url: str = "http://127.0.0.1:8080/"  # FECO_SERVER_URL: F-Eco server (GET /v1/me)
++    feco_server_url: str = "http://127.0.0.1:8080/"  # FECO_SERVER_URL: V-Eco server (GET /v1/me)
 +    feco_client_id: str | None = None  # FECO_CLIENT_ID
 +    feco_client_secret: str | None = None  # FECO_CLIENT_SECRET
 +    feco_redirect_uri: str | None = None  # FECO_REDIRECT_URI; default $PUBLIC_BASE_URL/api/auth/feco/callback
@@ -411,10 +411,10 @@ index 0000000..a3ff15e
 --- /dev/null
 +++ b/services/gateway/tests/test_gw_feco_auth.py
 @@ -0,0 +1,210 @@
-+"""Sign in with an F-Eco account (`/api/auth/feco/*`, F-Eco change `mentor-integration`).
++"""Sign in with an V-Eco account (`/api/auth/feco/*`, V-Eco change `mentor-integration`).
 +
-+F-Eco itself is replaced by a fake Authlib client: these tests cover what Mentor does with the result (return
-+address whitelist, account mapping, one-time code). The OIDC round trip against a real F-Eco runs in the F-Eco
++V-Eco itself is replaced by a fake Authlib client: these tests cover what Mentor does with the result (return
++address whitelist, account mapping, one-time code). The OIDC round trip against a real V-Eco runs in the V-Eco
 +repository (integrations/mentor/README.md).
 +"""
 +
@@ -441,7 +441,7 @@ index 0000000..a3ff15e
 +
 +
 +class FakeFeco:
-+    """Stands in for the registered Authlib client: `subject` is who signs in at F-Eco."""
++    """Stands in for the registered Authlib client: `subject` is who signs in at V-Eco."""
 +
 +    def __init__(self):
 +        self.subject = "pairwise-sub-1"
@@ -572,7 +572,7 @@ index 0000000..a3ff15e
 +def test_profile_name_is_optional(fclient, fake):
 +    fake.me_status = 500
 +    body = fclient.post("/api/auth/feco/exchange", json={"code": _sign_in(fclient)["feco_code"]}).json()
-+    assert body["user"]["display_name"] == "F-Eco"
++    assert body["user"]["display_name"] == "V-Eco"
 +
 +
 +def test_expired_code_is_refused_and_cleaned_up(fclient, fake, clock):

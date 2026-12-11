@@ -9,7 +9,7 @@ Operations document for the `platform-support` spec ("Availability", "Backup and
 - **Addresses:**
   - `/status`: public page, available in all 4 languages;
   - `/status.json`: for monitoring tools. The `state` field is `operational` or `outage`; each component has `uptime_24h` and `uptime_30d`.
-- **Components checked** every minute (background task of feco-server):
+- **Components checked** every minute (background task of veco-server):
 
   | Component | How it is checked |
   |---|---|
@@ -21,7 +21,7 @@ Operations document for the `platform-support` spec ("Availability", "Backup and
   - two consecutive failed checks open an incident, and the first passing check closes it;
   - an incident appears on the page within about 2 minutes (the spec requires within 10 minutes);
   - check results are kept for 90 days.
-- **Limitation:** the page runs inside feco-server. When the server or the database goes down completely, the page cannot be opened either. In production an external monitoring service is also needed, for example a separate machine that calls `/healthz` and `/status.json` every minute and alerts the on-call person. The choice of monitoring service is still open (QUESTIONS.md).
+- **Limitation:** the page runs inside veco-server. When the server or the database goes down completely, the page cannot be opened either. In production an external monitoring service is also needed, for example a separate machine that calls `/healthz` and `/status.json` every minute and alerts the on-call person. The choice of monitoring service is still open (QUESTIONS.md).
 
 ## 2. Continuous backup
 

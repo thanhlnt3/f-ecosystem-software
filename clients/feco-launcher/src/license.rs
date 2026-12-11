@@ -4,7 +4,7 @@
 //!   `/etc/machine-id`, macOS `IOPlatformUUID`), băm SHA-256 rồi lấy 32 ký tự hex đầu. Không đọc
 //!   được thì báo lỗi, không bao giờ thay bằng mã ngẫu nhiên (mã ngẫu nhiên đi theo thư mục dữ liệu
 //!   khi bị chép sang máy khác).
-//! - [`InstallLicense`]: giấy phép máy chủ ký Ed25519 cho (người dùng, app, máy). F-Launcher chỉ
+//! - [`InstallLicense`]: giấy phép máy chủ ký Ed25519 cho (người dùng, app, máy). V-Launcher chỉ
 //!   cập nhật và mở app khi giấy phép đúng chữ ký, đúng app, đúng máy này.
 
 use base64::Engine;

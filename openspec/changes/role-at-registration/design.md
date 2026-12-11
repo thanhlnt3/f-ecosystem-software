@@ -1,10 +1,10 @@
 # Design
 
-## J1. Trường vai trò nằm ở F-Eco, không ở Kratos
+## J1. Trường vai trò nằm ở V-Eco, không ở Kratos
 
 Có hai cách:
 - **Thêm trait vào schema danh tính của Kratos**: vai trò xin sẽ nằm mãi trong hồ sơ, người dùng sửa được ở trang cài đặt, và phải sửa schema ở cả Docker lẫn môi trường dev.
-- **Trường của F-Eco trong biểu mẫu**: chọn cách này. feco-server vốn nhận POST của biểu mẫu đăng ký rồi chuyển tiếp tới Kratos, và đã bỏ mọi trường `feco_*` trước khi chuyển. Sau khi Kratos trả 200 kèm `identity.id`, F-Eco tạo yêu cầu vai trò bằng `roles::request_role` có sẵn.
+- **Trường của V-Eco trong biểu mẫu**: chọn cách này. veco-server vốn nhận POST của biểu mẫu đăng ký rồi chuyển tiếp tới Kratos, và đã bỏ mọi trường `feco_*` trước khi chuyển. Sau khi Kratos trả 200 kèm `identity.id`, V-Eco tạo yêu cầu vai trò bằng `roles::request_role` có sẵn.
 
 Các trường:
 
@@ -17,17 +17,17 @@ Các trường:
 ## J2. Kiểm trước khi tạo tài khoản
 
 `submit_flow` (luồng đăng ký) đọc `RoleChoice` từ biểu mẫu trước khi bỏ các trường `feco_*`.
-- `RoleChoice::validate` sai thì không gửi tới Kratos. F-Eco lấy lại luồng và hiện lại trang đăng ký:
+- `RoleChoice::validate` sai thì không gửi tới Kratos. V-Eco lấy lại luồng và hiện lại trang đăng ký:
   - giữ email, tên, vai trò, tên pháp lý, mã số thuế đã nhập (mật khẩu thì không, như mọi lỗi khác);
   - thông báo lỗi nằm dưới ô sai.
 - Kratos trả lỗi (ví dụ mật khẩu yếu): trang hiện lại vẫn giữ lựa chọn vai trò.
 
 ## J3. Sau khi tạo tài khoản
 
-- **Kratos trả 200**: nếu vai trò khác `user`, F-Eco gọi `request_role(subject = identity.id, email, role, note = REGISTRATION_NOTE, org)`.
+- **Kratos trả 200**: nếu vai trò khác `user`, V-Eco gọi `request_role(subject = identity.id, email, role, note = REGISTRATION_NOTE, org)`.
   - Lỗi khi tạo yêu cầu chỉ ghi nhật ký; tài khoản vẫn được tạo, người dùng gửi lại được ở trang Vai trò.
   - `request_role` có sẵn đã lo phần còn lại: ghi `role.request` vào nhật ký kiểm toán, gửi cảnh báo `role_request` cho quản trị viên, mỗi người chỉ một yêu cầu đang chờ.
-- **Email đã có tài khoản**: Kratos trả lỗi `DUPLICATE_IDENTIFIER`. F-Eco hiện cùng trang "Đã gửi email" như đăng ký mới và không tạo yêu cầu.
+- **Email đã có tài khoản**: Kratos trả lỗi `DUPLICATE_IDENTIFIER`. V-Eco hiện cùng trang "Đã gửi email" như đăng ký mới và không tạo yêu cầu.
 - **Trang "Đã gửi email"**: với vai trò cần duyệt thì thêm dòng "Vai trò X cần quản trị viên duyệt..." ở cả hai trường hợp trên. Nhờ vậy trang không cho biết email đã đăng ký hay chưa (spec account-identity, "Email đã được dùng").
 
 ## J4. Trang Phân quyền

@@ -93,7 +93,7 @@ debug = false
 strip = true
 panic = "abort"
 
-# wgpu-hal with a Metal shader-language probe (F-Builder #742; upstream wgpu #10687).
+# wgpu-hal with a Metal shader-language probe (V-Builder #742; upstream wgpu #10687).
 # Remove this once the upstream wgpu release picks a Metal version the compiler accepts. See vendor/wgpu-hal/F_BUILDER.md.
 [patch.crates-io]
 wgpu-hal = { path = "vendor/wgpu-hal" }

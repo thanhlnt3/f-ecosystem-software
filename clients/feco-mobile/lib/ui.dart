@@ -10,7 +10,7 @@ import 'chat_ui.dart';
 import 'i18n.dart';
 import 'models.dart';
 
-/// Màu thương hiệu F-Eco.
+/// Màu thương hiệu V-Eco.
 const brandTeal = Color(0xFF0F6B5C);
 const brandOrange = Color(0xFFF37021);
 
@@ -22,7 +22,7 @@ class FecoApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: state,
     builder: (context, _) => MaterialApp(
-      title: 'F-Launcher',
+      title: 'V-Launcher',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: brandTeal),
@@ -102,7 +102,7 @@ class _HomePageState extends State<HomePage> {
       s.t('tab.account'),
     ];
     if (_tab >= titles.length) _tab = titles.length - 1;
-    // Tab Ví chiếm chỗ thứ ba khi F-Coin bật.
+    // Tab Ví chiếm chỗ thứ ba khi V-Coin bật.
     final w = s.fcoin ? 1 : 0;
     final unread = s.notifications.where((n) => !n.read).length;
     final chatUnread = s.chatUnread;
@@ -387,11 +387,11 @@ class StoreTile extends StatelessWidget {
     final s = state;
     final price = s.priceOf(app);
     final owned = s.owns(app.id);
-    // F-Coin bật và app có giá F-Coin: mua bằng F-Coin ngay trong app.
+    // V-Coin bật và app có giá V-Coin: mua bằng V-Coin ngay trong app.
     final mustBuy = price > 0 && !owned && s.fcoin;
     final actions = <Widget>[];
     if (app.priceVnd > 0 && !owned && !mustBuy) {
-      // Giá bằng ₫ (vnd-prices-and-device-licenses): trả qua cổng trên trang F-Store.
+      // Giá bằng ₫ (vnd-prices-and-device-licenses): trả qua cổng trên trang V-Store.
       actions.add(
         FilledButton(
           key: Key('buy-vnd-${app.id}'),
@@ -400,7 +400,7 @@ class StoreTile extends StatelessWidget {
         ),
       );
     } else if (price > 0 && !owned && !s.fcoin) {
-      // F-Coin đang ẩn: app có giá chưa mua thì chưa mở bán (hide-fcoin).
+      // V-Coin đang ẩn: app có giá chưa mua thì chưa mở bán (hide-fcoin).
       actions.add(
         OutlinedButton(
           key: Key('not-for-sale-${app.id}'),
@@ -754,7 +754,7 @@ class AccountPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    a?.name ?? 'F-Launcher',
+                    a?.name ?? 'V-Launcher',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   if (a != null)

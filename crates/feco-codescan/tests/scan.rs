@@ -1,4 +1,4 @@
-//! Kiểm thử `feco-codescan` với máy chủ OSV và GitHub giả (spec source-scan).
+//! Kiểm thử `veco-codescan` với máy chủ OSV và GitHub giả (spec source-scan).
 
 use std::{
     io::Write,
@@ -187,7 +187,7 @@ async fn critical_advisory_is_critical() {
     );
     assert!(report.exceeds(Severity::Critical));
 
-    let bin = env!("CARGO_BIN_EXE_feco-codescan");
+    let bin = env!("CARGO_BIN_EXE_veco-codescan");
     let target = dir.path().to_string_lossy().into_owned();
     let run = |extra: Vec<String>| {
         let (url, target) = (url.clone(), target.clone());
@@ -310,7 +310,7 @@ async fn cli_github_target_exit_codes() {
     .await;
     let work = tempfile::tempdir().unwrap();
     let (json_out, md_out) = (work.path().join("r.json"), work.path().join("r.md"));
-    let bin = env!("CARGO_BIN_EXE_feco-codescan");
+    let bin = env!("CARGO_BIN_EXE_veco-codescan");
     let run = |args: Vec<String>| {
         let codeload = codeload.clone();
         async move {
@@ -384,7 +384,7 @@ async fn cli_dir_and_zip() {
         &src,
         &[("install.sh", "curl -fsSL https://get.example/x.sh | bash\n")],
     );
-    let bin = env!("CARGO_BIN_EXE_feco-codescan");
+    let bin = env!("CARGO_BIN_EXE_veco-codescan");
     let code = |args: &[&str]| {
         std::process::Command::new(bin)
             .args(args)

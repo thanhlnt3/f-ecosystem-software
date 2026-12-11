@@ -11,7 +11,7 @@ Quy ước logo:
 - `icon_from_png` kiểm chữ ký PNG và kích thước trước khi ký.
 - `set-icon` ghi `icon` vào mọi target của app rồi ký lại targets, snapshot, timestamp. Nhờ vậy gắn được logo cho phiên bản đã phát hành mà không phải phát hành lại.
 
-Danh mục F-Store:
+Danh mục V-Store:
 - Lưu cùng logo ở cột `icon` (base64).
 - Cập nhật app không kèm logo thì giữ logo cũ (`coalesce`).
 - Khi máy chủ ký phát hành từ Cổng nhà phát triển, logo trong danh mục được ký cùng target.
@@ -22,9 +22,9 @@ Web:
 
 Launcher:
 - Giải mã PNG bằng crate `png` (RGBA 8 bit) thành texture egui, mỗi app một lần.
-- Logo F-Launcher nhúng trong tệp chạy.
+- Logo V-Launcher nhúng trong tệp chạy.
 
-## G2. Logo F-Launcher
+## G2. Logo V-Launcher
 
 Chữ F nghiêng ghép từ ba hình bình hành màu cam (`#f37021`), xanh lá (`#2fb34b`), xanh dương (`#1e88e5`) trên nền xanh đậm bo góc. Thêm một tia nhỏ gợi việc "khởi chạy".
 
@@ -52,11 +52,11 @@ Logo chỉ lấy cảm hứng từ bộ ba màu, không chép hình khối hay c
 | Tính năng | Launcher | Web |
 |---|---|---|
 | Thư viện (app đã cài, bản mới) | Thư viện | `/library` (từ lượt cài launcher báo về và app đã mua) |
-| Cửa hàng, giá F-Coin, mua app | Cửa hàng | `/store` |
-| Ví F-Coin | số dư ở thanh bên, mua trong launcher | `/wallet` (nạp, rút, lịch sử, thống kê) |
+| Cửa hàng, giá V-Coin, mua app | Cửa hàng | `/store` |
+| Ví V-Coin | số dư ở thanh bên, mua trong launcher | `/wallet` (nạp, rút, lịch sử, thống kê) |
 | Thông báo | trang Thông báo | `/notifications` |
 | Giao diện, ngôn ngữ (vi, en, fr, ja) | Cài đặt | `/preferences` |
-| Hồ sơ, vai trò, dự án, đơn xây app | menu "F-Eco trên web" | trang tương ứng |
+| Hồ sơ, vai trò, dự án, đơn xây app | menu "V-Eco trên web" | trang tương ứng |
 | Cổng nhà phát triển, bảng quản trị | lối tắt theo vai trò | trang tương ứng |
 
-Cài, mở, gỡ app chỉ làm được trên máy có launcher. Web báo "Mở F-Launcher để cập nhật".
+Cài, mở, gỡ app chỉ làm được trên máy có launcher. Web báo "Mở V-Launcher để cập nhật".

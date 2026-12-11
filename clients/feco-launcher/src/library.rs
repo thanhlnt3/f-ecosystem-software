@@ -376,7 +376,7 @@ mod tests {
             info: AppInfo {
                 summary: Some(format!("Mô tả của {title}")),
                 category: Some(category.into()),
-                developer: Some("F-Eco".into()),
+                developer: Some("V-Eco".into()),
                 ..AppInfo::default()
             },
             installed_at: Timestamp::from_second(installed).unwrap(),
@@ -414,7 +414,7 @@ mod tests {
             ..Query::default()
         };
         assert_eq!(arrange(&apps, &q("nang suat")).len(), 2);
-        assert_eq!(arrange(&apps, &q("f-eco")).len(), 4);
+        assert_eq!(arrange(&apps, &q("v-eco")).len(), 4);
         assert_eq!(titles(arrange(&apps, &q("mo ta cua bottom"))), ["bottom"]);
         // Scenario "Không có kết quả".
         let none = q("khong co app nay");

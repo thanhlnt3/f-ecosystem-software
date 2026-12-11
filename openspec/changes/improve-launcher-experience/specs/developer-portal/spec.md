@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bổ sung cho capability `developer-portal` (thay đổi `add-f-ecosystem-platform`): thông tin hiển thị trong metadata phát hành, và cách đưa app mã nguồn mở có sẵn vào F-Eco.
+Bổ sung cho capability `developer-portal` (thay đổi `add-f-ecosystem-platform`): thông tin hiển thị trong metadata phát hành, và cách đưa app mã nguồn mở có sẵn vào V-Eco.
 
 ## ADDED Requirements
 
@@ -26,20 +26,20 @@ Các trường này MUST được ký cùng mã băm của gói. Manifest `f-app
 - **THEN** manifest bị từ chối với lỗi "source không hợp lệ: phải là địa chỉ https://"
 
 ### Requirement: App mã nguồn mở dựng từ mã nguồn bên ngoài
-Nhà phát triển SHALL đưa được một app mã nguồn mở có sẵn (ví dụ trên GitHub) vào F-Eco theo cùng quy trình với mọi app con: manifest, nộp, kiểm duyệt, ký TUF.
+Nhà phát triển SHALL đưa được một app mã nguồn mở có sẵn (ví dụ trên GitHub) vào V-Eco theo cùng quy trình với mọi app con: manifest, nộp, kiểm duyệt, ký TUF.
 
 Khi manifest có `source`:
 - gói nộp lên MUST chứa ít nhất một file giấy phép gốc (`LICENSE*`, `COPYING*` hoặc `NOTICE*`) ở bất kỳ thư mục nào trong gói;
-- `f-dev pack` MUST từ chối gói thiếu file này.
+- `v-dev pack` MUST từ chối gói thiếu file này.
 
-App không dùng F-SDK MUST không khai báo scope, và launcher mở app mà không cần mã khởi chạy.
+App không dùng V-SDK MUST không khai báo scope, và launcher mở app mà không cần mã khởi chạy.
 
 #### Scenario: Gói thiếu giấy phép gốc
 - **GIVEN** manifest có `source = "https://github.com/ilai-deutel/kibi"`
-- **WHEN** nhà phát triển chạy `f-dev pack` với thư mục chỉ có `kibi.exe`
-- **THEN** f-dev báo lỗi gói thiếu file giấy phép gốc và không tạo gói
+- **WHEN** nhà phát triển chạy `v-dev pack` với thư mục chỉ có `kibi.exe`
+- **THEN** v-dev báo lỗi gói thiếu file giấy phép gốc và không tạo gói
 
-#### Scenario: App ngoài không dùng F-SDK
+#### Scenario: App ngoài không dùng V-SDK
 - **GIVEN** app "bottom" dựng từ mã nguồn GitHub, manifest không có scope
 - **WHEN** người dùng cài và bấm Mở trong launcher
 - **THEN** app chạy, không có màn hình đồng ý, và launcher không xin mã khởi chạy cho app
@@ -50,12 +50,12 @@ Manifest `f-app.toml` SHALL nhận thêm các trường không bắt buộc:
 - `features`: danh sách tối đa 12 dòng, mỗi dòng tối đa 120 ký tự;
 - `release_notes`: các thay đổi của phiên bản, tối đa 2.000 ký tự.
 
-Khi ký target, nền tảng SHALL ghi thêm vào metadata TUF: giới thiệu (`description`), tính năng, website, ghi chú phát hành, giấy phép và thời điểm phát hành. Ghi chú phát hành SHALL đồng thời là lịch sử thay đổi của phiên bản trên F-Store.
+Khi ký target, nền tảng SHALL ghi thêm vào metadata TUF: giới thiệu (`description`), tính năng, website, ghi chú phát hành, giấy phép và thời điểm phát hành. Ghi chú phát hành SHALL đồng thời là lịch sử thay đổi của phiên bản trên V-Store.
 
 #### Scenario: Phát hành có ghi chú
 - **GIVEN** manifest của "Ghi chú" 1.1.0 có `release_notes = "Thêm tìm kiếm"` và hai dòng `features`
 - **WHEN** phiên bản được duyệt và phát hành
-- **THEN** target TUF có `release_notes`, hai `features`, `license` và `released_at`, và trang F-Store của phiên bản hiện "Thêm tìm kiếm" trong lịch sử thay đổi
+- **THEN** target TUF có `release_notes`, hai `features`, `license` và `released_at`, và trang V-Store của phiên bản hiện "Thêm tìm kiếm" trong lịch sử thay đổi
 
 #### Scenario: Tính năng quá dài
 - **WHEN** manifest có 13 dòng `features`

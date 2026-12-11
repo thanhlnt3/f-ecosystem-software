@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Đưa thêm app vào môi trường dev của F-Launcher (thay đổi improve-launcher-experience, task 3.2).
+# Đưa thêm app vào môi trường dev của V-Launcher (thay đổi improve-launcher-experience, task 3.2).
 # Cần đã chạy `scripts/dev-launcher.sh setup` (kho TUF, khóa) và Hydra đang chạy.
 #
 #   scripts/dev-apps.sh github <owner/repo> <tag-hoặc-commit> --id ID --name TÊN --bin FILE \
@@ -18,8 +18,8 @@
 #                                   # MENTOR_SKIP_WEB=1: chỉ đăng bản desktop
 #
 # Mã nguồn tải về và bản dựng nằm ngoài repo, trong $FECO_EXT_DIR (mặc định ~/.feco-dev-ext), để
-# Cargo không coi chúng là một phần workspace của F-Eco. Chỉ dùng cho dev: bản phát hành thật đi
-# qua f-dev, kiểm duyệt và máy chủ ký (docs/integration-guide.md).
+# Cargo không coi chúng là một phần workspace của V-Eco. Chỉ dùng cho dev: bản phát hành thật đi
+# qua v-dev, kiểm duyệt và máy chủ ký (docs/integration-guide.md).
 set -euo pipefail
 # shellcheck source=dev-launcher.sh
 source "$(dirname "$0")/dev-launcher.sh"
@@ -94,7 +94,7 @@ publish_app() {
   catalog_entry
 }
 
-# Ghi app và phiên bản vào danh mục F-Store (dùng biến cục bộ của publish_app).
+# Ghi app và phiên bản vào danh mục V-Store (dùng biến cục bộ của publish_app).
 catalog_entry() {
   local json="$DEV/catalog-$id.json" extra=""
   # Trường tùy chọn dựng trước: trong heredoc, dấu nháy bên trong ${VAR:+...} bị bash bỏ đi.
@@ -169,7 +169,7 @@ github() {
   printf 'Dựng từ https://github.com/%s tại %s\nGiấy phép: %s\n' "$repo" "$ref" "$license" \
     > "$pkg/SOURCE.txt"
   # 4. Client OAuth chỉ để có mục trong danh mục; target TUF không có client_id nên launcher mở
-  #    app mà không xin mã khởi chạy (app không dùng F-SDK).
+  #    app mà không xin mã khởi chạy (app không dùng V-SDK).
   ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\"],
     \"response_types\":[\"code\"],\"scope\":\"openid\",\"redirect_uris\":[\"http://127.0.0.1:9/unused\"],
     \"token_endpoint_auth_method\":\"none\",\"metadata\":{\"developer\":$(json_str "$developer")}}"
@@ -201,7 +201,7 @@ binhai() {
   NOTES="Bản tích hợp đầu tiên: dựng từ mã nguồn tại commit 86a1fa3, đã quét bảo mật (integrations/binhai-office/SCAN.md)."
   publish_app "$id" "$name" "$version" "$pkg" "webapp.json" "" \
     "Bản thử phòng AI với 18 agent và văn phòng 3D, chạy trong trình duyệt." productivity "binhtran89" \
-    "Chưa công bố giấy phép (tác giả cho phép F-Eco tích hợp)" "https://github.com/binhtran89/Demo_CraftAnything" \
+    "Chưa công bố giấy phép (tác giả cho phép V-Eco tích hợp)" "https://github.com/binhtran89/Demo_CraftAnything" \
     "false" "web-binhai-office"
   WEB_URL=""
   cat >&2 <<ENVEOF
@@ -224,15 +224,15 @@ vpdf() {
   WEBSITE="https://github.com/thanhlnt3/vpdf"
   DESCRIPTION="VPdf là ứng dụng đọc PDF trên Windows, chạy offline: mở file kể cả có mật khẩu hoặc hỏng, cuộn và phóng 10%–6400%, ảnh thu nhỏ, mục lục, nhiều tab, sao chép chữ, và tìm chữ khi đang gõ (gõ không dấu vẫn ra chữ có dấu). Dựng hình bằng PDFium."
   FEATURES="Tìm khi đang gõ, gõ không dấu ra chữ có dấu|Mở file có mật khẩu, tự sửa file hỏng nhẹ|Phóng 10%–6400%, ảnh thu nhỏ, mục lục tiếng Việt|Nhiều tab, nhớ vị trí đọc|Chạy offline, không cần tài khoản"
-  NOTES="Bản 0.2.0 của VPdf: tìm chữ khi đang gõ, tìm tiếng Việt không dấu, tùy chọn phân biệt dấu, hoa thường, khớp nguyên từ. Gói do F-Eco dựng từ mã nguồn tại tag v0.2.0 (integrations/vpdf)."
+  NOTES="Bản 0.2.0 của VPdf: tìm chữ khi đang gõ, tìm tiếng Việt không dấu, tùy chọn phân biệt dấu, hoa thường, khớp nguyên từ. Gói do V-Eco dựng từ mã nguồn tại tag v0.2.0 (integrations/vpdf)."
   publish_app "$id" "$name" "$version" "$pkg" "vpdf-app.exe" "" \
     "Đọc PDF offline, tìm tiếng Việt không dấu." productivity "thanhlnt3" \
     "MIT OR Apache-2.0" "https://github.com/thanhlnt3/vpdf" "false" "desktop-vpdf"
 }
 
-# Mentor (thay đổi mentor-integration): một app, hai target. Target `web` mở thẳng đăng nhập F-Eco
+# Mentor (thay đổi mentor-integration): một app, hai target. Target `web` mở thẳng đăng nhập V-Eco
 # của gateway Mentor; target desktop (Windows) lấy từ gói `mentor-<phiên bản>-windows-x64.zip` do CI
-# của F-Eco dựng (đặt MENTOR_DESKTOP_ZIP). Mã Mentor không nằm trong gói web.
+# của V-Eco dựng (đặt MENTOR_DESKTOP_ZIP). Mã Mentor không nằm trong gói web.
 mentor() {
   need_repo
   build
@@ -254,16 +254,16 @@ mentor() {
     client="$(cat "$id_file")"
   fi
   local pkg="$EXT/pkg/$id"
-  local license="Chưa công bố giấy phép (tác giả cho phép F-Eco tích hợp)"
+  local license="Chưa công bố giấy phép (tác giả cho phép V-Eco tích hợp)"
   local source="https://github.com/katD2707/agent-mentor-maximum-experience"
   local summary="Học tập cho học sinh lớp 1 tới đại học và giáo viên: khóa học, luyện tập, hỏi đáp, kế hoạch học."
   ICON="$ROOT/assets/logos/mentor-128.png"
   WEBSITE=""
-  DESCRIPTION="Mentor là ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Học sinh có khóa học, luyện tập, hỏi đáp với trợ lý Mực và theo dõi tiến độ; giáo viên đưa tài liệu lên và duyệt khóa học do AI soạn. Bản web đăng nhập bằng tài khoản F-Eco. Bản desktop Windows tự chứa (gateway chạy cùng ứng dụng), tạo tài khoản Mentor ngay trên máy; khóa học tải từ danh mục của Mentor trên Google Drive, tính năng AI dùng khóa do người dùng nhập."
-  FEATURES="Khóa học theo độ tuổi, bài học từng bước|Luyện tập có ôn tập ngắt quãng|Hỏi đáp với trợ lý Mực|Kế hoạch học và nhắc giờ học|Giáo viên soạn khóa học cùng AI|Đăng nhập bằng tài khoản F-Eco"
-  NOTES="Bản tích hợp đầu tiên với F-Eco: đăng nhập bằng tài khoản F-Eco (bản vá trong integrations/mentor)."
+  DESCRIPTION="Mentor là ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Học sinh có khóa học, luyện tập, hỏi đáp với trợ lý Mực và theo dõi tiến độ; giáo viên đưa tài liệu lên và duyệt khóa học do AI soạn. Bản web đăng nhập bằng tài khoản V-Eco. Bản desktop Windows tự chứa (gateway chạy cùng ứng dụng), tạo tài khoản Mentor ngay trên máy; khóa học tải từ danh mục của Mentor trên Google Drive, tính năng AI dùng khóa do người dùng nhập."
+  FEATURES="Khóa học theo độ tuổi, bài học từng bước|Luyện tập có ôn tập ngắt quãng|Hỏi đáp với trợ lý Mực|Kế hoạch học và nhắc giờ học|Giáo viên soạn khóa học cùng AI|Đăng nhập bằng tài khoản V-Eco"
+  NOTES="Bản tích hợp đầu tiên với V-Eco: đăng nhập bằng tài khoản V-Eco (bản vá trong integrations/mentor)."
   # Target desktop trước: catalog_entry của target web ghi web_url sau cùng.
-  # Bản desktop có thể khác phiên bản bản web (ví dụ desktop 0.2.4 tự chứa, web 0.2.2 đã vá đăng nhập F-Eco).
+  # Bản desktop có thể khác phiên bản bản web (ví dụ desktop 0.2.4 tự chứa, web 0.2.2 đã vá đăng nhập V-Eco).
   local desktop_version="${MENTOR_DESKTOP_VERSION:-$version}"
   if [[ -n "${MENTOR_DESKTOP_ZIP:-}" ]]; then
     [[ -f "$MENTOR_DESKTOP_ZIP" ]] || { echo "không thấy $MENTOR_DESKTOP_ZIP" >&2; exit 1; }

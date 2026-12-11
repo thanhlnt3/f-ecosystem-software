@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Build, sign and package F-Builder for Windows.
+  Build, sign and package V-Builder for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
     f-builder-<version>-windows-<arch>.msi            per-machine installer (WiX v5)
-    f-builder-<version>-windows-<arch>-portable.zip   f-builder.exe (+ f-builder-cli.exe), portable.txt and the licences
+    f-builder-<version>-windows-<arch>-portable.zip   v-builder.exe (+ v-builder-cli.exe), portable.txt and the licences
 
-  f-builder-cli.exe is built and shipped once apps/f-builder-cli exists in the workspace.
+  v-builder-cli.exe is built and shipped once apps/f-builder-cli exists in the workspace.
 
   The binaries link the C runtime statically (+crt-static), so neither the MSI nor the portable
   zip needs the Visual C++ redistributable. Signing is delegated to sign.ps1 (skipped with a
@@ -58,16 +58,17 @@ if (-not $env:F_BUILDER_BUILD_DATE) { $env:F_BUILDER_BUILD_DATE = (Get-Date).ToU
 
 # The headless CLI ships next to the app once apps/f-builder-cli exists.
 $HasCli = Test-Path (Join-Path $Root 'apps\f-builder-cli\Cargo.toml')
-$Bins = @('f-builder'); if ($HasCli) { $Bins += 'f-builder-cli' }
+$Bins = @('v-builder'); if ($HasCli) { $Bins += 'v-builder-cli' }
 
-Write-Output "F-Builder $Version for Windows $Arch ($Target): $($Bins -join ', ')"
+Write-Output "V-Builder $Version for Windows $Arch ($Target): $($Bins -join ', ')"
 
 if (-not $SkipBuild) {
   # Static CRT: no VC++ redistributable needed. Scoped to the target so host build scripts and
   # proc-macros are unaffected.
   $flagVar = 'CARGO_TARGET_' + ($Target.ToUpper() -replace '-', '_') + '_RUSTFLAGS'
   [Environment]::SetEnvironmentVariable($flagVar, '-C target-feature=+crt-static')
-  $pkgs = @(); foreach ($b in $Bins) { $pkgs += @('-p', $b) }
+  # Packages keep their f-builder names; the binaries are v-builder*.
+  $pkgs = @(); foreach ($b in $Bins) { $pkgs += @('-p', ('f-' + $b.Substring(2))) }
   Invoke-Native "cargo build ($Target)" { cargo build --release --locked @pkgs --target $Target }
 }
 
@@ -83,7 +84,7 @@ function Get-PeHeader([string] $Path) {
   return @{ Machine = [BitConverter]::ToUInt16($bytes, $pe + 4); Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C) }
 }
 $Machine = switch ($Arch) { 'x64' { 0x8664 } 'x86' { 0x14C } 'arm64' { 0xAA64 } }
-$checks = @(, @('f-builder.exe', 2)); if ($HasCli) { $checks += , @('f-builder-cli.exe', 3) }
+$checks = @(, @('v-builder.exe', 2)); if ($HasCli) { $checks += , @('v-builder-cli.exe', 3) }
 foreach ($check in $checks) {
   $h = Get-PeHeader (Join-Path $Bin $check[0])
   if ($h.Machine -ne $Machine) { throw "$($check[0]) is for machine 0x$('{0:X}' -f $h.Machine), expected 0x$('{0:X}' -f $Machine) ($Arch)" }
@@ -99,7 +100,7 @@ foreach ($exe in $Exes) { Copy-Item (Join-Path $Bin $exe) $Stage }
 & (Join-Path $PSScriptRoot 'sign.ps1') @($Exes | ForEach-Object { Join-Path $Stage $_ })
 
 # ---- MSI ---------------------------------------------------------------------------------------
-# The setup wizard's art, drawn here from the app icon so the MSI shows F-Builder rather than
+# The setup wizard's art, drawn here from the app icon so the MSI shows V-Builder rather than
 # WiX's stock bitmaps: a 493x58 banner across the top of the inner pages (the page title is drawn
 # over its left side, so that stays white) and a 493x312 backdrop for the Welcome and Finish pages
 # (their text sits on the right; the left 164 px are ours). Both must be 24-bit BMPs.
@@ -168,7 +169,7 @@ Get-ChildItem -Path (Join-Path $Root 'assets\fonts') -Filter 'OFL-*.txt' -ErrorA
 if ($env:F_BUILDER_FONTS_DIR) {
   Get-ChildItem -Path (Join-Path $env:F_BUILDER_FONTS_DIR 'fonts\*\OFL.txt') -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName (Join-Path $Portable "OFL-$($_.Directory.Name).txt") }
 }
-# portable.txt beside f-builder.exe switches on portable mode: settings, logs and the engine
+# portable.txt beside v-builder.exe switches on portable mode: settings, logs and the engine
 # store go to FBuilderData\ next to the exe instead of %APPDATA% (crates/engine/src/settings.rs).
 Copy-Item (Join-Path $PSScriptRoot 'portable.txt') $Portable
 $Zip = Join-Path $Dist "f-builder-$Version-windows-$Arch-portable.zip"
@@ -178,9 +179,9 @@ Compress-Archive -Path $Portable -DestinationPath $Zip
 # Smoke-test the CLI when this machine can run it. An ARM64 build made on an x64 runner can't run
 # here; .github/workflows/windows-arm64.yml installs and runs it on ARM64 instead.
 $HostArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
-$Smoke = if ($HasCli) { 'f-builder-cli.exe' } else { 'f-builder.exe' }
+$Smoke = if ($HasCli) { 'v-builder-cli.exe' } else { 'v-builder.exe' }
 if ($Arch -ne 'arm64' -or $HostArch -eq 'arm64') {
-  # f-builder.exe is a GUI-subsystem exe: pipe it so PowerShell waits and shows its --version output.
+  # v-builder.exe is a GUI-subsystem exe: pipe it so PowerShell waits and shows its --version output.
   Invoke-Native "$Smoke --version" { & (Join-Path $Stage $Smoke) --version | Out-Host }
 } else {
   Write-Output "skipping $Smoke --version: an $Arch build doesn't run on this $HostArch machine"

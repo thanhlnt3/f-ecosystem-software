@@ -1,19 +1,19 @@
-# F-EcoSystem-Software (F-Eco)
+# V-EcoSystem-Software (V-Eco)
 
-Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**F-Builder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
+Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**V-Builder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.23.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào F-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào F-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, F-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
+> **Phiên bản 1.23.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
-> - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong F-Launcher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
-> - **F-Coin đang tạm ẩn** trên web, F-Launcher và điện thoại (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
+> - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong V-Launcher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
+> - **V-Coin đang tạm ẩn** trên web, V-Launcher và điện thoại (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
 > - Tài khoản: đăng ký, xác minh email, đăng nhập, chống dò mật khẩu, xác thực hai lớp (TOTP, mã khôi phục), thiết bị đang đăng nhập, khôi phục mật khẩu, xóa tài khoản sau 30 ngày chờ.
 > - Đăng nhập một lần cho app con qua OAuth 2.0/OIDC, màn hình đồng ý theo scope, API `/v1/me`, trang ứng dụng đã kết nối, thu hồi quyền, webhook, xuất dữ liệu cá nhân.
-> - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như F-Launcher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
+> - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như V-Launcher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
 > - Trang trạng thái công khai (`/status`, `/status.json`), diễn tập sao lưu và khôi phục (`scripts/backup-drill.sh`), kiểm thử tải `/v1/me` ([biên bản](docs/reports/2026-11-15-performance.md)).
 > - Bảo mật: HSTS và header bảo vệ, mã hóa dữ liệu nhạy cảm khi lưu (AES-256-GCM), giới hạn tần suất, nhật ký kiểm toán chỉ ghi thêm, cảnh báo đăng nhập từ thiết bị mới. Quy trình xử lý sự cố: [`docs/security/incident-response.md`](docs/security/incident-response.md).
-> - Chuỗi tin cậy cho gói cài đặt theo TUF (dùng `tough`): ký phiên bản đã duyệt, thu hồi tới launcher trong 1 giờ, chặn gói hoặc metadata bị sửa, rollback, đóng băng; xoay khóa targets và root (ngưỡng 2/3). Công cụ `feco-tuf`, quy trình giữ khóa: [`docs/security/tuf-keys.md`](docs/security/tuf-keys.md).
-> - F-Launcher (Rust + egui):
+> - Chuỗi tin cậy cho gói cài đặt theo TUF (dùng `tough`): ký phiên bản đã duyệt, thu hồi tới launcher trong 1 giờ, chặn gói hoặc metadata bị sửa, rollback, đóng băng; xoay khóa targets và root (ngưỡng 2/3). Công cụ `veco-tuf`, quy trình giữ khóa: [`docs/security/tuf-keys.md`](docs/security/tuf-keys.md).
+> - V-Launcher (Rust + egui):
 >   - đăng nhập qua trình duyệt, nhớ đăng nhập qua khởi động lại máy;
 >   - cài, cập nhật, quay lại, gỡ app con có xác minh TUF; chạy được khi ngoại tuyến; chặn phiên bản bị thu hồi;
 >   - mở app con bằng mã khởi chạy dùng một lần; mở app chạy trong terminal ở cửa sổ riêng;
@@ -25,30 +25,30 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 >   - hiện vai trò nền tảng, lối tắt tới Cổng nhà phát triển và Bảng quản trị theo vai trò;
 >   - trang chi tiết app (giới thiệu, tính năng, có gì mới, thông tin phiên bản, nền tảng, nút
 >     cài, mở, gỡ), chuyển sang app trước hoặc sau bằng nút hay phím mũi tên.
-> - F-Store (`/store`): danh mục app đã duyệt, tìm không phân biệt dấu tiếng Việt, lọc theo danh mục, hệ điều hành, giá, nhà phát triển đã xác minh; trang chi tiết có scope dữ liệu kèm mục đích, license, chính sách quyền riêng tư, lịch sử thay đổi; đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi phạm.
+> - V-Store (`/store`): danh mục app đã duyệt, tìm không phân biệt dấu tiếng Việt, lọc theo danh mục, hệ điều hành, giá, nhà phát triển đã xác minh; trang chi tiết có scope dữ liệu kèm mục đích, license, chính sách quyền riêng tư, lịch sử thay đổi; đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi phạm.
 >
-> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `f-dev`, kiểm tra chữ ký mã, kênh stable/beta và phát hành dần theo phần trăm, số liệu tổng hợp.
-> - Kiểm duyệt: hàng đợi kiểm tra tự động (quét mã độc bằng engine chữ ký của F-Eco và ClamAV, chữ ký mã, kiến trúc, packer), quy tắc duyệt thủ công hay tự động, chính sách nội dung (`/policy/content`), từ chối kèm điều khoản và cách sửa, kháng nghị, gỡ khẩn cấp, quét lại 7 ngày (cả gói lẫn lỗ hổng thư viện trong mã nguồn đã nộp; lỗ hổng mới được báo cho nhà phát triển và hiện ở mục "Cảnh báo kiểm duyệt" của trang Hàng chờ duyệt).
-> - F-SDK cho Rust, C (ABI ổn định), Python và TypeScript/Node.js: đăng nhập bằng mã khởi chạy của launcher hoặc qua trình duyệt (PKCE), tự làm mới token, `/v1/me`, kiểm tra quyền sử dụng (`/v1/entitlements`), báo lỗi khi chạy, kiểm chữ ký webhook. App dùng thư viện OIDC chuẩn không cần F-SDK. Mã lỗi thống nhất, liệt kê ở `/developer/docs`.
+> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `v-dev`, kiểm tra chữ ký mã, kênh stable/beta và phát hành dần theo phần trăm, số liệu tổng hợp.
+> - Kiểm duyệt: hàng đợi kiểm tra tự động (quét mã độc bằng engine chữ ký của V-Eco và ClamAV, chữ ký mã, kiến trúc, packer), quy tắc duyệt thủ công hay tự động, chính sách nội dung (`/policy/content`), từ chối kèm điều khoản và cách sửa, kháng nghị, gỡ khẩn cấp, quét lại 7 ngày (cả gói lẫn lỗ hổng thư viện trong mã nguồn đã nộp; lỗ hổng mới được báo cho nhà phát triển và hiện ở mục "Cảnh báo kiểm duyệt" của trang Hàng chờ duyệt).
+> - V-SDK cho Rust, C (ABI ổn định), Python và TypeScript/Node.js: đăng nhập bằng mã khởi chạy của launcher hoặc qua trình duyệt (PKCE), tự làm mới token, `/v1/me`, kiểm tra quyền sử dụng (`/v1/entitlements`), báo lỗi khi chạy, kiểm chữ ký webhook. App dùng thư viện OIDC chuẩn không cần V-SDK. Mã lỗi thống nhất, liệt kê ở `/developer/docs`.
 >
-> - Đơn xây app theo yêu cầu (`/orders`): gửi yêu cầu kèm tệp (tối đa 200 MB) và chấp nhận Điều khoản dịch vụ xây app (bản nháp), báo giá theo mốc (đặt cọc ≤ 30%, hạn 7 ngày, đề nghị điều chỉnh), bàn giao từng mốc dưới dạng app riêng tư trong F-Launcher, nghiệm thu, lượt sửa miễn phí, tự nghiệm thu sau 14 ngày, tin nhắn kèm tệp, hủy đơn, tranh chấp, tải bàn giao cuối khi đã trả đủ.
+> - Đơn xây app theo yêu cầu (`/orders`): gửi yêu cầu kèm tệp (tối đa 200 MB) và chấp nhận Điều khoản dịch vụ xây app (bản nháp), báo giá theo mốc (đặt cọc ≤ 30%, hạn 7 ngày, đề nghị điều chỉnh), bàn giao từng mốc dưới dạng app riêng tư trong V-Launcher, nghiệm thu, lượt sửa miễn phí, tự nghiệm thu sau 14 ngày, tin nhắn kèm tệp, hủy đơn, tranh chấp, tải bàn giao cuối khi đã trả đủ.
 >
-> - Thanh toán qua ZaloPay (sandbox): chọn VietQR, thẻ ATM, ví ZaloPay hoặc thẻ quốc tế trên trang của cổng (F-Eco không nhận số thẻ), callback có chữ ký, truy vấn chủ động khi quá 15 phút, không thu hai lần, hoàn tiền (một phần, từ 10 triệu cần hai người duyệt), hóa đơn (bản nháp, chờ nhà cung cấp hóa đơn điện tử), lịch sử thanh toán, đối soát hằng ngày.
+> - Thanh toán qua ZaloPay (sandbox): chọn VietQR, thẻ ATM, ví ZaloPay hoặc thẻ quốc tế trên trang của cổng (V-Eco không nhận số thẻ), callback có chữ ký, truy vấn chủ động khi quá 15 phút, không thu hai lần, hoàn tiền (một phần, từ 10 triệu cần hai người duyệt), hóa đơn (bản nháp, chờ nhà cung cấp hóa đơn điện tử), lịch sử thanh toán, đối soát hằng ngày.
 >
 > - Thanh toán còn qua VNPAY (QR, thẻ ATM, thẻ quốc tế) và MoMo (ví); hóa đơn điện tử qua MISA meInvoice khi cấu hình (chưa có tài khoản thử).
-> - Bảng quản trị (`/admin`) với 5 vai trò, bắt buộc passkey hoặc khóa bảo mật; thông báo qua email và trung tâm thông báo trên web và trong F-Launcher, tắt được loại tùy chọn, hủy đăng ký không cần đăng nhập.
+> - Bảng quản trị (`/admin`) với 5 vai trò, bắt buộc passkey hoặc khóa bảo mật; thông báo qua email và trung tâm thông báo trên web và trong V-Launcher, tắt được loại tùy chọn, hủy đăng ký không cần đăng nhập.
 >
-> - Ví F-Coin (nạp, rút, mua app, thống kê), vai trò người dùng có duyệt, dự án phần mềm (hồ sơ nhận việc, hợp đồng, ký quỹ), tin nhắn giữa khách hàng và nhà phát triển (web, F-Launcher, điện thoại).
-> - Bảng quản trị: tài khoản quản trị viên mặc định luôn có sẵn; mọi danh sách quản trị có tìm kiếm, lọc trạng thái và khoảng ngày, sắp xếp theo thời gian hoặc người gửi, dùng chung trên web, F-Launcher và điện thoại.
-> - Thông báo có bản cập nhật app trên web, F-Launcher và điện thoại; F-Launcher tự cập nhật chính nó qua TUF.
+> - Ví V-Coin (nạp, rút, mua app, thống kê), vai trò người dùng có duyệt, dự án phần mềm (hồ sơ nhận việc, hợp đồng, ký quỹ), tin nhắn giữa khách hàng và nhà phát triển (web, V-Launcher, điện thoại).
+> - Bảng quản trị: tài khoản quản trị viên mặc định luôn có sẵn; mọi danh sách quản trị có tìm kiếm, lọc trạng thái và khoảng ngày, sắp xếp theo thời gian hoặc người gửi, dùng chung trên web, V-Launcher và điện thoại.
+> - Thông báo có bản cập nhật app trên web, V-Launcher và điện thoại; V-Launcher tự cập nhật chính nó qua TUF.
 > - Quét mã nguồn app con khi nộp và quét lại mỗi 7 ngày (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev); app bên ngoài được quét tường minh trước khi tích hợp và quét lại mỗi tuần.
 > - App tích hợp sẵn trong kho dev: BinhAI Office (app web), Mentor (web và desktop), VPdf (desktop Windows).
-> - F-Launcher di động (Flutter, Android và iOS) đồng hành với bản desktop.
-> - F-Launcher desktop chạy trên Windows, macOS và Linux; trên Linux, đăng nhập được lưu trong Secret Service (GNOME Keyring, KWallet, KeePassXC) từ 1.21.0.
+> - V-Launcher di động (Flutter, Android và iOS) đồng hành với bản desktop.
+> - V-Launcher desktop chạy trên Windows, macOS và Linux; trên Linux, đăng nhập được lưu trong Secret Service (GNOME Keyring, KWallet, KeePassXC) từ 1.21.0.
 > - Gửi email xác minh và thông báo tới hòm thư thật qua SMTP (ví dụ Gmail) ở máy dev.
-> - Giao diện mới (1.20.0): trang chào cho người chưa đăng nhập trên web; F-Launcher mặc định phong cách Trang nhã, chủ đề sáng, ô lưới lớn, có phần "Không gian của bạn" với số app đã cài và số bản cập nhật; bảng màu xanh lục lam chung cho web, desktop và điện thoại.
-> - F-Builder theo giao diện F-Launcher (1.22.0): mặc định chủ đề sáng, cùng bảng màu, bo góc Trang nhã, nút chính màu F-Eco. F-Builder dùng phông hệ thống như F-Launcher (Segoe UI trên Windows), nên chữ tiếng Việt có dấu hiện đủ và đều nét; đặt `F_BUILDER_UI_FONT=<đường dẫn .ttf>` để chọn phông khác.
-> - Thanh toán và F-Coin chắc chắn hơn (1.23.0): lịch sử thanh toán có lệnh nạp F-Coin; Tài chính ghi kết quả đối chiếu cho lệnh hoàn chưa rõ kết quả; lệnh nạp quá 30 phút tự hủy; mua app trừ F-Coin và cấp quyền trong cùng một giao dịch, thiếu F-Coin thì báo số còn thiếu kèm liên kết nạp.
+> - Giao diện mới (1.20.0): trang chào cho người chưa đăng nhập trên web; V-Launcher mặc định phong cách Trang nhã, chủ đề sáng, ô lưới lớn, có phần "Không gian của bạn" với số app đã cài và số bản cập nhật; bảng màu xanh lục lam chung cho web, desktop và điện thoại.
+> - V-Builder theo giao diện V-Launcher (1.22.0): mặc định chủ đề sáng, cùng bảng màu, bo góc Trang nhã, nút chính màu V-Eco. V-Builder dùng phông hệ thống như V-Launcher (Segoe UI trên Windows), nên chữ tiếng Việt có dấu hiện đủ và đều nét; đặt `F_BUILDER_UI_FONT=<đường dẫn .ttf>` để chọn phông khác.
+> - Thanh toán và V-Coin chắc chắn hơn (1.23.0): lịch sử thanh toán có lệnh nạp V-Coin; Tài chính ghi kết quả đối chiếu cho lệnh hoàn chưa rõ kết quả; lệnh nạp quá 30 phút tự hủy; mua app trừ V-Coin và cấp quyền trong cùng một giao dịch, thiếu V-Coin thì báo số còn thiếu kèm liên kết nạp.
 >
 > Chưa có: máy ảo chạy thử app, môi trường sandbox, tên miền email (SPF, DKIM, DMARC), tài khoản thử của VNPAY, MoMo, MISA. Chưa dùng được cho người dùng cuối.
 
@@ -56,20 +56,20 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 
 - [Cài đặt từ bản phát hành](#cài-đặt-từ-bản-phát-hành)
   - [Windows](#windows) · [macOS](#macos) · [Linux](#linux) · [Điện thoại](#điện-thoại)
-  - [Chạy máy chủ F-Eco từ gói](#chạy-máy-chủ-f-eco-từ-gói)
+  - [Chạy máy chủ V-Eco từ gói](#chạy-máy-chủ-v-eco-từ-gói)
 - [Hướng dẫn chạy hệ thống](#hướng-dẫn-chạy-hệ-thống)
   - [1. Chuẩn bị](#1-chuẩn-bị)
   - [2. Chạy hạ tầng](#2-chạy-hạ-tầng)
-  - [3. Chạy feco-server](#3-chạy-feco-server)
+  - [3. Chạy veco-server](#3-chạy-feco-server)
   - [4. Dùng thử tài khoản](#4-dùng-thử-tài-khoản)
   - [5. Dùng thử đăng nhập một lần với app mẫu](#5-dùng-thử-đăng-nhập-một-lần-với-app-mẫu)
-  - [6. Dùng thử F-Launcher](#6-dùng-thử-f-launcher)
+  - [6. Dùng thử V-Launcher](#6-dùng-thử-v-launcher)
   - [7. Dùng thử cổng nhà phát triển](#7-dùng-thử-cổng-nhà-phát-triển)
-  - [8. Viết app con bằng F-SDK](#8-viết-app-con-bằng-f-sdk)
+  - [8. Viết app con bằng V-SDK](#8-viết-app-con-bằng-v-sdk)
   - [9. Dùng thử đơn xây app](#9-dùng-thử-đơn-xây-app)
   - [10. Dùng thử thanh toán ZaloPay](#10-dùng-thử-thanh-toán-zalopay)
   - [11. Dùng thử bảng quản trị và thông báo](#11-dùng-thử-bảng-quản-trị-và-thông-báo)
-  - [12. Dùng thử ví F-Coin, vai trò và dự án](#12-dùng-thử-ví-f-coin-vai-trò-và-dự-án)
+  - [12. Dùng thử ví V-Coin, vai trò và dự án](#12-dùng-thử-ví-v-coin-vai-trò-và-dự-án)
   - [13. Dừng và xóa dữ liệu](#13-dừng-và-xóa-dữ-liệu)
 - [Địa chỉ các dịch vụ](#địa-chỉ-các-dịch-vụ)
 - [Cấu hình](#cấu-hình)
@@ -85,20 +85,20 @@ Mỗi bản phát hành trên [GitHub Releases](https://github.com/thanhlnt3/f-e
 
 | Tệp | Hệ điều hành | Nội dung |
 |---|---|---|
-| `feco-<phiên bản>-x86_64-pc-windows-msvc.zip` | Windows 10/11, x64 | F-Launcher, máy chủ và công cụ (`bin/*.exe`), F-SDK, cấu hình hạ tầng mẫu, tài liệu |
+| `feco-<phiên bản>-x86_64-pc-windows-msvc.zip` | Windows 10/11, x64 | V-Launcher, máy chủ và công cụ (`bin/*.exe`), V-SDK, cấu hình hạ tầng mẫu, tài liệu |
 | `feco-<phiên bản>-aarch64-apple-darwin.zip` | macOS trên chip Apple (M1 trở lên) | Như trên, bản macOS. Chưa có bản cho Mac chip Intel |
-| `feco-<phiên bản>-x86_64-unknown-linux-gnu.zip` | Linux x64 (glibc) | Như trên, bản Linux. F-Launcher cần Secret Service để lưu đăng nhập (xem mục [Linux](#linux)) |
-| `feco-mobile-<phiên bản>.apk` | Android 10+ | F-Launcher di động, bản thử (xem mục [Điện thoại](#điện-thoại)) |
-| `feco-mobile-<phiên bản>-ios-simulator.zip` | iOS Simulator trên macOS | F-Launcher di động cho trình giả lập iOS |
-| `mentor-<phiên bản>-windows-x64.zip` | Windows x64 | App desktop Mentor, cài qua F-Launcher |
+| `feco-<phiên bản>-x86_64-unknown-linux-gnu.zip` | Linux x64 (glibc) | Như trên, bản Linux. V-Launcher cần Secret Service để lưu đăng nhập (xem mục [Linux](#linux)) |
+| `feco-mobile-<phiên bản>.apk` | Android 10+ | V-Launcher di động, bản thử (xem mục [Điện thoại](#điện-thoại)) |
+| `feco-mobile-<phiên bản>-ios-simulator.zip` | iOS Simulator trên macOS | V-Launcher di động cho trình giả lập iOS |
+| `mentor-<phiên bản>-windows-x64.zip` | Windows x64 | App desktop Mentor, cài qua V-Launcher |
 | `SHA256SUMS.txt` | | Mã băm SHA-256 của mọi tệp |
 
 Trong mỗi gói desktop:
 
 | Thư mục | Nội dung |
 |---|---|
-| `bin/` | `feco-launcher` (F-Launcher), `feco-server` (máy chủ), `feco-catalog` (quản trị danh mục), `f-dev` (CLI cho nhà phát triển), `feco-tuf` (kho TUF) |
-| `sdk/` | F-SDK: C (header và thư viện dựng sẵn), Python, TypeScript, mã nguồn Rust |
+| `bin/` | `feco-launcher` (V-Launcher), `veco-server` (máy chủ), `veco-catalog` (quản trị danh mục), `v-dev` (CLI cho nhà phát triển), `veco-tuf` (kho TUF) |
+| `sdk/` | V-SDK: C (header và thư viện dựng sẵn), Python, TypeScript, mã nguồn Rust |
 | `infra/` | `docker-compose.yml` và cấu hình Kratos, Hydra để chạy hạ tầng |
 | `docs/`, `notices/`, `sbom/` | Hướng dẫn tích hợp, giấy phép bên thứ ba, SBOM (CycloneDX) |
 
@@ -126,15 +126,15 @@ Get-FileHash .\feco-1.20.0-x86_64-pc-windows-msvc.zip -Algorithm SHA256
 
 Mỗi tệp phải báo `OK` (Linux, macOS) hoặc mã trùng khớp (Windows). Nếu không khớp, đừng chạy gói đó.
 
-### Kết nối F-Launcher với máy chủ F-Eco
+### Kết nối V-Launcher với máy chủ V-Eco
 
-F-Launcher cần biết máy chủ F-Eco mà nó kết nối. Quản trị viên máy chủ cung cấp các giá trị sau:
+V-Launcher cần biết máy chủ V-Eco mà nó kết nối. Quản trị viên máy chủ cung cấp các giá trị sau:
 
 | Biến | Ý nghĩa |
 |---|---|
-| `FECO_LAUNCHER_SERVER` | Địa chỉ `feco-server`, ví dụ `https://f-eco.example.vn/` |
+| `FECO_LAUNCHER_SERVER` | Địa chỉ `veco-server`, ví dụ `https://f-eco.example.vn/` |
 | `FECO_LAUNCHER_HYDRA` | Địa chỉ đăng nhập (Hydra) |
-| `FECO_LAUNCHER_CLIENT_ID` | Client ID của F-Launcher |
+| `FECO_LAUNCHER_CLIENT_ID` | Client ID của V-Launcher |
 | `FECO_LAUNCHER_TUF` | Địa chỉ kho TUF chứa các gói app |
 | `FECO_LAUNCHER_TRUSTED_ROOT` | Tệp `root.json` tin cậy của kho TUF |
 
@@ -142,21 +142,21 @@ Mọi địa chỉ phải là HTTPS, trừ khi máy chủ chạy ngay trên máy
 
 ### Windows
 
-1. Giải nén gói, ví dụ vào `C:\F-Eco`.
-2. Mở PowerShell, đặt các biến ở mục trên, rồi chạy F-Launcher:
+1. Giải nén gói, ví dụ vào `C:\V-Eco`.
+2. Mở PowerShell, đặt các biến ở mục trên, rồi chạy V-Launcher:
 
    ```powershell
-   cd C:\F-Eco\feco-1.20.0-x86_64-pc-windows-msvc
-   $env:FECO_LAUNCHER_SERVER = "https://<feco-server>/"
+   cd C:\V-Eco\feco-1.20.0-x86_64-pc-windows-msvc
+   $env:FECO_LAUNCHER_SERVER = "https://<veco-server>/"
    $env:FECO_LAUNCHER_HYDRA = "https://<feco-hydra>/"
    $env:FECO_LAUNCHER_CLIENT_ID = "<client-id>"
-   $env:FECO_LAUNCHER_TUF = "https://<feco-tuf>/"
-   $env:FECO_LAUNCHER_TRUSTED_ROOT = "C:\F-Eco\root.json"
-   .\bin\feco-launcher.exe
+   $env:FECO_LAUNCHER_TUF = "https://<veco-tuf>/"
+   $env:FECO_LAUNCHER_TRUSTED_ROOT = "C:\V-Eco\root.json"
+   .\bin\v-launcher.exe
    ```
 
 3. Nếu Windows hiện "Windows protected your PC" (SmartScreen), bấm **More info** rồi **Run anyway**. Chỉ làm vậy sau khi mã băm đã khớp.
-4. Bấm **Đăng nhập**: trình duyệt mở trang đăng nhập F-Eco. Thông tin đăng nhập được lưu trong Windows Credential Manager. App cài vào `%LOCALAPPDATA%\F-Eco\Launcher`, không cần quyền quản trị.
+4. Bấm **Đăng nhập**: trình duyệt mở trang đăng nhập V-Eco. Thông tin đăng nhập được lưu trong Windows Credential Manager. App cài vào `%LOCALAPPDATA%\F-Eco\Launcher`, không cần quyền quản trị.
 
 ### macOS
 
@@ -168,16 +168,16 @@ unzip feco-1.20.0-aarch64-apple-darwin.zip
 cd feco-1.20.0-aarch64-apple-darwin
 xattr -dr com.apple.quarantine .
 chmod +x bin/*
-export FECO_LAUNCHER_SERVER=https://<feco-server>/
+export FECO_LAUNCHER_SERVER=https://<veco-server>/
 export FECO_LAUNCHER_HYDRA=https://<feco-hydra>/
 export FECO_LAUNCHER_CLIENT_ID=<client-id>
-export FECO_LAUNCHER_TUF=https://<feco-tuf>/
-export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/F-Eco/root.json
-./bin/feco-launcher
+export FECO_LAUNCHER_TUF=https://<veco-tuf>/
+export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/V-Eco/root.json
+./bin/v-launcher
 ```
 
 - Lệnh `xattr` gỡ dấu "tải từ Internet". Thiếu bước này, macOS báo không mở được vì không xác minh được nhà phát triển (chương trình chưa có Apple Developer ID).
-- Lần đầu đăng nhập, macOS có thể hỏi có cho F-Launcher dùng Keychain không: chọn **Allow** hoặc **Always Allow**. App cài vào `~/Library/Application Support/F-Eco/Launcher`.
+- Lần đầu đăng nhập, macOS có thể hỏi có cho V-Launcher dùng Keychain không: chọn **Allow** hoặc **Always Allow**. App cài vào `~/Library/Application Support/F-Eco/Launcher`.
 
 ### Linux
 
@@ -190,46 +190,46 @@ chmod +x bin/*
 ```
 
 Trên Linux, gói dùng được cho các phần sau:
-- **Máy chủ và công cụ** (`feco-server`, `feco-catalog`, `feco-tuf`, `f-dev`) chạy đầy đủ. Xem mục [Chạy máy chủ F-Eco từ gói](#chạy-máy-chủ-f-eco-từ-gói).
-- **F-SDK** dùng được cho app con trên Linux (`sdk/c/lib/libfsdk_c.so`, Python, TypeScript).
-- **Web F-Eco và F-Store** dùng được bằng trình duyệt.
-- **F-Launcher** (từ bản 1.21.0) lưu đăng nhập vào **Secret Service**, kho bảo mật chung của Linux. GNOME Keyring (có sẵn trên Ubuntu, Fedora…), KWallet (KDE Plasma 5.97 trở lên) và KeePassXC (bật Secret Service) đều cung cấp dịch vụ này. Kho phải đang chạy và đã mở khóa (thường tự mở khi đăng nhập vào máy).
-  - Máy không có Secret Service (máy chủ không giao diện, trình quản lý cửa sổ tối giản): F-Launcher báo cần cài một trong các ứng dụng trên, và không lưu phiên đăng nhập ra tệp. Cài xong thì bấm **Đăng nhập** lại, không cần mở lại F-Launcher.
+- **Máy chủ và công cụ** (`veco-server`, `veco-catalog`, `veco-tuf`, `v-dev`) chạy đầy đủ. Xem mục [Chạy máy chủ V-Eco từ gói](#chạy-máy-chủ-v-eco-từ-gói).
+- **V-SDK** dùng được cho app con trên Linux (`sdk/c/lib/libfsdk_c.so`, Python, TypeScript).
+- **Web V-Eco và V-Store** dùng được bằng trình duyệt.
+- **V-Launcher** (từ bản 1.21.0) lưu đăng nhập vào **Secret Service**, kho bảo mật chung của Linux. GNOME Keyring (có sẵn trên Ubuntu, Fedora…), KWallet (KDE Plasma 5.97 trở lên) và KeePassXC (bật Secret Service) đều cung cấp dịch vụ này. Kho phải đang chạy và đã mở khóa (thường tự mở khi đăng nhập vào máy).
+  - Máy không có Secret Service (máy chủ không giao diện, trình quản lý cửa sổ tối giản): V-Launcher báo cần cài một trong các ứng dụng trên, và không lưu phiên đăng nhập ra tệp. Cài xong thì bấm **Đăng nhập** lại, không cần mở lại V-Launcher.
   - Thiếu phông chữ có dấu tiếng Việt: cài DejaVu hoặc Noto (`fonts-dejavu-core`, `fonts-noto-core`), hoặc đặt `FECO_LAUNCHER_FONT` tới một tệp `.ttf`.
 
   ```bash
-  export FECO_LAUNCHER_SERVER=https://<feco-server>/
+  export FECO_LAUNCHER_SERVER=https://<veco-server>/
   export FECO_LAUNCHER_HYDRA=https://<feco-hydra>/
   export FECO_LAUNCHER_CLIENT_ID=<client-id>
-  export FECO_LAUNCHER_TUF=https://<feco-tuf>/
-  export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/F-Eco/root.json
-  ./bin/feco-launcher
+  export FECO_LAUNCHER_TUF=https://<veco-tuf>/
+  export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/V-Eco/root.json
+  ./bin/v-launcher
   ```
 
   App con cài vào `~/.local/share/F-Eco/Launcher`. App desktop trong kho hiện chủ yếu có bản Windows; app web (Mentor, BinhAI Office) mở được bằng trình duyệt.
 
-### Chạy máy chủ F-Eco từ gói
+### Chạy máy chủ V-Eco từ gói
 
-Cách nhanh nhất để thử trên một máy (Windows, macOS hoặc Linux) là chạy hạ tầng bằng Docker kèm theo gói, rồi chạy `feco-server` ở chế độ `dev`:
+Cách nhanh nhất để thử trên một máy (Windows, macOS hoặc Linux) là chạy hạ tầng bằng Docker kèm theo gói, rồi chạy `veco-server` ở chế độ `dev`:
 
 ```bash
 docker compose -f infra/docker-compose.yml up -d --wait
-FECO_ENV=dev ./bin/feco-server
+FECO_ENV=dev ./bin/veco-server
 ```
 
 Trên Windows (PowerShell):
 
 ```powershell
 docker compose -f infra/docker-compose.yml up -d --wait
-$env:FECO_ENV = "dev"; .\bin\feco-server.exe
+$env:FECO_ENV = "dev"; .\bin\veco-server.exe
 ```
 
-- Khi thấy dòng `feco-server đang chạy`, mở http://127.0.0.1:8080. Email của hệ thống dev nằm ở Mailpit http://127.0.0.1:8025.
+- Khi thấy dòng `veco-server đang chạy`, mở http://127.0.0.1:8080. Email của hệ thống dev nằm ở Mailpit http://127.0.0.1:8025.
 - Mật khẩu tài khoản quản trị viên mặc định (`admin@f-eco.local`) được sinh vào `.dev/admin-password`, trong thư mục bạn đứng khi chạy lệnh.
 - Chế độ `dev` chỉ để thử. Khi triển khai thật, đặt `FECO_ENV=production` và các biến bắt buộc ở mục [Cấu hình](#cấu-hình).
 - Dừng và xóa dữ liệu thử: `docker compose -f infra/docker-compose.yml down`.
 
-Lệnh quản trị dùng `feco-catalog` trong `bin/` thay cho `cargo run -p feco-server --bin feco-catalog --` ở các phần dưới. Nhà phát triển dùng `bin/f-dev` thay cho `cargo run -p f-dev --`.
+Lệnh quản trị dùng `veco-catalog` trong `bin/` thay cho `cargo run -p feco-server --bin veco-catalog --` ở các phần dưới. Nhà phát triển dùng `bin/f-dev` thay cho `cargo run -p f-dev --`.
 
 ### Điện thoại
 
@@ -240,10 +240,10 @@ Hai gói di động trong bản phát hành là **bản thử**, dùng với má
 
 ## Hướng dẫn chạy hệ thống
 
-Hệ thống gồm `feco-server` (Rust, cổng 8080) và bốn dịch vụ hạ tầng: PostgreSQL (dữ liệu của F-Eco), Ory Kratos (tài khoản, mật khẩu, phiên đăng nhập), Ory Hydra (OAuth 2.0/OIDC cho app con) và Mailpit (hộp thư giả để xem email khi phát triển).
+Hệ thống gồm `veco-server` (Rust, cổng 8080) và bốn dịch vụ hạ tầng: PostgreSQL (dữ liệu của V-Eco), Ory Kratos (tài khoản, mật khẩu, phiên đăng nhập), Ory Hydra (OAuth 2.0/OIDC cho app con) và Mailpit (hộp thư giả để xem email khi phát triển).
 
 ```text
- Trình duyệt ──► feco-server :8080 ──► Kratos :4433/:4434 ──► Mailpit :1025/:8025
+ Trình duyệt ──► veco-server :8080 ──► Kratos :4433/:4434 ──► Mailpit :1025/:8025
      │                │
      │                ├──► Hydra :4445 (quản trị)
      │                └──► PostgreSQL :5432
@@ -296,7 +296,7 @@ HYDRA_BIN=/duong/dan/hydra scripts/dev-local.sh hydra
 
 `scripts/dev-local.sh` dùng đúng cấu hình trong `infra/`, nên hành vi giống hệt cách A. Dữ liệu nằm trong `infra/.data` (không được commit): PostgreSQL trong `infra/.data/pg`, Kratos và Hydra trong `kratos.sqlite`, `hydra.sqlite`, nên tài khoản và client OAuth còn sau khi khởi động lại. Muốn chạy Kratos và Hydra trong bộ nhớ như trước (mỗi lần khởi động là sạch), đặt `FECO_DEV_MEMORY=1`.
 
-### 3. Chạy feco-server
+### 3. Chạy veco-server
 
 ```bash
 FECO_ENV=dev cargo run -p feco-server
@@ -308,7 +308,7 @@ Trên PowerShell:
 $env:FECO_ENV = "dev"; cargo run -p feco-server
 ```
 
-Lần đầu biên dịch mất vài phút. Khi thấy dòng `feco-server đang chạy`, kiểm tra:
+Lần đầu biên dịch mất vài phút. Khi thấy dòng `veco-server đang chạy`, kiểm tra:
 
 ```bash
 curl http://127.0.0.1:8080/healthz
@@ -319,13 +319,13 @@ curl http://127.0.0.1:8080/healthz
 
 ### 4. Dùng thử tài khoản
 
-Mở http://127.0.0.1:8080 trong trình duyệt. Khi chưa đăng nhập, trang chủ là trang chào giới thiệu F-Store, cổng nhà phát triển và quyền riêng tư, kèm nút **Đăng ký** và **Đăng nhập**. Giao diện theo ngôn ngữ của trình duyệt; đổi bằng nút **VI · EN · FR · 日本語** ở góc phải trên. Nút **Giao diện** bên cạnh mở trang tùy chỉnh: phong cách (Chân phương, Trang nhã, Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ, Phố cổ, Sơn mài), chủ đề sáng/tối, màu nhấn, mật độ, cỡ chữ. Tùy chỉnh lưu trên trình duyệt (cookie `feco_ui`).
+Mở http://127.0.0.1:8080 trong trình duyệt. Khi chưa đăng nhập, trang chủ là trang chào giới thiệu V-Store, cổng nhà phát triển và quyền riêng tư, kèm nút **Đăng ký** và **Đăng nhập**. Giao diện theo ngôn ngữ của trình duyệt; đổi bằng nút **VI · EN · FR · 日本語** ở góc phải trên. Nút **Giao diện** bên cạnh mở trang tùy chỉnh: phong cách (Chân phương, Trang nhã, Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ, Phố cổ, Sơn mài), chủ đề sáng/tối, màu nhấn, mật độ, cỡ chữ. Tùy chỉnh lưu trên trình duyệt (cookie `feco_ui`).
 
 1. **Đăng ký** tại http://127.0.0.1:8080/registration. Mật khẩu phải dài từ 10 ký tự và không nằm trong các vụ rò rỉ dữ liệu, nên ví dụ `Password123!` sẽ bị từ chối.
    - Chọn **Vai trò**: Người dùng phổ thông (mặc định), Khách hàng cá nhân, Khách hàng doanh nghiệp, Lập trình viên cá nhân hoặc Công ty phát triển phần mềm.
    - Khách hàng doanh nghiệp và Công ty phát triển phần mềm phải nhập tên pháp lý và mã số thuế (10 số, ví dụ `0312345678`).
    - Vai trò khác Người dùng phổ thông chờ Quản trị hệ thống duyệt hoặc từ chối ở http://127.0.0.1:8080/admin/members. Yêu cầu ghi "Chọn khi đăng ký" kèm trạng thái xác minh email. Kết quả gửi về email; trong lúc chờ, tài khoản là Người dùng phổ thông.
-2. **Xác minh email**: mở Mailpit tại http://127.0.0.1:8025. Mặc định mọi email của hệ thống dev đều được giữ ở đây, không gửi ra ngoài. Mở email "Xác minh email tài khoản F-Eco" rồi bấm liên kết. Muốn email tới hòm thư thật (ví dụ Gmail), xem [Gửi email tới hòm thư thật](#gửi-email-tới-hòm-thư-thật).
+2. **Xác minh email**: mở Mailpit tại http://127.0.0.1:8025. Mặc định mọi email của hệ thống dev đều được giữ ở đây, không gửi ra ngoài. Mở email "Xác minh email tài khoản V-Eco" rồi bấm liên kết. Muốn email tới hòm thư thật (ví dụ Gmail), xem [Gửi email tới hòm thư thật](#gửi-email-tới-hòm-thư-thật).
 3. **Đăng nhập** tại http://127.0.0.1:8080/login. Trang chủ là **trang hồ sơ**: tên, email và trạng thái xác minh, vai trò, ngày tham gia; thẻ số liệu (ứng dụng đã kết nối, thiết bị, đơn hàng, thông báo chưa đọc); lối tắt bảo mật (kèm trạng thái xác thực hai lớp), quyền riêng tư, mua sắm và công cụ theo vai trò.
 4. **Cài đặt** tại http://127.0.0.1:8080/settings:
    - sửa hồ sơ (tên, ảnh, số điện thoại, thông tin xuất hóa đơn), đổi mật khẩu;
@@ -339,8 +339,8 @@ Mở http://127.0.0.1:8080 trong trình duyệt. Khi chưa đăng nhập, trang 
 10. **Xóa tài khoản** tại http://127.0.0.1:8080/account/delete: tài khoản chờ xóa 30 ngày; đăng nhập lại trong thời gian đó để hủy.
 11. **Đăng nhập bằng Google hoặc GitHub**: nút hiện ở trang đăng nhập và đăng ký khi nhà cung cấp đã được khai báo (mục Cấu hình).
     - Tài khoản mới nhận email đã xác minh từ nhà cung cấp. Email chưa được nhà cung cấp xác minh thì không được dùng.
-    - Email trùng một tài khoản có sẵn: F-Eco yêu cầu đăng nhập bằng mật khẩu cũ một lần để liên kết.
-12. **Cảnh báo refresh token bị dùng lại**: khi một refresh token cũ của F-Launcher hay app con được dùng lại, phiên đó bị đăng xuất và bạn nhận email "Phiên đăng nhập … có dấu hiệu bị sao chép" kèm thiết bị và IP.
+    - Email trùng một tài khoản có sẵn: V-Eco yêu cầu đăng nhập bằng mật khẩu cũ một lần để liên kết.
+12. **Cảnh báo refresh token bị dùng lại**: khi một refresh token cũ của V-Launcher hay app con được dùng lại, phiên đó bị đăng xuất và bạn nhận email "Phiên đăng nhập … có dấu hiệu bị sao chép" kèm thiết bị và IP.
 
 ### 5. Dùng thử đăng nhập một lần với app mẫu
 
@@ -351,7 +351,7 @@ cargo run -p feco-demo-app
 ```
 
 1. App in ra `client_id` và một địa chỉ bắt đầu bằng `http://127.0.0.1:4444/oauth2/auth?...`. Mở địa chỉ đó trong trình duyệt.
-2. Nếu chưa đăng nhập F-Eco, bạn được đưa tới trang đăng nhập, rồi tự quay lại luồng.
+2. Nếu chưa đăng nhập V-Eco, bạn được đưa tới trang đăng nhập, rồi tự quay lại luồng.
 3. **Màn hình đồng ý** hiện tên app, nhà phát triển, từng loại dữ liệu kèm mục đích. "Tên hiển thị và ảnh đại diện" là bắt buộc; email là không bắt buộc và mặc định không chọn. Chọn tùy ý rồi bấm **Cho phép** (hoặc **Từ chối**).
 4. Quay lại terminal: app in ra scope được cấp và kết quả `/v1/me`, ví dụ:
 
@@ -375,15 +375,15 @@ cargo run -p feco-demo-app -- --client-id <client_id đã in ra lần trước>
 cargo run -p feco-demo-app -- --client-id <client_id> --scope "openid profile phone"   # xin thêm scope
 ```
 
-### 6. Dùng thử F-Launcher
+### 6. Dùng thử V-Launcher
 
-F-Launcher (`clients/feco-launcher`) là ứng dụng desktop. Bản dev đọc danh mục từ một kho TUF cục
+V-Launcher (`clients/feco-launcher`) là ứng dụng desktop. Bản dev đọc danh mục từ một kho TUF cục
 bộ mà script dưới đây dựng sẵn. App trong kho được thêm bằng `scripts/dev-apps.sh`: Mentor,
 BinhAI Office, VPdf (bước 16–18) hoặc app mã nguồn mở từ GitHub (bước 9). Demo App không còn nằm
 trong kho ứng dụng; nó chỉ dùng để thử đăng nhập một lần ở bước 5.
 
 1. Chuẩn bị (cần Hydra đang chạy). Script tạo khóa và kho TUF trong `.dev/` (không commit), đăng ký
-   client OAuth của launcher, của Demo App và của app mẫu F-SDK trong Hydra, rồi in các biến môi
+   client OAuth của launcher, của Demo App và của app mẫu V-SDK trong Hydra, rồi in các biến môi
    trường cần dùng. Môi trường dev từ bản 1.x còn Demo App trong kho thì gỡ bằng
    `scripts/dev-launcher.sh remove-demo`.
 
@@ -393,7 +393,7 @@ trong kho ứng dụng; nó chỉ dùng để thử đăng nhập một lần �
 
 Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ giấy phép cài cho máy này (app có giá thì phải mua trước). Giấy phép lưu trong `state.json`, gắn với mã máy do hệ điều hành cấp (Windows `MachineGuid`, Linux `/etc/machine-id`, macOS `IOPlatformUUID`, đã băm), nên thư mục cài chép sang máy khác báo "Bản cài này không thuộc máy này" và có nút **Cài lại**. Bản cài có từ trước được kích hoạt tự động ở lần đăng nhập đầu tiên.
 
-2. Chạy lại `feco-server` (bước 3) với `FECO_LAUNCHER_CLIENT_ID` mà script in ra. Biến này bật mã
+2. Chạy lại `veco-server` (bước 3) với `FECO_LAUNCHER_CLIENT_ID` mà script in ra. Biến này bật mã
    khởi chạy và cho launcher đăng nhập không cần màn hình đồng ý (launcher là app của nền tảng).
 3. Chạy launcher với hai biến script in ra:
 
@@ -403,23 +403,23 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
    cargo run -p feco-launcher
    ```
 
-4. Bấm **Đăng nhập**: trình duyệt mặc định mở trang đăng nhập F-Eco, sau đó launcher hiện tên bạn.
+4. Bấm **Đăng nhập**: trình duyệt mặc định mở trang đăng nhập V-Eco, sau đó launcher hiện tên bạn.
    Refresh token được lưu trong Windows Credential Manager (macOS: Keychain), nên tắt mở lại launcher
    hay khởi động lại máy vẫn còn đăng nhập.
 5. Thêm app vào kho (ví dụ VPdf, bước 18), bấm **Đồng bộ**, rồi trang **Cửa hàng**
    (thanh bên trái) → **Cài** VPdf. Hộp thoại xác nhận có dòng "App này chạy với quyền như mọi
    ứng dụng khác trên máy bạn". Gói được kiểm tra chữ ký và SHA-256 qua TUF rồi cài vào
    `%LOCALAPPDATA%\F-Eco\Launcher\apps` (macOS: `~/Library/Application Support/F-Eco/Launcher`).
-6. Trang **Thư viện** → **Mở** VPdf. Với app dùng F-SDK, launcher xin mã khởi chạy dùng một lần
+6. Trang **Thư viện** → **Mở** VPdf. Với app dùng V-SDK, launcher xin mã khởi chạy dùng một lần
    (sống 60 giây) rồi chạy app; app đổi mã lấy token, không cần mật khẩu. Lần đầu, nếu bạn chưa đồng
-   ý cho app đọc hồ sơ, F-SDK mở trình duyệt để hỏi.
+   ý cho app đọc hồ sơ, V-SDK mở trình duyệt để hỏi.
 7. Thử cập nhật và quay lại. Metadata TUF hết hạn sau 1 giờ:
 
    ```bash
    scripts/dev-launcher.sh refresh   # timestamp TUF hết hạn sau 1 giờ: chạy lại khi launcher báo metadata hết hạn
    ```
 
-   Thử F-Launcher tự cập nhật: dựng bản release mang số phiên bản mới hơn bản đang chạy, rồi ký nó vào kho dev. F-Launcher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
+   Thử V-Launcher tự cập nhật: dựng bản release mang số phiên bản mới hơn bản đang chạy, rồi ký nó vào kho dev. V-Launcher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
 
    ```bash
    cargo build --release -p feco-launcher
@@ -454,21 +454,21 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 13. **Vai trò**: dưới tên người dùng ở thanh bên là vai trò nền tảng (Người sử dụng ứng dụng, Lập
     trình viên hoặc Quản trị viên). Lập trình viên có nút **Cổng nhà phát triển**; Quản trị viên có
     thêm **Bảng quản trị**. Đổi vai trò ở `/admin/members` (Quản trị hệ thống) hoặc bằng
-    `feco-catalog role-set <email> developer "<lý do>"`.
+    `veco-catalog role-set <email> developer "<lý do>"`.
 14. **Thanh bên thu gọn**: bấm nút cạnh logo (hoặc Ctrl+B) để thanh bên chỉ còn icon. Rê chuột lên
     icon để xem tên; số thông báo chưa đọc và số bản cập nhật hiện thành huy hiệu. Launcher nhớ lựa
     chọn này; cửa sổ hẹp hơn 840 px thì thanh bên tự thu gọn.
-15. **F-Launcher di động** (`clients/feco-mobile`, Flutter): ứng dụng đồng hành trên Android 10+ và iOS 18+.
+15. **V-Launcher di động** (`clients/feco-mobile`, Flutter): ứng dụng đồng hành trên Android 10+ và iOS 18+.
     - Năm tab: Ứng dụng của tôi, Cửa hàng (mở app web, xem app desktop), Ví (mua app), Thông báo, Tài khoản.
-    - Đăng nhập bằng tài khoản F-Eco qua trình duyệt hệ thống.
-    - `scripts/dev-launcher.sh setup` tạo client OAuth di động. Chạy `feco-server` với `FECO_MOBILE_CLIENT_ID` mà script in ra, rồi chạy app trên Android emulator:
+    - Đăng nhập bằng tài khoản V-Eco qua trình duyệt hệ thống.
+    - `scripts/dev-launcher.sh setup` tạo client OAuth di động. Chạy `veco-server` với `FECO_MOBILE_CLIENT_ID` mà script in ra, rồi chạy app trên Android emulator:
 
     ```bash
     cd clients/feco-mobile && flutter run --dart-define=FECO_CLIENT_ID=$(cat ../../.dev/mobile-client-id)
     ```
 
     Thêm `--dart-define=FECO_DEMO=true` để xem với dữ liệu mẫu, không cần máy chủ. Chi tiết trong [clients/feco-mobile/README.md](clients/feco-mobile/README.md).
-16. **Mentor**: ứng dụng học tập cho học sinh và giáo viên. App web (0.2.2) đăng nhập bằng tài khoản F-Eco; app desktop Windows (0.2.4, từ F-Eco 1.21.0) là gói tự chứa của tác giả, dùng tài khoản Mentor tạo ngay trên máy.
+16. **Mentor**: ứng dụng học tập cho học sinh và giáo viên. App web (0.2.2) đăng nhập bằng tài khoản V-Eco; app desktop Windows (0.2.4, từ V-Eco 1.21.0) là gói tự chứa của tác giả, dùng tài khoản Mentor tạo ngay trên máy.
 
     ```bash
     scripts/dev-apps.sh mentor
@@ -482,16 +482,16 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
       MENTOR_DESKTOP_ZIP=~/.feco-dev-ext/mentor-desktop/mentor-0.2.4-windows-x64.zip MENTOR_DESKTOP_VERSION=0.2.4 MENTOR_SKIP_WEB=1 scripts/dev-apps.sh mentor
       ```
 
-      Gói này chưa ký Authenticode và chưa đăng nhập bằng F-Eco; chi tiết trong [integrations/mentor/README.md](integrations/mentor/README.md) và [SCAN.md](integrations/mentor/SCAN.md).
+      Gói này chưa ký Authenticode và chưa đăng nhập bằng V-Eco; chi tiết trong [integrations/mentor/README.md](integrations/mentor/README.md) và [SCAN.md](integrations/mentor/SCAN.md).
     - Chạy gateway Mentor (cổng 8100) và app web (cổng 5173) theo [integrations/mentor/README.md](integrations/mentor/README.md), với các biến `FECO_*` mà lệnh trên in ra.
-    - Trong launcher: **Đồng bộ**, Cửa hàng → Mentor → **Thêm** → **Mở**. Hoặc mở `http://localhost:5173` rồi bấm "Đăng nhập bằng F-Eco".
-    - App web: lần đầu đăng nhập bằng F-Eco, Mentor tạo tài khoản học sinh; giáo viên do quản trị Mentor nâng vai trò. App desktop: lần đầu mở, bấm "Tạo tài khoản" và chọn học sinh hoặc giáo viên.
+    - Trong launcher: **Đồng bộ**, Cửa hàng → Mentor → **Thêm** → **Mở**. Hoặc mở `http://localhost:5173` rồi bấm "Đăng nhập bằng V-Eco".
+    - App web: lần đầu đăng nhập bằng V-Eco, Mentor tạo tài khoản học sinh; giáo viên do quản trị Mentor nâng vai trò. App desktop: lần đầu mở, bấm "Tạo tài khoản" và chọn học sinh hoặc giáo viên.
     - Trước khi tích hợp app bên ngoài, quét repo tại đúng commit sẽ dùng. Báo cáo nằm ở `.dev/scans/`; phát hiện đã xem xét ghi trong `integrations/<app>/scan-allow.toml`, tóm tắt trong `integrations/<app>/SCAN.md`:
 
       ```bash
       scripts/scan-integration.sh katD2707/agent-mentor-maximum-experience "$(cat integrations/mentor/MENTOR_COMMIT)" integrations/mentor/scan-allow.toml
       ```
-17. **App web BinhAI Office**: bản thử "phòng AI" với 18 agent và văn phòng 3D, chạy hoàn toàn trong trình duyệt, không cần đăng nhập. F-Eco dựng app từ mã nguồn đã quét, rồi so với bản dựng sẵn của tác giả:
+17. **App web BinhAI Office**: bản thử "phòng AI" với 18 agent và văn phòng 3D, chạy hoàn toàn trong trình duyệt, không cần đăng nhập. V-Eco dựng app từ mã nguồn đã quét, rồi so với bản dựng sẵn của tác giả:
 
     ```bash
     integrations/binhai-office/build.sh ~/.feco-dev-ext/binhai-office/site --verify-dist
@@ -500,7 +500,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
     ```
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn BinhAI Office → **Thêm** → **Mở**. Kết quả quét bảo mật nằm trong [integrations/binhai-office/SCAN.md](integrations/binhai-office/SCAN.md).
-18. **App desktop VPdf** (Windows x64): đọc PDF offline, tìm tiếng Việt không dấu. F-Eco dựng gói từ mã nguồn đã quét, kèm PDFium và qpdf (kiểm SHA-256):
+18. **App desktop VPdf** (Windows x64): đọc PDF offline, tìm tiếng Việt không dấu. V-Eco dựng gói từ mã nguồn đã quét, kèm PDFium và qpdf (kiểm SHA-256):
 
     ```bash
     integrations/vpdf/build.sh ~/.feco-dev-ext/vpdf/pkg
@@ -508,24 +508,24 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
     ```
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn VPdf → **Cài** → **Mở**. Quét bảo mật và giấy phép: [integrations/vpdf/SCAN.md](integrations/vpdf/SCAN.md), [integrations/vpdf/NOTICE.md](integrations/vpdf/NOTICE.md).
-19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. F-Launcher di động có tab "Tin nhắn" (sáu tab).
+19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. V-Launcher di động có tab "Tin nhắn" (sáu tab).
 
 Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8080/` chỉ ở bản debug; bản release bắt buộc đặt, trừ khi `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, cùng quy tắc), `FECO_LAUNCHER_DATA_DIR` (thư mục dữ liệu), `FECO_LAUNCHER_TRUSTED_ROOT`
 (root.json tin cậy; mặc định `metadata/1.root.json` của kho cục bộ), `FECO_LAUNCHER_FONT` (phông chữ
 `.ttf` nếu máy không có Segoe UI/Arial). Ngoài dev, các địa chỉ phải là HTTPS.
 
-F-Store: `scripts/dev-apps.sh` cũng đưa các app vào danh mục, xem ở
+V-Store: `scripts/dev-apps.sh` cũng đưa các app vào danh mục, xem ở
 http://127.0.0.1:8080/store. Sau khi cài một app bằng launcher (đã đăng nhập), bạn viết được nhận
 xét ở trang chi tiết. Cho tới khi có cổng nhà phát triển và bảng quản trị (nhóm 8, 14), quản trị
-danh mục bằng công cụ dòng lệnh (đọc cấu hình giống `feco-server`):
+danh mục bằng công cụ dòng lệnh (đọc cấu hình giống `veco-server`):
 
 ```bash
-cargo run -p feco-server --bin feco-catalog -- add-app docs/catalog-app.example.json
-cargo run -p feco-server --bin feco-catalog -- release <app> <phiên bản> windows-x64 <số byte> <tên target TUF> "<thay đổi>"
-cargo run -p feco-server --bin feco-catalog -- remove <app> "<lý do>"           # gỡ khỏi danh mục
-cargo run -p feco-server --bin feco-catalog -- reports                          # hàng chờ báo cáo vi phạm
-cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>"  # xử lý, gửi email cho người báo cáo
+cargo run -p feco-server --bin veco-catalog -- add-app docs/catalog-app.example.json
+cargo run -p feco-server --bin veco-catalog -- release <app> <phiên bản> windows-x64 <số byte> <tên target TUF> "<thay đổi>"
+cargo run -p feco-server --bin veco-catalog -- remove <app> "<lý do>"           # gỡ khỏi danh mục
+cargo run -p feco-server --bin veco-catalog -- reports                          # hàng chờ báo cáo vi phạm
+cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>"  # xử lý, gửi email cho người báo cáo
 ```
 
 ### 7. Dùng thử cổng nhà phát triển
@@ -537,7 +537,7 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    có DNS thật nên bỏ qua bước này (app vẫn phát hành được, chỉ không có dấu "Đã xác minh").
 3. **Tạo app mới**: mã app, tên, loại (desktop: client công khai dùng PKCE; có máy chủ riêng: có
    client secret, hiện một lần và xoay vòng được) và địa chỉ chuyển hướng. Trang app hiện client ID.
-4. **Tạo token** cho `f-dev` (hiện một lần), viết `f-app.toml` (mẫu ở
+4. **Tạo token** cho `v-dev` (hiện một lần), viết `f-app.toml` (mẫu ở
    http://127.0.0.1:8080/developer/docs), rồi nộp phiên bản:
 
    ```bash
@@ -548,24 +548,24 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    Lệnh in "Chờ duyệt" và mã phiên bản. Gói Windows có tệp chạy chưa ký Authenticode bị từ chối;
    gói macOS phải được ký Developer ID và đính vé notarize. Cũng nộp được qua trang app (dán
    manifest, tải file `.zip` cho từng nền tảng, bấm **Gửi duyệt**).
-5. Kiểm duyệt. `feco-server` chạy hàng đợi kiểm tra tự động mỗi 10 giây (cũng chạy tay được bằng
+5. Kiểm duyệt. `veco-server` chạy hàng đợi kiểm tra tự động mỗi 10 giây (cũng chạy tay được bằng
    `scan`). Bản đầu tiên của app, hoặc bản thêm scope hay quyền hệ thống, vào hàng chờ duyệt thủ
    công; các bản khác qua kiểm tra thì được duyệt tự động. Cho tới khi có bảng quản trị (nhóm 14):
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- scan                     # chạy hàng đợi, xếp lịch quét lại 7 ngày
-   cargo run -p feco-server --bin feco-catalog -- queue                    # hàng chờ duyệt thủ công
-   cargo run -p feco-server --bin feco-catalog -- approve <app> <phiên bản> "Đạt"
-   cargo run -p feco-server --bin feco-catalog -- reject <app> <phiên bản> brand_impersonation "<ghi chú>"
-   cargo run -p feco-server --bin feco-catalog -- appeals                  # kháng nghị đang mở
-   cargo run -p feco-server --bin feco-catalog -- appeal <app> <phiên bản> overturn "<ghi chú>"
-   cargo run -p feco-server --bin feco-catalog -- emergency <app> all "<lý do>"   # gỡ khẩn cấp
-   cargo run -p feco-server --bin feco-catalog -- alerts                   # cảnh báo mã độc, phát hiện muộn
+   cargo run -p feco-server --bin veco-catalog -- scan                     # chạy hàng đợi, xếp lịch quét lại 7 ngày
+   cargo run -p feco-server --bin veco-catalog -- queue                    # hàng chờ duyệt thủ công
+   cargo run -p feco-server --bin veco-catalog -- approve <app> <phiên bản> "Đạt"
+   cargo run -p feco-server --bin veco-catalog -- reject <app> <phiên bản> brand_impersonation "<ghi chú>"
+   cargo run -p feco-server --bin veco-catalog -- appeals                  # kháng nghị đang mở
+   cargo run -p feco-server --bin veco-catalog -- appeal <app> <phiên bản> overturn "<ghi chú>"
+   cargo run -p feco-server --bin veco-catalog -- emergency <app> all "<lý do>"   # gỡ khẩn cấp
+   cargo run -p feco-server --bin veco-catalog -- alerts                   # cảnh báo mã độc, phát hiện muộn
    ```
 
    Điều khoản dùng khi từ chối: xem http://127.0.0.1:8080/policy/content. Nhà phát triển nhận
    email (Mailpit) nêu điều khoản và cách sửa, và bấm **Kháng nghị** trên trang app (một lần cho
-   mỗi lần từ chối). Không có ClamAV thì chỉ engine chữ ký của F-Eco chạy (đủ để thử với mẫu EICAR).
+   mỗi lần từ chối). Không có ClamAV thì chỉ engine chữ ký của V-Eco chạy (đủ để thử với mẫu EICAR).
 
    **Quét mã nguồn.** Phiên bản kèm mã nguồn được quét sau khi gói sạch:
    - bí mật lộ trong mã, như khóa riêng hay token, thì bị từ chối;
@@ -578,12 +578,12 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    FDEV_TOKEN=fdev_... cargo run -p f-dev -- publish --manifest f-app.toml --package dist/ --source .
    ```
 
-   `f-dev` bỏ `.git`, `target`, `node_modules` và tệp `.env` thật khi đóng gói mã nguồn.
+   `v-dev` bỏ `.git`, `target`, `node_modules` và tệp `.env` thật khi đóng gói mã nguồn.
 
 6. Trên trang app, chọn kênh `stable` hoặc `beta` và phần trăm (10%, 50%, 100%) rồi bấm **Phát
-   hành** (cần vai trò Quản trị hoặc Chủ sở hữu). App xuất hiện ở F-Store; scope và mục đích trên
+   hành** (cần vai trò Quản trị hoặc Chủ sở hữu). App xuất hiện ở V-Store; scope và mục đích trên
    màn hình đồng ý lấy từ manifest. **Dừng phát hành dần** để các máy chưa nhận không nhận nữa.
-7. Muốn launcher cài được bản vừa phát hành, chạy `feco-server` với kho TUF dev để máy chủ ký gói
+7. Muốn launcher cài được bản vừa phát hành, chạy `veco-server` với kho TUF dev để máy chủ ký gói
    khi phát hành (đường dẫn do `scripts/dev-launcher.sh setup` tạo):
 
    ```bash
@@ -591,11 +591,11 @@ cargo run -p feco-server --bin feco-catalog -- resolve <id> upheld "<ghi chú>" 
    export FECO_TUF_SIGN_KEYS=.dev/tuf/keys/targets.pk8,.dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8
    ```
 
-### 8. Viết app con bằng F-SDK
+### 8. Viết app con bằng V-SDK
 
-F-SDK (`sdk/`, license MIT OR Apache-2.0) gói gọn đăng nhập và API cho app con. Khi F-Launcher mở
-app, nó truyền `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL` và `FECO_SERVER_URL`; F-SDK
-đổi mã khởi chạy lấy token. Khi người dùng mở app trực tiếp, F-SDK mở trình duyệt đăng nhập bằng
+V-SDK (`sdk/`, license MIT OR Apache-2.0) gói gọn đăng nhập và API cho app con. Khi V-Launcher mở
+app, nó truyền `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL` và `FECO_SERVER_URL`; V-SDK
+đổi mã khởi chạy lấy token. Khi người dùng mở app trực tiếp, V-SDK mở trình duyệt đăng nhập bằng
 PKCE và nhận kết quả ở địa chỉ loopback (mặc định `http://127.0.0.1:47280/callback`, đổi bằng
 `FSDK_REDIRECT_URI`; địa chỉ này phải có trong danh sách chuyển hướng của app). Scope mặc định là
 `openid offline_access profile`; thêm `purchases` để đọc quyền sử dụng (`FSDK_SCOPES`).
@@ -615,11 +615,11 @@ let owner = session.entitlements().await?.iter().any(|e| e.kind == "owner");
 | TypeScript, Node.js ≥ 22.6 | `sdk/typescript` (gói `@f-eco/sdk`, viết thuần trên OIDC) | `sdk/typescript/examples/login.ts` |
 
 Chạy thử app mẫu. `scripts/dev-launcher.sh setup` (bước 6) đã tạo sẵn app "QuanLyKho (app mẫu
-F-SDK)" trong Hydra; `scripts/dev-launcher.sh env` in các biến cần đặt:
+V-SDK)" trong Hydra; `scripts/dev-launcher.sh env` in các biến cần đặt:
 
 ```bash
 cargo build -p fsdk-c
-eval "$(scripts/dev-launcher.sh env | sed -n '/App mẫu F-SDK/,$p')"     # đặt FECO_CLIENT_ID, FECO_ISSUER_URL, ...
+eval "$(scripts/dev-launcher.sh env | sed -n '/App mẫu V-SDK/,$p')"     # đặt FECO_CLIENT_ID, FECO_ISSUER_URL, ...
 FSDK_LIBRARY=target/debug/libfsdk_c.so python sdk/python/examples/login.py   # Windows: fsdk_c.dll, macOS: libfsdk_c.dylib
 node sdk/typescript/examples/login.ts
 ```
@@ -629,10 +629,10 @@ terminal in `/v1/me` (có `sub` riêng của app, không có email) và `"entitl
 `owner` rồi chạy lại để thấy quyền:
 
 ```bash
-cargo run -p feco-server --bin feco-catalog -- grant "$FECO_CLIENT_ID" <email của bạn> owner custom-build:DEMO-1
+cargo run -p feco-server --bin veco-catalog -- grant "$FECO_CLIENT_ID" <email của bạn> owner custom-build:DEMO-1
 ```
 
-Muốn tích hợp mà không dùng F-SDK: dùng thư viện OIDC chuẩn bất kỳ trỏ tới
+Muốn tích hợp mà không dùng V-SDK: dùng thư viện OIDC chuẩn bất kỳ trỏ tới
 `http://127.0.0.1:4444/.well-known/openid-configuration` (ví dụ Authlib:
 `examples/standard-oidc/authlib_login.py`). Nhận sự kiện `user.revoked`, `user.deleted`,
 `app.version.revoked`, `entitlement.changed`: nhập địa chỉ webhook trên trang app ở cổng nhà phát
@@ -643,41 +643,41 @@ http://127.0.0.1:8080/developer/docs.
 Bàn giao mốc của đơn xây app (bước 9) tự cấp quyền `license` cho khách. Cho tới khi có thanh toán (nhóm 13), các quyền khác cấp bằng tay:
 
 ```bash
-cargo run -p feco-server --bin feco-catalog -- grant <app hoặc client ID> <email> owner custom-build:<mã đơn>
-cargo run -p feco-server --bin feco-catalog -- ungrant <app hoặc client ID> <email> owner
+cargo run -p feco-server --bin veco-catalog -- grant <app hoặc client ID> <email> owner custom-build:<mã đơn>
+cargo run -p feco-server --bin veco-catalog -- ungrant <app hoặc client ID> <email> owner
 ```
 
 ### 9. Dùng thử đơn xây app
 
 1. Đăng nhập bằng tài khoản đã xác minh email, mở http://127.0.0.1:8080/orders (hoặc liên kết "Đơn xây app" ở trang chủ). Điền yêu cầu, đính kèm spec (tổng tối đa 200 MB), đọc và chấp nhận Điều khoản dịch vụ xây app (http://127.0.0.1:8080/policy/custom-build), bấm **Gửi yêu cầu**. Mailpit nhận email xác nhận kèm mã đơn (`DH-000001`), người nhận trong `FECO_ADMIN_EMAILS` nhận việc báo giá.
-2. Đóng vai đội F-Eco bằng `feco-catalog` (tên người làm lấy từ `FECO_REVIEWER`):
+2. Đóng vai đội V-Eco bằng `veco-catalog` (tên người làm lấy từ `FECO_REVIEWER`):
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- orders submitted                 # đơn chờ báo giá
-   cargo run -p feco-server --bin feco-catalog -- order-quote DH-000001 docs/order-quote.example.json
+   cargo run -p feco-server --bin veco-catalog -- orders submitted                 # đơn chờ báo giá
+   cargo run -p feco-server --bin veco-catalog -- order-quote DH-000001 docs/order-quote.example.json
    ```
 
 3. Trên trang đơn, xem báo giá (phạm vi, không bao gồm, quyền sở hữu mã nguồn, các mốc), bấm **Chấp nhận báo giá** hoặc **Đề nghị điều chỉnh**. Chấp nhận tạo yêu cầu thanh toán tiền đặt cọc; trả qua ZaloPay như bước 10, hoặc (khi chưa đặt khóa ZaloPay) đánh dấu đã trả bằng tay:
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- order DH-000001                  # xem mã yêu cầu thanh toán
-   cargo run -p feco-server --bin feco-catalog -- order-paid <payment-request-id>
+   cargo run -p feco-server --bin veco-catalog -- order DH-000001                  # xem mã yêu cầu thanh toán
+   cargo run -p feco-server --bin veco-catalog -- order-paid <payment-request-id>
    ```
 
-4. Bàn giao một mốc: bản build là một app trong danh mục, đặt riêng tư cho khách **trước** khi phát hành (bước 6 và 7), rồi bàn giao kèm kết quả kiểm tra. App chỉ hiện trong F-Launcher của khách hàng đó.
+4. Bàn giao một mốc: bản build là một app trong danh mục, đặt riêng tư cho khách **trước** khi phát hành (bước 6 và 7), rồi bàn giao kèm kết quả kiểm tra. App chỉ hiện trong V-Launcher của khách hàng đó.
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- private <app> <email khách>
-   cargo run -p feco-server --bin feco-catalog -- order-deliver DH-000001 1 <app> <phiên bản> ket-qua-kiem-tra.txt "Ghi chú thay đổi"
-   cargo run -p feco-server --bin feco-catalog -- order-message DH-000001 "Chị nhập kho theo lô hay theo từng món?"
+   cargo run -p feco-server --bin veco-catalog -- private <app> <email khách>
+   cargo run -p feco-server --bin veco-catalog -- order-deliver DH-000001 1 <app> <phiên bản> ket-qua-kiem-tra.txt "Ghi chú thay đổi"
+   cargo run -p feco-server --bin veco-catalog -- order-message DH-000001 "Chị nhập kho theo lô hay theo từng món?"
    ```
 
-5. Khách **Nghiệm thu mốc này**, **Yêu cầu sửa** (trừ lượt sửa miễn phí) hoặc **Mở tranh chấp** trên trang đơn. Quá 7 ngày không phản hồi thì nền tảng nhắc, 14 ngày thì tự nghiệm thu (máy chủ chạy việc này mỗi giờ; `feco-catalog order-due` chạy ngay). Tranh chấp được giải quyết bằng `order-resolve DH-000001 continue|full|partial <số tiền>`.
-6. Khi đơn Hoàn tất và đã trả đủ, đặt gói bàn giao cuối để khách tải về: `feco-catalog order-handover DH-000001 ban-giao.zip`.
+5. Khách **Nghiệm thu mốc này**, **Yêu cầu sửa** (trừ lượt sửa miễn phí) hoặc **Mở tranh chấp** trên trang đơn. Quá 7 ngày không phản hồi thì nền tảng nhắc, 14 ngày thì tự nghiệm thu (máy chủ chạy việc này mỗi giờ; `veco-catalog order-due` chạy ngay). Tranh chấp được giải quyết bằng `order-resolve DH-000001 continue|full|partial <số tiền>`.
+6. Khi đơn Hoàn tất và đã trả đủ, đặt gói bàn giao cuối để khách tải về: `veco-catalog order-handover DH-000001 ban-giao.zip`.
 
 ### 10. Dùng thử thanh toán ZaloPay
 
-1. Lấy khóa sandbox ZaloPay (`app_id`, `key1`, `key2`) ở tài liệu https://docs.zalopay.vn (bộ mẫu `app_id` 2554 dùng được ngày 11/11/2026) hoặc tài khoản sandbox riêng. Đặt trước khi chạy `feco-server`; không ghi khóa vào tệp trong repo:
+1. Lấy khóa sandbox ZaloPay (`app_id`, `key1`, `key2`) ở tài liệu https://docs.zalopay.vn (bộ mẫu `app_id` 2554 dùng được ngày 11/11/2026) hoặc tài khoản sandbox riêng. Đặt trước khi chạy `veco-server`; không ghi khóa vào tệp trong repo:
 
    ```bash
    export FECO_ZALOPAY_APP_ID=<app_id> FECO_ZALOPAY_KEY1=<key1> FECO_ZALOPAY_KEY2=<key2>
@@ -691,15 +691,15 @@ cargo run -p feco-server --bin feco-catalog -- ungrant <app hoặc client ID> <e
 5. Đóng vai quản trị viên:
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- payments DH-000001                       # giao dịch của đơn
-   FECO_REVIEWER=lan cargo run -p feco-server --bin feco-catalog -- refund <transaction-id> 4000000 "Tranh chấp mốc 2"
-   FECO_REVIEWER=minh cargo run -p feco-server --bin feco-catalog -- refund-approve <refund-id>   # từ 10 triệu cần người thứ hai
-   cargo run -p feco-server --bin feco-catalog -- reconcile                                # đối soát ngày hôm qua
+   cargo run -p feco-server --bin veco-catalog -- payments DH-000001                       # giao dịch của đơn
+   FECO_REVIEWER=lan cargo run -p feco-server --bin veco-catalog -- refund <transaction-id> 4000000 "Tranh chấp mốc 2"
+   FECO_REVIEWER=minh cargo run -p feco-server --bin veco-catalog -- refund-approve <refund-id>   # từ 10 triệu cần người thứ hai
+   cargo run -p feco-server --bin veco-catalog -- reconcile                                # đối soát ngày hôm qua
    ```
 
-**Mua app có giá.** Nhà phát triển đặt giá bằng ₫ ở Cổng nhà phát triển (ô "Giá (₫, 0 là miễn phí)"). Trên trang app trong F-Store, người đã đăng nhập bấm **Mua · 49.000 ₫**: máy chủ tạo đơn mua app (`MUA-000001`) rồi chuyển sang cùng trang chọn phương thức như trên. Khi cổng xác nhận đã thu, người mua có app (nhận thông báo và email), mở F-Launcher để cài. Chưa cấu hình cổng nào thì app có giá hiện "Chưa mở bán". Trả hai lần cho cùng app (hai đơn) thì khoản sau được hoàn tự động.
+**Mua app có giá.** Nhà phát triển đặt giá bằng ₫ ở Cổng nhà phát triển (ô "Giá (₫, 0 là miễn phí)"). Trên trang app trong V-Store, người đã đăng nhập bấm **Mua · 49.000 ₫**: máy chủ tạo đơn mua app (`MUA-000001`) rồi chuyển sang cùng trang chọn phương thức như trên. Khi cổng xác nhận đã thu, người mua có app (nhận thông báo và email), mở V-Launcher để cài. Chưa cấu hình cổng nào thì app có giá hiện "Chưa mở bán". Trả hai lần cho cùng app (hai đơn) thì khoản sau được hoàn tự động.
 
-Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; ở dev có thể ghi nhận tay bằng `feco-catalog order-paid <payment-request-id>` (dùng được cho cả đơn xây app và đơn mua app). Thử riêng chữ ký với sandbox thật: đặt `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2` rồi chạy `cargo test -p feco-server --test zalopay_sandbox`.
+Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; ở dev có thể ghi nhận tay bằng `veco-catalog order-paid <payment-request-id>` (dùng được cho cả đơn xây app và đơn mua app). Thử riêng chữ ký với sandbox thật: đặt `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2` rồi chạy `cargo test -p feco-server --test zalopay_sandbox`.
 
 ### 11. Dùng thử bảng quản trị và thông báo
 
@@ -711,12 +711,12 @@ Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; �
    Muốn cấp vai trò quản trị cho tài khoản của bạn (email phải đã xác minh):
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- admin-set <email> project_manager,finance,sysadmin
+   cargo run -p feco-server --bin veco-catalog -- admin-set <email> project_manager,finance,sysadmin
    ```
 
 2. Bảng quản trị cần passkey hoặc khóa bảo mật: vào Cài đặt (http://127.0.0.1:8080/settings), bấm **Thêm passkey**, rồi đăng xuất và đăng nhập lại (mật khẩu, sau đó passkey). Mở http://127.0.0.1:8080/admin: trang **Tổng quan** có thẻ số liệu theo vai trò (yêu cầu quyền Lập trình viên, người dùng, phiên bản chờ duyệt, đơn sắp trễ, hoàn tiền chờ duyệt, doanh thu 30 ngày và biểu đồ 14 ngày); thanh bên chỉ có mục của vai trò bạn có (hàng chờ duyệt, đơn xây app, hoàn tiền, hỗ trợ người dùng phải nhập lý do, phân quyền).
 
-   Mỗi danh sách quản trị (hàng chờ duyệt, đơn xây app, hoàn tiền, phân quyền, dự án, báo cáo tin nhắn, hàng chờ rút và cấp F-Coin) có thanh công cụ:
+   Mỗi danh sách quản trị (hàng chờ duyệt, đơn xây app, hoàn tiền, phân quyền, dự án, báo cáo tin nhắn, hàng chờ rút và cấp V-Coin) có thanh công cụ:
    - tìm kiếm không phân biệt hoa thường và dấu tiếng Việt;
    - lọc trạng thái và khoảng ngày;
    - sắp xếp mới nhất, cũ nhất, người gửi A–Z hoặc Z–A;
@@ -724,58 +724,58 @@ Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; �
 
    Điều kiện nằm trên địa chỉ trang, ví dụ http://127.0.0.1:8080/admin/orders?q=an&status=all&sort=sender. Danh sách đơn mặc định chỉ hiện đơn đang mở; chọn "Tất cả" để xem cả đơn đã xong hoặc đã hủy.
 
-   Trên F-Launcher, nút **Bảng quản trị** mở menu các mục bạn được vào. Trên điện thoại, tab **Tài khoản** có thẻ **Bảng quản trị**. Cả hai mở trang web tương ứng.
+   Trên V-Launcher, nút **Bảng quản trị** mở menu các mục bạn được vào. Trên điện thoại, tab **Tài khoản** có thẻ **Bảng quản trị**. Cả hai mở trang web tương ứng.
 
    Trình duyệt thường không cho tạo passkey trên địa chỉ `127.0.0.1`. Ở máy dev, đặt `FECO_ADMIN_PASSKEY_OPTIONAL=true` (cùng `FECO_ENV=dev`) để vào bảng quản trị chỉ bằng mật khẩu; mọi trang quản trị sẽ hiện cảnh báo. Biến này làm staging và production từ chối khởi động.
-3. Trung tâm thông báo: http://127.0.0.1:8080/notifications (và tab **Thông báo** trong F-Launcher). Tắt hoặc bật thông báo cập nhật app, gợi ý app, bản tin; email bản tin có liên kết hủy đăng ký không cần đăng nhập.
+3. Trung tâm thông báo: http://127.0.0.1:8080/notifications (và tab **Thông báo** trong V-Launcher). Tắt hoặc bật thông báo cập nhật app, gợi ý app, bản tin; email bản tin có liên kết hủy đăng ký không cần đăng nhập.
 4. Thêm cổng VNPAY, MoMo và hóa đơn điện tử MISA bằng biến môi trường (khóa sandbox của chính bạn, không ghi vào repo): `FECO_VNPAY_TMN_CODE`, `FECO_VNPAY_HASH_SECRET`, `FECO_VNPAY_PAYMENT_URL`; `FECO_MOMO_PARTNER_CODE`, `FECO_MOMO_ACCESS_KEY`, `FECO_MOMO_SECRET_KEY`, `FECO_MOMO_ENDPOINT`; `FECO_MISA_CLIENT_ID`, `FECO_MISA_CLIENT_SECRET`, `FECO_MISA_TAX_CODE`, `FECO_MISA_USERNAME`, `FECO_MISA_PASSWORD`, `FECO_MISA_INV_SERIES`, `FECO_MISA_VAT_RATE`. Cổng gọi callback về `FECO_PAYMENT_CALLBACK_BASE` (địa chỉ công khai, ví dụ tunnel).
-5. Kiểm tên miền gửi email: `cargo run -p feco-server --bin feco-catalog -- mail-dns <tên miền> <selector DKIM>`. Production chỉ nhận `FECO_SMTP_URL` dạng `smtps://` hoặc `smtp://...?tls=starttls`.
+5. Kiểm tên miền gửi email: `cargo run -p feco-server --bin veco-catalog -- mail-dns <tên miền> <selector DKIM>`. Production chỉ nhận `FECO_SMTP_URL` dạng `smtps://` hoặc `smtp://...?tls=starttls`.
 
-### 12. Dùng thử ví F-Coin, vai trò và dự án
+### 12. Dùng thử ví V-Coin, vai trò và dự án
 
-F-Coin là đơn vị thanh toán chỉ dùng trong F-Eco. Tỷ giá ban đầu là 1 F-Coin = 1.000 ₫; quản trị viên Tài chính đổi được tỷ giá.
+V-Coin là đơn vị thanh toán chỉ dùng trong V-Eco. Tỷ giá ban đầu là 1 V-Coin = 1.000 ₫; quản trị viên Tài chính đổi được tỷ giá.
 
-> F-Coin đang tạm ẩn. Để dùng thử ví, mua app bằng F-Coin và ký quỹ dự án ở mục này, chạy `feco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá chỉ bán bằng ₫ qua cổng thanh toán (bước 10), trang dự án ghi "Ký quỹ đang tạm đóng"; trang quản trị Ví F-Coin vẫn mở cho Tài chính để xử lý lệnh rút, lệnh hoàn đang chờ.
+> V-Coin đang tạm ẩn. Để dùng thử ví, mua app bằng V-Coin và ký quỹ dự án ở mục này, chạy `veco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá chỉ bán bằng ₫ qua cổng thanh toán (bước 10), trang dự án ghi "Ký quỹ đang tạm đóng"; trang quản trị Ví V-Coin vẫn mở cho Tài chính để xử lý lệnh rút, lệnh hoàn đang chờ.
 
 1. **Ví**: mở http://127.0.0.1:8080/wallet.
-   - Nạp: nhập số F-Coin (10–50.000), chọn cổng thanh toán (cần cấu hình ZaloPay, VNPAY hoặc MoMo sandbox ở bước 10 và 11). Cổng xác nhận đã thu thì F-Coin vào ví.
-   - Ở máy dev chưa có cổng: dùng `feco-catalog` hoặc trang thanh toán thủ công để ghi nhận.
-   - Rút: hoàn về một lần nạp (qua cổng) hoặc chuyển khoản ngân hàng. F-Coin bị giữ ngay và chờ Tài chính duyệt. Biến `FECO_WALLET_WITHDRAWALS=false` tắt việc tạo lệnh rút mới.
+   - Nạp: nhập số V-Coin (10–50.000), chọn cổng thanh toán (cần cấu hình ZaloPay, VNPAY hoặc MoMo sandbox ở bước 10 và 11). Cổng xác nhận đã thu thì V-Coin vào ví.
+   - Ở máy dev chưa có cổng: dùng `veco-catalog` hoặc trang thanh toán thủ công để ghi nhận.
+   - Rút: hoàn về một lần nạp (qua cổng) hoặc chuyển khoản ngân hàng. V-Coin bị giữ ngay và chờ Tài chính duyệt. Biến `FECO_WALLET_WITHDRAWALS=false` tắt việc tạo lệnh rút mới.
    - Lệnh nạp chưa trả tiền sau 30 phút tự chuyển sang "Đã hủy"; lệnh nạp và lệnh hoàn của lệnh rút cũng hiện ở http://127.0.0.1:8080/payments.
-   - Xem lịch sử giao dịch (lọc theo loại) và thống kê thu chi theo tháng ở http://127.0.0.1:8080/wallet/stats. F-Coin nhận từ quản trị viên tính vào nhóm "Chuyển khoản".
-2. **Mua app**: app có giá trên F-Store và trong F-Launcher có nút **Mua · N F-Coin**. Nhà phát triển đặt giá ở trang app trong Cổng nhà phát triển.
-   - Ví không đủ: trang app ghi "Còn thiếu N F-Coin" kèm liên kết **Nạp F-Coin**; API `POST /v1/wallet/purchases` trả `402` có `shortfall` và `topup_url`.
+   - Xem lịch sử giao dịch (lọc theo loại) và thống kê thu chi theo tháng ở http://127.0.0.1:8080/wallet/stats. V-Coin nhận từ quản trị viên tính vào nhóm "Chuyển khoản".
+2. **Mua app**: app có giá trên V-Store và trong V-Launcher có nút **Mua · N V-Coin**. Nhà phát triển đặt giá ở trang app trong Cổng nhà phát triển.
+   - Ví không đủ: trang app ghi "Còn thiếu N V-Coin" kèm liên kết **Nạp V-Coin**; API `POST /v1/wallet/purchases` trả `402` có `shortfall` và `topup_url`.
 3. **Vai trò**: http://127.0.0.1:8080/account/role để xin vai trò Khách hàng cá nhân, Khách hàng doanh nghiệp, Lập trình viên cá nhân hoặc Công ty phát triển phần mềm. Quản trị hệ thống duyệt ở `/admin/members`, hoặc gán thẳng:
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- role-set <email> customer "Dùng thử dự án"
+   cargo run -p feco-server --bin veco-catalog -- role-set <email> customer "Dùng thử dự án"
    ```
 
 4. **Dự án**: http://127.0.0.1:8080/projects.
    - Lập trình viên hoặc công ty bật hồ sơ nhận việc.
    - Khách hàng tìm người nhận việc, gửi yêu cầu, thương lượng giá.
    - Doanh nghiệp hoặc công ty lập hợp đồng, hai bên ký.
-   - Khách ký quỹ F-Coin, nhận bàn giao, chấp nhận thì F-Coin chuyển cho người nhận việc.
+   - Khách ký quỹ V-Coin, nhận bàn giao, chấp nhận thì V-Coin chuyển cho người nhận việc.
    - Tranh chấp do Quản lý dự án xử lý ở `/admin/projects`.
-5. **Quản trị ví**: http://127.0.0.1:8080/admin/wallet (Tài chính, Quản trị hệ thống) gồm tổng F-Coin, tỷ giá (mỗi lần đổi tối đa 20%), phí, duyệt lệnh rút, khóa ví, tra giao dịch.
-   - **Chuyển F-Coin** (Tài chính): nhập email người nhận (đã xác minh), số F-Coin, lý do, chọn nguồn **Ví của tôi** hoặc **Quỹ nền tảng**. Cấp từ quỹ nền tảng từ 1.000.000 ₫ trở lên chờ một quản trị viên Tài chính khác duyệt ở mục "Yêu cầu cấp F-Coin chờ duyệt".
+5. **Quản trị ví**: http://127.0.0.1:8080/admin/wallet (Tài chính, Quản trị hệ thống) gồm tổng V-Coin, tỷ giá (mỗi lần đổi tối đa 20%), phí, duyệt lệnh rút, khóa ví, tra giao dịch.
+   - **Chuyển V-Coin** (Tài chính): nhập email người nhận (đã xác minh), số V-Coin, lý do, chọn nguồn **Ví của tôi** hoặc **Quỹ nền tảng**. Cấp từ quỹ nền tảng từ 1.000.000 ₫ trở lên chờ một quản trị viên Tài chính khác duyệt ở mục "Yêu cầu cấp V-Coin chờ duyệt".
    - Quản trị viên không duyệt hay đánh dấu đã chuyển lệnh rút của chính mình. Lệnh rút cần hai người duyệt khi tổng rút trong 24 giờ từ 10.000.000 ₫.
-   - **Lệnh hoàn chưa rõ kết quả** (cổng không trả lời khi gửi lệnh hoàn): ở `/admin/refunds`, Tài chính xem trang của cổng rồi chọn **Cổng đã hoàn** (ghi mã hoàn của cổng) hoặc **Cổng không hoàn** (ghi lý do; lệnh rút thất bại và F-Coin về ví). Dòng lệnh: `feco-catalog refund-resolve <id> refunded|not_refunded <ghi chú>`.
+   - **Lệnh hoàn chưa rõ kết quả** (cổng không trả lời khi gửi lệnh hoàn): ở `/admin/refunds`, Tài chính xem trang của cổng rồi chọn **Cổng đã hoàn** (ghi mã hoàn của cổng) hoặc **Cổng không hoàn** (ghi lý do; lệnh rút thất bại và V-Coin về ví). Dòng lệnh: `veco-catalog refund-resolve <id> refunded|not_refunded <ghi chú>`.
 
    Kiểm tra sổ cái:
 
    ```bash
-   cargo run -p feco-server --bin feco-catalog -- wallet-check
+   cargo run -p feco-server --bin veco-catalog -- wallet-check
    ```
 
-6. **Ứng dụng của tôi**: http://127.0.0.1:8080/library hiện app đã cài qua F-Launcher và app đã mua, kèm nhãn "Có bản mới". F-Launcher tự gợi ý cập nhật sau mỗi lần đồng bộ.
+6. **Ứng dụng của tôi**: http://127.0.0.1:8080/library hiện app đã cài qua V-Launcher và app đã mua, kèm nhãn "Có bản mới". V-Launcher tự gợi ý cập nhật sau mỗi lần đồng bộ.
    - "Có bản mới" chỉ tính bản phát hành trên kênh ổn định cho mọi thiết bị. Bản đang phát hành dần, bản beta và bản tạm dừng không tính.
-   - F-Launcher báo máy chủ sau khi cập nhật, quay lại bản trước hoặc gỡ app. Nhờ vậy, web và điện thoại thôi hiện "Có bản mới" sau khi bạn cập nhật trên máy tính.
-   - Thông báo "có bản cập nhật" gửi một lần cho mỗi phiên bản, khi bản đó tới tay mọi người, và chỉ gửi cho người đang cài bản cũ hơn. Bản phát hành bằng `feco-catalog release` được báo trong vòng 10 phút.
-   - Trên điện thoại: tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Mở F-Launcher trên máy tính để cập nhật". App tải lại danh sách khi bạn quay lại từ nền.
+   - V-Launcher báo máy chủ sau khi cập nhật, quay lại bản trước hoặc gỡ app. Nhờ vậy, web và điện thoại thôi hiện "Có bản mới" sau khi bạn cập nhật trên máy tính.
+   - Thông báo "có bản cập nhật" gửi một lần cho mỗi phiên bản, khi bản đó tới tay mọi người, và chỉ gửi cho người đang cài bản cũ hơn. Bản phát hành bằng `veco-catalog release` được báo trong vòng 10 phút.
+   - Trên điện thoại: tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Mở V-Launcher trên máy tính để cập nhật". App tải lại danh sách khi bạn quay lại từ nền.
 
 7. **Tin nhắn**: http://127.0.0.1:8080/messages.
-   - Khách hàng bấm **Nhắn nhà phát triển** ở trang app trong F-Store hoặc ở danh sách nhà phát triển trong Dự án.
+   - Khách hàng bấm **Nhắn nhà phát triển** ở trang app trong V-Store hoặc ở danh sách nhà phát triển trong Dự án.
    - Mỗi dự án có một hội thoại giữa khách hàng và người nhận việc; tin nhắn cũ của dự án được chuyển sang.
    - Tin đến ngay không cần tải lại trang (Server-Sent Events). Đính kèm một tệp tối đa 20 MB mỗi tin; tệp được quét mã độc trước khi tải được.
    - Nhà phát triển chặn được hội thoại trực tiếp; ai cũng báo cáo được. Quản trị Hỗ trợ xem báo cáo ở `/admin/chat-reports`.
@@ -783,7 +783,7 @@ F-Coin là đơn vị thanh toán chỉ dùng trong F-Eco. Tỷ giá ban đầu 
 
 ### 13. Dừng và xóa dữ liệu
 
-- Dừng `feco-server` và app mẫu bằng `Ctrl+C`.
+- Dừng `veco-server` và app mẫu bằng `Ctrl+C`.
 - Cách A: `docker compose -f infra/docker-compose.yml down`. Lệnh này dừng và xóa mọi dữ liệu dev, vì compose không dùng volume.
 - Cách B: `Ctrl+C` từng cửa sổ. Muốn xóa dữ liệu PostgreSQL thì xóa thư mục `infra/.data/pg`.
 
@@ -791,51 +791,51 @@ F-Coin là đơn vị thanh toán chỉ dùng trong F-Eco. Tỷ giá ban đầu 
 
 | Dịch vụ | Địa chỉ | Dùng để |
 |---|---|---|
-| feco-server | http://127.0.0.1:8080 | Trang tài khoản, màn hình đồng ý, F-Store (`/store`), API `/v1/...` |
+| veco-server | http://127.0.0.1:8080 | Trang tài khoản, màn hình đồng ý, V-Store (`/store`), API `/v1/...` |
 | Mailpit | http://127.0.0.1:8025 (SMTP 1025) | Xem email của hệ thống dev |
-| Kratos public / admin | http://127.0.0.1:4433 / :4434 | Tài khoản (feco-server gọi; không mở trực tiếp) |
+| Kratos public / admin | http://127.0.0.1:4433 / :4434 | Tài khoản (veco-server gọi; không mở trực tiếp) |
 | Hydra public / admin | http://127.0.0.1:4444 / :4445 | OAuth 2.0/OIDC cho app con; `/.well-known/openid-configuration` |
 | PostgreSQL | 127.0.0.1:5432, người dùng `feco`, CSDL `feco` | Đồng ý, nhật ký truy cập, webhook, xuất dữ liệu, nhật ký kiểm toán |
 | Valkey | 127.0.0.1:6379 | Chưa dùng (dành cho bộ đếm dùng chung khi chạy nhiều bản) |
 
-Các API chính của `feco-server`:
+Các API chính của `veco-server`:
 
 | Đường dẫn | Mô tả |
 |---|---|
 | `GET /healthz` | Kiểm tra sức khỏe |
 | `/registration`, `/login`, `/verification`, `/recovery`, `/settings`, `/logout` | Trang tài khoản (qua Kratos) |
-| `/sessions`, `/apps`, `/account/export`, `/account/delete`, `/lang/{vi\|en}` | Trang do feco-server xử lý |
+| `/sessions`, `/apps`, `/account/export`, `/account/delete`, `/lang/{vi\|en}` | Trang do veco-server xử lý |
 | `/security/not-me/{token}` | Nút "Không phải tôi" trong email cảnh báo thiết bị mới |
 | `/oauth/login`, `/oauth/consent`, `/oauth/logout` | Login & consent provider của Hydra |
 | `POST /oauth2/token` | Điểm nhận token: chuyển tiếp tới Hydra, ghi băm refresh token để phát hiện dùng lại. Tài liệu discovery của Hydra trỏ `token_endpoint` về đây |
-| `GET /auth/after-login?next=` | Đích sau đăng nhập và đăng ký: ghi nhật ký và báo thiết bị mới cho đăng nhập Google/GitHub, rồi chuyển tới `next` (chỉ trong F-Eco) |
-| `POST /v1/launch-codes` | Chỉ token của F-Launcher: `{"client_id"}` → mã khởi chạy dùng một lần, sống 60 giây |
-| `/store`, `/store/{id}` | F-Store: danh mục, tìm kiếm (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), trang chi tiết; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
+| `GET /auth/after-login?next=` | Đích sau đăng nhập và đăng ký: ghi nhật ký và báo thiết bị mới cho đăng nhập Google/GitHub, rồi chuyển tới `next` (chỉ trong V-Eco) |
+| `POST /v1/launch-codes` | Chỉ token của V-Launcher: `{"client_id"}` → mã khởi chạy dùng một lần, sống 60 giây |
+| `/store`, `/store/{id}` | V-Store: danh mục, tìm kiếm (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), trang chi tiết; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
 | `GET /v1/catalog`, `GET /v1/catalog/{id}` | Danh mục dạng JSON (cùng tham số tìm kiếm); chi tiết kèm scope, mục đích, phiên bản, nhận xét |
-| `POST /v1/catalog/installs` | Chỉ token của F-Launcher: `{"app_id", "version"}` ghi nhận đã cài, cập nhật hoặc quay lại một bản (điều kiện để đánh giá) |
-| `DELETE /v1/catalog/installs/{app}` | Chỉ token của F-Launcher: đã gỡ app; app rời "Ứng dụng của tôi" (trừ app đã mua) và không còn nhận thông báo cập nhật |
+| `POST /v1/catalog/installs` | Chỉ token của V-Launcher: `{"app_id", "version"}` ghi nhận đã cài, cập nhật hoặc quay lại một bản (điều kiện để đánh giá) |
+| `DELETE /v1/catalog/installs/{app}` | Chỉ token của V-Launcher: đã gỡ app; app rời "Ứng dụng của tôi" (trừ app đã mua) và không còn nhận thông báo cập nhật |
 | `GET /v1/catalog/{id}/update?platform=&device=&channel=` | Phiên bản một launcher nên dùng, theo kênh và phần trăm phát hành dần |
 | `/developer`, `/developer/apps/{id}`, `/developer/docs` | Cổng nhà phát triển và tài liệu |
-| `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API cho CLI `f-dev` (token `fdev_...`): nộp `f-app.toml`, tải gói (header `X-Feco-Sha256`, tối đa 2 GB), gửi duyệt |
+| `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API cho CLI `v-dev` (token `fdev_...`): nộp `f-app.toml`, tải gói (header `X-Feco-Sha256`, tối đa 2 GB), gửi duyệt |
 | `/policy/content` | Chính sách nội dung (các điều khoản dùng khi từ chối phiên bản) |
 | `POST /v1/apps/crashes` | App báo một lần lỗi khi chạy (`{"version"}`, access token của app); chỉ dùng cho số liệu tổng hợp |
 | `POST /v1/launch-codes/exchange` | App con: `{"code", "client_id", "redirect_uri", "code_challenge", "scope"}` → `authorization_code` để đổi lấy token tại Hydra bằng PKCE. Chỉ cấp lại scope người dùng đã đồng ý; chưa đồng ý thì trả `consent_required` |
-| `/wallet`, `/wallet/stats`, `POST /wallet/topup`, `POST /wallet/withdraw` | Ví F-Coin: số dư, nạp, rút, lịch sử, thống kê |
-| `GET /v1/library` | Chỉ token của F-Launcher (máy tính hoặc di động): "Ứng dụng của tôi" dạng JSON |
-| `GET /v1/chat/unread` | Token của F-Launcher: tổng số tin chưa đọc |
-| `GET`, `POST /v1/chat/conversations` | Token của F-Launcher: danh sách hội thoại; bắt đầu hội thoại với `{"developer"}` hoặc `{"app_id"}` |
-| `GET`, `POST /v1/chat/conversations/{id}/messages` | Token của F-Launcher: tin sau `?after=<id>`; gửi `{"body"}` |
-| `POST /v1/chat/conversations/{id}/read` | Token của F-Launcher: `{"up_to"}`, đánh dấu đã đọc |
+| `/wallet`, `/wallet/stats`, `POST /wallet/topup`, `POST /wallet/withdraw` | Ví V-Coin: số dư, nạp, rút, lịch sử, thống kê |
+| `GET /v1/library` | Chỉ token của V-Launcher (máy tính hoặc di động): "Ứng dụng của tôi" dạng JSON |
+| `GET /v1/chat/unread` | Token của V-Launcher: tổng số tin chưa đọc |
+| `GET`, `POST /v1/chat/conversations` | Token của V-Launcher: danh sách hội thoại; bắt đầu hội thoại với `{"developer"}` hoặc `{"app_id"}` |
+| `GET`, `POST /v1/chat/conversations/{id}/messages` | Token của V-Launcher: tin sau `?after=<id>`; gửi `{"body"}` |
+| `POST /v1/chat/conversations/{id}/read` | Token của V-Launcher: `{"up_to"}`, đánh dấu đã đọc |
 | `PUT /v1/dev/versions/{id}/source` | Token `fdev_`: mã nguồn dạng zip (header `X-Feco-Sha256`) |
-| `GET /v1/wallet`, `POST /v1/wallet/purchases` | Chỉ token của F-Launcher: số dư, app đã mua, giá; mua app `{"app_id", "expected_price"}` |
+| `GET /v1/wallet`, `POST /v1/wallet/purchases` | Chỉ token của V-Launcher: số dư, app đã mua, giá; mua app `{"app_id", "expected_price"}` |
 | `/account/role`, `/projects`, `/projects/{id}`, `/library` | Xin vai trò, dự án phần mềm, ứng dụng của tôi |
-| `/admin/wallet`, `/admin/projects` | Quản trị ví F-Coin (Tài chính) và dự án (Quản lý dự án) |
-| `GET /store/{id}/icon.png`, `GET /favicon.svg` | Logo app và logo F-Launcher |
+| `/admin/wallet`, `/admin/projects` | Quản trị ví V-Coin (Tài chính) và dự án (Quản lý dự án) |
+| `GET /store/{id}/icon.png`, `GET /favicon.svg` | Logo app và logo V-Launcher |
 | `GET /v1/me` | Dữ liệu người dùng theo scope của access token (`Authorization: Bearer …`); `?fields=email,phone_number` để chọn trường. Lỗi trả JSON `{error, message, message_vi, request_id}` |
 
 ## Cấu hình
 
-`feco-server` đọc cấu hình từ biến môi trường và **từ chối khởi động** (mã thoát 78) nếu cấu hình sai. Ở `dev` và `staging`, các biến dưới đây có giá trị mặc định trỏ tới hạ tầng ở bước 2; ở `production`, những biến đánh dấu "bắt buộc" phải được khai báo.
+`veco-server` đọc cấu hình từ biến môi trường và **từ chối khởi động** (mã thoát 78) nếu cấu hình sai. Ở `dev` và `staging`, các biến dưới đây có giá trị mặc định trỏ tới hạ tầng ở bước 2; ở `production`, những biến đánh dấu "bắt buộc" phải được khai báo.
 
 | Biến | Mặc định (dev) | Ghi chú |
 |---|---|---|
@@ -848,7 +848,7 @@ Các API chính của `feco-server`:
 | `FECO_PAIRWISE_SECRET` | khóa dev cố định | Bắt buộc ở production, tối thiểu 32 ký tự; đổi khóa thì `sub` của mọi app thay đổi |
 | `FECO_SMTP_URL` | `smtp://127.0.0.1:1025` | Bắt buộc ở production |
 | `FECO_SMTP_URL_FILE` | không đặt | Tệp bí mật chứa URL SMTP (có mật khẩu), thay cho `FECO_SMTP_URL`. `FECO_SMTP_URL` được ưu tiên nếu đặt cả hai |
-| `FECO_EMAIL_FROM` | `F-Eco <no-reply@f-eco.example>` | |
+| `FECO_EMAIL_FROM` | `V-Eco <no-reply@f-eco.example>` | |
 | `FECO_CHALLENGE_PROVIDER` | `test` | `test` (chỉ dev/staging) hoặc `turnstile` (Cloudflare Turnstile). Production cấm `test` |
 | `FECO_TURNSTILE_SITE_KEY` / `FECO_TURNSTILE_SECRET_KEY` | | Bắt buộc khi `FECO_CHALLENGE_PROVIDER=turnstile` |
 | `FECO_TRUSTED_PROXIES` | rỗng | IP proxy phía trước, phân tách bằng dấu phẩy. Chỉ kết nối từ các IP này mới được tin `X-Forwarded-For` |
@@ -861,22 +861,22 @@ Các API chính của `feco-server`:
 | `FECO_ADMIN_EMAILS` | không đặt | Email nhận cảnh báo kiểm duyệt (mã độc, phát hiện muộn), ngăn bởi dấu phẩy. Bắt buộc ở production |
 | `FECO_TUF_REPO` / `FECO_TUF_SIGN_KEYS` | không đặt | Kho TUF và các file khóa targets, snapshot, timestamp để ký gói khi phát hành. Có đặt thì máy chủ cũng tự ký lại metadata trước khi hết hạn (lúc khởi động và mỗi 5 phút). Không đặt thì bỏ qua bước ký |
 | `FECO_ADMIN_PASSKEY_OPTIONAL` | `false` | `true`: bảng quản trị không bắt buộc passkey. Chỉ được đặt khi `FECO_ENV=dev`; môi trường khác từ chối khởi động |
-| `FECO_LAUNCHER_CLIENT_ID` | không đặt | Client ID của F-Launcher trong Hydra. Có thì bật mã khởi chạy app con (`/v1/launch-codes`) và launcher không phải qua màn hình đồng ý |
+| `FECO_LAUNCHER_CLIENT_ID` | không đặt | Client ID của V-Launcher trong Hydra. Có thì bật mã khởi chạy app con (`/v1/launch-codes`) và launcher không phải qua màn hình đồng ý |
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | không đặt | Dev/staging chỉ được trỏ tới sandbox của cổng thanh toán |
-| `FECO_MOBILE_CLIENT_ID` | | Client OAuth của F-Launcher di động (bên thứ nhất: không hỏi đồng ý, gọi được API dành cho launcher) |
+| `FECO_MOBILE_CLIENT_ID` | | Client OAuth của V-Launcher di động (bên thứ nhất: không hỏi đồng ý, gọi được API dành cho launcher) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Dịch vụ tra lỗ hổng thư viện khi quét mã nguồn. Chỉ gửi hệ sinh thái, tên và phiên bản thư viện |
 | `FECO_OSV` | bật | `off` thì không tra lỗ hổng (phiên bản có mã nguồn chuyển duyệt tay) |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Nơi tải mã nguồn khai bằng repo GitHub và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (tự sinh) | Tệp bí mật chứa mật khẩu ban đầu (≥ 12 ký tự), chỉ dùng khi tạo tài khoản; bắt buộc ngoài dev |
-| `FECO_FCOIN` | `false` | `true`: hiện F-Coin (ví, giá app, nút Mua, ký quỹ dự án) trên web, F-Launcher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
-| `FECO_WALLET_WITHDRAWALS` | `true` | `false`: tạm ngừng nhận lệnh rút F-Coin mới (lệnh đang chờ vẫn xử lý) |
+| `FECO_FCOIN` | `false` | `true`: hiện V-Coin (ví, giá app, nút Mua, ký quỹ dự án) trên web, V-Launcher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
+| `FECO_WALLET_WITHDRAWALS` | `true` | `false`: tạm ngừng nhận lệnh rút V-Coin mới (lệnh đang chờ vẫn xử lý) |
 | `RUST_LOG` | `info` | Mức nhật ký, ví dụ `debug` |
 
-**Kratos và Hydra khi triển khai** (không phải biến của `feco-server`):
+**Kratos và Hydra khi triển khai** (không phải biến của `veco-server`):
 
 - `SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS` (Kratos): mảng JSON các nhà cung cấp Google và GitHub, gồm `client_id`, `client_secret` và `mapper_url: file:///etc/config/kratos/oidc/mapper.jsonnet`. Mẫu ở `openspec/changes/oidc-login-and-token-reuse/design.md` (O2). Không đặt thì không có nút đăng nhập ngoài.
-- `WEBFINGER_OIDC_DISCOVERY_TOKEN_URL` (Hydra): `https://<máy chủ F-Eco>/oauth2/token`, để app dùng thư viện OIDC chuẩn đổi token qua F-Eco.
+- `WEBFINGER_OIDC_DISCOVERY_TOKEN_URL` (Hydra): `https://<máy chủ V-Eco>/oauth2/token`, để app dùng thư viện OIDC chuẩn đổi token qua V-Eco.
 
 Mọi bí mật (mật khẩu CSDL, khóa) được in ra nhật ký dưới dạng `***`. Không commit bí mật thật vào kho mã; CI có bước quét bí mật.
 
@@ -890,7 +890,7 @@ cargo run -p feco-license-check                 # license dịch vụ và ảnh 
 npx -y @fission-ai/openspec@1.16.1 validate add-f-ecosystem-platform --strict
 ```
 
-**Kiểm thử đầu-cuối** chạy với Kratos, Hydra, PostgreSQL và Mailpit thật, theo từng tình huống trong spec (đăng ký, xác minh, chống dò mật khẩu, TOTP, thiết bị, xóa tài khoản, khôi phục, đồng ý theo scope, pairwise, thu hồi, webhook, xuất dữ liệu, danh mục, cổng nhà phát triển, kiểm duyệt, F-SDK, đơn xây app với thời gian mô phỏng, thanh toán với cổng ZaloPay giả cùng giao thức). Cần hạ tầng ở bước 2 đang chạy, và cổng 8080 phải trống (dừng `feco-server` trước):
+**Kiểm thử đầu-cuối** chạy với Kratos, Hydra, PostgreSQL và Mailpit thật, theo từng tình huống trong spec (đăng ký, xác minh, chống dò mật khẩu, TOTP, thiết bị, xóa tài khoản, khôi phục, đồng ý theo scope, pairwise, thu hồi, webhook, xuất dữ liệu, danh mục, cổng nhà phát triển, kiểm duyệt, V-SDK, đơn xây app với thời gian mô phỏng, thanh toán với cổng ZaloPay giả cùng giao thức). Cần hạ tầng ở bước 2 đang chạy, và cổng 8080 phải trống (dừng `veco-server` trước):
 
 ```bash
 FECO_E2E=1 cargo test -p feco-server --test e2e_auth
@@ -917,7 +917,7 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml up -d
 FECO_E2E=1 FECO_E2E_OIDC=1 cargo test -p feco-server --test e2e_auth -- external_login refresh_token_reuse
 ```
 
-E2E của F-SDK (`sdk_end_to_end`) còn chạy app mẫu Python (cần `python` và thư viện `fsdk_c`, test tự dựng nếu thiếu) và TypeScript (cần `node` ≥ 22.6); máy không có thì bỏ qua, trừ khi đặt `FECO_E2E_SDKS=1`. `standard_oidc_library_integration` (app Python dùng Authlib, không dùng F-SDK) chạy khi đã `pip install authlib requests`. Test riêng của từng binding:
+E2E của V-SDK (`sdk_end_to_end`) còn chạy app mẫu Python (cần `python` và thư viện `fsdk_c`, test tự dựng nếu thiếu) và TypeScript (cần `node` ≥ 22.6); máy không có thì bỏ qua, trừ khi đặt `FECO_E2E_SDKS=1`. `standard_oidc_library_integration` (app Python dùng Authlib, không dùng V-SDK) chạy khi đã `pip install authlib requests`. Test riêng của từng binding:
 
 ```bash
 cargo build -p fsdk-c
@@ -937,8 +937,8 @@ cargo run -p feco-tuf -- help                   # các lệnh: keygen, init, pub
 ```bash
 # Kiểm thử tải /v1/me: 1.000 yêu cầu/giây trong 30 giây, đạt khi p95 < 300 ms và không lỗi
 FECO_E2E=1 cargo test --release -p feco-server --test e2e_auth -- --ignored load_v1_me --nocapture
-# Thời gian khởi động F-Launcher (dưới 3 giây), Windows
-powershell -File scripts\measure-launcher-startup.ps1 -Exe target\release\feco-launcher.exe
+# Thời gian khởi động V-Launcher (dưới 3 giây), Windows
+powershell -File scripts\measure-launcher-startup.ps1 -Exe target\release\v-launcher.exe
 # Diễn tập sao lưu liên tục và khôi phục (cụm Postgres tạm, không đụng dữ liệu đang dùng)
 PG_BIN=/duong/dan/pgsql/bin scripts/backup-drill.sh docs/ops/drills/<ngày>-backup-drill.md
 # Mọi tài liệu có bản tiếng Anh đủ phần
@@ -951,7 +951,7 @@ CI (GitHub Actions) chạy tất cả những bước trên (trừ kiểm thử 
 
 ## Gửi email tới hòm thư thật
 
-Mặc định, Kratos (email xác minh, khôi phục mật khẩu) và feco-server (thông báo, cảnh báo) gửi email tới Mailpit. Để gửi tới hòm thư thật, cả hai dùng chung một máy chủ SMTP:
+Mặc định, Kratos (email xác minh, khôi phục mật khẩu) và veco-server (thông báo, cảnh báo) gửi email tới Mailpit. Để gửi tới hòm thư thật, cả hai dùng chung một máy chủ SMTP:
 
 1. **Gmail (cho máy dev)**:
    - bật xác minh 2 bước cho tài khoản Google;
@@ -968,29 +968,29 @@ Mặc định, Kratos (email xác minh, khôi phục mật khẩu) và feco-serv
    <tên-tài-khoản>@gmail.com
    ```
 
-3. Khởi động lại Kratos (`scripts/dev-local.sh kratos`) và feco-server.
+3. Khởi động lại Kratos (`scripts/dev-local.sh kratos`) và veco-server.
    - Kratos đọc `FECO_SMTP_URL` hoặc `.dev/smtp-url`, và `FECO_EMAIL_FROM` hoặc `.dev/smtp-from`.
-   - feco-server đọc `FECO_SMTP_URL_FILE=.dev/smtp-url` và `FECO_EMAIL_FROM`.
+   - veco-server đọc `FECO_SMTP_URL_FILE=.dev/smtp-url` và `FECO_EMAIL_FROM`.
    - Có tệp `.dev/smtp-url` thì Kratos in "Kratos gửi email qua SMTP đã cấu hình" lúc khởi động.
 4. Đăng ký một tài khoản bằng email thật: email xác minh tới hòm thư đó, không vào Mailpit.
 
 Giới hạn:
 - Gmail cho gửi khoảng 500 email mỗi ngày.
 - Liên kết xác minh trỏ về địa chỉ công khai của Kratos (`http://127.0.0.1:4433` trên máy dev), nên chỉ mở được trên chính máy đó.
-- Khi triển khai thật, dùng tên miền gửi riêng có SPF, DKIM, DMARC (kiểm bằng `feco-catalog mail-dns`). Đặt `COURIER_SMTP_CONNECTION_URI`, `COURIER_SMTP_FROM_ADDRESS` cho Kratos và `FECO_SMTP_URL_FILE` cho feco-server.
+- Khi triển khai thật, dùng tên miền gửi riêng có SPF, DKIM, DMARC (kiểm bằng `veco-catalog mail-dns`). Đặt `COURIER_SMTP_CONNECTION_URI`, `COURIER_SMTP_FROM_ADDRESS` cho Kratos và `FECO_SMTP_URL_FILE` cho veco-server.
 
 ## Xử lý sự cố
 
 | Triệu chứng | Cách xử lý |
 |---|---|
 | Windows báo `LINK : fatal error LNK1104: cannot open file ...` khi biên dịch | Đường dẫn thư mục dự án quá dài (giới hạn 260 ký tự). Đặt thư mục build ngắn hơn: `export CARGO_TARGET_DIR=C:/t/feco` (PowerShell: `$env:CARGO_TARGET_DIR="C:\t\feco"`), hoặc clone vào thư mục nông như `C:\src` |
-| `feco-server` thoát ngay với "Cấu hình không hợp lệ" | Đọc thông báo: nó chỉ đúng biến bị thiếu hoặc sai. Ở dev chỉ cần `FECO_ENV=dev` |
+| `veco-server` thoát ngay với "Cấu hình không hợp lệ" | Đọc thông báo: nó chỉ đúng biến bị thiếu hoặc sai. Ở dev chỉ cần `FECO_ENV=dev` |
 | "Không cập nhật được lược đồ cơ sở dữ liệu" | PostgreSQL chưa chạy hoặc sai `FECO_DATABASE_URL` |
 | Trang báo "Dịch vụ tài khoản đang tạm gián đoạn" | Kratos chưa chạy; kiểm tra `curl http://127.0.0.1:4433/health/ready` |
 | Không nhận được email | Mặc định mọi email dev nằm ở Mailpit http://127.0.0.1:8025. Muốn gửi tới hòm thư thật, xem [Gửi email tới hòm thư thật](#gửi-email-tới-hòm-thư-thật) |
-| F-Launcher báo "Dữ liệu phân phối của máy chủ đã hết hạn" | Metadata `timestamp` của kho TUF chỉ có hạn 1 giờ. Chạy máy chủ với `FECO_TUF_REPO` và `FECO_TUF_SIGN_KEYS` để máy chủ tự ký lại (lúc khởi động và mỗi 5 phút). Không có máy chủ thì chạy tay `cargo run -p feco-tuf -- refresh --repo .dev/tuf/repo --sign .dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8`. Nếu giờ trên máy tính sai, chỉnh lại giờ |
+| V-Launcher báo "Dữ liệu phân phối của máy chủ đã hết hạn" | Metadata `timestamp` của kho TUF chỉ có hạn 1 giờ. Chạy máy chủ với `FECO_TUF_REPO` và `FECO_TUF_SIGN_KEYS` để máy chủ tự ký lại (lúc khởi động và mỗi 5 phút). Không có máy chủ thì chạy tay `cargo run -p feco-tuf -- refresh --repo .dev/tuf/repo --sign .dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8`. Nếu giờ trên máy tính sai, chỉnh lại giờ |
 | App mẫu báo "cổng 9999 đang bận" | Một lần chạy app mẫu khác vẫn đang chờ; dừng nó bằng `Ctrl+C` |
-| Kiểm thử đầu-cuối báo "cổng 8080 phải trống" | Dừng `feco-server` đang chạy trước khi chạy kiểm thử |
+| Kiểm thử đầu-cuối báo "cổng 8080 phải trống" | Dừng `veco-server` đang chạy trước khi chạy kiểm thử |
 | Kratos báo `database table is locked` | Kratos dev dùng SQLite trong bộ nhớ, không chịu được ghi đồng thời nhiều; các kiểm thử đã chạy lần lượt. Staging và production phải dùng PostgreSQL cho Kratos |
 | Launcher báo "Metadata phân phối không hợp lệ ... ExpiredMetadata" | Timestamp của kho TUF dev hết hạn sau 1 giờ: `scripts/dev-launcher.sh refresh` rồi bấm **Đồng bộ** |
 | Launcher báo "cổng 47201 đang bận" khi đăng nhập | Một lần đăng nhập khác vẫn đang chờ trình duyệt; đóng launcher khác hoặc chờ hết 10 phút |
@@ -1004,7 +1004,7 @@ Toàn bộ yêu cầu viết theo [OpenSpec](https://github.com/Fission-AI/OpenS
 [`openspec/changes/add-f-ecosystem-platform/`](openspec/changes/add-f-ecosystem-platform/):
 
 - `proposal.md`: lý do, phạm vi
-- `specs/*/spec.md`: 15 capability (tài khoản, đồng ý dữ liệu, launcher, danh mục, cổng nhà phát triển, kiểm duyệt, SDK, F-Builder, đơn xây app, thanh toán, quản trị…)
+- `specs/*/spec.md`: 15 capability (tài khoản, đồng ý dữ liệu, launcher, danh mục, cổng nhà phát triển, kiểm duyệt, SDK, V-Builder, đơn xây app, thanh toán, quản trị…)
 - `design.md`: quyết định kỹ thuật (Rust toàn bộ, Ory Kratos/Hydra, TUF, VNPAY/MoMo…)
 - `tasks.md`: kế hoạch theo nhóm, đánh dấu tiến độ và cách đã xác minh
 
@@ -1017,20 +1017,20 @@ Câu hỏi còn chờ quyết định nằm ở [`QUESTIONS.md`](QUESTIONS.md).
 | `crates/feco-core` | Kiểu dữ liệu dùng chung: tiền VND, scope dữ liệu, môi trường |
 | `crates/feco-config` | Đọc và kiểm tra cấu hình lúc khởi động |
 | `crates/feco-manifest` | Lược đồ và trình kiểm tra `f-app.toml` (dùng chung cho cổng, CLI và kiểm duyệt) |
-| `crates/feco-tuf` | Kho TUF (dựng, ký, thu hồi, xoay khóa) và client xác minh cho launcher; công cụ `feco-tuf` |
-| `crates/feco-codescan` | Quét mã nguồn (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev, giấy phép); lệnh `feco-codescan` |
-| `services/feco-server` | Dịch vụ HTTP (axum): trang tài khoản, OAuth login/consent, `/v1/me`, webhook, xuất dữ liệu, F-Store, đơn xây app (`/orders`); công cụ `feco-catalog`; `migrations/` là lược đồ PostgreSQL; `templates/` là giao diện |
-| `clients/f-builder` | F-Builder: công cụ tự xây app bằng coding agent, phát triển từ Craft Anything 0.6.0 (Cargo workspace riêng; xem `clients/f-builder/README.md` và `NOTICE`) |
-| `clients/feco-mobile` | F-Launcher di động (Flutter, Android 10+, iOS 18+) |
-| `clients/feco-launcher` | F-Launcher: thư viện (đăng nhập, cài/cập nhật/gỡ qua TUF, mã khởi chạy, API cục bộ) và giao diện egui |
+| `crates/feco-tuf` | Kho TUF (dựng, ký, thu hồi, xoay khóa) và client xác minh cho launcher; công cụ `veco-tuf` |
+| `crates/feco-codescan` | Quét mã nguồn (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev, giấy phép); lệnh `veco-codescan` |
+| `services/feco-server` | Dịch vụ HTTP (axum): trang tài khoản, OAuth login/consent, `/v1/me`, webhook, xuất dữ liệu, V-Store, đơn xây app (`/orders`); công cụ `veco-catalog`; `migrations/` là lược đồ PostgreSQL; `templates/` là giao diện |
+| `clients/f-builder` | V-Builder: công cụ tự xây app bằng coding agent, phát triển từ Craft Anything 0.6.0 (Cargo workspace riêng; xem `clients/f-builder/README.md` và `NOTICE`) |
+| `clients/feco-mobile` | V-Launcher di động (Flutter, Android 10+, iOS 18+) |
+| `clients/feco-launcher` | V-Launcher: thư viện (đăng nhập, cài/cập nhật/gỡ qua TUF, mã khởi chạy, API cục bộ) và giao diện egui |
 | `tools/feco-demo-app` | App con mẫu: đăng nhập một lần và gọi `/v1/me`; khi được launcher mở thì đăng nhập bằng mã khởi chạy |
-| `sdk/` | F-SDK: `rust` (crate `fsdk`), `c` (C ABI `fsdk_c` và header), `python` (binding `ctypes`), `typescript` (gói `@f-eco/sdk`) |
-| `examples/standard-oidc` | App tích hợp bằng thư viện OIDC chuẩn (Authlib), không dùng F-SDK |
-| `tools/f-dev` | CLI cho nhà phát triển: `f-dev validate`, `f-dev pack`, `f-dev publish` |
+| `sdk/` | V-SDK: `rust` (crate `fsdk`), `c` (C ABI `fsdk_c` và header), `python` (binding `ctypes`), `typescript` (gói `@f-eco/sdk`) |
+| `examples/standard-oidc` | App tích hợp bằng thư viện OIDC chuẩn (Authlib), không dùng V-SDK |
+| `tools/f-dev` | CLI cho nhà phát triển: `v-dev validate`, `v-dev pack`, `v-dev publish` |
 | `tools/feco-license-check` | Kiểm tra license dịch vụ và ảnh container |
 | `infra/` | Hạ tầng dev: `docker-compose.yml`, cấu hình Kratos (schema, mẫu email) và Hydra |
 | `scripts/` | `dev-local.sh`: chạy hạ tầng không cần Docker; `tuf-drill.sh`: diễn tập chuỗi tin cậy TUF; `dev-launcher.sh`: kho TUF và client OAuth để dùng thử launcher; `dev-apps.sh`: đưa app mã nguồn mở từ GitHub, Mentor, BinhAI Office và VPdf vào kho dev; `scan-integration.sh`: quét repo bên ngoài trước khi tích hợp; `scan-integrations-all.sh`: quét lại mọi app đã tích hợp |
-| `integrations/` | Tích hợp app bên ngoài: `mentor/` (bản vá "Đăng nhập bằng F-Eco" cho bản web Mentor, gói desktop đã ghim và script lấy gói, hướng dẫn, nguồn gốc); `binhai-office/` và `vpdf/` (script dựng từ mã nguồn, kết quả quét, giấy phép) |
+| `integrations/` | Tích hợp app bên ngoài: `mentor/` (bản vá "Đăng nhập bằng V-Eco" cho bản web Mentor, gói desktop đã ghim và script lấy gói, hướng dẫn, nguồn gốc); `binhai-office/` và `vpdf/` (script dựng từ mã nguồn, kết quả quét, giấy phép) |
 | `docs/security/` | Quy trình xử lý sự cố, quản lý khóa TUF, biên bản diễn tập |
 | `third_party/` | Khai báo license và ngoại lệ đã duyệt |
 | `openspec/` | Yêu cầu, thiết kế, kế hoạch |

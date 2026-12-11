@@ -1,12 +1,12 @@
-//! Ví F-Coin (thay đổi OpenSpec fcoin-wallet-and-marketplace, design R2–R6, R9).
+//! Ví V-Coin (thay đổi OpenSpec fcoin-wallet-and-marketplace, design R2–R6, R9).
 //!
 //! - Sổ cái ghi kép: mỗi bút toán (`wallet_txns`) có các dòng (`wallet_entries`) tổng bằng 0. Tài
-//!   khoản hệ thống: `issuance` (đối ứng F-Coin phát hành, âm bằng tổng đang lưu hành), `escrow`,
+//!   khoản hệ thống: `issuance` (đối ứng V-Coin phát hành, âm bằng tổng đang lưu hành), `escrow`,
 //!   `withdrawals`, `fees`. Ví người dùng có ràng buộc số dư không âm ngay trong cơ sở dữ liệu.
 //! - [`post`] khóa các tài khoản liên quan theo thứ tự id rồi mới kiểm khóa idempotency, nên hai
 //!   lần gọi song song với cùng khóa chỉ ghi một lần, và hai lần trừ song song không làm âm ví.
-//! - Đơn vị là nguyên F-Coin; số tiền nạp, rút = F-Coin × tỷ giá lúc tạo lệnh.
-//! - F-Coin không chuyển tự do giữa người dùng: chỉ đi qua nạp, rút, mua app, ký quỹ dự án, và
+//! - Đơn vị là nguyên V-Coin; số tiền nạp, rút = V-Coin × tỷ giá lúc tạo lệnh.
+//! - V-Coin không chuyển tự do giữa người dùng: chỉ đi qua nạp, rút, mua app, ký quỹ dự án, và
 //!   quản trị viên Tài chính chuyển hoặc cấp (thay đổi production-readiness, design K2).
 
 use axum::http::StatusCode;
@@ -28,16 +28,16 @@ use crate::{
 
 pub type Tx<'a> = Transaction<'a, Postgres>;
 
-/// Giới hạn mỗi lần nạp (F-Coin).
+/// Giới hạn mỗi lần nạp (V-Coin).
 pub const MIN_TOPUP: i64 = 10;
 pub const MAX_TOPUP: i64 = 50_000;
-/// Số F-Coin rút tối thiểu.
+/// Số V-Coin rút tối thiểu.
 pub const MIN_WITHDRAWAL: i64 = 10;
 /// Phí tối đa (phần vạn).
 pub const MAX_FEE_BPS: i64 = 3_000;
-/// Tỷ giá tối đa (₫ cho 1 F-Coin).
+/// Tỷ giá tối đa (₫ cho 1 V-Coin).
 pub const MAX_RATE: i64 = 1_000_000;
-/// Giá app tối đa (F-Coin).
+/// Giá app tối đa (V-Coin).
 pub const MAX_PRICE: i64 = 1_000_000;
 /// Giá app tối đa bằng ₫ (vnd-prices-and-device-licenses).
 const MAX_PRICE_VND: i64 = 100_000_000;
@@ -150,14 +150,14 @@ pub fn group(n: i64, sep: &str) -> String {
     format!("{}{out}", if n < 0 { "-" } else { "" })
 }
 
-/// Số F-Coin theo cách viết của từng ngôn ngữ, ví dụ "1.250 F-Coin".
+/// Số V-Coin theo cách viết của từng ngôn ngữ, ví dụ "1.250 V-Coin".
 pub fn coin(n: i64, lang: Lang) -> String {
     let sep = match lang {
         Lang::Vi => ".",
         Lang::Fr => "\u{a0}",
         Lang::En | Lang::Ja => ",",
     };
-    format!("{} F-Coin", group(n, sep))
+    format!("{} V-Coin", group(n, sep))
 }
 
 /// Như [`coin`] nhưng luôn có dấu (+/−) để hiện trong lịch sử.
@@ -178,8 +178,8 @@ fn insufficient(short: i64) -> OrderError {
     problem(
         StatusCode::PAYMENT_REQUIRED,
         "insufficient_funds",
-        format!("Không đủ F-Coin: còn thiếu {}.", coin(short, Lang::Vi)),
-        format!("Not enough F-Coin: {} short.", coin(short, Lang::En)),
+        format!("Không đủ V-Coin: còn thiếu {}.", coin(short, Lang::Vi)),
+        format!("Not enough V-Coin: {} short.", coin(short, Lang::En)),
     )
 }
 
@@ -187,8 +187,8 @@ fn frozen_error() -> OrderError {
     problem(
         StatusCode::LOCKED,
         "wallet_frozen",
-        "Ví F-Coin của bạn đang bị khóa. Hãy liên hệ bộ phận hỗ trợ.",
-        "Your F-Coin wallet is frozen. Please contact support.",
+        "Ví V-Coin của bạn đang bị khóa. Hãy liên hệ bộ phận hỗ trợ.",
+        "Your V-Coin wallet is frozen. Please contact support.",
     )
 }
 
@@ -206,7 +206,7 @@ fn conflict(code: &'static str, vi: impl Into<String>, en: impl Into<String>) ->
 
 // ---------- Sổ cái ----------
 
-/// Một dòng của bút toán: tài khoản và số F-Coin (dương là ghi có).
+/// Một dòng của bút toán: tài khoản và số V-Coin (dương là ghi có).
 #[derive(Debug, Clone, Copy)]
 pub struct Leg {
     pub account: Uuid,
@@ -233,7 +233,7 @@ pub struct Posted {
 }
 
 /// Ghi một bút toán trong giao dịch `tx` của người gọi. Bỏ các dòng 0; tổng các dòng phải bằng 0.
-/// Ví người dùng có số dư giảm phải không bị khóa và đủ F-Coin.
+/// Ví người dùng có số dư giảm phải không bị khóa và đủ V-Coin.
 pub async fn post(tx: &mut Tx<'_>, p: &Posting<'_>, legs: &[Leg]) -> OrderResult<Posted> {
     let legs: Vec<Leg> = legs.iter().copied().filter(|l| l.amount != 0).collect();
     let sum: i64 = legs.iter().map(|l| l.amount).sum();
@@ -372,7 +372,7 @@ async fn ensure_not_frozen(tx: &mut Tx<'_>, account: Uuid) -> OrderResult<()> {
 
 // ---------- Tỷ giá và phí ----------
 
-/// Tỷ giá hiện hành: số đồng cho 1 F-Coin.
+/// Tỷ giá hiện hành: số đồng cho 1 V-Coin.
 pub async fn rate<'c>(e: impl PgExecutor<'c>) -> sqlx::Result<i64> {
     Ok(
         sqlx::query_scalar("SELECT vnd_per_coin FROM coin_rates ORDER BY id DESC LIMIT 1")
@@ -422,8 +422,8 @@ pub async fn set_rate(
     if !(1..=MAX_RATE).contains(&vnd_per_coin) {
         return Err(bad(
             "invalid_rate",
-            "Tỷ giá phải từ 1 đến 1.000.000 ₫ cho 1 F-Coin.",
-            "The rate must be between 1 and 1,000,000 VND per F-Coin.",
+            "Tỷ giá phải từ 1 đến 1.000.000 ₫ cho 1 V-Coin.",
+            "The rate must be between 1 and 1,000,000 VND per V-Coin.",
         ));
     }
     let before = rate(&state.db).await?;
@@ -573,8 +573,8 @@ pub async fn create_topup(
     if !(MIN_TOPUP..=MAX_TOPUP).contains(&coins) {
         return Err(bad(
             "invalid_amount",
-            "Số F-Coin nạp phải từ 10 đến 50.000.",
-            "You can top up between 10 and 50,000 F-Coin.",
+            "Số V-Coin nạp phải từ 10 đến 50.000.",
+            "You can top up between 10 and 50,000 V-Coin.",
         ));
     }
     let mut tx = state.db.begin().await?;
@@ -606,7 +606,7 @@ pub async fn create_topup(
     .bind(request)
     .bind(topup)
     .bind(amount_vnd)
-    .bind(format!("Nạp {coins} F-Coin"))
+    .bind(format!("Nạp {coins} V-Coin"))
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -627,7 +627,7 @@ pub async fn create_topup(
     })
 }
 
-/// Cổng xác nhận đã thu tiền của một lệnh nạp: cộng F-Coin đúng một lần (idempotency `topup:<id>`).
+/// Cổng xác nhận đã thu tiền của một lệnh nạp: cộng V-Coin đúng một lần (idempotency `topup:<id>`).
 pub async fn topup_settled(
     state: &AppState,
     request: Uuid,
@@ -650,7 +650,7 @@ pub async fn topup_settled(
     }
     let user = user_account(&mut tx, subject, Some(&email)).await?;
     let issuance = system_account(&mut *tx, system::ISSUANCE).await?;
-    let memo = format!("Nạp {coins} F-Coin ({code})");
+    let memo = format!("Nạp {coins} V-Coin ({code})");
     let posted = post(
         &mut tx,
         &Posting {
@@ -689,7 +689,7 @@ pub async fn topup_settled(
     let note = Note::vi(
         format!("Đã nạp {}", coin(coins, Lang::Vi)),
         format!(
-            "Ví F-Coin của bạn vừa được cộng {} (lệnh {code}, giao dịch {}).",
+            "Ví V-Coin của bạn vừa được cộng {} (lệnh {code}, giao dịch {}).",
             coin(coins, Lang::Vi),
             posted.code
         ),
@@ -698,7 +698,7 @@ pub async fn topup_settled(
     .en(
         format!("{} added", coin(coins, Lang::En)),
         format!(
-            "{} was added to your F-Coin wallet (top-up {code}, transaction {}).",
+            "{} was added to your V-Coin wallet (top-up {code}, transaction {}).",
             coin(coins, Lang::En),
             posted.code
         ),
@@ -970,7 +970,7 @@ fn account_aad(id: Uuid) -> String {
     format!("withdrawal-account:{id}")
 }
 
-/// Tạo lệnh rút và giữ F-Coin ngay (design R5).
+/// Tạo lệnh rút và giữ V-Coin ngay (design R5).
 pub async fn create_withdrawal(
     state: &AppState,
     subject: Uuid,
@@ -983,15 +983,15 @@ pub async fn create_withdrawal(
         return Err(problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "withdrawals_disabled",
-            "Tạm thời chưa nhận lệnh rút F-Coin.",
-            "F-Coin withdrawals are temporarily unavailable.",
+            "Tạm thời chưa nhận lệnh rút V-Coin.",
+            "V-Coin withdrawals are temporarily unavailable.",
         ));
     }
     if coins < MIN_WITHDRAWAL {
         return Err(bad(
             "invalid_amount",
-            "Số F-Coin rút tối thiểu là 10.",
-            "The minimum withdrawal is 10 F-Coin.",
+            "Số V-Coin rút tối thiểu là 10.",
+            "The minimum withdrawal is 10 V-Coin.",
         ));
     }
     let id = Uuid::new_v4();
@@ -1001,7 +1001,7 @@ pub async fn create_withdrawal(
     let amount_vnd = coins.checked_mul(per_coin).ok_or_else(|| {
         bad(
             "invalid_amount",
-            "Số F-Coin quá lớn.",
+            "Số V-Coin quá lớn.",
             "The amount is too large.",
         )
     })?;
@@ -1114,7 +1114,7 @@ pub async fn create_withdrawal(
     .execute(&mut *tx)
     .await?;
     let pending = system_account(&mut *tx, system::WITHDRAWALS).await?;
-    let memo = format!("Rút {coins} F-Coin ({code})");
+    let memo = format!("Rút {coins} V-Coin ({code})");
     post(
         &mut tx,
         &Posting {
@@ -1160,7 +1160,7 @@ pub async fn create_withdrawal(
     Ok(id)
 }
 
-/// Trả F-Coin của lệnh rút về ví và đặt trạng thái kết thúc (rejected, cancelled, failed).
+/// Trả V-Coin của lệnh rút về ví và đặt trạng thái kết thúc (rejected, cancelled, failed).
 async fn release(
     tx: &mut Tx<'_>,
     w: &Withdrawal,
@@ -1205,7 +1205,7 @@ async fn release(
     Ok(())
 }
 
-/// Lệnh rút đã trả tiền: F-Coin bị hủy (về `issuance`).
+/// Lệnh rút đã trả tiền: V-Coin bị hủy (về `issuance`).
 async fn burn(
     tx: &mut Tx<'_>,
     w: &Withdrawal,
@@ -1251,14 +1251,14 @@ async fn notify_withdrawal(state: &AppState, w: &Withdrawal, outcome: &str, note
         "paid" => (
             format!("Đã trả lệnh rút {}", w.code),
             format!(
-                "F-Eco đã chuyển {} cho lệnh rút {} ({}).",
+                "V-Eco đã chuyển {} cho lệnh rút {} ({}).",
                 vnd(w.amount_vnd),
                 w.code,
                 coin(w.coins, Lang::Vi)
             ),
             format!("Withdrawal {} paid", w.code),
             format!(
-                "F-Eco has paid {} for withdrawal {} ({}).",
+                "V-Eco has paid {} for withdrawal {} ({}).",
                 vnd(w.amount_vnd),
                 w.code,
                 coin(w.coins, Lang::En)
@@ -1453,7 +1453,7 @@ async fn start_source_refund(state: &AppState, id: Uuid, approvals: &[String]) -
     .bind(refund)
     .bind(source)
     .bind(w.amount_vnd)
-    .bind(format!("Rút F-Coin {}", w.code))
+    .bind(format!("Rút V-Coin {}", w.code))
     .bind(approvals)
     .bind(id)
     .execute(&mut *tx)
@@ -1515,7 +1515,7 @@ pub async fn refund_finished(
     Ok(())
 }
 
-/// Từ chối lệnh rút (đang chờ duyệt, hoặc đã duyệt chờ chuyển khoản): F-Coin về lại ví.
+/// Từ chối lệnh rút (đang chờ duyệt, hoặc đã duyệt chờ chuyển khoản): V-Coin về lại ví.
 pub async fn reject_withdrawal(
     state: &AppState,
     id: Uuid,
@@ -1644,7 +1644,7 @@ pub struct Bought {
     pub balance: i64,
 }
 
-/// Mua một app có giá bằng F-Coin (design R6). `expected` là giá người dùng đã thấy.
+/// Mua một app có giá bằng V-Coin (design R6). `expected` là giá người dùng đã thấy.
 pub async fn purchase(
     state: &AppState,
     subject: Uuid,
@@ -1724,7 +1724,7 @@ pub async fn purchase(
             let bps = fees(&mut *tx).await?.app_bps;
             (Some(user_account(&mut tx, s, None).await?), fee(price, bps))
         }
-        // App của F-Eco: toàn bộ vào tài khoản phí của nền tảng.
+        // App của V-Eco: toàn bộ vào tài khoản phí của nền tảng.
         None => (None, price),
     };
     let memo = format!("Mua app {name}");
@@ -1777,7 +1777,7 @@ pub async fn purchase(
     .bind(posted.txn)
     .execute(&mut *tx)
     .await?;
-    // Quyền sử dụng ghi cùng giao dịch với bút toán: trừ F-Coin mà không có quyền là không thể.
+    // Quyền sử dụng ghi cùng giao dịch với bút toán: trừ V-Coin mà không có quyền là không thể.
     crate::entitlements::grant_in(
         &mut *tx,
         &client_id,
@@ -1831,7 +1831,7 @@ pub async fn purchase(
     })
 }
 
-/// App người dùng đã mua bằng F-Coin.
+/// App người dùng đã mua bằng V-Coin.
 pub async fn owned_apps(db: &Db, subject: Uuid) -> sqlx::Result<Vec<String>> {
     sqlx::query_scalar("SELECT app_id FROM app_purchases WHERE buyer = $1 ORDER BY app_id")
         .bind(subject)
@@ -1858,14 +1858,14 @@ pub async fn priced_apps(db: &Db) -> sqlx::Result<Vec<(String, i64)>> {
     .await
 }
 
-/// Nhà phát triển đặt giá app (F-Coin), chép sang danh mục nếu app đã niêm yết.
+/// Nhà phát triển đặt giá app (V-Coin), chép sang danh mục nếu app đã niêm yết.
 pub async fn set_app_price(
     state: &AppState,
     app_id: &str,
     by: Uuid,
     price: i64,
 ) -> OrderResult<()> {
-    // Giá bằng ₫ (thay đổi vnd-prices-and-device-licenses, design D1); giá F-Coin suy ra theo
+    // Giá bằng ₫ (thay đổi vnd-prices-and-device-licenses, design D1); giá V-Coin suy ra theo
     // tỷ giá hiện hành.
     if !(0..=MAX_PRICE_VND).contains(&price) {
         return Err(bad(
@@ -1955,7 +1955,7 @@ pub async fn history(
          ORDER BY e.id DESC LIMIT $3 OFFSET $4",
     )
     .bind(subject)
-    // Bộ lọc "Chuyển" gồm cả F-Coin quản trị viên chuyển và cấp (một lựa chọn trên trang).
+    // Bộ lọc "Chuyển" gồm cả V-Coin quản trị viên chuyển và cấp (một lựa chọn trên trang).
     .bind(kind.map(|k| match k {
         Kind::AdminTransfer | Kind::AdminGrant => vec![
             Kind::AdminTransfer.as_str(),
@@ -1989,12 +1989,12 @@ pub struct MonthStat {
 pub struct Stats {
     /// 12 tháng gần nhất, cũ nhất trước.
     pub months: Vec<MonthStat>,
-    /// Tổng chi và thu theo nhóm trong 12 tháng (khóa i18n, số F-Coin), bỏ nhóm bằng 0.
+    /// Tổng chi và thu theo nhóm trong 12 tháng (khóa i18n, số V-Coin), bỏ nhóm bằng 0.
     pub spend: Vec<(&'static str, i64)>,
     pub income: Vec<(&'static str, i64)>,
 }
 
-/// Gộp các dòng (loại, số F-Coin, thời điểm) thành thống kê 12 tháng tính tới `now` (giờ Việt Nam).
+/// Gộp các dòng (loại, số V-Coin, thời điểm) thành thống kê 12 tháng tính tới `now` (giờ Việt Nam).
 pub fn aggregate(rows: &[(Kind, i64, OffsetDateTime)], now: OffsetDateTime) -> Stats {
     let offset = time::UtcOffset::from_hms(7, 0, 0).expect("UTC+7");
     let now = now.to_offset(offset);
@@ -2104,7 +2104,7 @@ pub struct Overview {
     pub topup_vnd: i64,
     pub withdraw_coin: i64,
     pub withdraw_vnd: i64,
-    /// 30 ngày gần nhất (giờ Việt Nam), cũ nhất trước: F-Coin nạp và rút mỗi ngày.
+    /// 30 ngày gần nhất (giờ Việt Nam), cũ nhất trước: V-Coin nạp và rút mỗi ngày.
     pub days: Vec<DayStat>,
     pub rate: i64,
     pub fee_settings: Fees,
@@ -2257,8 +2257,8 @@ pub async fn set_frozen(
     .rows_affected();
     if changed == 0 {
         return Err(not_found(
-            "Không có ví F-Coin của email này.",
-            "No F-Coin wallet for this email.",
+            "Không có ví V-Coin của email này.",
+            "No V-Coin wallet for this email.",
         ));
     }
     audit::record(
@@ -2325,19 +2325,19 @@ pub async fn check_ledger(db: &Db) -> sqlx::Result<LedgerCheck> {
     })
 }
 
-// ---------- Quản trị viên chuyển F-Coin (production-readiness, design K2) ----------
+// ---------- Quản trị viên chuyển V-Coin (production-readiness, design K2) ----------
 
-/// Số F-Coin tối đa mỗi lần chuyển.
+/// Số V-Coin tối đa mỗi lần chuyển.
 pub const MAX_ADMIN_TRANSFER: i64 = 1_000_000;
 /// Cấp từ quỹ nền tảng từ mức này (đồng) trở lên cần quản trị viên Tài chính thứ hai duyệt.
 pub const GRANT_SECOND_APPROVAL_FROM: i64 = 1_000_000;
 
-/// Nguồn F-Coin khi quản trị viên chuyển.
+/// Nguồn V-Coin khi quản trị viên chuyển.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransferSource {
     /// Ví của chính quản trị viên.
     Own,
-    /// Quỹ nền tảng: phát hành thêm F-Coin.
+    /// Quỹ nền tảng: phát hành thêm V-Coin.
     Platform,
 }
 
@@ -2384,8 +2384,8 @@ fn check_transfer(r: &TransferRequest<'_>) -> OrderResult<()> {
     if !(1..=MAX_ADMIN_TRANSFER).contains(&r.coins) {
         return Err(bad(
             "invalid_amount",
-            "Số F-Coin phải từ 1 đến 1.000.000.",
-            "The amount must be between 1 and 1,000,000 F-Coin.",
+            "Số V-Coin phải từ 1 đến 1.000.000.",
+            "The amount must be between 1 and 1,000,000 V-Coin.",
         ));
     }
     if r.recipient == r.admin_subject
@@ -2395,8 +2395,8 @@ fn check_transfer(r: &TransferRequest<'_>) -> OrderResult<()> {
     {
         return Err(bad(
             "self_transfer",
-            "Không chuyển F-Coin cho chính mình.",
-            "You can't transfer F-Coin to yourself.",
+            "Không chuyển V-Coin cho chính mình.",
+            "You can't transfer V-Coin to yourself.",
         ));
     }
     let idem = r.idem.trim();
@@ -2410,7 +2410,7 @@ fn check_transfer(r: &TransferRequest<'_>) -> OrderResult<()> {
     Ok(())
 }
 
-/// Quản trị viên chuyển F-Coin cho người dùng: từ ví của mình, hoặc cấp từ quỹ nền tảng (lớn thì
+/// Quản trị viên chuyển V-Coin cho người dùng: từ ví của mình, hoặc cấp từ quỹ nền tảng (lớn thì
 /// chờ người thứ hai duyệt). Quyền Tài chính kiểm ở tầng web.
 pub async fn admin_transfer(
     state: &AppState,
@@ -2551,7 +2551,7 @@ async fn notify_received(
     let n = Note::vi(
         format!("Bạn nhận được {}", coin(coins, Lang::Vi)),
         format!(
-            "F-Eco đã chuyển {} vào ví của bạn (giao dịch {code}). Lý do: {reason}",
+            "V-Eco đã chuyển {} vào ví của bạn (giao dịch {code}). Lý do: {reason}",
             coin(coins, Lang::Vi)
         ),
         "/wallet",
@@ -2559,14 +2559,14 @@ async fn notify_received(
     .en(
         format!("You received {}", coin(coins, Lang::En)),
         format!(
-            "F-Eco added {} to your wallet (transaction {code}). Reason: {reason}",
+            "V-Eco added {} to your wallet (transaction {code}). Reason: {reason}",
             coin(coins, Lang::En)
         ),
     );
     notifications::notify(state, subject, Some(email), Category::Payment, &n).await;
 }
 
-/// Yêu cầu cấp F-Coin từ quỹ nền tảng.
+/// Yêu cầu cấp V-Coin từ quỹ nền tảng.
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Grant {
     pub id: Uuid,
@@ -2802,12 +2802,12 @@ mod tests {
 
     #[test]
     fn coins_read_per_language() {
-        assert_eq!(coin(1250, Lang::Vi), "1.250 F-Coin");
-        assert_eq!(coin(1250, Lang::En), "1,250 F-Coin");
-        assert_eq!(coin(0, Lang::Vi), "0 F-Coin");
-        assert_eq!(coin(1_000_000, Lang::Fr), "1\u{a0}000\u{a0}000 F-Coin");
-        assert_eq!(signed_coin(50, Lang::Vi), "+50 F-Coin");
-        assert_eq!(signed_coin(-49, Lang::En), "\u{2212}49 F-Coin");
+        assert_eq!(coin(1250, Lang::Vi), "1.250 V-Coin");
+        assert_eq!(coin(1250, Lang::En), "1,250 V-Coin");
+        assert_eq!(coin(0, Lang::Vi), "0 V-Coin");
+        assert_eq!(coin(1_000_000, Lang::Fr), "1\u{a0}000\u{a0}000 V-Coin");
+        assert_eq!(signed_coin(50, Lang::Vi), "+50 V-Coin");
+        assert_eq!(signed_coin(-49, Lang::En), "\u{2212}49 V-Coin");
     }
 
     #[test]
@@ -2872,8 +2872,8 @@ mod tests {
         );
     }
 
-    /// Scenario "Nhận F-Coin từ quản trị viên" (fcoin-payments-hardening): tổng các nhóm bằng tổng
-    /// của biểu đồ tháng, kể cả F-Coin quản trị viên cấp hoặc chuyển đi.
+    /// Scenario "Nhận V-Coin từ quản trị viên" (fcoin-payments-hardening): tổng các nhóm bằng tổng
+    /// của biểu đồ tháng, kể cả V-Coin quản trị viên cấp hoặc chuyển đi.
     #[test]
     fn totals_by_category_match_the_monthly_chart() {
         let now = datetime!(2026-12-05 10:00 UTC);

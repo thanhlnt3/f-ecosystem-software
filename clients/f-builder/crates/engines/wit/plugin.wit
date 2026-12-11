@@ -3,7 +3,7 @@
 // Details: docs/extending.md, "Plugin API versions".
 package f-builder:plugin@0.1.0;
 
-/// Tools a plugin adds to F-Builder. The plugin imports nothing: it gets no files, network,
+/// Tools a plugin adds to V-Builder. The plugin imports nothing: it gets no files, network,
 /// environment or clock, and each call runs in a fresh instance with a work and memory limit.
 interface tools {
     /// The tools it offers, as a JSON array:
