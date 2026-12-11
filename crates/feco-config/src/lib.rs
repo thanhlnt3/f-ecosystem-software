@@ -199,6 +199,9 @@ pub struct DeveloperConfig {
     /// Nơi tải mã nguồn GitHub tại một commit (`FECO_SOURCE_FETCH_URL`, mặc định
     /// `https://codeload.github.com`; kiểm thử dùng máy chủ giả).
     pub source_fetch_url: Url,
+    /// Nơi tải mã nguồn GitLab tại một commit cho đề xuất tích hợp (`FECO_GITLAB_URL`, mặc định
+    /// `https://gitlab.com`; kiểm thử dùng máy chủ giả; thay đổi integration-proposals).
+    pub gitlab_url: Url,
 }
 
 /// Tài khoản quản trị viên mặc định, luôn hoạt động (thay đổi production-readiness).
@@ -792,6 +795,11 @@ fn developer_config<'a>(
         "FECO_SOURCE_FETCH_URL",
         get("FECO_SOURCE_FETCH_URL").unwrap_or("https://codeload.github.com"),
     )?;
+    let gitlab_url = gateway_url(
+        environment,
+        "FECO_GITLAB_URL",
+        get("FECO_GITLAB_URL").unwrap_or("https://gitlab.com"),
+    )?;
     Ok(DeveloperConfig {
         dns_servers,
         package_dir,
@@ -800,6 +808,7 @@ fn developer_config<'a>(
         admin_emails,
         osv_url,
         source_fetch_url,
+        gitlab_url,
     })
 }
 
@@ -1134,14 +1143,17 @@ mod tests {
             c.developer.source_fetch_url.as_str(),
             "https://codeload.github.com/"
         );
+        assert_eq!(c.developer.gitlab_url.as_str(), "https://gitlab.com/");
         let c = Config::from_vars(&with_env(
             "dev",
             &[
                 ("FECO_OSV", "off"),
                 ("FECO_SOURCE_FETCH_URL", "http://127.0.0.1:9100"),
+                ("FECO_GITLAB_URL", "http://127.0.0.1:9101"),
             ],
         ))
         .unwrap();
+        assert_eq!(c.developer.gitlab_url.as_str(), "http://127.0.0.1:9101/");
         assert_eq!(c.developer.osv_url, None);
         assert_eq!(
             c.developer.source_fetch_url.as_str(),

@@ -158,7 +158,7 @@ fn text(lang: Lang, p: &Problem) -> String {
 }
 
 /// Thông báo và mã HTTP cho một lỗi; lỗi hệ thống được ghi nhật ký và thay bằng thông báo chung.
-fn explain(lang: Lang, e: DevError) -> (StatusCode, Msg) {
+pub(crate) fn explain(lang: Lang, e: DevError) -> (StatusCode, Msg) {
     match e {
         DevError::Problem(p) => (p.status, Msg::error(text(lang, &p))),
         other => {
@@ -553,7 +553,7 @@ pub async fn app_page(
 }
 
 /// Người đang đăng nhập và tài khoản nhà phát triển của họ; chưa đăng ký thì về `/developer`.
-async fn member(
+pub(crate) async fn member(
     state: &AppState,
     lang: Lang,
     headers: &HeaderMap,
@@ -985,8 +985,8 @@ pub async fn version_action(
 }
 
 /// Ghi gói đang tải lên vào file tạm, vừa ghi vừa tính SHA-256 và chặn ở 2 GB.
-struct Incoming {
-    path: PathBuf,
+pub(crate) struct Incoming {
+    pub(crate) path: PathBuf,
     file: tokio::fs::File,
     hasher: sha2::Sha256,
     size: u64,
@@ -996,7 +996,7 @@ struct Incoming {
 
 impl Incoming {
     /// File tạm cho mã nguồn: chặn ở 200 MB.
-    async fn create_source(state: &AppState) -> DevResult<Self> {
+    pub(crate) async fn create_source(state: &AppState) -> DevResult<Self> {
         let mut incoming = Self::create(state).await?;
         incoming.source = true;
         Ok(incoming)
@@ -1020,7 +1020,7 @@ impl Incoming {
         })
     }
 
-    async fn push(&mut self, chunk: &[u8]) -> DevResult<()> {
+    pub(crate) async fn push(&mut self, chunk: &[u8]) -> DevResult<()> {
         self.size += chunk.len() as u64;
         if self.source && self.size > crate::source_scan::MAX_SOURCE_BYTES {
             return Err(DevError::Problem(Problem {
@@ -1045,7 +1045,7 @@ impl Incoming {
             .map_err(|e| DevError::Upstream(e.to_string()))
     }
 
-    async fn finish(mut self) -> DevResult<(PathBuf, String, u64)> {
+    pub(crate) async fn finish(mut self) -> DevResult<(PathBuf, String, u64)> {
         self.file
             .flush()
             .await

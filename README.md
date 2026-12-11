@@ -592,6 +592,18 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>" 
    export FECO_TUF_SIGN_KEYS=.dev/tuf/keys/targets.pk8,.dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8
    ```
 
+8. **Đề xuất tích hợp app** (thay đổi `integration-proposals`, chưa phát hành): công ty hoặc lập
+   trình viên chưa có app ở V-Eco gửi đề xuất ở `/developer/integrations` (liên kết "Đề xuất tích hợp"
+   trên trang `/developer`, cần vai trò Phát triển trở lên trong tài khoản nhà phát triển). Nguồn mã là
+   repo công khai trên `github.com` hoặc `gitlab.com` kèm commit đủ 40 ký tự, hoặc tệp zip tối đa 200 MB.
+   Máy chủ tự quét mã (bí mật lộ, lỗ hổng thư viện qua OSV.dev, mã đáng ngờ), so giấy phép khai báo với
+   tệp `LICENSE` (GPL, AGPL, SSPL bị chặn) và kiểm tra mã app, tên app (tên giả thương hiệu V-Eco bị
+   chặn). Người có vai trò quản trị **Duyệt tích hợp** xem hàng chờ ở `/admin/integrations`, quét lại,
+   ghi chú nội bộ, yêu cầu sửa hoặc từ chối kèm lý do; chỉ duyệt được khi không còn vi phạm chặn, mọi
+   phát hiện mức cao đã được xác nhận kèm lý do và đủ bốn mục kiểm tra tay. Duyệt xong, app được tạo
+   trong Developer Portal của tài khoản đề xuất. Người duyệt là thành viên tài khoản đề xuất không được
+   quyết định.
+
 ### 8. Viết app con bằng V-SDK
 
 V-SDK (`sdk/`, license MIT OR Apache-2.0) gói gọn đăng nhập và API cho app con. Khi V-Launcher mở
@@ -868,6 +880,7 @@ Các API chính của `veco-server`:
 | `FECO_OSV_URL` | `https://api.osv.dev` | Dịch vụ tra lỗ hổng thư viện khi quét mã nguồn. Chỉ gửi hệ sinh thái, tên và phiên bản thư viện |
 | `FECO_OSV` | bật | `off` thì không tra lỗ hổng (phiên bản có mã nguồn chuyển duyệt tay) |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Nơi tải mã nguồn khai bằng repo GitHub và commit |
+| `FECO_GITLAB_URL` | `https://gitlab.com` | Nơi tải mã nguồn của đề xuất tích hợp khai bằng repo GitLab và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (tự sinh) | Tệp bí mật chứa mật khẩu ban đầu (≥ 12 ký tự), chỉ dùng khi tạo tài khoản; bắt buộc ngoài dev |
 | `FECO_FCOIN` | `false` | `true`: hiện V-Coin (ví, giá app, nút Mua, ký quỹ dự án) trên web, V-Launcher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |

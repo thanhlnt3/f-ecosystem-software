@@ -409,3 +409,79 @@ async fn cli_dir_and_zip() {
     assert_eq!(code(&[&zip_path.to_string_lossy(), "--no-osv"]), Some(2));
     assert_eq!(code(&["--fail-on", "medium", &dir]), Some(1));
 }
+
+/// Máy chủ GitLab giả: `acme/tools/notes` tại `COMMIT` trả zip bọc trong
+/// `notes-<commit>-<commit>/` có một token GitHub; `acme/busy` trả 503; còn lại 404.
+async fn fake_gitlab() -> (String, Arc<Mutex<Vec<String>>>) {
+    const COMMIT: &str = "0a3b8b708cf435f730a77453b8203fbff280d198";
+    let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+    async fn serve(
+        State(seen): State<Arc<Mutex<Vec<String>>>>,
+        UrlPath(path): UrlPath<String>,
+    ) -> axum::response::Response {
+        use axum::response::IntoResponse;
+        seen.lock().unwrap().push(path.clone());
+        if path == format!("acme/tools/notes/-/archive/{COMMIT}/notes-{COMMIT}.zip") {
+            let mut buf = std::io::Cursor::new(Vec::new());
+            let mut zip = zip::ZipWriter::new(&mut buf);
+            let options = zip::write::SimpleFileOptions::default();
+            zip.start_file(format!("notes-{COMMIT}-{COMMIT}/src/config.ts"), options)
+                .unwrap();
+            let token = ["ghp_", "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789"].concat();
+            zip.write_all(format!("export const token = \"{token}\";\n").as_bytes())
+                .unwrap();
+            zip.finish().unwrap();
+            buf.into_inner().into_response()
+        } else if path.starts_with("acme/busy/") {
+            axum::http::StatusCode::SERVICE_UNAVAILABLE.into_response()
+        } else {
+            axum::http::StatusCode::NOT_FOUND.into_response()
+        }
+    }
+    let app = Router::new()
+        .route("/{*path}", get(serve))
+        .with_state(seen.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (url, seen)
+}
+
+#[tokio::test]
+async fn gitlab_archive_is_downloaded_and_scanned() {
+    use feco_codescan::{download_gitlab_zip, gitlab_project, FetchError};
+    const COMMIT: &str = "0a3b8b708cf435f730a77453b8203fbff280d198";
+    let (base, seen) = fake_gitlab().await;
+    let http = reqwest::Client::new();
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("src.zip");
+    let project = gitlab_project("https://gitlab.com/acme/tools/notes.git").unwrap();
+    download_gitlab_zip(&http, &base, &project, COMMIT, &dest, 1 << 20)
+        .await
+        .unwrap();
+    let report = feco_codescan::scan_zip(&dest, &ScanOptions::default()).unwrap();
+    // Thư mục bọc của GitLab bị bỏ, đường dẫn tính từ gốc repo.
+    let secret = report
+        .findings
+        .iter()
+        .find(|f| f.category == Category::Secret)
+        .expect("token GitHub");
+    assert_eq!(secret.path, "src/config.ts");
+    assert_eq!(secret.severity, Severity::Critical);
+    // Chỉ gửi đường dẫn project và commit.
+    assert_eq!(
+        seen.lock().unwrap().as_slice(),
+        [format!(
+            "acme/tools/notes/-/archive/{COMMIT}/notes-{COMMIT}.zip"
+        )]
+    );
+
+    let busy = download_gitlab_zip(&http, &base, "acme/busy", COMMIT, &dest, 1 << 20).await;
+    assert!(matches!(busy, Err(FetchError::Network(_))), "{busy:?}");
+    let missing = download_gitlab_zip(&http, &base, "acme/private", COMMIT, &dest, 1 << 20).await;
+    assert_eq!(missing, Err(FetchError::Status(404)));
+    let too_big = download_gitlab_zip(&http, &base, &project, COMMIT, &dest, 10).await;
+    assert_eq!(too_big, Err(FetchError::TooLarge(10)));
+    let bad = download_gitlab_zip(&http, &base, "../etc", COMMIT, &dest, 1 << 20).await;
+    assert!(matches!(bad, Err(FetchError::Io(_))));
+}

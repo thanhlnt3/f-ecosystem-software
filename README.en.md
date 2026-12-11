@@ -593,6 +593,18 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # r
    export FECO_TUF_SIGN_KEYS=.dev/tuf/keys/targets.pk8,.dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8
    ```
 
+8. **Integration proposals** (change `integration-proposals`, unreleased): a company or developer
+   without an app on V-Eco submits a proposal at `/developer/integrations` (the "Integration proposals"
+   link on `/developer`; needs the Developer role or higher in a developer account). The source is a
+   public repo on `github.com` or `gitlab.com` with a full 40-character commit, or a zip file of up to
+   200 MB. The server scans it (leaked secrets, vulnerable libraries via OSV.dev, suspicious code),
+   compares the declared licence with the `LICENSE` file (GPL, AGPL and SSPL are blocked), and checks
+   the app ID and name (names that impersonate the V-Eco brand are blocked). Admins with the
+   **Integration reviewer** role see the queue at `/admin/integrations`, rescan, add internal notes,
+   request changes or reject with a reason; approval needs no remaining blocking violation, a reason
+   for every high finding and all four manual checks. On approval the app is created in the proposing
+   account's Developer Portal. A reviewer who is a member of the proposing account cannot decide.
+
 ### 8. Write a sub-app with V-SDK
 
 V-SDK (`sdk/`, licensed MIT OR Apache-2.0) wraps sign-in and the API for sub-apps. When V-Launcher opens an
@@ -869,6 +881,7 @@ The main `veco-server` APIs:
 | `FECO_OSV_URL` | `https://api.osv.dev` | Service used to look up library vulnerabilities when scanning source code. Only the ecosystem, name and version of each library are sent |
 | `FECO_OSV` | on | `off` skips the vulnerability lookup (versions with source code go to manual review) |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Where source code declared as a GitHub repository and commit is downloaded from |
+| `FECO_GITLAB_URL` | `https://gitlab.com` | Where source code of integration proposals declared as a GitLab repository and commit is downloaded |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email of the default administrator account; required outside dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (generated) | Secret file with the initial password (≥ 12 characters), used only when the account is created; required outside dev |
 | `FECO_FCOIN` | `false` | `true`: show V-Coin (wallet, app prices, Buy buttons, project escrow) on the web, V-Launcher and mobile. `false`: temporarily hidden, data is kept |

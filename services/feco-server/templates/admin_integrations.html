@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ i18n.t("admin.nav.integrations") }}{% endblock %}
+{% block page %}
+<div class="admin-shell">
+  <aside class="admin-side">
+    <div class="admin-who">
+      <strong>{{ i18n.t("admin.title") }}</strong>
+      <span class="muted" id="admin-me">{{ me }} · {{ roles }}</span>
+    </div>
+    <nav id="admin-nav" aria-label="{{ i18n.t("admin.title") }}">
+      <a href="/admin">{{ i18n.t("admin.nav.home") }}</a>
+      {% for n in nav %}<a href="{{ n.href }}"{% if n.current %} aria-current="page"{% endif %}>{{ n.label }}</a>{% endfor %}
+    </nav>
+  </aside>
+  <main class="admin-main">
+{% if dev_no_passkey %}<div class="msg warn" role="alert">{{ i18n.t("admin.dev_no_passkey") }}</div>{% endif %}
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status" style="white-space:pre-line">{{ m.text }}</div>{% endfor %}
+<h1>{{ i18n.t("admin.nav.integrations") }}</h1>
+{% match detail %}
+{% when Some with (d) %}
+<section class="card" id="admin-integration" data-status="{{ d.status }}">
+  <p><a href="/admin/integrations">← {{ i18n.t("admin.nav.integrations") }}</a></p>
+  <h2>{{ d.name }}</h2>
+  {% include "integration_detail.html" %}
+
+  {% if d.status == "submitted" || d.status == "in_review" %}
+  <form method="post" action="/admin/integrations/{{ d.id }}/rescan" id="rescan-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary">{{ i18n.t("int.admin.rescan") }}</button>
+  </form>
+  {% endif %}
+
+  <h3>{{ i18n.t("int.admin.note") }}</h3>
+  <form method="post" action="/admin/integrations/{{ d.id }}/note" id="note-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <label for="internal-note">{{ i18n.t("int.admin.note") }}</label>
+    <textarea name="note" id="internal-note" required maxlength="2000"></textarea>
+    <button type="submit" class="secondary">{{ i18n.t("int.admin.add_note") }}</button>
+  </form>
+
+  {% if d.is_open %}
+  <h3>{{ i18n.t("int.admin.decide") }}</h3>
+  {% if conflict %}<div class="msg warn" id="int-conflict" role="alert">{{ i18n.t("int.admin.conflict") }}</div>{% else %}
+  {% if d.status == "in_review" && d.scan_status == "scanned" %}
+  {% if d.has_block %}<div class="msg warn" id="int-blocked">{{ i18n.t("int.admin.blocked") }}</div>{% else %}
+  <form method="post" action="/admin/integrations/{{ d.id }}/approve" id="approve-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <fieldset id="int-manual">
+      <legend>{{ i18n.t("int.admin.manual") }}</legend>
+      {% for m in d.manual %}<div><input type="checkbox" name="manual_{{ m.code }}" id="manual-{{ m.code }}"> <label for="manual-{{ m.code }}" style="display:inline;font-weight:400">{{ i18n.t(m.label) }}</label></div>{% endfor %}
+    </fieldset>
+    {% if !d.highs.is_empty() %}
+    <fieldset id="int-acks">
+      <legend>{{ i18n.t("int.admin.ack") }}</legend>
+      {% for h in d.highs %}
+      <label for="{{ h.field }}"><code>{{ h.rule }}</code> <code>{{ h.place }}</code> {{ h.message }}</label>
+      <input type="text" name="{{ h.field }}" id="{{ h.field }}" value="{{ h.reason }}" placeholder="{{ i18n.t("int.admin.ack_reason") }}" maxlength="500">
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    <label for="approve-note">{{ i18n.t("int.admin.decision_note") }}</label>
+    <textarea name="note" id="approve-note" maxlength="2000"></textarea>
+    <button type="submit">{{ i18n.t("int.admin.approve") }}</button>
+  </form>
+  {% endif %}
+  {% else %}<p class="muted" id="int-wait">{{ i18n.t("int.admin.wait_scan") }}</p>{% endif %}
+  <form method="post" action="/admin/integrations/{{ d.id }}/request_changes" id="changes-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <label for="changes-note">{{ i18n.t("int.admin.decision_note") }}</label>
+    <textarea name="note" id="changes-note" required maxlength="2000"></textarea>
+    <button type="submit" class="secondary">{{ i18n.t("int.admin.request_changes") }}</button>
+  </form>
+  <form method="post" action="/admin/integrations/{{ d.id }}/reject" id="reject-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <label for="reject-note">{{ i18n.t("int.admin.decision_note") }}</label>
+    <textarea name="note" id="reject-note" required maxlength="2000"></textarea>
+    <button type="submit" class="danger">{{ i18n.t("int.admin.reject") }}</button>
+  </form>
+  {% endif %}
+  {% endif %}
+</section>
+{% when None %}
+{% include "admin_toolbar.html" %}
+{% if rows.is_empty() && toolbar.total == 0 %}<p class="muted">{{ i18n.t("int.none") }}</p>{% endif %}
+<table id="admin-integrations">
+  <thead><tr><th>{{ i18n.t("dev.app_name") }}</th><th>{{ i18n.t("dev.app_id") }}</th><th>{{ i18n.t("int.account") }}</th><th>{{ i18n.t("int.status") }}</th><th>{{ i18n.t("int.scan") }}</th><th>{{ i18n.t("int.created") }}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr data-status="{{ r.status }}">
+    <td><a href="/admin/integrations/{{ r.id }}">{{ r.name }}</a></td>
+    <td><code>{{ r.app_id }}</code></td>
+    <td>{{ r.account }}</td>
+    <td>{{ i18n.t(r.status_label) }}</td>
+    <td>{{ i18n.t(r.scan_label) }}</td>
+    <td class="muted">{{ r.created }}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+{% endmatch %}
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block main_class %}wide{% endblock %}
+{% block title %}{{ d.name }} · {{ i18n.t("int.title") }}{% endblock %}
+{% block content %}
+<p><a href="/developer/integrations">← {{ i18n.t("int.title") }}</a></p>
+<h1>{{ d.name }}</h1>
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status" style="white-space:pre-line">{{ m.text }}</div>{% endfor %}
+{% include "integration_detail.html" %}
+
+{% if can_edit %}
+{% if d.can_resubmit %}
+<h2>{{ i18n.t("int.resubmit") }}</h2>
+<form method="post" action="/developer/integrations/{{ d.id }}/resubmit" enctype="multipart/form-data" id="resubmit-form">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  {% include "integration_fields.html" %}
+  <button type="submit">{{ i18n.t("int.resubmit") }}</button>
+</form>
+{% endif %}
+{% if d.is_open %}
+<form method="post" action="/developer/integrations/{{ d.id }}/withdraw" id="withdraw-form">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <button type="submit" class="secondary">{{ i18n.t("int.withdraw") }}</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{# Các trường của biểu mẫu đề xuất tích hợp; cần biến `draft` (FormValues) và `allow_keep`. Tệp zip đứng cuối để token CSRF tới trước. #}
+  <label for="int-app-id">{{ i18n.t("dev.app_id") }}</label>
+  <input type="text" name="app_id" id="int-app-id" value="{{ draft.app_id }}" placeholder="soundlab" required maxlength="63">
+  <label for="int-name">{{ i18n.t("dev.app_name") }}</label>
+  <input type="text" name="name" id="int-name" value="{{ draft.name }}" required maxlength="80">
+  <label for="int-summary">{{ i18n.t("int.summary") }}</label>
+  <input type="text" name="summary" id="int-summary" value="{{ draft.summary }}" required maxlength="200">
+  <label for="int-description">{{ i18n.t("int.description") }}</label>
+  <textarea name="description" id="int-description" maxlength="5000">{{ draft.description }}</textarea>
+  <label for="int-website">{{ i18n.t("int.website") }}</label>
+  <input type="url" name="website" id="int-website" value="{{ draft.website }}" placeholder="https://">
+  <label for="int-license">{{ i18n.t("int.license") }}</label>
+  <input type="text" name="license" id="int-license" value="{{ draft.license }}" placeholder="MIT" required maxlength="100">
+  <label for="int-kind">{{ i18n.t("dev.app_kind") }}</label>
+  <select name="kind" id="int-kind">
+    <option value="desktop"{% if !draft.server_side %} selected{% endif %}>{{ i18n.t("dev.app_kind_desktop") }}</option>
+    <option value="server"{% if draft.server_side %} selected{% endif %}>{{ i18n.t("dev.app_kind_server") }}</option>
+  </select>
+  <label for="int-redirects">{{ i18n.t("dev.redirects") }}</label>
+  <textarea name="redirects" id="int-redirects" placeholder="http://127.0.0.1:9999/cb" required>{{ draft.redirects }}</textarea>
+  <fieldset id="int-source">
+    <legend>{{ i18n.t("int.source") }}</legend>
+    {% if allow_keep %}<div><input type="radio" name="source_kind" value="keep" id="src-keep"{% if draft.source_kind == "keep" %} checked{% endif %}> <label for="src-keep" style="display:inline;font-weight:400">{{ i18n.t("int.source.keep") }}</label></div>{% endif %}
+    <div><input type="radio" name="source_kind" value="git" id="src-git"{% if draft.source_kind == "git" %} checked{% endif %}> <label for="src-git" style="display:inline;font-weight:400">{{ i18n.t("int.source.git") }}</label></div>
+    <label for="int-repository">{{ i18n.t("int.repository") }}</label>
+    <input type="url" name="repository" id="int-repository" value="{{ draft.repository }}" placeholder="https://gitlab.com/acme/notes">
+    <label for="int-commit">{{ i18n.t("int.commit") }}</label>
+    <input type="text" name="commit" id="int-commit" value="{{ draft.commit }}" pattern="[0-9a-fA-F]{40}" maxlength="40">
+    <div><input type="radio" name="source_kind" value="zip" id="src-zip"{% if draft.source_kind == "zip" %} checked{% endif %}> <label for="src-zip" style="display:inline;font-weight:400">{{ i18n.t("int.source.zip") }}</label></div>
+    <label for="int-file">{{ i18n.t("int.file") }}</label>
+    <input type="file" name="file" id="int-file" accept=".zip,application/zip">
+  </fieldset>

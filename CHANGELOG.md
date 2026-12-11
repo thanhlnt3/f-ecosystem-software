@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+Thay đổi OpenSpec `integration-proposals` (chủ dự án yêu cầu ngày 12/12/2026): lập trình viên, công ty gửi đề xuất tích hợp app; người duyệt quét bảo mật, kiểm tra vi phạm và duyệt.
+
+- **Gửi đề xuất** ở `/developer/integrations`: mã app, tên, mô tả, giấy phép khai báo, loại app, redirect URI và nguồn mã (repo công khai GitHub hoặc GitLab.com kèm commit 40 ký tự, hoặc zip tối đa 200 MB); tối đa 5 đề xuất mở mỗi tài khoản; người đề xuất theo dõi trạng thái, rút, gửi lại khi được yêu cầu sửa hoặc khi quét lỗi.
+- **Quét tự động** (worker 10 giây của máy chủ): tải mã qua `codeload.github.com` hoặc `gitlab.com/<dự án>/-/archive/<commit>/...zip` (`FECO_GITLAB_URL`), giải nén an toàn, quét bằng `feco-codescan`; lỗi mạng thử lại sau 10 phút, tối đa 5 lần; repo riêng tư hoặc commit không tồn tại báo lỗi và gửi email.
+- **Kiểm tra vi phạm**: bí mật lộ, mã đáng ngờ mức cao chặn duyệt; lỗ hổng thư viện cần người duyệt xác nhận kèm lý do; giấy phép GPL/AGPL/SSPL trong mã chặn, giấy phép không khớp khai báo cần xem; mã app đã dùng hoặc sai dạng chặn; tên giả thương hiệu V-Eco chặn, trùng tên app trong kho cần xem.
+- **Vai trò quản trị mới "Duyệt tích hợp"** (`integration_reviewer`, migration 0024): hàng chờ `/admin/integrations`, quét lại, ghi chú nội bộ, yêu cầu sửa, từ chối, duyệt với bốn mục kiểm tra tay (nội dung, khớp mô tả, quyền riêng tư, thương hiệu). Duyệt tạo app trong Developer Portal của tài khoản đề xuất, ghi nhật ký kiểm toán và gửi thông báo, email. Người duyệt là thành viên tài khoản đề xuất không được quyết định.
+- **Kiểm thử**: `tests/e2e_integrations.rs` (GitHub, GitLab, zip giả trên loopback; quyền Viewer, tài khoản khác, quản trị không có vai trò; xung đột lợi ích), `feco-codescan` thêm kiểm thử tải GitLab.
+
 ## 1.24.1 (12/12/2026)
 
 Bản 1.24.0 (11/12/2026) chỉ được dựng thành bản nháp, không phát hành; mọi thay đổi của nó nằm trong mục này.

@@ -43,15 +43,18 @@ pub enum Role {
     ProjectManager,
     Finance,
     Sysadmin,
+    /// Duyệt đề xuất tích hợp app (thay đổi integration-proposals).
+    IntegrationReviewer,
 }
 
 impl Role {
-    pub const ALL: [Role; 5] = [
+    pub const ALL: [Role; 6] = [
         Role::Reviewer,
         Role::Support,
         Role::ProjectManager,
         Role::Finance,
         Role::Sysadmin,
+        Role::IntegrationReviewer,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -61,6 +64,7 @@ impl Role {
             Role::ProjectManager => "project_manager",
             Role::Finance => "finance",
             Role::Sysadmin => "sysadmin",
+            Role::IntegrationReviewer => "integration_reviewer",
         }
     }
 
@@ -75,6 +79,7 @@ impl Role {
             Role::ProjectManager => "admin.role.project_manager",
             Role::Finance => "admin.role.finance",
             Role::Sysadmin => "admin.role.sysadmin",
+            Role::IntegrationReviewer => "admin.role.integration_reviewer",
         })
     }
 
@@ -86,6 +91,7 @@ impl Role {
             Role::ProjectManager => ("/admin/orders", "admin.nav.orders"),
             Role::Finance => ("/admin/refunds", "admin.nav.refunds"),
             Role::Sysadmin => ("/admin/members", "admin.nav.members"),
+            Role::IntegrationReviewer => ("/admin/integrations", "admin.nav.integrations"),
         }
     }
 }

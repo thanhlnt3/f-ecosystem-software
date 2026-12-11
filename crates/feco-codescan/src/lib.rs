@@ -32,7 +32,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 pub use allow::AllowList;
-pub use archive::{download_github_zip, FetchError};
+pub use archive::{download_github_zip, download_gitlab_zip, gitlab_project, FetchError};
 pub use osv::{check_vulnerabilities, OsvClient};
 
 /// Tổng dung lượng nội dung được quét (200 MB).

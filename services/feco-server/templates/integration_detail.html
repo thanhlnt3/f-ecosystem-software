@@ -1,0 +1,54 @@
+{# Chi tiết đề xuất tích hợp, dùng chung cho Developer Portal và bảng quản trị; cần biến `d` (Detail). #}
+<div class="facts" id="integration-facts" data-status="{{ d.status }}" data-scan="{{ d.scan_status }}">
+  <span class="muted">{{ i18n.t("int.status") }}</span><span id="int-status"><span class="badge brand">{{ i18n.t(d.status_label) }}</span></span>
+  <span class="muted">{{ i18n.t("int.scan") }}</span><span id="int-scan">{{ i18n.t(d.scan_label) }}{% if !d.scanned.is_empty() %} · <span class="muted">{{ d.scanned }}</span>{% endif %}</span>
+  <span class="muted">{{ i18n.t("dev.app_id") }}</span><code id="int-app-id-value">{{ d.app_id }}</code>
+  <span class="muted">{{ i18n.t("int.account") }}</span><span>{{ d.account }}</span>
+  <span class="muted">{{ i18n.t("int.submitter") }}</span><span>{{ d.submitter }}</span>
+  <span class="muted">{{ i18n.t("int.created") }}</span><span>{{ d.created }}</span>
+  <span class="muted">{{ i18n.t("int.source") }}</span><code id="int-source-value">{{ d.source }}</code>
+  <span class="muted">{{ i18n.t("int.license") }}</span><code>{{ d.license }}</code>
+  <span class="muted">{{ i18n.t("dev.app_kind") }}</span><span>{% if d.server_side %}{{ i18n.t("dev.app_kind_server") }}{% else %}{{ i18n.t("dev.app_kind_desktop") }}{% endif %}</span>
+  <span class="muted">{{ i18n.t("dev.redirects") }}</span><code style="white-space:pre-line">{{ d.redirects }}</code>
+  {% if !d.website.is_empty() %}<span class="muted">{{ i18n.t("int.website") }}</span><a href="{{ d.website }}" rel="noopener noreferrer nofollow">{{ d.website }}</a>{% endif %}
+  {% if !d.created_app_id.is_empty() %}<span class="muted">{{ i18n.t("int.created_app") }}</span><code id="int-created-app">{{ d.created_app_id }}</code>{% endif %}
+</div>
+<p><strong>{{ d.summary }}</strong></p>
+{% if !d.description.is_empty() %}<div style="white-space:pre-wrap">{{ d.description }}</div>{% endif %}
+{% if !d.scan_error.is_empty() %}<div class="msg error" id="int-scan-error" role="alert">{{ d.scan_error }}</div>{% endif %}
+{% if !d.decision_note.is_empty() %}<div class="msg info" id="int-decision-note"><strong>{{ i18n.t("int.reviewer_note") }}:</strong> <span style="white-space:pre-wrap">{{ d.decision_note }}</span></div>{% endif %}
+
+<h2>{{ i18n.t("int.checks") }}</h2>
+{% if d.checks.is_empty() %}<p class="muted">{{ i18n.t(d.scan_label) }}</p>{% else %}
+<table id="int-checks">
+  <tbody>
+  {% for c in d.checks %}<tr data-level="{{ c.level }}">
+    <th scope="row">{{ i18n.t(c.label) }}</th>
+    <td><span class="badge {% if c.level == "block" %}danger{% else if c.level == "review" %}warn{% else %}ok{% endif %}">{{ i18n.t(c.level_label) }}</span></td>
+    <td>{{ c.text }}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if d.has_report %}
+<h2>{{ i18n.t("int.report") }}</h2>
+<p class="muted" id="int-report-summary">{{ i18n.t("int.files") }}: {{ d.files_scanned }} · {{ d.counts }} · OSV: {{ d.osv }} · {{ i18n.t("int.deps") }}: {{ d.dependencies }}{% if !d.licenses.is_empty() %} · {{ i18n.t("int.licenses") }}: {{ d.licenses }}{% endif %}</p>
+{% if d.findings.is_empty() %}<p class="muted">{{ i18n.t("int.findings_none") }}</p>{% else %}
+<table id="int-findings">
+  <tbody>
+  {% for f in d.findings %}<tr data-severity="{{ f.severity }}">
+    <td><span class="badge">{{ f.severity }}</span></td>
+    <td><code>{{ f.rule }}</code></td>
+    <td><code>{{ f.place }}</code></td>
+    <td>{{ f.message }}{% if !f.excerpt.is_empty() %} <code>{{ f.excerpt }}</code>{% endif %}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endif %}
+
+<h2>{{ i18n.t("int.history") }}</h2>
+<ul id="int-history">
+{% for e in d.events %}<li{% if e.internal %} class="muted"{% endif %}><span class="muted">{{ e.at }}</span> · {{ e.actor }} · {{ i18n.t(e.label) }}{% if !e.note.is_empty() %}: <span style="white-space:pre-wrap">{{ e.note }}</span>{% endif %}</li>{% endfor %}
+</ul>

@@ -129,6 +129,10 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             if let Err(e) = feco_server::review::process_due(&s).await {
                 tracing::error!(error = %e, "không chạy được hàng đợi kiểm duyệt");
             }
+            // Quét đề xuất tích hợp (thay đổi integration-proposals, design I3).
+            if let Err(e) = feco_server::integrations::process_due(&s).await {
+                tracing::error!(error = %e, "không quét được đề xuất tích hợp");
+            }
         }
     });
     // Chat: nghe `LISTEN feco_chat` để phát sự kiện tin mới; mỗi phút quét lại tệp đính kèm chưa

@@ -628,3 +628,16 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      dữ liệu cũ sang ở lần mở đầu tiên) không?
 156. **Tên máy chủ MCP `f-builder`.** Tên này nằm trong cấu hình của các coding agent và trong tên công cụ
      (`mcp__f-builder__...`). Đổi sang `v-builder` sẽ cần dọn mục cũ trong cấu hình người dùng; có muốn đổi không?
+
+## Thay đổi integration-proposals (12/12/2026)
+
+157. **Chính sách giấy phép của đề xuất.** Đang chặn mã có GPL, AGPL, SSPL (theo danh sách giấy phép được
+     phép của dự án) và cho phép giấy phép "Proprietary" (mã đóng của công ty). Có muốn cho phép LGPL (liên
+     kết động) hoặc chặn cả mã đóng không?
+158. **Chỉ có giao diện web.** Đề xuất gửi và duyệt trên web; chưa có API JSON, màn hình trong V-Launcher
+     hay app di động. Có cần không?
+159. **Quy tắc thương hiệu.** Tên app chứa V-Eco, V-Store, V-Launcher, V-Builder, V-Coin (kể cả viết liền,
+     có dấu cách) bị chặn với mọi tài khoản, kể cả tài khoản của chính V-Eco. Có cần danh sách tài khoản
+     được miễn không?
+160. **Lưu mã nguồn của đề xuất.** Zip tải lên được giữ ở `FECO_PACKAGE_DIR/integrations/<id>/` (mã tải từ GitHub, GitLab bị xóa ngay sau khi quét)
+     cả sau khi quyết định. Có cần tự xóa sau một thời gian (ví dụ 90 ngày sau khi từ chối) không?

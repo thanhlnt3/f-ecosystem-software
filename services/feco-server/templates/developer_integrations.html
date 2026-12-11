@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block main_class %}wide{% endblock %}
+{% block title %}{{ i18n.t("int.title") }}{% endblock %}
+{% block content %}
+<p><a href="/developer">← {{ i18n.t("dev.title") }}</a></p>
+<h1>{{ i18n.t("int.title") }}</h1>
+<p class="muted">{{ i18n.t("int.dev.intro") }}</p>
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status" style="white-space:pre-line">{{ m.text }}</div>{% endfor %}
+
+{% if rows.is_empty() %}<p class="muted" id="integrations-none">{{ i18n.t("int.none") }}</p>{% else %}
+<table id="integrations">
+  <thead><tr><th>{{ i18n.t("dev.app_name") }}</th><th>{{ i18n.t("dev.app_id") }}</th><th>{{ i18n.t("int.status") }}</th><th>{{ i18n.t("int.scan") }}</th><th>{{ i18n.t("int.created") }}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr data-status="{{ r.status }}">
+    <td><a href="/developer/integrations/{{ r.id }}">{{ r.name }}</a></td>
+    <td><code>{{ r.app_id }}</code></td>
+    <td>{{ i18n.t(r.status_label) }}</td>
+    <td>{{ i18n.t(r.scan_label) }}</td>
+    <td class="muted">{{ r.created }}</td>
+  </tr>{% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if can_edit %}
+<h2>{{ i18n.t("int.new") }}</h2>
+<form method="post" action="/developer/integrations" enctype="multipart/form-data" id="integration-form">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  {% include "integration_fields.html" %}
+  <button type="submit">{{ i18n.t("int.submit") }}</button>
+</form>
+{% endif %}
+{% endblock %}

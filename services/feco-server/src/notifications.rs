@@ -37,6 +37,9 @@ pub enum Category {
     Newsletter,
     /// Tin nhắn chat (thay đổi chat-and-source-scan): tùy chọn, bật mặc định.
     Messages,
+    /// Việc của nhà phát triển, ví dụ kết quả duyệt đề xuất tích hợp (bắt buộc; thay đổi
+    /// integration-proposals).
+    Developer,
 }
 
 impl Category {
@@ -58,6 +61,7 @@ impl Category {
             Category::Recommendations => "recommendations",
             Category::Newsletter => "newsletter",
             Category::Messages => "messages",
+            Category::Developer => "developer",
         }
     }
 
@@ -72,6 +76,7 @@ impl Category {
             Category::Recommendations,
             Category::Newsletter,
             Category::Messages,
+            Category::Developer,
         ]
         .into_iter()
         .find(|c| c.as_str() == s)

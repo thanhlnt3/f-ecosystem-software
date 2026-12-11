@@ -30,6 +30,8 @@ pub mod hydra;
 pub mod i18n;
 pub mod i18n_fr;
 pub mod i18n_ja;
+pub mod integrations;
+pub mod integrations_web;
 pub mod kratos;
 pub mod launch;
 pub mod listing;
@@ -136,6 +138,8 @@ pub struct AppState {
     pub osv_url: Option<Url>,
     /// Nơi tải mã nguồn GitHub tại một commit (codeload.github.com).
     pub source_fetch_url: Url,
+    /// Nơi tải mã nguồn GitLab tại một commit (gitlab.com) cho đề xuất tích hợp.
+    pub gitlab_url: Url,
     /// Bảng quản trị không bắt buộc passkey (chỉ dev; feco-config đã kiểm).
     pub admin_passkey_optional: bool,
     /// Số người dùng đếm gần nhất cho dashboard quản trị (QUESTIONS 80): (lúc đếm, số).
@@ -247,6 +251,7 @@ impl AppState {
             admin_emails: config.developer.admin_emails.clone(),
             osv_url: config.developer.osv_url.clone(),
             source_fetch_url: config.developer.source_fetch_url.clone(),
+            gitlab_url: config.developer.gitlab_url.clone(),
             admin_passkey_optional: config.security.admin_passkey_optional,
             user_count: std::sync::Mutex::new(None),
             zalopay: config.payments.zalopay.as_ref().map(zalopay::ZaloPay::new),
@@ -364,6 +369,23 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/developer/register", post(dev_web::register))
         .route("/developer/role-request", post(dev_web::request_role))
         .route("/developer/apps/{id}", get(dev_web::app_page))
+        // Đề xuất tích hợp (thay đổi integration-proposals).
+        .route(
+            "/developer/integrations",
+            get(integrations_web::dev_list).post(integrations_web::dev_submit),
+        )
+        .route(
+            "/developer/integrations/{id}",
+            get(integrations_web::dev_detail),
+        )
+        .route(
+            "/developer/integrations/{id}/resubmit",
+            post(integrations_web::dev_resubmit),
+        )
+        .route(
+            "/developer/integrations/{id}/withdraw",
+            post(integrations_web::dev_withdraw),
+        )
         .route("/developer/apps/{id}/{action}", post(dev_web::app_action))
         .route(
             "/developer/versions/{id}/packages",
@@ -397,6 +419,15 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/policy/custom-build", get(orders_web::terms))
         .route("/admin", get(admin::home))
         .route("/admin/reviews", get(admin::reviews))
+        .route("/admin/integrations", get(integrations_web::admin_list))
+        .route(
+            "/admin/integrations/{id}",
+            get(integrations_web::admin_detail),
+        )
+        .route(
+            "/admin/integrations/{id}/{action}",
+            post(integrations_web::admin_action),
+        )
         .route(
             "/admin/reviews/{version}/{action}",
             post(admin::review_action),
@@ -614,6 +645,7 @@ mod tests {
             admin_emails: Vec::new(),
             osv_url: None,
             source_fetch_url: url("http://127.0.0.1:9/"),
+            gitlab_url: url("http://127.0.0.1:9/"),
             admin_passkey_optional: false,
             user_count: std::sync::Mutex::new(None),
             zalopay: None,

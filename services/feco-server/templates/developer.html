@@ -114,6 +114,7 @@
 {% endif %}
 
 <h2>{{ i18n.t("dev.apps") }}</h2>
+<p><a href="/developer/integrations" id="integrations-link">{{ i18n.t("int.dev.link") }}</a></p>
 {% if apps.is_empty() %}<p class="muted">{{ i18n.t("dev.no_apps") }}</p>{% endif %}
 <ul id="apps">{% for a in apps %}<li><a href="/developer/apps/{{ a.app_id }}">{{ a.name }}</a> <span class="muted">{{ a.app_id }}</span></li>{% endfor %}</ul>
 {% if can_edit %}
