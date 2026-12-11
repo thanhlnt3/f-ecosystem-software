@@ -22,6 +22,32 @@ git -C "$work/src" fetch -q --depth 1 "https://github.com/$repo.git" "$commit"
 git -C "$work/src" checkout -q FETCH_HEAD
 src="$work/src"
 
+# Git Bash trên máy CI windows-latest không còn unzip: cho fetch-native.sh một unzip nhỏ dùng tar.exe
+# (bsdtar) có sẵn trong Windows, chỉ nhận dạng `unzip [-q] [-o] TỆP.zip [-d THƯ-MỤC]`.
+if ! command -v unzip >/dev/null 2>&1; then
+  mkdir -p "$work/bin"
+  cat > "$work/bin/unzip" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+zip="" dir="."
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -q | -o | -qo | -oq) ;;
+    -d) dir="$2"; shift ;;
+    -*) echo "unzip (tar): không hỗ trợ tùy chọn $1" >&2; exit 2 ;;
+    *) [ -z "$zip" ] || { echo "unzip (tar): không hỗ trợ chọn tệp $1" >&2; exit 2; }; zip="$1" ;;
+  esac
+  shift
+done
+[ -n "$zip" ] || { echo "unzip (tar): thiếu tệp zip" >&2; exit 2; }
+bsdtar="${SYSTEMROOT:-C:/Windows}/System32/tar.exe"
+[ -f "$bsdtar" ] || { echo "unzip (tar): không thấy $bsdtar" >&2; exit 127; }
+mkdir -p "$dir"
+"$bsdtar" -xf "$zip" -C "$dir"
+SH
+  chmod +x "$work/bin/unzip"
+  export PATH="$work/bin:$PATH"
+fi
 (cd "$src" && bash scripts/fetch-native.sh win-x64)
 target="${CARGO_TARGET_DIR:-$src/target}"
 cargo build --release --locked --manifest-path "$src/Cargo.toml" -p vpdf-app

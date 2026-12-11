@@ -1,6 +1,13 @@
 # Nhật ký thay đổi
 
-## 1.24.0 (11/12/2026)
+## 1.24.1 (12/12/2026)
+
+Bản 1.24.0 (11/12/2026) chỉ được dựng thành bản nháp, không phát hành; mọi thay đổi của nó nằm trong mục này.
+
+- **Bảo mật**:
+  - `lettre` 0.11.24 lên 0.11.26 (kéo theo `email-encoding` 0.4.4), vá RUSTSEC-2026-0665 đến 0669: chèn lệnh SMTP qua ký tự xuống dòng, chèn tiêu đề, đọc tệp ngoài thư mục của `FileTransport`, biên MIME đoán được trên wasm, chuyển xuống dòng tốn thời gian bậc hai. Máy chủ gửi email bằng `lettre`.
+  - V-Builder: `ecdsa` 0.17.0 bị rút khỏi crates.io (yanked), lên 0.17.1.
+- **CI (`vpdf`)**: Git Bash trên máy CI windows-latest không còn `unzip`; `integrations/vpdf/build.sh` cho `fetch-native.sh` của VPdf một `unzip` nhỏ dùng `tar.exe` có sẵn trong Windows.
 
 Thay đổi OpenSpec `rename-to-v-eco` (chủ dự án yêu cầu ngày 11/12/2026): hệ sinh thái đổi tên từ F-Eco sang V-Eco, các ứng dụng đổi tiền tố "F-" thành "V-".
 
