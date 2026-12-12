@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.25.1 (12/12/2026)
 
 Rà soát bảo mật thanh toán qua cổng (ZaloPay, VNPAY, MoMo), 12/12/2026. Không tìm thấy cách giả mạo thanh toán (chữ ký callback, ràng buộc số tiền, quyền truy cập đều đúng); sửa các lỗi về tiền:
 

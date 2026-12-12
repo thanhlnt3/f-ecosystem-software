@@ -2,9 +2,10 @@
 
 An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**V-Builder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
 
-> **Version 1.25.0** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
+> **Version 1.25.1** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
+> - **Safer payments (1.25.1)**: a fully refunded app purchase takes the app and its licences back; refunds can no longer be split to avoid the second approver; cancelling an order while a payment is being recorded no longer loses the deposit; payments left half-recorded (for example by MoMo) are finished automatically; an app order at an old price can no longer be paid after the price changes.
 > - **Integration proposals (1.25.0)**: developers and companies propose an app integration from a public GitHub/GitLab.com repo or a zip file; the server scans it (leaked secrets, vulnerable libraries, suspicious code) and checks the licence, app ID and name; admins with the **Integration reviewer** role approve it at `/admin/integrations` and the app is created in the Developer Portal.
 > - **New name V-Eco (1.24.1)**: the ecosystem is renamed from F-Eco to V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK become V-Launcher, V-Builder, V-Store, V-Coin, V-SDK, with a new V logo. The programs are renamed: `veco-server`, `veco-catalog`, `veco-tuf`, `v-launcher`, `v-dev`, `v-builder`, `v-builder-cli`. The `FECO_*` environment variables, the Cargo package names (`cargo run -p feco-server`), saved sign-ins, installed apps and V-Builder projects are kept.
 > - **App prices in Vietnamese dong, installs bound to a computer**: paid apps are priced in VND and paid with ZaloPay, VNPAY or MoMo right on the app page (app order `MUA-000001`, listed in Payment history). Downloading and installing apps in V-Launcher needs sign-in; each install has a license signed by the server (Ed25519) and bound to the computer's ID, so a copy on another computer won't open or update and the server issues no sign-in code for it. There is no limit on computers; the My apps page lists the computers with installs and can remove each one.
@@ -314,7 +315,7 @@ The first build takes a few minutes. When you see the line `veco-server đang ch
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.0"}
+# {"status":"ok","environment":"dev","version":"1.25.1"}
 ```
 
 In the `dev` environment, every address has a default value pointing to the infrastructure from step 2, and the database schema is created automatically at startup. See also the [Configuration](#configuration) section.

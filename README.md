@@ -2,9 +2,10 @@
 
 Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**V-Builder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.25.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
+> **Phiên bản 1.25.1** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
+> - **Thanh toán an toàn hơn (1.25.1)**: hoàn đủ tiền đơn mua app thì thu lại app và giấy phép; không tách nhỏ lệnh hoàn để né người duyệt thứ hai; không mất tiền cọc khi hủy đơn đúng lúc đang ghi nhận thanh toán; khoản đã thu mà ghi nhận dừng giữa chừng (ví dụ MoMo) được tự làm nốt; đơn mua app theo giá cũ không trả được sau khi đổi giá.
 > - **Đề xuất tích hợp app (1.25.0)**: lập trình viên, công ty gửi đề xuất tích hợp app qua repo công khai GitHub/GitLab.com hoặc tệp zip; máy chủ quét bảo mật (bí mật lộ, lỗ hổng thư viện, mã đáng ngờ), kiểm tra giấy phép, mã app và tên; người có vai trò **Duyệt tích hợp** duyệt ở `/admin/integrations` và app được tạo trong Developer Portal.
 > - **Tên mới V-Eco (1.24.1)**: hệ sinh thái đổi tên từ F-Eco thành V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK thành V-Launcher, V-Builder, V-Store, V-Coin, V-SDK, logo mới chữ V. Tệp chương trình đổi tên: `veco-server`, `veco-catalog`, `veco-tuf`, `v-launcher`, `v-dev`, `v-builder`, `v-builder-cli`. Biến môi trường `FECO_*`, tên gói Cargo (`cargo run -p feco-server`), đăng nhập đã lưu, app đã cài và dự án V-Builder giữ nguyên.
 > - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong V-Launcher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
@@ -314,7 +315,7 @@ Lần đầu biên dịch mất vài phút. Khi thấy dòng `veco-server đang 
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.0"}
+# {"status":"ok","environment":"dev","version":"1.25.1"}
 ```
 
 Ở môi trường `dev`, mọi địa chỉ đã có giá trị mặc định trỏ tới hạ tầng ở bước 2, và lược đồ cơ sở dữ liệu được tạo tự động khi khởi động. Xem thêm phần [Cấu hình](#cấu-hình).
