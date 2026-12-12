@@ -1077,11 +1077,14 @@ pub async fn payment_settled(
     succeeded: bool,
     now: OffsetDateTime,
 ) -> OrderResult<()> {
+    let mut tx = state.db.begin().await?;
+    // Khóa khoản phải thu: lần ghi nhận đầu và lần làm nốt (callback lặp lại) không cùng chuyển mốc
+    // và gửi email hai lần (rà soát bảo mật thanh toán 12/12/2026).
     let row: Option<(Uuid, Option<Uuid>, String, String)> = sqlx::query_as(
-        "SELECT order_id, milestone_id, kind, status FROM payment_requests WHERE id = $1",
+        "SELECT order_id, milestone_id, kind, status FROM payment_requests WHERE id = $1 FOR UPDATE",
     )
     .bind(request)
-    .fetch_optional(&state.db)
+    .fetch_optional(&mut *tx)
     .await?;
     let (order, milestone, kind, status) = row.ok_or_else(|| {
         problem(
@@ -1092,9 +1095,9 @@ pub async fn payment_settled(
         )
     })?;
     if status != "pending" {
+        tx.commit().await?;
         return Ok(());
     }
-    let mut tx = state.db.begin().await?;
     sqlx::query("UPDATE payment_requests SET status = $2, settled_at = $3 WHERE id = $1")
         .bind(request)
         .bind(if succeeded { "succeeded" } else { "failed" })
@@ -1662,6 +1665,30 @@ pub async fn cancel(
     let o = of_customer(&state.db, customer, order).await?;
     let quote = current_quote(&state.db, order).await?;
     let mut tx = state.db.begin().await?;
+    // Khóa các khoản đang chờ: lần ghi nhận "đã thu" đến sau sẽ thấy đơn đã hủy và tự hoàn. Khoản
+    // cổng đã thu nhưng chưa ghi xong vào đơn thì chưa cho hủy, kẻo mất tiền mà không có lệnh hoàn
+    // (rà soát bảo mật thanh toán 12/12/2026).
+    sqlx::query(
+        "SELECT id FROM payment_requests WHERE order_id = $1 AND status = 'pending' FOR UPDATE",
+    )
+    .bind(order)
+    .execute(&mut *tx)
+    .await?;
+    let settling: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM payment_requests r JOIN payment_transactions t ON t.request_id = r.id
+         WHERE r.order_id = $1 AND r.status = 'pending' AND t.status = 'succeeded')",
+    )
+    .bind(order)
+    .fetch_one(&mut *tx)
+    .await?;
+    if settling {
+        return Err(problem(
+            StatusCode::CONFLICT,
+            "payment_settling",
+            "Một khoản thanh toán của đơn vừa được ghi nhận. Hãy tải lại trang rồi thử hủy sau ít phút.",
+            "A payment for this order has just been received. Reload the page and try again in a few minutes.",
+        ));
+    }
     transition(
         &mut tx,
         order,

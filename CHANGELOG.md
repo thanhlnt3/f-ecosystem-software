@@ -1,5 +1,16 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+Rà soát bảo mật thanh toán qua cổng (ZaloPay, VNPAY, MoMo), 12/12/2026. Không tìm thấy cách giả mạo thanh toán (chữ ký callback, ràng buộc số tiền, quyền truy cập đều đúng); sửa các lỗi về tiền:
+
+- **Hoàn đủ tiền đơn mua app thì thu lại app**: xóa bản ghi đã mua, thu hồi giấy phép cài theo máy và quyền `license` (app con nhận webhook), đơn `MUA-` chuyển "Đã hoàn tiền" (migration 0025). Hoàn khoản trả thừa hoặc khoản trả khi đã có app nhờ đơn khác không thu lại app.
+- **Không tách nhỏ lệnh hoàn để né người duyệt thứ hai**: ngưỡng 10.000.000 ₫ tính trên tổng các lệnh hoàn chưa thất bại của cùng giao dịch, không chỉ lệnh đang tạo (`refunds.two_approvals`).
+- **Hủy đơn trong lúc đang ghi nhận khoản đã thu**: cổng đã thu khoản đặt cọc nhưng chưa ghi xong vào đơn thì khách chưa hủy được (trước đây đơn bị hủy, tiền cọc không có lệnh hoàn); ghi nhận "đã thu" khóa khoản phải thu nên không chuyển mốc và gửi email hai lần.
+- **Khoản đã thu nhưng ghi nhận dừng giữa chừng được làm nốt**: worker thanh toán tìm giao dịch thành công mà khoản phải thu vẫn "Chờ" quá 2 phút (ví dụ MoMo nhận 204 dù xử lý lỗi nên không gửi lại IPN), cấp app, cộng V-Coin hoặc bắt đầu mốc; lỗi thì báo quản trị viên một lần.
+- **Đơn mua app theo giá cũ**: chỉ trả được khi app còn bày bán và giá chưa đổi; khác thì đơn bị hủy, người mua bấm Mua lại.
+- **Kết quả lệnh hoàn**: VNPAY `vnp_TransactionStatus` 09 (từ chối) là thất bại, mã lạ để quản trị viên kiểm tra; MoMo mã 99 hoặc không có mã là "Đang hoàn" thay vì thất bại (lệnh thất bại không tính vào tổng đã hoàn nên dễ hoàn lần nữa).
+
 ## 1.25.0 (12/12/2026)
 
 Thay đổi OpenSpec `integration-proposals` (chủ dự án yêu cầu ngày 12/12/2026): lập trình viên, công ty gửi đề xuất tích hợp app; người duyệt quét bảo mật, kiểm tra vi phạm và duyệt.

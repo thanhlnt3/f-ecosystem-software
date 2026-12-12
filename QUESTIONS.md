@@ -641,3 +641,23 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      được miễn không?
 160. **Lưu mã nguồn của đề xuất.** Zip tải lên được giữ ở `FECO_PACKAGE_DIR/integrations/<id>/` (mã tải từ GitHub, GitLab bị xóa ngay sau khi quét)
      cả sau khi quyết định. Có cần tự xóa sau một thời gian (ví dụ 90 ngày sau khi từ chối) không?
+
+## Rà soát bảo mật thanh toán (12/12/2026)
+
+161. **Lệnh hoàn VNPAY "đang xử lý".** VNPAY trả `vnp_TransactionStatus` 05 (đang xử lý) hoặc 06 (đã gửi sang
+     ngân hàng) cho hầu hết lệnh hoàn; V-Eco coi là đã hoàn (cộng vào số đã hoàn, gửi email, hủy V-Coin của lệnh
+     rút) vì chưa truy vấn lại được trạng thái lệnh hoàn VNPAY. Nếu ngân hàng từ chối sau đó thì cần xử lý tay.
+     Có cần truy vấn lại lệnh hoàn VNPAY (`querydr` với loại giao dịch hoàn) trước khi coi là xong không?
+162. **Hạn mức hoàn tiền theo người duyệt.** Ngưỡng hai người duyệt (10.000.000 ₫) tính theo từng giao dịch. Một
+     người Tài chính vẫn hoàn được nhiều giao dịch khác nhau (của nhiều khách) trong ngày, mỗi giao dịch dưới
+     ngưỡng. Có cần hạn mức theo ngày cho mỗi người (như lệnh rút V-Coin) không? Nếu có thì mức bao nhiêu?
+163. **Hoàn một phần đơn mua app.** Chỉ hoàn đủ tiền mới thu lại app; hoàn một phần (ví dụ bồi thường) thì người
+     mua giữ app. Đúng ý không?
+164. **Giới hạn số máy cài một app đã mua.** Mã máy do V-Launcher gửi, không giới hạn số máy; gỡ máy trên web thì
+     cùng token launcher cài lại được ngay (design D4). Có cần giới hạn số máy, hoặc khóa máy đã gỡ trong một thời
+     gian không?
+165. **MoMo.** (a) `resultCode` 9000 (đã cấp quyền, chưa trừ tiền) đang được coi là đã thu; với `captureWallet`
+     tự trừ tiền thì mã này không xuất hiện, nhưng nếu đổi sang thanh toán hai bước thì phải sửa. (b) Kết quả truy
+     vấn giao dịch của MoMo chưa được kiểm chữ ký (chỉ dựa vào TLS). Có cần làm không?
+166. **Bảng `payment_events`.** Callback sai chữ ký vẫn được lưu (để điều tra), nên ai cũng gửi được nhiều dòng
+     rác, chỉ bị giới hạn bởi bộ giới hạn theo IP. Có cần giới hạn riêng hoặc tự xóa sự kiện sai chữ ký cũ không?

@@ -253,7 +253,10 @@ impl Momo {
             .await?;
         Ok(match v["resultCode"].as_i64() {
             Some(0) => RefundStatus::Succeeded,
-            Some(1080 | 7000 | 7002) => RefundStatus::Processing,
+            // 99 (lỗi không xác định) hoặc không có mã: MoMo có thể đã hoàn. Không coi là thất bại
+            // (lệnh thất bại không tính vào tổng đã hoàn, dễ hoàn lần nữa); để quản trị viên kiểm tra
+            // (rà soát bảo mật thanh toán 12/12/2026).
+            Some(1080 | 7000 | 7002 | 99) | None => RefundStatus::Processing,
             _ => RefundStatus::Failed(format!("{}: {}", s(&v, "resultCode"), s(&v, "message"))),
         })
     }

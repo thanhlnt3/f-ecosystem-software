@@ -4826,6 +4826,56 @@ async fn custom_build_order_end_to_end() {
         "giữ tiền đặt cọc"
     );
 
+    // Rà soát bảo mật thanh toán (12/12/2026): cổng đã thu khoản đặt cọc nhưng chưa ghi xong vào
+    // đơn (đang xuất hóa đơn) thì khách chưa hủy được, kẻo mất tiền cọc mà không có lệnh hoàn.
+    let (_, _, url) = send_order_request(&user, "App kho hàng", true, vec![]).await;
+    let fourth = order_id_of(&url);
+    orders::create_quote(
+        &state,
+        fourth,
+        "Lan",
+        &three_milestones(None),
+        OffsetDateTime::now_utc(),
+    )
+    .await
+    .unwrap();
+    orders::accept_quote(&state, customer, fourth, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    let (dep4, amount4, _) = pending_charge(&db, fourth).await;
+    sqlx::query(
+        "INSERT INTO payment_transactions (id, request_id, attempt, provider, method, gateway_ref, amount_vnd,
+             status, gateway_trans_id, created_at, expires_at, settled_at)
+         VALUES ($1, $2, 1, 'manual', 'bank_transfer', $3, $4, 'succeeded', 'e2e', now(), now(), now())",
+    )
+    .bind(uuid::Uuid::new_v4())
+    .bind(dep4)
+    .bind(format!("E2E-HUY-{}", uuid::Uuid::new_v4().simple()))
+    .bind(amount4)
+    .execute(&db)
+    .await
+    .unwrap();
+    let err = orders::cancel(&state, customer, fourth, "Đổi ý")
+        .await
+        .expect_err("chưa cho hủy khi khoản đặt cọc đang được ghi nhận");
+    assert!(format!("{err:?}").contains("payment_settling"), "{err:?}");
+    let still: String = sqlx::query_scalar("SELECT status FROM payment_requests WHERE id = $1")
+        .bind(dep4)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(
+        still, "pending",
+        "khoản đặt cọc không bị chuyển sang đã hủy"
+    );
+    // Ghi nhận xong: khoản đặt cọc đã trả, hủy lúc này đi theo quy tắc hủy đơn thường.
+    orders::payment_settled(&state, dep4, true, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    orders::cancel(&state, customer, fourth, "Đổi ý")
+        .await
+        .unwrap();
+
     // Hủy trước khi đặt cọc: không mất phí, không có yêu cầu thanh toán nào còn chờ.
     let (_, _, url) = send_order_request(&user, "App chấm công", true, vec![]).await;
     let third = order_id_of(&url);
@@ -11492,4 +11542,139 @@ async fn vnd_purchase_and_device_licenses() {
         .await
         .unwrap();
     assert_eq!(refunds, 1, "khoản trả thừa được hoàn");
+
+    // --- Rà soát bảo mật thanh toán (12/12/2026).
+    // Hoàn khoản trả thừa không thu lại app người mua đã có nhờ đơn khác.
+    finish_refunds(&state, &[tx.id]).await;
+    assert!(feco_server::apps_buy::owns(&state, buyer2, &app)
+        .await
+        .unwrap());
+
+    // Hoàn đủ tiền đơn mua app: thu lại app, giấy phép cài theo máy và quyền `license`.
+    let paid_tx = feco_server::payments::by_ref(&state, &gateway_ref)
+        .await
+        .unwrap();
+    feco_server::payments::request_refund(
+        &state,
+        paid_tx.id,
+        49_000,
+        "Khách khiếu nại",
+        feco_server::payments::Requester::Admin(format!("tai-chinh-{tag}")),
+        None,
+    )
+    .await
+    .unwrap();
+    finish_refunds(&state, &[paid_tx.id]).await;
+    assert!(!feco_server::apps_buy::owns(&state, buyer, &app)
+        .await
+        .unwrap());
+    let order_status: String = sqlx::query_scalar("SELECT status FROM app_orders WHERE code = $1")
+        .bind(&code)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+    assert_eq!(order_status, "refunded");
+    let (status, body) = license_api(&token, &app, device_a, "Máy A").await;
+    assert_eq!(
+        (status, body["error"].as_str()),
+        (402, Some("purchase_required")),
+        "{body}"
+    );
+    assert!(licensed_apps(&token, device_a)
+        .await
+        .iter()
+        .all(|a| a != &app));
+    let entitled: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM entitlements WHERE client_id = $1 AND subject = $2
+           AND kind = 'license' AND revoked_at IS NULL)",
+    )
+    .bind(&client)
+    .bind(buyer)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert!(!entitled, "quyền license bị thu hồi");
+    let (status, _) = launch_on(&token, &client, Some(device_a)).await;
+    assert_ne!(status, 200, "không mở được app đã hoàn tiền");
+
+    // Đơn chờ theo giá cũ không trả được sau khi nhà phát triển đổi giá.
+    let (email3, password3) = unique("mua-gia-cu");
+    let user3 = app_browser();
+    register_in(&user3, &email3, &password3, "Phạm Giá Cũ").await;
+    let buyer3 = subject_of(&email3).await;
+    let request3 = pay_for_app(&user3, &app, buyer3).await;
+    let pay_page = get(&user3, &format!("/payments/{request3}/pay")).await;
+    sqlx::query("UPDATE catalog_apps SET price_vnd = 59000 WHERE id = $1")
+        .bind(&app)
+        .execute(&db)
+        .await
+        .unwrap();
+    let (status, body) = post(
+        &user3,
+        &format!("/payments/{request3}/pay"),
+        &csrf_of(&pay_page),
+        &[("method", "zalopay:vietqr")],
+    )
+    .await;
+    assert_eq!(status, 410, "{body}");
+    assert!(
+        body.contains("Giá hoặc trạng thái của app đã thay đổi"),
+        "{body}"
+    );
+    let (order3, req3): (String, String) = sqlx::query_as(
+        "SELECT a.status, r.status FROM payment_requests r JOIN app_orders a ON a.id = r.app_order_id WHERE r.id = $1",
+    )
+    .bind(request3)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!((order3.as_str(), req3.as_str()), ("cancelled", "cancelled"));
+    sqlx::query("UPDATE catalog_apps SET price_vnd = 49000 WHERE id = $1")
+        .bind(&app)
+        .execute(&db)
+        .await
+        .unwrap();
+
+    // Cổng đã thu nhưng lần ghi nhận dừng giữa chừng (MoMo không gửi lại IPN): worker làm nốt.
+    let request4 = pay_for_app(&user3, &app, buyer3).await;
+    let ref4 = start_payment(&user3, request4, "zalopay:vietqr").await;
+    sqlx::query(
+        "UPDATE payment_transactions SET status = 'succeeded', gateway_trans_id = 'e2e-gd',
+             settled_at = now() - interval '5 minutes' WHERE gateway_ref = $1",
+    )
+    .bind(&ref4)
+    .execute(&db)
+    .await
+    .unwrap();
+    assert!(!feco_server::apps_buy::owns(&state, buyer3, &app)
+        .await
+        .unwrap());
+    let report = feco_server::payments::process_due(&state, time::OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert!(report.repaired >= 1, "{report:?}");
+    assert!(feco_server::apps_buy::owns(&state, buyer3, &app)
+        .await
+        .unwrap());
+}
+
+/// Chạy worker thanh toán tới khi lệnh hoàn của các giao dịch `transactions` không còn "Đang hoàn".
+async fn finish_refunds(state: &AppState, transactions: &[uuid::Uuid]) {
+    for _ in 0..20 {
+        feco_server::payments::process_due(state, time::OffsetDateTime::now_utc())
+            .await
+            .unwrap();
+        let processing: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM refunds WHERE status = 'processing' AND transaction_id = ANY($1)",
+        )
+        .bind(transactions)
+        .fetch_one(&state.db)
+        .await
+        .unwrap();
+        if processing == 0 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    panic!("lệnh hoàn vẫn đang xử lý");
 }

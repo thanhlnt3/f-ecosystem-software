@@ -768,8 +768,8 @@ Bản ghi gợi ý:"
                 .await
                 .map_err(o_err)?;
             println!(
-                "đã truy vấn {} giao dịch, {} lệnh hoàn; hủy {} lệnh nạp quá hạn; gửi tiếp {} lệnh rút",
-                r.checked, r.refunds_checked, r.topups_expired, r.withdrawals_resumed
+                "đã truy vấn {} giao dịch, {} lệnh hoàn; hủy {} lệnh nạp quá hạn; gửi tiếp {} lệnh rút; làm nốt {} khoản đã thu",
+                r.checked, r.refunds_checked, r.topups_expired, r.withdrawals_resumed, r.repaired
             );
         }
         "reconcile" => {
