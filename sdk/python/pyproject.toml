@@ -1,6 +1,6 @@
 [project]
 name = "fsdk"
-version = "1.24.1"
+version = "1.25.0"
 description = "V-SDK: đăng nhập bằng tài khoản V-Eco, đọc dữ liệu người dùng theo scope, kiểm tra quyền sử dụng"
 license = "MIT OR Apache-2.0"
 requires-python = ">=3.9"
