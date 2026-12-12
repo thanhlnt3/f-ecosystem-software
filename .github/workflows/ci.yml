@@ -196,7 +196,7 @@ jobs:
           # Bắt buộc chạy E2E đăng nhập Google/GitHub với nhà cung cấp OIDC giả.
           FECO_E2E_OIDC: "1"
           FSDK_C_EXAMPLE: ${{ github.workspace }}/target/debug/fsdk-login
-        run: cargo test -p feco-server --test e2e_auth --test e2e_chat --test e2e_source_scan -- --nocapture
+        run: cargo test -p feco-server --test e2e_auth --test e2e_chat --test e2e_source_scan --test e2e_integrations -- --nocapture
       - name: veco-server chạy và trả lời /healthz
         env:
           FECO_ENV: dev

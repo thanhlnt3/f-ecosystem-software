@@ -11277,8 +11277,12 @@ async fn vnd_purchase_and_device_licenses() {
         .unwrap()
         .clone();
     assert_eq!(listed["price_vnd"], 49_000);
-    assert!(catalog_ids("price=paid").await.contains(&app));
-    assert!(catalog_ids("price=free").await.contains(&free));
+    assert!(catalog_ids(&format!("price=paid&q={tag}"))
+        .await
+        .contains(&app));
+    assert!(catalog_ids(&format!("price=free&q={tag}"))
+        .await
+        .contains(&free));
 
     let (email, password) = unique("mua-vnd");
     let user = app_browser();
