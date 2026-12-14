@@ -1,71 +1,64 @@
-# Tích hợp VietCalendar với F-Eco
+# Tích hợp VietCalendar với V-Eco
 
-VietCalendar là ứng dụng lịch làm việc và lịch âm Việt Nam cho hệ sinh thái F-Eco. Mã nguồn gốc: https://github.com/XyzHuy/vietcalendar (commit ghim trong `VIETCALENDAR_COMMIT`).
+VietCalendar là ứng dụng lịch làm việc và lịch âm Việt Nam (Rust, egui + máy chủ API riêng) cho hệ sinh thái V-Eco. Các tính năng chính:
+- xem Ngày, Tuần, Tháng, Năm, Lịch biểu;
+- lịch âm Việt Nam (1900–2099), ngày lễ, ngày làm việc bù, lặp lại theo âm lịch và dương lịch;
+- mời họp, phản hồi RSVP, tìm lịch đồng nghiệp, đặt phòng họp, nhập/xuất `.ics`;
+- thông báo nhắc lịch hệ điều hành và bộ nhớ đệm SQLite ngoại tuyến.
 
-## Kiến trúc
+## Mã nguồn
 
-VietCalendar gồm hai phần chính:
-- **App desktop** (`apps/desktop`, Rust + `egui`/`eframe`): giao diện lịch (Ngày, Tuần, Tháng, Năm, Lịch biểu), lịch âm 1900–2099, tìm người, đặt phòng họp, nhắc lịch hệ điều hành và bộ nhớ đệm SQLite ngoại tuyến.
-- **Máy chủ riêng** (`apps/api-rs`, Rust + PostgreSQL): lưu trữ lịch, sự kiện, lời mời và xác thực phiên VietCalendar.
+| Phần | Repo | Tag | Commit đã dùng |
+|---|---|---|---|
+| App desktop & máy chủ (`apps/desktop`, `apps/api-rs`) | https://github.com/Qaci-Vietsoft/VietCalendar | `v0.1.1` | `aef30ae8947734a1b0c928e9d7bc510da0ce6ccd` |
 
-### Đăng nhập qua F-Eco OIDC
+- Trong V-Eco, VietCalendar là **app desktop** có **máy chủ riêng** (`apps/api-rs`, PostgreSQL):
+  - V-Launcher cài, mở, cập nhật và gỡ `vietcalendar-desktop` như mọi app con.
+  - Khi mở từ V-Launcher, app nhận `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL`, `FECO_SERVER_URL`, `FECO_APP_DATA_DIR`, đổi mã qua `fsdk::session_from_launch` (hoặc `fsdk::login_with_browser` qua PKCE khi mở trực tiếp), rồi gửi access token tới `POST /api/auth/feco/exchange` của máy chủ VietCalendar.
+  - Máy chủ VietCalendar kiểm tra token qua JWKS hoặc OAuth2 introspection (`FECO_INTROSPECTION_URL`), gọi `GET {FECO_SERVER_URL}v1/me` để lấy `sub` pairwise và `email` đã xác minh (`email_verified = true`), rồi cấp phiên làm việc.
+- Hướng dẫn chạy thử nhanh từng bước trên Linux: [`THU-NGHIEM.md`](THU-NGHIEM.md).
 
-1. Khi mở từ F-Launcher, app desktop nhận `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL`, `FECO_SERVER_URL`, `FECO_APP_DATA_DIR` từ launcher và đổi mã qua `fsdk::session_from_launch` (hoặc dùng `fsdk::login_with_browser` qua PKCE nếu mở trực tiếp).
-2. App gửi access token F-Eco tới máy chủ VietCalendar (`POST /api/auth/feco/exchange`).
-3. Máy chủ VietCalendar kiểm tra token qua JWKS hoặc OAuth2 introspection (`FECO_INTROSPECTION_URL`), gọi `GET {FECO_SERVER_URL}v1/me` để lấy `sub` pairwise và `email` đã xác minh (`email_verified = true`), rồi cấp phiên làm việc của VietCalendar.
+## Dựng gói
 
-Hướng dẫn chạy thử nhanh từng bước: [`THU-NGHIEM.md`](THU-NGHIEM.md).
-
-## Dựng gói desktop
-
-`integrations/vietcalendar/build.sh` tải mã nguồn tại đúng commit trong `VIETCALENDAR_COMMIT` vào thư mục ngoài kho F-Eco (`~/.feco-dev-ext/vietcalendar/src`), dựng `vietcalendar-desktop`, chạy `f-dev validate` trên `apps/desktop/f-app.toml`, và chạy `f-dev pack` cho các nền tảng khai báo trong manifest (`windows-x64`, `macos-arm64`, `macos-x64`; trên Linux `build.sh` vẫn xuất gói dev `linux-x64` để đưa vào kho TUF cục bộ):
-
-```bash
-integrations/vietcalendar/build.sh
-```
-
-## Chạy máy chủ VietCalendar trong môi trường dev (cổng tách biệt)
-
-Dùng `docker-compose.yml` của kho VietCalendar với tên project và cổng tách biệt (không đụng cổng `3000`/`5432`/`8025` của máy chủ khác):
-
-- App/API: `3191`
-- Mailpit: `8191` (SMTP `1191`)
-- PostgreSQL: `5591`
-
-```bash
-APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
-  PUBLIC_URL=http://127.0.0.1:3191 \
-  docker compose -p vietcal-feco-e2e -f /đường/dẫn/vietcalendar/docker-compose.yml up -d --build --wait
-```
-
-### Biến môi trường cần cho máy chủ VietCalendar (`apps/api-rs`)
-
-| Biến | Giá trị mẫu (dev) | Ghi chú |
-|---|---|---|
-| `FECO_ISSUER_URL` | `http://127.0.0.1:4444/` | Khớp `urls.self.issuer` của Hydra (kèm `/` cuối) |
-| `FECO_SERVER_URL` | `http://127.0.0.1:8080/` | Địa chỉ `feco-server` để gọi `/v1/me` |
-| `FECO_AUDIENCE` | `vietcalendar` | Bắt buộc khi bật `FECO_ISSUER_URL` |
-| `FECO_CLIENT_ID` | `<client_id từ Hydra>` | Dùng để đối chiếu `client_id` khi token opaque không có `aud` |
-| `FECO_INTROSPECTION_URL` | `http://127.0.0.1:4445/admin/oauth2/introspect` | Bắt buộc với token opaque mặc định của Hydra dev |
-
-> Lưu ý mạng Docker trên Linux: `apps/api-rs/src/feco.rs` chỉ cho phép `https://` hoặc địa chỉ loopback (`127.0.0.1`, `::1`, `localhost`). Khi chạy `api-rs` trong container cùng `feco-server`/Hydra trên host, cần `network_mode: host` (hoặc chạy `api-rs` trực tiếp trên host trỏ tới Postgres cổng `5591`).
-
-### Biến môi trường cần cho app desktop (`vietcalendar-desktop`)
-
-| Biến | Giá trị mẫu (dev) | Ghi chú |
-|---|---|---|
-| `VIETCALENDAR_SERVER_URL` | `http://127.0.0.1:3191` | Mặc định trong app là `http://127.0.0.1:3000` |
-
-## Đưa vào kho TUF và danh mục F-Store dev
-
-Sau khi chạy hạ tầng F-Eco, `feco-server` và `scripts/dev-launcher.sh setup`:
+V-Eco tự dựng gói từ mã nguồn. Cần Rust (1.85+) và Git (trên Windows dùng Git Bash).
 
 ```bash
 integrations/vietcalendar/build.sh
 scripts/dev-apps.sh vietcalendar
 ```
 
-Lệnh này tạo client OAuth công khai trong Hydra (`redirect_uris`: `http://127.0.0.1:47280/callback`, scope `openid offline_access profile email`), ký gói vào kho TUF dev, ghi app vào danh mục F-Store và in biến môi trường cần đặt cho máy chủ VietCalendar.
+`build.sh` làm các bước sau:
+1. lấy repo `Qaci-Vietsoft/VietCalendar` ở đúng commit trên vào `$FECO_EXT_DIR/vietcalendar/src` (mặc định `~/.feco-dev-ext/vietcalendar/src`; đặt `VIETCALENDAR_SRC` để dùng bản checkout có sẵn ở đúng commit);
+2. chạy `cargo build --release --locked -p vietcalendar-desktop`;
+3. chạy `v-dev validate` trên `apps/desktop/f-app.toml`;
+4. sắp gói vào `~/.feco-dev-ext/vietcalendar/pkg` (hoặc thư mục truyền vào tham số 1) gồm tệp chạy theo nền tảng (`vietcalendar-desktop`, `vietcalendar-desktop.exe` hoặc `VietCalendar.app`), `assets/`, `licenses/` (`LICENSE`, `V-ECO-NOTICE.md`) và `SOURCE.txt`; trên Windows/macOS chạy thêm `v-dev pack`.
+
+`scripts/dev-apps.sh vietcalendar` tạo client OAuth công khai trong Hydra (`redirect_uris`: `http://127.0.0.1:47280/callback`, scope `openid offline_access profile email locale`), ký gói vào kho TUF dev và ghi danh mục V-Store.
+
+Lưu ý trên Windows: nếu tên thư mục người dùng có ký tự đặc biệt hoặc dấu cách, đặt `FECO_EXT_DIR=D:/veco-dev-ext` để tránh lỗi đường dẫn giữa Git Bash và Python.
+
+## Chạy máy chủ VietCalendar trong môi trường dev (cổng tách biệt)
+
+Dùng `docker-compose.yml` của VietCalendar với cổng tách biệt để không đụng hạ tầng V-Eco:
+- App/API: `3191` · Mailpit: `8191` (SMTP `1191`) · PostgreSQL: `5591`.
+
+| Biến môi trường (`apps/api-rs`) | Giá trị mẫu (dev) | Ghi chú |
+|---|---|---|
+| `FECO_ISSUER_URL` | `http://127.0.0.1:4444/` | Khớp `urls.self.issuer` của Hydra (kèm `/` cuối) |
+| `FECO_SERVER_URL` | `http://127.0.0.1:8080/` | Địa chỉ `veco-server` để gọi `/v1/me` |
+| `FECO_AUDIENCE` | `vietcalendar` | Bắt buộc khi bật `FECO_ISSUER_URL` |
+| `FECO_CLIENT_ID` | `<client_id từ Hydra>` | Đối chiếu `client_id` khi token opaque không có `aud` |
+| `FECO_INTROSPECTION_URL` | `http://127.0.0.1:4445/admin/oauth2/introspect` | Bắt buộc với token opaque mặc định của Hydra dev |
+
+Biến cho app desktop khi dùng cổng 3191: `VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191` (mặc định `http://127.0.0.1:3000`).
+
+> Trên Linux, `apps/api-rs/src/feco.rs` chỉ cho phép `https://` hoặc loopback (`127.0.0.1`, `::1`, `localhost`). Tệp `compose.feco-linux.yml` bật `network_mode: host` để container API gọi được `veco-server` và Hydra trên host.
+
+## Đã thử trên máy dev (14/12/2026)
+
+- Quét `Qaci-Vietsoft/VietCalendar@aef30ae8947734a1b0c928e9d7bc510da0ce6ccd` bằng `scripts/scan-integration.sh`: `critical 0`, `high 0`, `medium 16`, `info 0` (xem `SCAN.md`).
+- Chạy `integrations/vietcalendar/build.sh` trên Linux x64: dựng `vietcalendar-desktop` bản `--release --locked` và qua `v-dev validate` trên `apps/desktop/f-app.toml`.
+- Chưa thử chạy trực tiếp `veco-server` / V-Launcher trong phiên này (chủ dự án tự chạy theo `THU-NGHIEM.md`).
 
 ## Quét bảo mật và giấy phép
 

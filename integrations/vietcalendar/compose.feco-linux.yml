@@ -1,4 +1,4 @@
-# Máy chủ F-Eco và Hydra dev chỉ lắng nghe trên loopback của máy Linux.
+# Máy chủ V-Eco và Hydra dev chỉ lắng nghe trên loopback của máy Linux.
 services:
   app:
     network_mode: host
