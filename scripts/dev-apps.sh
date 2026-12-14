@@ -35,21 +35,11 @@ need_repo() {
   }
 }
 
-# Đóng gói thư mục $1 thành zip $2 (đường dẫn trong zip dùng '/', file chạy có quyền 755).
+# Đóng gói thư mục $1 thành zip $2 (scripts/zip-dir.py). Đường dẫn đưa sang Python ở dạng C:/...
+# để Python của Windows đọc được cả khi tên thư mục người dùng có dấu cách hoặc dấu nháy.
+win_path() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
 zip_dir() {
-  "$PY" -I - "$1" "$2" <<'EOF'
-import os, sys, zipfile
-src, out = sys.argv[1:3]
-with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-    for root, _, files in os.walk(src):
-        for f in sorted(files):
-            path = os.path.join(root, f)
-            info = zipfile.ZipInfo(os.path.relpath(path, src).replace(os.sep, "/"))
-            info.external_attr = 0o755 << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            with open(path, "rb") as fh:
-                z.writestr(info, fh.read())
-EOF
+  "$PY" -I "$(win_path "$ROOT/scripts/zip-dir.py")" "$(win_path "$1")" "$(win_path "$2")"
 }
 
 # JSON an toàn cho một chuỗi.
