@@ -1,6 +1,6 @@
-F-Builder app icon (f-builder.svg and every file derived from it in this directory:
+V-Builder app icon (f-builder.svg and every file derived from it in this directory:
 f-builder-1024.png, f-builder.icns, f-builder.ico and hicolor/).
 
-Made for F-Builder (F-EcoSystem-Software) and covered by the repository's license: MIT OR
+Made for V-Builder (V-EcoSystem-Software) and covered by the repository's license: MIT OR
 Apache-2.0. It replaces the raven icon of Craft Anything, which is a trademark of the ArtCraft
 Team and is not included.

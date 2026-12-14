@@ -1,12 +1,17 @@
 [package]
 name = "feco-launcher"
-description = "F-Launcher: đăng nhập một lần, cài, cập nhật, mở và gỡ app con của F-Eco (xác minh bằng TUF)"
+description = "V-Launcher: đăng nhập một lần, cài, cập nhật, mở và gỡ app con của V-Eco (xác minh bằng TUF)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+
+# Tên file chạy theo tên V-Eco; tên gói giữ nguyên.
+[[bin]]
+name = "v-launcher"
+path = "src/main.rs"
 
 [dependencies]
 feco-core.workspace = true
@@ -23,6 +28,8 @@ jiff = { version = "0.2", features = ["serde"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "form"] }
 zip = { version = "9.5.0", default-features = false, features = ["deflate"] }
 sha2 = "0.11.0"
+# Kiểm tra chữ ký giấy phép cài theo máy (Ed25519); đã có trong Cargo.lock qua tough.
+ring = "0.17.14"
 base64 = "0.23.1"
 png = "0.18"
 getrandom = "0.4.3"

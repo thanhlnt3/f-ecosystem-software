@@ -1,4 +1,4 @@
-//! Dịch vụ HTTP của F-Eco: sức khỏe, trang tài khoản (nhóm 2), đồng ý dữ liệu và
+//! Dịch vụ HTTP của V-Eco: sức khỏe, trang tài khoản (nhóm 2), đồng ý dữ liệu và
 //! đăng nhập một lần cho app con qua Hydra (nhóm 3).
 //! Các API khác (danh mục, đơn hàng, thanh toán) được thêm theo từng nhóm task.
 
@@ -30,6 +30,8 @@ pub mod hydra;
 pub mod i18n;
 pub mod i18n_fr;
 pub mod i18n_ja;
+pub mod integrations;
+pub mod integrations_web;
 pub mod kratos;
 pub mod launch;
 pub mod listing;
@@ -52,6 +54,9 @@ pub mod ratelimit;
 pub mod status;
 pub mod ui_prefs;
 
+pub mod apps_buy;
+pub mod fcoin;
+pub mod licenses;
 pub mod review;
 pub mod roles;
 pub mod scan;
@@ -103,11 +108,11 @@ pub struct AppState {
     pub mailer: Mailer,
     pub db: Db,
     pub hydra: HydraClient,
-    /// API công khai của Hydra (feco-server tự đi luồng ủy quyền khi đổi mã khởi chạy).
+    /// API công khai của Hydra (veco-server tự đi luồng ủy quyền khi đổi mã khởi chạy).
     pub hydra_public: Url,
-    /// Client ID của F-Launcher (xem `feco_config::AuthConfig::launcher_client_id`).
+    /// Client ID của V-Launcher (xem `feco_config::AuthConfig::launcher_client_id`).
     pub launcher_client_id: Option<String>,
-    /// Client ID của F-Launcher di động (`feco_config::AuthConfig::mobile_client_id`).
+    /// Client ID của V-Launcher di động (`feco_config::AuthConfig::mobile_client_id`).
     pub mobile_client_id: Option<String>,
     pub pairwise: Pairwise,
     /// HTTP client gửi webhook cho app con.
@@ -133,6 +138,8 @@ pub struct AppState {
     pub osv_url: Option<Url>,
     /// Nơi tải mã nguồn GitHub tại một commit (codeload.github.com).
     pub source_fetch_url: Url,
+    /// Nơi tải mã nguồn GitLab tại một commit (gitlab.com) cho đề xuất tích hợp.
+    pub gitlab_url: Url,
     /// Bảng quản trị không bắt buộc passkey (chỉ dev; feco-config đã kiểm).
     pub admin_passkey_optional: bool,
     /// Số người dùng đếm gần nhất cho dashboard quản trị (QUESTIONS 80): (lúc đếm, số).
@@ -146,8 +153,10 @@ pub struct AppState {
     pub misa: Option<misa::Misa>,
     /// Gốc địa chỉ cổng thanh toán gọi callback (mặc định `public_url`).
     pub payment_callback_base: Url,
-    /// Cho phép tạo lệnh rút F-Coin mới (`FECO_WALLET_WITHDRAWALS`).
+    /// Cho phép tạo lệnh rút V-Coin mới (`FECO_WALLET_WITHDRAWALS`).
     pub withdrawals_enabled: bool,
+    /// Hiện V-Coin (`FECO_FCOIN`); `false` thì `fcoin::gate` ẩn ví, giá và ký quỹ.
+    pub fcoin_enabled: bool,
     /// Proxy được tin `X-Forwarded-For` (`FECO_TRUSTED_PROXIES`).
     pub trusted_proxies: Vec<std::net::IpAddr>,
     /// Chat: sự kiện tin mới (từ `LISTEN feco_chat`) và người đang mở hội thoại.
@@ -183,7 +192,7 @@ pub enum StartError {
 }
 
 impl AppState {
-    /// Client là F-Launcher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
+    /// Client là V-Launcher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
     /// launcher (thay đổi mobile-launcher).
     pub fn is_launcher_client(&self, client_id: &str) -> bool {
         [&self.launcher_client_id, &self.mobile_client_id]
@@ -242,6 +251,7 @@ impl AppState {
             admin_emails: config.developer.admin_emails.clone(),
             osv_url: config.developer.osv_url.clone(),
             source_fetch_url: config.developer.source_fetch_url.clone(),
+            gitlab_url: config.developer.gitlab_url.clone(),
             admin_passkey_optional: config.security.admin_passkey_optional,
             user_count: std::sync::Mutex::new(None),
             zalopay: config.payments.zalopay.as_ref().map(zalopay::ZaloPay::new),
@@ -254,6 +264,7 @@ impl AppState {
                 .clone()
                 .unwrap_or_else(|| a.public_url.clone()),
             withdrawals_enabled: !config.payments.withdrawals_disabled,
+            fcoin_enabled: config.payments.fcoin_enabled,
             trusted_proxies: config.security.trusted_proxies.clone(),
             chat: chat::Hub::default(),
         })
@@ -331,6 +342,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/catalog", get(store_web::api_list))
         .route("/v1/catalog/installs", post(store_web::api_install))
         .route(
+            "/v1/licenses",
+            post(licenses::api_issue).get(licenses::api_list),
+        )
+        .route("/v1/licenses/key", get(licenses::api_key))
+        .route(
             "/v1/catalog/installs/{app}",
             axum::routing::delete(store_web::api_uninstall),
         )
@@ -353,6 +369,23 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/developer/register", post(dev_web::register))
         .route("/developer/role-request", post(dev_web::request_role))
         .route("/developer/apps/{id}", get(dev_web::app_page))
+        // Đề xuất tích hợp (thay đổi integration-proposals).
+        .route(
+            "/developer/integrations",
+            get(integrations_web::dev_list).post(integrations_web::dev_submit),
+        )
+        .route(
+            "/developer/integrations/{id}",
+            get(integrations_web::dev_detail),
+        )
+        .route(
+            "/developer/integrations/{id}/resubmit",
+            post(integrations_web::dev_resubmit),
+        )
+        .route(
+            "/developer/integrations/{id}/withdraw",
+            post(integrations_web::dev_withdraw),
+        )
         .route("/developer/apps/{id}/{action}", post(dev_web::app_action))
         .route(
             "/developer/versions/{id}/packages",
@@ -386,6 +419,15 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/policy/custom-build", get(orders_web::terms))
         .route("/admin", get(admin::home))
         .route("/admin/reviews", get(admin::reviews))
+        .route("/admin/integrations", get(integrations_web::admin_list))
+        .route(
+            "/admin/integrations/{id}",
+            get(integrations_web::admin_detail),
+        )
+        .route(
+            "/admin/integrations/{id}/{action}",
+            post(integrations_web::admin_action),
+        )
         .route(
             "/admin/reviews/{version}/{action}",
             post(admin::review_action),
@@ -448,6 +490,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/store/{id}/buy", post(wallet_web::buy))
         .route("/store/{id}/icon.png", get(store_web::icon))
         .route("/library", get(store_web::library))
+        .route(
+            "/library/devices/{device}/revoke",
+            post(store_web::revoke_device),
+        )
+        .route("/store/{id}/pay", post(store_web::pay_app))
         .route("/favicon.svg", get(ui_prefs::favicon))
         .route("/admin/wallet", get(wallet_web::admin_page))
         .route("/admin/wallet/{action}", post(wallet_web::admin_action))
@@ -543,6 +590,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         state.clone(),
         chat_web::nav_badge,
     ))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        fcoin::gate,
+    ))
     .layer(axum::middleware::from_fn(ui_prefs::apply))
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
@@ -594,6 +645,7 @@ mod tests {
             admin_emails: Vec::new(),
             osv_url: None,
             source_fetch_url: url("http://127.0.0.1:9/"),
+            gitlab_url: url("http://127.0.0.1:9/"),
             admin_passkey_optional: false,
             user_count: std::sync::Mutex::new(None),
             zalopay: None,
@@ -602,6 +654,7 @@ mod tests {
             misa: None,
             payment_callback_base: Url::parse("http://127.0.0.1:8080/").unwrap(),
             withdrawals_enabled: true,
+            fcoin_enabled: true,
             trusted_proxies: Vec::new(),
             chat: chat::Hub::default(),
         }

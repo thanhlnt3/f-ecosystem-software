@@ -5,7 +5,7 @@
 //!   lưu lựa chọn trên trình duyệt; giá trị lạ về mặc định, cỡ chữ kẹp trong 90–125%.
 //! - Middleware [`apply`] gắn thuộc tính `data-*` và `--scale` vào thẻ `<html` của mọi trang
 //!   HTML, nên tùy chỉnh có hiệu lực từ lần vẽ đầu mà không cần JavaScript.
-//! - `/ui.css` sinh từ bảng màu chung `feco_core::ui_palette` (cùng dữ liệu với F-Launcher).
+//! - `/ui.css` sinh từ bảng màu chung `feco_core::ui_palette` (cùng dữ liệu với V-Launcher).
 //! - `/preferences` là trang chọn ngôn ngữ, chủ đề, màu nhấn, phong cách, mật độ, cỡ chữ.
 
 use std::fmt::Write as _;
@@ -58,7 +58,7 @@ impl Theme {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UiPrefs {
     pub theme: Theme,
-    /// Mã trong `ACCENTS`; `None` là màu F-Eco mặc định.
+    /// Mã trong `ACCENTS`; `None` là màu V-Eco mặc định.
     pub accent: Option<&'static str>,
     pub style: StyleId,
     pub compact: bool,
@@ -221,7 +221,7 @@ fn ok_color(p: &Palette) -> Rgb {
     }
 }
 
-/// Màu F-Eco mặc định (khi chưa chọn màu nhấn) trên nền sáng và tối.
+/// Màu V-Eco mặc định (khi chưa chọn màu nhấn) trên nền sáng và tối.
 const FECO_LIGHT: Rgb = [0x0F, 0x6B, 0x5C];
 const FECO_DARK: Rgb = [0x4F, 0xB3, 0xA1];
 
@@ -290,7 +290,7 @@ pub fn css() -> &'static str {
     })
 }
 
-/// GET /favicon.svg: logo F-Launcher / F-Eco (assets/logos/f-launcher.svg), dùng làm biểu tượng
+/// GET /favicon.svg: logo V-Launcher / V-Eco (assets/logos/f-launcher.svg), dùng làm biểu tượng
 /// trang và logo trên thanh trên cùng.
 pub async fn favicon() -> Response {
     (

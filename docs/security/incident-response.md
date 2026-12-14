@@ -10,7 +10,7 @@ Tài liệu này đáp ứng yêu cầu "Xử lý sự cố lộ dữ liệu" tr
 
 ## 1. Phạm vi
 
-Áp dụng khi có dấu hiệu dữ liệu cá nhân do F-Eco lưu hoặc xử lý bị truy cập, sao chép, sửa, xóa hoặc tiết lộ trái phép. Các dữ liệu này gồm: tài khoản (Kratos), đồng ý và nhật ký truy cập (PostgreSQL), token OAuth (Hydra), file xuất dữ liệu, email, thông tin hóa đơn và đơn hàng (khi có). Phạm vi gồm cả sự cố tại nhà cung cấp mà F-Eco chuyển dữ liệu cho (email, cổng thanh toán, AI).
+Áp dụng khi có dấu hiệu dữ liệu cá nhân do V-Eco lưu hoặc xử lý bị truy cập, sao chép, sửa, xóa hoặc tiết lộ trái phép. Các dữ liệu này gồm: tài khoản (Kratos), đồng ý và nhật ký truy cập (PostgreSQL), token OAuth (Hydra), file xuất dữ liệu, email, thông tin hóa đơn và đơn hàng (khi có). Phạm vi gồm cả sự cố tại nhà cung cấp mà V-Eco chuyển dữ liệu cho (email, cổng thanh toán, AI).
 
 Ví dụ: lộ bản sao lưu cơ sở dữ liệu; lộ khóa `FECO_DATA_KEY`, `FECO_PAIRWISE_SECRET`, bí mật của Kratos hoặc Hydra; app con bị phát hiện thu thập dữ liệu trái khai báo; nhân viên truy cập hồ sơ không có lý do.
 
@@ -104,9 +104,9 @@ Họp xem lại, không tìm người để đổ lỗi. Ghi nguyên nhân gốc
 
 ## 6. Mẫu email cho người dùng
 
-> **Tiêu đề:** Thông báo về sự cố bảo mật liên quan tới tài khoản F-Eco của bạn
+> **Tiêu đề:** Thông báo về sự cố bảo mật liên quan tới tài khoản V-Eco của bạn
 >
-> Ngày [ngày], F-Eco phát hiện [mô tả ngắn, dễ hiểu]. Dữ liệu có thể bị ảnh hưởng: [liệt kê]. Mật khẩu của bạn [được / không được] lưu ở dạng rõ (F-Eco chỉ lưu mã băm Argon2id).
+> Ngày [ngày], V-Eco phát hiện [mô tả ngắn, dễ hiểu]. Dữ liệu có thể bị ảnh hưởng: [liệt kê]. Mật khẩu của bạn [được / không được] lưu ở dạng rõ (V-Eco chỉ lưu mã băm Argon2id).
 >
 > Chúng tôi đã [biện pháp]. Bạn nên: đặt lại mật khẩu, bật xác thực hai lớp, kiểm tra trang "Thiết bị đang đăng nhập" và "Ứng dụng đã kết nối".
 >

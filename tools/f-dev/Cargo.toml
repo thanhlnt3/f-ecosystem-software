@@ -1,12 +1,17 @@
 [package]
 name = "f-dev"
-description = "CLI cho nhà phát triển F-Eco: kiểm tra f-app.toml và nộp phiên bản (f-dev publish)"
+description = "CLI cho nhà phát triển V-Eco: kiểm tra f-app.toml và nộp phiên bản (f-dev publish)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+
+# Tên file chạy theo tên V-Eco; tên gói giữ nguyên.
+[[bin]]
+name = "v-dev"
+path = "src/main.rs"
 
 [dependencies]
 feco-manifest = { path = "../../crates/feco-manifest" }

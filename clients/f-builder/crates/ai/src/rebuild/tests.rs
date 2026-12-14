@@ -1861,7 +1861,7 @@ mod picking_up_a_build {
             }
         };
         assert!(!finished.0, "{finished:?}");
-        assert!(finished.1.contains("f-builder-cli"), "{finished:?}");
+        assert!(finished.1.contains("v-builder-cli"), "{finished:?}");
         assert_eq!(prompts_given(&b), 0, "the agent was asked anyway");
         assert!(!studied(&feed::load(&Workspace::open(&ws.root).unwrap())), "it studied first");
     }
@@ -3144,7 +3144,7 @@ fn a_resumed_game_builder_hears_the_asset_choice_as_it_is_now() {
 fn a_resumed_api_builder_waits_for_the_runs_check() {
     let app = kind("app");
     for prompt in [super::follow_up("bigger title", app.as_ref(), true), continue_prompt(app.as_ref(), true)] {
-        assert!(prompt.contains("F-Builder checks your build after your turn"), "{prompt}");
+        assert!(prompt.contains("V-Builder checks your build after your turn"), "{prompt}");
         assert!(!prompt.contains("rebuild_check"), "{prompt}");
     }
 }
@@ -4037,7 +4037,7 @@ fn the_builders_conversation_travels_with_the_project() {
     let handoff = crate::cli_agents::AgentAdapter::handoff(&adapter, &kept_session(&ws).unwrap(), HANDOFF_CHARS);
     let first = resumed_elsewhere("THE BRIEF", "Last summary.", handoff.as_deref());
     assert!(first.starts_with("THE BRIEF") && first.contains("isn't on this computer"), "{first}");
-    assert!(first.contains("F-Builder asked you: Make a notes app.") && first.contains("You answered: Built it with a sidebar."), "{first}");
+    assert!(first.contains("V-Builder asked you: Make a notes app.") && first.contains("You answered: Built it with a sidebar."), "{first}");
     // Without a kept conversation, the last summary stands in for it.
     let bare = resumed_elsewhere("THE BRIEF", "Last summary.", None);
     assert!(bare.contains("Last summary.") && !bare.contains("as the project kept it"), "{bare}");

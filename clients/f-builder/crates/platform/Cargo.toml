@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-platform"
-description = "Native platform services for F-Builder: owned processes, capture, sandbox, engine store"
+description = "Native platform services for V-Builder: owned processes, capture, sandbox, engine store"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -20,7 +20,7 @@ process-wrap = { version = "10", default-features = false, features = ["std", "p
 # Process capture under a pseudo-terminal (safe public APIs; we write no unsafe).
 portable-pty = "0.9"
 vt100 = "0.16"
-# CPU time of the programs F-Builder started, for the no-progress watchdog (safe API).
+# CPU time of the programs V-Builder started, for the no-progress watchdog (safe API).
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
 # Window screenshots of a running program (safe API). Windows and macOS only for now: on Linux it

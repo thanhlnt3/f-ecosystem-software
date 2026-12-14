@@ -1,4 +1,4 @@
-//! F-Builder in the browser: a small viewer that tells you what a file is.
+//! V-Builder in the browser: a small viewer that tells you what a file is.
 //!
 //! It runs only the wasm-safe crates (formats, analysis, evidence), entirely in the page: the file
 //! never leaves the browser. Native programs (ELF, PE, Mach-O, DOS) get the same plain-English
@@ -23,5 +23,5 @@ fn main() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() {
-    eprintln!("f-builder-web only runs in the browser: build it with `trunk build --release` in apps/f-builder-web");
+    eprintln!("v-builder-web only runs in the browser: build it with `trunk build --release` in apps/f-builder-web");
 }

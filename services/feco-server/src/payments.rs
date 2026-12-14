@@ -188,14 +188,18 @@ pub struct Charge {
     pub amount_vnd: i64,
     pub status: String,
     pub reason: String,
-    /// Khoản phải thu của một lệnh nạp F-Coin (khi đó `order_id`, `order_code` là của lệnh nạp).
+    /// Khoản phải thu của một lệnh nạp V-Coin (khi đó `order_id`, `order_code` là của lệnh nạp).
     pub topup: bool,
+    /// App của một đơn mua app (khi đó `order_id`, `order_code` là của đơn mua app).
+    pub app: Option<String>,
 }
 
 impl Charge {
     /// Trang quay về sau khi thanh toán.
     pub fn back(&self) -> String {
-        if self.topup {
+        if let Some(app) = &self.app {
+            format!("/store/{app}")
+        } else if self.topup {
             "/wallet".to_owned()
         } else {
             format!("/orders/{}", self.order_id)
@@ -216,15 +220,17 @@ type ChargeRow = (
     String,
     String,
     bool,
+    Option<String>,
 );
 
 pub async fn charge(state: &AppState, request: Uuid) -> OrderResult<Charge> {
     let row: Option<ChargeRow> = sqlx::query_as(
-        "SELECT r.id, coalesce(o.id, w.id), coalesce(o.code, w.code), coalesce(o.title, r.reason),
-                coalesce(o.customer, w.subject), coalesce(o.customer_email, w.email), m.position, m.title,
-                r.amount_vnd, r.status, r.reason, r.topup_id IS NOT NULL
+        "SELECT r.id, coalesce(o.id, w.id, a.id), coalesce(o.code, w.code, a.code), coalesce(o.title, r.reason),
+                coalesce(o.customer, w.subject, a.buyer), coalesce(o.customer_email, w.email, a.email), m.position, m.title,
+                r.amount_vnd, r.status, r.reason, r.topup_id IS NOT NULL, a.app_id
          FROM payment_requests r LEFT JOIN orders o ON o.id = r.order_id
-         LEFT JOIN wallet_topups w ON w.id = r.topup_id LEFT JOIN order_milestones m ON m.id = r.milestone_id
+         LEFT JOIN wallet_topups w ON w.id = r.topup_id LEFT JOIN app_orders a ON a.id = r.app_order_id
+         LEFT JOIN order_milestones m ON m.id = r.milestone_id
          WHERE r.id = $1 AND r.kind = 'charge'",
     )
     .bind(request)
@@ -251,6 +257,7 @@ pub async fn charge(state: &AppState, request: Uuid) -> OrderResult<Charge> {
         status: r.9,
         reason: r.10,
         topup: r.11,
+        app: r.12,
     })
 }
 
@@ -397,9 +404,10 @@ pub async fn transactions_of_request(
 /// Khách hàng của một giao dịch: (id, email, mã đơn).
 async fn owner(state: &AppState, tx: Uuid) -> OrderResult<(Uuid, String, String)> {
     Ok(sqlx::query_as(
-        "SELECT coalesce(o.customer, w.subject), coalesce(o.customer_email, w.email), coalesce(o.code, w.code)
+        "SELECT coalesce(o.customer, w.subject, a.buyer), coalesce(o.customer_email, w.email, a.email), coalesce(o.code, w.code, a.code)
          FROM payment_transactions t JOIN payment_requests r ON r.id = t.request_id
-         LEFT JOIN orders o ON o.id = r.order_id LEFT JOIN wallet_topups w ON w.id = r.topup_id WHERE t.id = $1",
+         LEFT JOIN orders o ON o.id = r.order_id LEFT JOIN wallet_topups w ON w.id = r.topup_id
+         LEFT JOIN app_orders a ON a.id = r.app_order_id WHERE t.id = $1",
     )
     .bind(tx)
     .fetch_one(&state.db)
@@ -415,7 +423,7 @@ pub struct PayLink {
 
 /// Bắt đầu (hoặc tiếp tục) thanh toán một khoản bằng phương thức khách chọn. Liên kết còn hạn của
 /// cùng phương thức được dùng lại (idempotent); hết hạn hoặc đổi phương thức thì tạo lần thử mới.
-/// Lệnh nạp F-Coin quá 30 phút, hoặc tạo theo tỷ giá khác tỷ giá hiện hành.
+/// Lệnh nạp V-Coin quá 30 phút, hoặc tạo theo tỷ giá khác tỷ giá hiện hành.
 pub fn topup_expired(
     created_at: OffsetDateTime,
     vnd_per_coin: i64,
@@ -468,7 +476,7 @@ pub async fn start(
             ))
         }
     }
-    // Lệnh nạp F-Coin chỉ thanh toán được trong 30 phút và khi tỷ giá chưa đổi (rà soát trước
+    // Lệnh nạp V-Coin chỉ thanh toán được trong 30 phút và khi tỷ giá chưa đổi (rà soát trước
     // production): không giữ lệnh nạp theo tỷ giá cũ để trả sau khi tỷ giá tăng.
     let topup: Option<(Uuid, i64, OffsetDateTime)> = sqlx::query_as(
         "SELECT w.id, w.vnd_per_coin, w.created_at FROM payment_requests r
@@ -494,6 +502,44 @@ pub async fn start(
                 "topup_expired",
                 "Lệnh nạp đã hết hạn hoặc tỷ giá đã thay đổi. Hãy tạo lệnh nạp mới.",
                 "This top-up has expired or the rate has changed. Create a new top-up.",
+            ));
+        }
+    }
+    // Đơn mua app chỉ trả được theo giá hiện tại của app còn bày bán: không giữ đơn theo giá cũ để
+    // trả sau khi nhà phát triển tăng giá hoặc gỡ app (rà soát bảo mật thanh toán 12/12/2026).
+    let app_order: Option<(Uuid, String, i64, Uuid)> = sqlx::query_as(
+        "SELECT a.id, a.app_id, a.price_vnd, a.buyer FROM payment_requests r
+         JOIN app_orders a ON a.id = r.app_order_id WHERE r.id = $1",
+    )
+    .bind(request)
+    .fetch_optional(&mut *db)
+    .await?;
+    if let Some((order, app_id, price, buyer)) = app_order {
+        let current: Option<i64> = sqlx::query_scalar(
+            "SELECT price_vnd FROM catalog_apps
+             WHERE id = $1 AND status = 'listed' AND (private_to IS NULL OR private_to = $2)",
+        )
+        .bind(&app_id)
+        .bind(buyer)
+        .fetch_optional(&mut *db)
+        .await?;
+        if current != Some(price) {
+            sqlx::query(
+                "UPDATE app_orders SET status = 'cancelled' WHERE id = $1 AND status = 'pending'",
+            )
+            .bind(order)
+            .execute(&mut *db)
+            .await?;
+            sqlx::query("UPDATE payment_requests SET status = 'cancelled' WHERE id = $1 AND status = 'pending'")
+                .bind(request)
+                .execute(&mut *db)
+                .await?;
+            db.commit().await?;
+            return Err(problem(
+                StatusCode::GONE,
+                "app_order_stale",
+                "Giá hoặc trạng thái của app đã thay đổi. Hãy bấm Mua lại trên trang app.",
+                "The app's price or availability has changed. Press Buy again on the app's page.",
             ));
         }
     }
@@ -542,12 +588,12 @@ pub async fn start(
     .await?;
     db.commit().await?;
     let description = match c.milestone {
-        _ if c.topup => format!("F-Eco - {} - {}", c.order_code, c.reason),
+        _ if c.topup || c.app.is_some() => format!("V-Eco - {} - {}", c.order_code, c.reason),
         Some(p) => format!(
-            "F-Eco - Đơn {} - mốc {p}: {}",
+            "V-Eco - Đơn {} - mốc {p}: {}",
             c.order_code, c.milestone_title
         ),
-        None => format!("F-Eco - Đơn {} - {}", c.order_code, c.reason),
+        None => format!("V-Eco - Đơn {} - {}", c.order_code, c.reason),
     };
     let description: String = description.chars().take(200).collect();
     // Không gửi email hay tên khách cho cổng: chỉ một mã băm cố định theo người dùng.
@@ -655,7 +701,7 @@ pub async fn settle(
         db.commit().await?;
         if current == "succeeded" {
             // Callback lặp lại: nếu lần trước dừng giữa chừng (đã ghi thành công nhưng chưa cộng
-            // F-Coin hay chưa bắt đầu đơn) thì làm nốt. Cả hai bước đều idempotent.
+            // V-Coin hay chưa bắt đầu đơn) thì làm nốt. Cả hai bước đều idempotent.
             repair_settled(state, t.request_id, now).await?;
         }
         return Ok(Settled::Duplicate);
@@ -674,14 +720,15 @@ pub async fn settle(
             .fetch_one(&mut *db)
             .await?;
     db.commit().await?;
-    let is_topup: bool =
-        sqlx::query_scalar("SELECT topup_id IS NOT NULL FROM payment_requests WHERE id = $1")
-            .bind(t.request_id)
-            .fetch_one(&state.db)
-            .await?;
-    // Hóa đơn của lệnh nạp F-Coin chưa có mẫu đúng (QUESTIONS.md 85): không xuất hóa đơn dịch vụ
-    // xây app cho lệnh nạp.
-    if !is_topup {
+    let (is_topup, is_app): (bool, bool) = sqlx::query_as(
+        "SELECT topup_id IS NOT NULL, app_order_id IS NOT NULL FROM payment_requests WHERE id = $1",
+    )
+    .bind(t.request_id)
+    .fetch_one(&state.db)
+    .await?;
+    // Hóa đơn của lệnh nạp V-Coin và của đơn mua app chưa có mẫu đúng (QUESTIONS.md 85, 148):
+    // không xuất hóa đơn dịch vụ xây app cho hai loại này.
+    if !is_topup && !is_app {
         issue_invoice(state, t.id).await;
     }
     if other_paid || request_status != "pending" && request_status != "succeeded" {
@@ -706,8 +753,26 @@ pub async fn settle(
         return Ok(Settled::Refunded(refund));
     }
     if is_topup {
-        // Lệnh nạp F-Coin: cộng F-Coin (đã idempotent), ví tự gửi thông báo.
+        // Lệnh nạp V-Coin: cộng V-Coin (đã idempotent), ví tự gửi thông báo.
         crate::wallet::topup_settled(state, t.request_id, now).await?;
+        return Ok(Settled::Recorded);
+    }
+    if is_app {
+        // Đơn mua app: ghi đã mua và quyền `license`. Người mua đã có app nhờ đơn khác thì hoàn.
+        if crate::apps_buy::settled(state, t.request_id, now).await?
+            == crate::apps_buy::Outcome::AlreadyOwned
+        {
+            let refund = request_refund(
+                state,
+                t.id,
+                t.amount_vnd,
+                "Người mua đã có app này nhờ một đơn mua khác",
+                Requester::System,
+                None,
+            )
+            .await?;
+            return Ok(Settled::Refunded(refund));
+        }
         return Ok(Settled::Recorded);
     }
     if request_status == "pending" {
@@ -720,30 +785,34 @@ pub async fn settle(
         &email,
         (
             &format!("Đã nhận thanh toán đơn {code}"),
-            &format!("F-Eco đã nhận {} cho đơn {code} (mã giao dịch {gateway_ref}). Hóa đơn được gửi trong email riêng.\n", vnd(t.amount_vnd)),
+            &format!("V-Eco đã nhận {} cho đơn {code} (mã giao dịch {gateway_ref}). Hóa đơn được gửi trong email riêng.\n", vnd(t.amount_vnd)),
         ),
         (
             &format!("Payment received for order {code}"),
-            &format!("F-Eco received {} for order {code} (transaction {gateway_ref}). Your invoice is sent in a separate email.\n", vnd(t.amount_vnd)),
+            &format!("V-Eco received {} for order {code} (transaction {gateway_ref}). Your invoice is sent in a separate email.\n", vnd(t.amount_vnd)),
         ),
     )
     .await;
     Ok(Settled::Recorded)
 }
 
-/// Làm nốt việc sau khi giao dịch đã ghi thành công: cộng F-Coin của lệnh nạp, hoặc bắt đầu đơn
+/// Làm nốt việc sau khi giao dịch đã ghi thành công: cộng V-Coin của lệnh nạp, hoặc bắt đầu đơn
 /// khi yêu cầu thanh toán vẫn đang chờ.
 async fn repair_settled(state: &AppState, request: Uuid, now: OffsetDateTime) -> OrderResult<()> {
-    let row: Option<(bool, String)> =
-        sqlx::query_as("SELECT topup_id IS NOT NULL, status FROM payment_requests WHERE id = $1")
-            .bind(request)
-            .fetch_optional(&state.db)
-            .await?;
+    let row: Option<(bool, bool, String)> = sqlx::query_as(
+        "SELECT topup_id IS NOT NULL, app_order_id IS NOT NULL, status FROM payment_requests WHERE id = $1",
+    )
+    .bind(request)
+    .fetch_optional(&state.db)
+    .await?;
     match row {
-        Some((true, _)) => crate::wallet::topup_settled(state, request, now)
+        Some((true, _, _)) => crate::wallet::topup_settled(state, request, now)
             .await
             .map(|_| ()),
-        Some((false, status)) if status == "pending" => {
+        Some((_, true, _)) => crate::apps_buy::settled(state, request, now)
+            .await
+            .map(|_| ()),
+        Some((false, false, status)) if status == "pending" => {
             orders::payment_settled(state, request, true, now)
                 .await
                 .map(|_| ())
@@ -1093,13 +1162,21 @@ pub struct Refund {
     pub approvals: Vec<String>,
     pub failure: Option<String>,
     pub created_at: OffsetDateTime,
+    /// Đặt khi tạo lệnh: tổng hoàn của cùng giao dịch đạt ngưỡng hai người duyệt.
+    pub two_approvals: bool,
+}
+
+/// Lệnh hoàn `amount` cần hai người duyệt khi tổng với các lệnh hoàn chưa thất bại trước đó của
+/// cùng giao dịch (`same_transaction`) đạt ngưỡng.
+pub fn needs_two_approvals(amount: i64, same_transaction: i64) -> bool {
+    amount.saturating_add(same_transaction) >= TWO_APPROVALS_FROM
 }
 
 impl Refund {
     pub fn approvals_needed(&self) -> usize {
         if self.kind == "double_charge" {
             0
-        } else if self.amount_vnd >= TWO_APPROVALS_FROM {
+        } else if self.two_approvals || self.amount_vnd >= TWO_APPROVALS_FROM {
             2
         } else {
             1
@@ -1131,9 +1208,10 @@ type RefundRow = (
     Vec<String>,
     Option<String>,
     OffsetDateTime,
+    bool,
 );
 
-const REFUND_COLUMNS: &str = "id, transaction_id, amount_vnd, reason, kind, status, requested_by, approvals, failure, created_at";
+const REFUND_COLUMNS: &str = "id, transaction_id, amount_vnd, reason, kind, status, requested_by, approvals, failure, created_at, two_approvals";
 
 fn refund_from(r: RefundRow) -> Refund {
     Refund {
@@ -1147,6 +1225,7 @@ fn refund_from(r: RefundRow) -> Refund {
         approvals: r.7,
         failure: r.8,
         created_at: r.9,
+        two_approvals: r.10,
     }
 }
 
@@ -1225,8 +1304,8 @@ pub async fn request_refund(
             "Only a succeeded transaction can be refunded.",
         ));
     }
-    // Giao dịch nạp F-Coin chỉ hoàn qua lệnh rút (giữ và hủy đúng số F-Coin). Hoàn thẳng ở trang
-    // quản trị sẽ để người dùng giữ F-Coin mà tiền đã trả lại (rà soát trước production).
+    // Giao dịch nạp V-Coin chỉ hoàn qua lệnh rút (giữ và hủy đúng số V-Coin). Hoàn thẳng ở trang
+    // quản trị sẽ để người dùng giữ V-Coin mà tiền đã trả lại (rà soát trước production).
     if matches!(by, Requester::Admin(_)) {
         let topup: bool = sqlx::query_scalar(
             "SELECT r.topup_id IS NOT NULL FROM payment_transactions t
@@ -1239,8 +1318,8 @@ pub async fn request_refund(
             return Err(problem(
                 StatusCode::CONFLICT,
                 "topup_refund_via_withdrawal",
-                "Giao dịch nạp F-Coin chỉ hoàn qua lệnh rút F-Coin của người dùng.",
-                "F-Coin top-ups can only be refunded through the user's F-Coin withdrawal.",
+                "Giao dịch nạp V-Coin chỉ hoàn qua lệnh rút V-Coin của người dùng.",
+                "V-Coin top-ups can only be refunded through the user's V-Coin withdrawal.",
             ));
         }
     }
@@ -1273,9 +1352,12 @@ pub async fn request_refund(
             vec![name.clone()],
         ),
     };
+    // Không tách nhỏ để né người duyệt thứ hai: cộng các lệnh hoàn chưa thất bại của cùng giao
+    // dịch (rà soát bảo mật thanh toán 12/12/2026).
+    let two_approvals = needs_two_approvals(amount, committed);
     sqlx::query(
-        "INSERT INTO refunds (id, transaction_id, order_request_id, amount_vnd, reason, kind, status, requested_by, approvals)
-         VALUES ($1, $2, $3, $4, $5, $6, 'pending_approval', $7, $8)",
+        "INSERT INTO refunds (id, transaction_id, order_request_id, amount_vnd, reason, kind, status, requested_by, approvals, two_approvals)
+         VALUES ($1, $2, $3, $4, $5, $6, 'pending_approval', $7, $8, $9)",
     )
     .bind(id)
     .bind(transaction)
@@ -1285,6 +1367,7 @@ pub async fn request_refund(
     .bind(kind)
     .bind(&requested_by)
     .bind(&approvals)
+    .bind(two_approvals)
     .execute(&mut *db)
     .await?;
     db.commit().await?;
@@ -1399,7 +1482,7 @@ impl Resolution {
 
 /// Quản trị viên Tài chính kết thúc một lệnh hoàn đang xử lý (gửi lỗi đường truyền, phản hồi sai
 /// chữ ký, cổng báo đang xử lý) sau khi đối chiếu với cổng. Kết quả đi qua `finish_refund` như kết
-/// quả từ cổng: lệnh rút được trả hoặc trả F-Coin về ví, khách nhận email.
+/// quả từ cổng: lệnh rút được trả hoặc trả V-Coin về ví, khách nhận email.
 pub async fn resolve_refund(
     state: &AppState,
     id: Uuid,
@@ -1497,7 +1580,7 @@ pub(crate) async fn execute_refund(
             .await?;
         return finish_refund(state, id, RefundStatus::Succeeded, now).await;
     }
-    let description: String = format!("F-Eco hoan tien: {}", r.reason)
+    let description: String = format!("V-Eco hoan tien: {}", r.reason)
         .chars()
         .take(100)
         .collect();
@@ -1536,7 +1619,7 @@ pub(crate) async fn execute_refund(
         }
         Err(e) => {
             // Lỗi đường truyền hoặc chữ ký phản hồi sai: cổng có thể đã nhận lệnh. Không coi là thất
-            // bại (trả F-Coin về ví hay cho hoàn lần nữa sẽ thành trả hai lần); giữ "đang xử lý" và
+            // bại (trả V-Coin về ví hay cho hoàn lần nữa sẽ thành trả hai lần); giữ "đang xử lý" và
             // báo quản trị viên đối chiếu trên trang của cổng (rà soát trước production).
             tracing::warn!(error = %e, "không rõ kết quả gửi lệnh hoàn");
             sqlx::query("UPDATE refunds SET failure = $2 WHERE id = $1")
@@ -1643,7 +1726,11 @@ async fn finish_refund(
                 .bind(now)
                 .execute(&mut *db)
                 .await?;
+            let taken_back = revoke_refunded_app(&mut db, r.transaction_id).await?;
             db.commit().await?;
+            if let Some(app) = &taken_back {
+                app_taken_back(state, app, id).await;
+            }
             if withdrawal {
                 let gateway_ref: Option<String> =
                     sqlx::query_scalar("SELECT gateway_ref FROM refunds WHERE id = $1")
@@ -1661,11 +1748,11 @@ async fn finish_refund(
                 &email,
                 (
                     &format!("Hoàn tiền đơn {code}"),
-                    &format!("F-Eco đã hoàn {} cho đơn {code} về phương thức thanh toán ban đầu. Lý do: {}.\nHóa đơn điều chỉnh được gửi trong email riêng.\n", vnd(r.amount_vnd), r.reason),
+                    &format!("V-Eco đã hoàn {} cho đơn {code} về phương thức thanh toán ban đầu. Lý do: {}.\nHóa đơn điều chỉnh được gửi trong email riêng.\n", vnd(r.amount_vnd), r.reason),
                 ),
                 (
                     &format!("Refund for order {code}"),
-                    &format!("F-Eco refunded {} for order {code} to the original payment method. Reason: {}.\nThe adjustment invoice is sent in a separate email.\n", vnd(r.amount_vnd), r.reason),
+                    &format!("V-Eco refunded {} for order {code} to the original payment method. Reason: {}.\nThe adjustment invoice is sent in a separate email.\n", vnd(r.amount_vnd), r.reason),
                 ),
             )
             .await;
@@ -1673,6 +1760,90 @@ async fn finish_refund(
             Ok(())
         }
     }
+}
+
+/// App bị thu lại vì đơn mua đã được hoàn đủ tiền.
+struct TakenBack {
+    code: String,
+    app_id: String,
+    buyer: Uuid,
+    client_id: Option<String>,
+}
+
+/// Đơn mua app của giao dịch vừa hoàn đã được hoàn đủ (không còn giao dịch thành công nào của đơn
+/// chưa hoàn đủ): xóa bản ghi đã mua, thu hồi giấy phép cài theo máy, đơn chuyển "Đã hoàn tiền".
+/// Khoản thu hai lần hoặc khoản hoàn vì người mua đã có app nhờ đơn khác không thu lại app (rà soát
+/// bảo mật thanh toán 12/12/2026).
+async fn revoke_refunded_app(
+    db: &mut sqlx::PgConnection,
+    transaction: Uuid,
+) -> sqlx::Result<Option<TakenBack>> {
+    let row: Option<(Uuid, String, String, Uuid)> = sqlx::query_as(
+        "SELECT a.id, a.code, a.app_id, a.buyer FROM payment_transactions t
+         JOIN payment_requests r ON r.id = t.request_id
+         JOIN app_orders a ON a.id = r.app_order_id
+         WHERE t.id = $1 AND a.status = 'paid'
+           AND NOT EXISTS (SELECT 1 FROM payment_transactions o WHERE o.request_id = r.id
+                           AND o.status = 'succeeded' AND o.refunded_vnd < o.amount_vnd)
+         FOR UPDATE OF a",
+    )
+    .bind(transaction)
+    .fetch_optional(&mut *db)
+    .await?;
+    let Some((order, code, app_id, buyer)) = row else {
+        return Ok(None);
+    };
+    let removed = sqlx::query("DELETE FROM app_purchases WHERE app_order_id = $1 AND buyer = $2")
+        .bind(order)
+        .bind(buyer)
+        .execute(&mut *db)
+        .await?
+        .rows_affected();
+    if removed == 0 {
+        return Ok(None);
+    }
+    sqlx::query("UPDATE app_orders SET status = 'refunded' WHERE id = $1")
+        .bind(order)
+        .execute(&mut *db)
+        .await?;
+    sqlx::query(
+        "UPDATE install_licenses SET revoked_at = now()
+         WHERE subject = $1 AND app_id = $2 AND revoked_at IS NULL",
+    )
+    .bind(buyer)
+    .bind(&app_id)
+    .execute(&mut *db)
+    .await?;
+    let client_id: Option<String> =
+        sqlx::query_scalar("SELECT client_id FROM catalog_apps WHERE id = $1")
+            .bind(&app_id)
+            .fetch_optional(&mut *db)
+            .await?;
+    Ok(Some(TakenBack {
+        code,
+        app_id,
+        buyer,
+        client_id,
+    }))
+}
+
+/// Sau khi thu lại app: thu hồi quyền `license` (app con nhận webhook), ghi nhật ký kiểm toán.
+async fn app_taken_back(state: &AppState, app: &TakenBack, refund: Uuid) {
+    state.catalog.clear();
+    if let Some(client_id) = &app.client_id {
+        if let Err(e) = crate::entitlements::revoke(state, client_id, app.buyer, "license").await {
+            tracing::error!(error = %e, app_id = app.app_id, "không thu hồi được quyền sử dụng sau khi hoàn tiền");
+        }
+    }
+    audit::record(
+        &state.db,
+        audit::Actor::System,
+        "app_order.refunded",
+        Some(&app.code),
+        None,
+        json!({"app": app.app_id, "refund": refund}),
+    )
+    .await;
 }
 
 /// Lệnh hoàn từ đơn hàng (hủy đơn, tranh chấp): tìm giao dịch đã thu của mốc rồi tạo lệnh hoàn.
@@ -1712,6 +1883,8 @@ pub struct DueReport {
     pub topups_expired: usize,
     /// Lệnh rút đã duyệt được gửi tiếp lệnh hoàn.
     pub withdrawals_resumed: usize,
+    /// Khoản đã thu nhưng chưa ghi xong (chưa có app, chưa cộng V-Coin, mốc chưa bắt đầu) được làm nốt.
+    pub repaired: usize,
 }
 
 /// Truy vấn chủ động giao dịch "Chờ thanh toán" đã quá 15 phút (spec "Liên kết hết hạn") và lệnh
@@ -1746,6 +1919,36 @@ pub async fn process_due(state: &AppState, now: OffsetDateTime) -> OrderResult<D
     }
     report.topups_expired = crate::wallet::expire_topups(&state.db, now).await?;
     report.withdrawals_resumed = crate::wallet::resume_approved_withdrawals(state, now).await?;
+    // Cổng đã thu (giao dịch thành công) mà khoản phải thu vẫn "Chờ": lần ghi nhận trước lỗi giữa
+    // chừng và cổng không gửi lại (MoMo nhận 204 dù xử lý lỗi). Làm nốt, các bước đều idempotent
+    // (rà soát bảo mật thanh toán 12/12/2026).
+    let unfinished: Vec<(Uuid, OffsetDateTime)> = sqlx::query_as(
+        "SELECT r.id, min(t.settled_at) FROM payment_requests r JOIN payment_transactions t ON t.request_id = r.id
+         WHERE r.status = 'pending' AND r.kind = 'charge' AND t.status = 'succeeded'
+           AND t.settled_at <= $1 GROUP BY r.id LIMIT 50",
+    )
+    .bind(now - Duration::minutes(2))
+    .fetch_all(&state.db)
+    .await?;
+    for (request, settled_at) in unfinished {
+        match repair_settled(state, request, now).await {
+            Ok(()) => report.repaired += 1,
+            Err(e) => {
+                tracing::error!(error = %e, %request, "không làm nốt được khoản đã thu");
+                // Báo quản trị viên một lần (lượt quét đầu tiên), không lặp lại mỗi phút.
+                if now - settled_at >= Duration::minutes(3) {
+                    continue;
+                }
+                crate::review::admin_alert(
+                    state,
+                    "payment_unfinished",
+                    &format!("Khoản đã thu {request} chưa ghi xong vào đơn"),
+                    json!({"request": request, "error": e.to_string()}),
+                )
+                .await;
+            }
+        }
+    }
     Ok(report)
 }
 
@@ -1754,7 +1957,7 @@ pub async fn process_due(state: &AppState, now: OffsetDateTime) -> OrderResult<D
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Mismatch {
     pub gateway_ref: String,
-    /// missing_webhook: cổng đã thu, F-Eco chưa ghi nhận; local_only: F-Eco ghi thành công, cổng
+    /// missing_webhook: cổng đã thu, V-Eco chưa ghi nhận; local_only: V-Eco ghi thành công, cổng
     /// không có; amount: số tiền khác nhau; query_failed: cổng không trả lời được truy vấn.
     pub kind: String,
     pub local_amount: i64,
@@ -1857,7 +2060,7 @@ pub async fn reconcile(
             .iter()
             .map(|m| {
                 format!(
-                    "{} {}: F-Eco {} / cổng {}",
+                    "{} {}: V-Eco {} / cổng {}",
                     m.gateway_ref,
                     m.kind,
                     vnd(m.local_amount),
@@ -2045,7 +2248,7 @@ fn render_invoice(d: &InvoiceDoc) -> String {
         "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\"><title>{number}</title></head><body>\
          <p style=\"color:#b3261e\"><b>BẢN NHÁP</b>: chưa phải hóa đơn điện tử hợp lệ (đang chờ tích hợp nhà cung cấp hóa đơn điện tử).</p>\
          <h1>{title}</h1><p>Số: <b>{number}</b> · Ngày: {date}</p>{adjusts}\
-         <h2>Người bán</h2><p>F-Eco</p>\
+         <h2>Người bán</h2><p>V-Eco</p>\
          <h2>Người mua</h2><table><tr><td>Tên</td><td>{name}</td></tr>{tax}<tr><td>Địa chỉ</td><td>{address}</td></tr><tr><td>Email</td><td>{email}</td></tr></table>\
          <h2>Nội dung</h2><table border=\"1\" cellpadding=\"6\"><tr><th>Diễn giải</th><th>Thành tiền</th></tr><tr><td>{line}</td><td>{amount}</td></tr>\
          <tr><td><b>Tổng cộng (đã gồm thuế)</b></td><td><b>{amount}</b></td></tr></table>\
@@ -2157,7 +2360,7 @@ async fn publish_misa(
         .map_err(misa_err)?;
     let number = format!("{}-{}", published.series, published.number);
     let doc = format!(
-        "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>{n}</title><body><h1>Hóa đơn điện tử {n}</h1><p>Mã tra cứu: <b>{r}</b></p><p>{line}: {amount}</p><p>Bản PDF có chữ ký số tải tại Lịch sử thanh toán của F-Eco.</p></body></html>",
+        "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\"><title>{n}</title><body><h1>Hóa đơn điện tử {n}</h1><p>Mã tra cứu: <b>{r}</b></p><p>{line}: {amount}</p><p>Bản PDF có chữ ký số tải tại Lịch sử thanh toán của V-Eco.</p></body></html>",
         n = esc(&number),
         r = esc(&published.transaction_id),
         line = esc(line),
@@ -2378,11 +2581,11 @@ async fn adjustment_invoice(state: &AppState, refund_id: Uuid) {
         .fetch_optional(&state.db)
         .await?;
         let t = transaction(state, r.transaction_id).await?;
-        // Không có hóa đơn gốc thì không có gì để điều chỉnh. Lệnh nạp F-Coin chưa xuất hóa đơn
+        // Không có hóa đơn gốc thì không có gì để điều chỉnh. Lệnh nạp V-Coin chưa xuất hóa đơn
         // (QUESTIONS.md 85); đơn xây app thiếu hóa đơn gốc là bất thường nên báo quản trị viên.
         let Some(original) = original else {
             let topup: bool = sqlx::query_scalar(
-                "SELECT topup_id IS NOT NULL FROM payment_requests WHERE id = $1",
+                "SELECT topup_id IS NOT NULL OR app_order_id IS NOT NULL FROM payment_requests WHERE id = $1",
             )
             .bind(t.request_id)
             .fetch_one(&state.db)
@@ -2482,13 +2685,13 @@ async fn adjustment_invoice(state: &AppState, refund_id: Uuid) {
 #[derive(Debug, Clone, Serialize)]
 pub struct HistoryItem {
     pub transaction: Transaction,
-    /// Mã đơn, hoặc mã lệnh nạp F-Coin.
+    /// Mã đơn, hoặc mã lệnh nạp V-Coin.
     pub code: String,
     /// Trang của khoản thu: `/orders/{id}` cho đơn, `/wallet` cho lệnh nạp.
     pub link: String,
     /// Nội dung của đơn ("Mốc N" hoặc lý do); trống với lệnh nạp.
     pub what: String,
-    /// Số F-Coin của lệnh nạp.
+    /// Số V-Coin của lệnh nạp.
     pub topup_coins: Option<i64>,
     pub refunds: Vec<Refund>,
     pub invoices: Vec<Invoice>,
@@ -2530,7 +2733,7 @@ pub async fn invoices_of(state: &AppState, subject: Uuid) -> OrderResult<Vec<Inv
 }
 
 /// Mọi giao dịch, hoàn tiền và hóa đơn của một khách hàng, mới nhất trước: đơn xây app và lệnh
-/// nạp F-Coin (kèm lệnh hoàn của các lệnh rút về giao dịch nạp).
+/// nạp V-Coin (kèm lệnh hoàn của các lệnh rút về giao dịch nạp).
 pub async fn history(state: &AppState, subject: Uuid) -> OrderResult<Vec<HistoryItem>> {
     type Row = (
         Uuid,
@@ -2540,20 +2743,24 @@ pub async fn history(state: &AppState, subject: Uuid) -> OrderResult<Vec<History
         String,
         Option<String>,
         Option<i64>,
+        Option<String>,
+        Option<String>,
     );
     let rows: Vec<Row> = sqlx::query_as(
-        "SELECT t.id, o.id, o.code, m.position, r.reason, w.code, w.coins FROM payment_transactions t
+        "SELECT t.id, o.id, o.code, m.position, r.reason, w.code, w.coins, a.code, a.app_id FROM payment_transactions t
          JOIN payment_requests r ON r.id = t.request_id
          LEFT JOIN orders o ON o.id = r.order_id LEFT JOIN order_milestones m ON m.id = r.milestone_id
-         LEFT JOIN wallet_topups w ON w.id = r.topup_id
-         WHERE o.customer = $1 OR w.subject = $1 ORDER BY t.created_at DESC",
+         LEFT JOIN wallet_topups w ON w.id = r.topup_id LEFT JOIN app_orders a ON a.id = r.app_order_id
+         WHERE o.customer = $1 OR w.subject = $1 OR a.buyer = $1 ORDER BY t.created_at DESC",
     )
     .bind(subject)
     .fetch_all(&state.db)
     .await?;
     let invoices = invoices_of(state, subject).await?;
     let mut out = Vec::new();
-    for (tx, order_id, order_code, position, reason, topup_code, topup_coins) in rows {
+    for (tx, order_id, order_code, position, reason, topup_code, topup_coins, app_code, app_id) in
+        rows
+    {
         let refunds: Vec<RefundRow> = sqlx::query_as(&format!(
             "SELECT {REFUND_COLUMNS} FROM refunds WHERE transaction_id = $1 ORDER BY created_at"
         ))
@@ -2565,6 +2772,11 @@ pub async fn history(state: &AppState, subject: Uuid) -> OrderResult<Vec<History
                 code,
                 format!("/orders/{id}"),
                 position.map(|p| format!("Mốc {p}")).unwrap_or(reason),
+            ),
+            _ if app_code.is_some() => (
+                app_code.unwrap_or_default(),
+                format!("/store/{}", app_id.unwrap_or_default()),
+                reason,
             ),
             _ => (
                 topup_code.unwrap_or_default(),
@@ -2691,6 +2903,7 @@ mod tests {
             approvals: Vec::new(),
             failure: None,
             created_at: OffsetDateTime::UNIX_EPOCH,
+            two_approvals: false,
         };
         assert_eq!(r(9_999_999, "manual").approvals_needed(), 1);
         assert_eq!(r(10_000_000, "manual").approvals_needed(), 2);
@@ -2700,6 +2913,26 @@ mod tests {
             0,
             "thu hai lần: tự hoàn"
         );
+        let split = Refund {
+            two_approvals: true,
+            ..r(2_500_000, "manual")
+        };
+        assert_eq!(
+            split.approvals_needed(),
+            2,
+            "lệnh nhỏ của một chuỗi tách nhỏ"
+        );
+    }
+
+    #[test]
+    fn split_refunds_still_need_two_approvals() {
+        assert!(!needs_two_approvals(9_999_999, 0));
+        assert!(needs_two_approvals(10_000_000, 0));
+        // Mốc 30 triệu hoàn thành bốn lệnh dưới 10 triệu: từ lệnh thứ hai cần hai người.
+        assert!(needs_two_approvals(9_999_999, 9_999_999));
+        assert!(needs_two_approvals(1, 9_999_999));
+        assert!(!needs_two_approvals(1_000_000, 2_000_000));
+        assert!(needs_two_approvals(i64::MAX, 1), "không tràn số");
     }
 
     #[test]

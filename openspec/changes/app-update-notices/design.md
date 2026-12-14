@@ -19,20 +19,20 @@ Hàm `notifications::announce_updates(state, app: Option<&str>)` làm như sau:
 Hàm được gọi ở hai chỗ:
 
 - **`developer::release`**: thay cho `app_updated`. Phát hành 10% thì chưa báo. Nâng lên 100% (gọi lại `release`) thì báo.
-- **Việc định kỳ 10 phút trong `main.rs`**, với `None`. Nó bắt bản phát hành bằng `feco-catalog release`, công cụ vận hành không có mailer.
+- **Việc định kỳ 10 phút trong `main.rs`**, với `None`. Nó bắt bản phát hành bằng `veco-catalog release`, công cụ vận hành không có mailer.
 
 Migration `0022` chèn sẵn mọi bản đang phát hành cho mọi người vào `app_update_notices`. Nhờ vậy, lần chạy đầu của việc định kỳ không gửi lại thông báo cho các bản cũ.
 
-Bản beta không có thông báo. F-Launcher chưa có lựa chọn kênh beta (xem QUESTIONS.md).
+Bản beta không có thông báo. V-Launcher chưa có lựa chọn kênh beta (xem QUESTIONS.md).
 
 ## U2. "Bản mới nhất" trong "Ứng dụng của tôi"
 
 `catalog::library` lấy `latest` từ các bản phát hành cho mọi người (U1), chọn theo `released_at`.
 
 - Bản đang phát hành dần, bản tạm dừng (`rollout_percent = 0`) và bản beta không làm hiện "Có bản mới" trên web hay di động.
-- Người thuộc nhóm 10% đã cập nhật trên F-Launcher thì có phiên bản mới hơn `latest`, nên cũng không thấy "Có bản mới".
+- Người thuộc nhóm 10% đã cập nhật trên V-Launcher thì có phiên bản mới hơn `latest`, nên cũng không thấy "Có bản mới".
 
-## U3. F-Launcher báo máy chủ
+## U3. V-Launcher báo máy chủ
 
 `report_install(app, version)` đã có (`POST /v1/catalog/installs`). Giờ nó được gọi thêm sau khi:
 
@@ -43,13 +43,13 @@ Bản beta không có thông báo. F-Launcher chưa có lựa chọn kênh beta 
 Gỡ app thì gọi `remove_install(app)`, tức `DELETE /v1/catalog/installs/{app}`:
 
 - Máy chủ xóa dòng `catalog_installs` của người dùng và trả 204, kể cả khi không có dòng nào.
-- Endpoint chỉ nhận token của F-Launcher (`launch::launcher_subject`), như `POST`.
+- Endpoint chỉ nhận token của V-Launcher (`launch::launcher_subject`), như `POST`.
 - App đã mua vẫn còn trong "Ứng dụng của tôi" với nhãn "Đã mua".
 - Báo lỗi thì không chặn việc gỡ, chỉ ghi log, như `report_install`.
 
-Một tài khoản dùng F-Launcher trên hai máy: gỡ ở một máy thì xóa bản ghi chung, dù máy kia vẫn cài. Máy kia sẽ báo lại khi cập nhật lần tới. Điểm này được ghi vào QUESTIONS.md.
+Một tài khoản dùng V-Launcher trên hai máy: gỡ ở một máy thì xóa bản ghi chung, dù máy kia vẫn cài. Máy kia sẽ báo lại khi cập nhật lần tới. Điểm này được ghi vào QUESTIONS.md.
 
-## U4. Bản đã bỏ qua trong F-Launcher
+## U4. Bản đã bỏ qua trong V-Launcher
 
 - `Launcher::update_all(now, skipped)` nhận danh sách `app → phiên bản đã bỏ qua` (`prefs.skipped_updates`) và không cài các bản đó.
 - Huy hiệu Thư viện và nút "Cập nhật tất cả (N)" đếm như `update_suggestions`.

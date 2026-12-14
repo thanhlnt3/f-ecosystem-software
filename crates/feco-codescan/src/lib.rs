@@ -1,4 +1,4 @@
-//! `feco-codescan`: quét mã nguồn trước khi duyệt app và trước khi tích hợp app bên ngoài
+//! `veco-codescan`: quét mã nguồn trước khi duyệt app và trước khi tích hợp app bên ngoài
 //! (spec source-scan; design S1).
 //!
 //! - **Bí mật lộ** ([`rules`]): khóa riêng PEM, khóa AWS, token GitHub/GitLab/Slack/Stripe, tệp
@@ -32,7 +32,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 pub use allow::AllowList;
-pub use archive::{download_github_zip, FetchError};
+pub use archive::{download_github_zip, download_gitlab_zip, gitlab_project, FetchError};
 pub use osv::{check_vulnerabilities, OsvClient};
 
 /// Tổng dung lượng nội dung được quét (200 MB).

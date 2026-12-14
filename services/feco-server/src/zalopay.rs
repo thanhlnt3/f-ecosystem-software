@@ -6,7 +6,7 @@
 //!   truy vấn hoàn tiền `app_id|m_refund_id|timestamp`.
 //! - `key2` kiểm chữ ký callback: HMAC-SHA256 của chuỗi `data`.
 //!
-//! Khách nhập thẻ trên trang của ZaloPay (`order_url`): F-Eco không bao giờ nhận số thẻ hay CVV
+//! Khách nhập thẻ trên trang của ZaloPay (`order_url`): V-Eco không bao giờ nhận số thẻ hay CVV
 //! (spec payments, "Không lưu dữ liệu thẻ").
 
 use feco_config::{Secret, ZalopayConfig};
@@ -264,7 +264,7 @@ impl ZaloPay {
         })
     }
 
-    /// Kiểm cấu hình bằng một truy vấn vô hại (mã đơn ngẫu nhiên, `feco-catalog payments-check`).
+    /// Kiểm cấu hình bằng một truy vấn vô hại (mã đơn ngẫu nhiên, `veco-catalog payments-check`).
     /// Cổng trả "không tìm thấy" hay "đang xử lý" là khóa đúng; lỗi MAC hoặc app_id là khóa sai.
     pub async fn check(&self) -> Result<String, String> {
         let app_id = self.app_id.to_string();
@@ -400,7 +400,7 @@ pub mod testing {
 
     use super::hmac_hex;
 
-    /// Cổng trả lỗi HTTP 500 thay cho phản hồi (F-Eco không biết kết quả).
+    /// Cổng trả lỗi HTTP 500 thay cho phản hồi (V-Eco không biết kết quả).
     fn outage() -> Response {
         (StatusCode::INTERNAL_SERVER_ERROR, "gateway outage").into_response()
     }
@@ -420,7 +420,7 @@ pub mod testing {
     pub struct Inner {
         pub orders: HashMap<String, FakeOrder>,
         pub refunds: HashMap<String, (String, i64)>,
-        /// Số thẻ khách nhập trên trang của cổng (chỉ cổng giữ, không bao giờ gửi cho F-Eco).
+        /// Số thẻ khách nhập trên trang của cổng (chỉ cổng giữ, không bao giờ gửi cho V-Eco).
         pub cards: Vec<String>,
         /// Cổng từ chối mọi lệnh hoàn (kiểm thử "Cổng từ chối hoàn").
         pub reject_refunds: bool,
@@ -646,7 +646,7 @@ pub mod testing {
         }
 
         /// Khách trả tiền trên trang của cổng. `card` là số thẻ khách nhập (chỉ cổng giữ). Trả về
-        /// thân callback đã ký (`data`, `mac`, `type`) để test gửi tới F-Eco, hoặc không gửi để mô
+        /// thân callback đã ký (`data`, `mac`, `type`) để test gửi tới V-Eco, hoặc không gửi để mô
         /// phỏng mất webhook.
         pub fn pay(&self, app_trans_id: &str, channel: i64, card: Option<&str>) -> Value {
             let mut inner = self.inner.lock().unwrap();
@@ -771,7 +771,7 @@ mod tests {
         );
     }
 
-    /// `feco-catalog payments-check`: khóa đúng thì truy vấn đơn ngẫu nhiên được trả lời bình
+    /// `veco-catalog payments-check`: khóa đúng thì truy vấn đơn ngẫu nhiên được trả lời bình
     /// thường; MAC sai (-402) là lỗi.
     #[tokio::test]
     async fn check_tells_good_keys_from_bad() {

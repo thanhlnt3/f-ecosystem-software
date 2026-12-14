@@ -1,7 +1,7 @@
 # Khóa và vận hành kho TUF
 
-Gói cài đặt của F-Eco được phân phối theo mô hình The Update Framework (TUF), design D3. Mã nằm ở
-`crates/feco-tuf` (thư viện và công cụ `feco-tuf`); mọi bước ký và xác minh dùng crate `tough`.
+Gói cài đặt của V-Eco được phân phối theo mô hình The Update Framework (TUF), design D3. Mã nằm ở
+`crates/feco-tuf` (thư viện và công cụ `veco-tuf`); mọi bước ký và xác minh dùng crate `tough`.
 
 ## Vai trò và nơi giữ khóa
 
@@ -32,13 +32,13 @@ Không bao giờ đưa file khóa vào kho mã. CI chạy gitleaks trên mọi c
 
 ```bash
 # Mỗi 15 phút, trên máy chủ phân phối (khóa trực tuyến):
-feco-tuf refresh --repo /srv/feco-tuf --sign <snapshot>,<timestamp>
+veco-tuf refresh --repo /srv/feco-tuf --sign <snapshot>,<timestamp>
 
 # Mỗi tháng, bởi dịch vụ phát hành (khóa targets):
-feco-tuf resign --repo /srv/feco-tuf --sign <targets>,<snapshot>,<timestamp>
+veco-tuf resign --repo /srv/feco-tuf --sign <targets>,<snapshot>,<timestamp>
 
 # Kiểm tra kho như một launcher mới cài:
-feco-tuf status --repo /srv/feco-tuf
+veco-tuf status --repo /srv/feco-tuf
 ```
 
 Thư mục `metadata/` và `targets/` của kho được phục vụ tĩnh qua HTTPS (CDN được). Máy chủ web chỉ
@@ -48,20 +48,20 @@ cần quyền đọc; khóa không nằm trên máy chủ web.
 
 ```bash
 # Sau khi phiên bản qua kiểm duyệt (nhóm 9 sẽ gọi bước này tự động):
-feco-tuf publish --repo DIR --file soundlab.zip --name soundlab-1.2.0-windows-x64.zip \
+veco-tuf publish --repo DIR --file soundlab.zip --name soundlab-1.2.0-windows-x64.zip \
   --app soundlab --version 1.2.0 --platform windows-x64 --sign <targets>,<snapshot>,<timestamp>
 
 # Thu hồi khẩn cấp (lý do được ký cùng metadata và hiện ở launcher):
-feco-tuf revoke --repo DIR --name soundlab-1.2.0-windows-x64.zip --reason "Phát hiện mã độc" \
+veco-tuf revoke --repo DIR --name soundlab-1.2.0-windows-x64.zip --reason "Phát hiện mã độc" \
   --sign <targets>,<snapshot>,<timestamp>
 ```
 
 ## Buổi ký root
 
-1. Chuẩn bị một máy không nối mạng, cài sẵn `feco-tuf` đã kiểm hash bản build.
-2. Mỗi người giữ khóa root tự tạo khóa trên thiết bị của mình (`feco-tuf keygen`) và đọc to key ID.
+1. Chuẩn bị một máy không nối mạng, cài sẵn `veco-tuf` đã kiểm hash bản build.
+2. Mỗi người giữ khóa root tự tạo khóa trên thiết bị của mình (`veco-tuf keygen`) và đọc to key ID.
    Thư ký ghi key ID vào biên bản.
-3. Dựng kho (`feco-tuf init`) với 3 khóa root; ít nhất 2 người ký. Thư ký ghi key ID của khóa
+3. Dựng kho (`veco-tuf init`) với 3 khóa root; ít nhất 2 người ký. Thư ký ghi key ID của khóa
    targets, snapshot, timestamp.
 4. Chép `metadata/1.root.json` ra ngoài để đưa vào bộ cài launcher. Khóa root rời máy cùng người giữ.
 5. Hai người cùng ký biên bản.
@@ -70,9 +70,9 @@ feco-tuf revoke --repo DIR --name soundlab-1.2.0-windows-x64.zip --reason "Phát
 
 | Tình huống | Lệnh | Ai phải có mặt |
 |---|---|---|
-| Khóa targets, snapshot hoặc timestamp bị lộ, hoặc đến hạn thay | `feco-tuf rotate --role targets --keys <khóa mới>` | 2 người giữ khóa root, cộng khóa targets, snapshot, timestamp đang hiệu lực theo root mới |
-| Một khóa root bị lộ hoặc người giữ nghỉ việc | `feco-tuf rotate --role root --keys <3 khóa root mới> --threshold 2` | 2 người giữ khóa root hiện tại (không tính khóa bị lộ) và người giữ khóa mới |
-| Root sắp hết hạn | `feco-tuf rotate --role timestamp --keys <khóa timestamp hiện tại>` (giữ nguyên khóa, chỉ tăng phiên bản và gia hạn) | 2 người giữ khóa root |
+| Khóa targets, snapshot hoặc timestamp bị lộ, hoặc đến hạn thay | `veco-tuf rotate --role targets --keys <khóa mới>` | 2 người giữ khóa root, cộng khóa targets, snapshot, timestamp đang hiệu lực theo root mới |
+| Một khóa root bị lộ hoặc người giữ nghỉ việc | `veco-tuf rotate --role root --keys <3 khóa root mới> --threshold 2` | 2 người giữ khóa root hiện tại (không tính khóa bị lộ) và người giữ khóa mới |
+| Root sắp hết hạn | `veco-tuf rotate --role timestamp --keys <khóa timestamp hiện tại>` (giữ nguyên khóa, chỉ tăng phiên bản và gia hạn) | 2 người giữ khóa root |
 
 `rotate` từ chối phát hành root thiếu chữ ký, và ký lại targets, snapshot, timestamp theo root mới
 trong cùng bước, để launcher không bao giờ thấy kho ở trạng thái lệch. Khi khóa bị lộ, ghi sự cố theo

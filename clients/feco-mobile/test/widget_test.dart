@@ -20,7 +20,8 @@ Future<void> tapKey(WidgetTester tester, String key) async {
 }
 
 class Harness {
-  Harness() {
+  Harness({bool fcoin = true})
+    : backend = DemoBackend(balance: 10, fcoin: fcoin) {
     state = AppState(
       config: AppConfig(
         server: Uri.parse('https://f-eco.example/'),
@@ -37,7 +38,7 @@ class Harness {
     );
   }
 
-  final backend = DemoBackend(balance: 10);
+  final DemoBackend backend;
   final opened = <Uri>[];
   late final AppState state;
 
@@ -66,7 +67,7 @@ void main() {
     ]) {
       expect(find.byKey(Key('tab-$k')), findsOneWidget);
     }
-    expect(find.text('ThesisAI'), findsOneWidget);
+    expect(find.text('BinhAI Office'), findsOneWidget);
     await tester.tap(find.byKey(const Key('tab-wallet')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('sign-in')), findsWidgets);
@@ -75,12 +76,38 @@ void main() {
   testWidgets('scenario_mo_app_web_va_app_desktop', (tester) async {
     final h = Harness();
     await h.pump(tester);
-    await tapKey(tester, 'open-thesisai');
-    expect(h.opened.single, Uri.parse('https://thesisai.example/auth/feco'));
+    await tapKey(tester, 'open-binhai-office');
+    expect(h.opened.single, Uri.parse('https://binhai-office.example/'));
     // App desktop: không có nút cài, ghi dùng trên máy tính.
-    expect(find.byKey(const Key('desktop-kibi')), findsOneWidget);
-    expect(find.text('Dùng trên máy tính qua F-Launcher'), findsOneWidget);
-    expect(find.byKey(const Key('open-kibi')), findsNothing);
+    expect(find.byKey(const Key('desktop-vietpdf')), findsOneWidget);
+    expect(find.text('Dùng trên máy tính qua V-Launcher'), findsOneWidget);
+    expect(find.byKey(const Key('open-vietpdf')), findsNothing);
+  });
+
+  testWidgets('scenario_f_coin_an', (tester) async {
+    // Thay đổi hide-fcoin: V-Coin ẩn thì không có tab Ví, app có giá chưa mở bán.
+    final h = Harness(fcoin: false);
+    await h.pump(tester);
+    await h.state.signIn();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('tab-wallet')), findsNothing);
+    for (final k in [
+      'library',
+      'store',
+      'messages',
+      'notifications',
+      'account',
+    ]) {
+      expect(find.byKey(Key('tab-$k')), findsOneWidget);
+    }
+    expect(find.byKey(const Key('buy-so-tay-pro')), findsNothing);
+    expect(find.text('49 V-Coin'), findsNothing);
+    // Giá bằng ₫ (vnd-prices-and-device-licenses): mua trên trang V-Store.
+    expect(find.text('49.000 ₫'), findsOneWidget);
+    await tapKey(tester, 'buy-vnd-so-tay-pro');
+    expect(h.opened.last, Uri.parse('https://f-eco.example/store/so-tay-pro'));
+    await tapKey(tester, 'tab-account');
+    expect(find.byKey(const Key('sign-out')), findsOneWidget);
   });
 
   testWidgets('scenario_khong_du_f_coin', (tester) async {
@@ -89,16 +116,16 @@ void main() {
     await h.state.signIn();
     await tester.pumpAndSettle();
     await tapKey(tester, 'buy-so-tay-pro');
-    expect(find.text('Còn thiếu 39 F-Coin'), findsOneWidget);
+    expect(find.text('Còn thiếu 39 V-Coin'), findsOneWidget);
     await tapKey(tester, 'topup');
     expect(h.opened.single, Uri.parse('https://f-eco.example/wallet'));
-    // Đủ F-Coin thì mua được, số dư giảm.
+    // Đủ V-Coin thì mua được, số dư giảm.
     h.backend.balance = 100;
     await h.state.reload();
     await tester.pumpAndSettle();
     await tapKey(tester, 'buy-so-tay-pro');
     expect(
-      find.text('Giá 49 F-Coin. Số dư sau khi mua: 51 F-Coin.'),
+      find.text('Giá 49 V-Coin. Số dư sau khi mua: 51 V-Coin.'),
       findsOneWidget,
     );
     await tapKey(tester, 'confirm-buy');
@@ -111,28 +138,28 @@ void main() {
     await h.pump(tester);
     await h.state.signIn();
     await tester.pumpAndSettle();
-    await tapKey(tester, 'add-thesisai');
-    expect(find.byKey(const Key('add-thesisai')), findsNothing);
+    await tapKey(tester, 'add-binhai-office');
+    expect(find.byKey(const Key('add-binhai-office')), findsNothing);
     await tester.tap(find.byKey(const Key('tab-library')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('library-thesisai')), findsOneWidget);
+    expect(find.byKey(const Key('library-binhai-office')), findsOneWidget);
   });
 
   // app-update-notices: "App máy tính có bản mới", "App web", "Quay lại app".
   testWidgets('scenario_bao_ban_moi_tren_dien_thoai', (tester) async {
     final h = Harness();
-    await h.backend.addToLibrary('kibi', '0.3.0');
-    await h.backend.addToLibrary('thesisai', '0.0.9');
+    await h.backend.addToLibrary('vietpdf', '0.3.0');
+    await h.backend.addToLibrary('binhai-office', '0.0.9');
     await h.pump(tester);
     await h.state.signIn();
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tab-library')));
     await tester.pumpAndSettle();
     // App máy tính có bản mới: nhãn, dòng tóm tắt, huy hiệu 1.
-    expect(find.byKey(const Key('update-kibi')), findsOneWidget);
+    expect(find.byKey(const Key('update-vietpdf')), findsOneWidget);
     expect(
       find.text(
-        'Số app có bản mới: 1. Mở F-Launcher trên máy tính để cập nhật.',
+        'Số app có bản mới: 1. Mở V-Launcher trên máy tính để cập nhật.',
       ),
       findsOneWidget,
     );
@@ -144,10 +171,10 @@ void main() {
       findsOneWidget,
     );
     // App web: không có nhãn.
-    expect(find.byKey(const Key('library-thesisai')), findsOneWidget);
-    expect(find.byKey(const Key('update-thesisai')), findsNothing);
+    expect(find.byKey(const Key('library-binhai-office')), findsOneWidget);
+    expect(find.byKey(const Key('update-binhai-office')), findsNothing);
     // Cập nhật trên máy tính rồi quay lại app: tải lại, hết "Có bản mới".
-    await h.backend.addToLibrary('kibi', '0.3.3');
+    await h.backend.addToLibrary('vietpdf', '0.3.3');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -155,7 +182,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('update-kibi')), findsNothing);
+    expect(find.byKey(const Key('update-vietpdf')), findsNothing);
     expect(find.byKey(const Key('updates-banner')), findsNothing);
     expect(h.state.updateCount, 0);
   });
@@ -198,13 +225,13 @@ void main() {
     await h.pump(tester);
     expect(
       h.state.error,
-      'Máy chủ F-Eco đang gặp lỗi. Hãy thử lại sau ít phút.',
+      'Máy chủ V-Eco đang gặp lỗi. Hãy thử lại sau ít phút.',
     );
-    expect(find.text('Không kết nối được máy chủ F-Eco.'), findsNothing);
+    expect(find.text('Không kết nối được máy chủ V-Eco.'), findsNothing);
     // Mất mạng thật thì vẫn báo mất kết nối.
     h.backend.failure = Exception('socket');
     await h.state.reload();
-    expect(h.state.error, 'Không kết nối được máy chủ F-Eco.');
+    expect(h.state.error, 'Không kết nối được máy chủ V-Eco.');
     // Máy chủ ổn lại, người dùng quay lại app: tự tải lại, hết lỗi.
     h.backend.failure = null;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -398,7 +425,7 @@ void main() {
       Uri.parse('https://f-eco.example/messages/${DemoBackend.projectChat}'),
     );
     // Tin quản trị viên và tin hệ thống.
-    expect(find.text('Quản trị F-Eco'), findsOneWidget);
+    expect(find.text('Quản trị V-Eco'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 

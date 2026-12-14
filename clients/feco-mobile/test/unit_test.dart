@@ -1,4 +1,4 @@
-// Unit test của F-Launcher di động (thay đổi mobile-launcher, design M5).
+// Unit test của V-Launcher di động (thay đổi mobile-launcher, design M5).
 
 import 'dart:convert';
 import 'dart:io';
@@ -49,7 +49,10 @@ AppConfig cfg() => AppConfig(
 void main() {
   test('app_version_matches_pubspec', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final version = RegExp(r'^version: ([0-9.]+)\+', multiLine: true).firstMatch(pubspec)!.group(1);
+    final version = RegExp(
+      r'^version: ([0-9.]+)\+',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1);
     expect(appVersion, version);
   });
 
@@ -61,13 +64,13 @@ void main() {
       }
     }
     expect(tr(Lang.ja, 'tab.store'), 'ストア');
-    expect(tr(Lang.vi, 'buy', {'n': 49}), 'Mua · 49 F-Coin');
+    expect(tr(Lang.vi, 'buy', {'n': 49}), 'Mua · 49 V-Coin');
     expect(fmt.group(1234567, Lang.vi), '1.234.567');
     expect(fmt.group(1000, Lang.en), '1,000');
   });
 
   test('web_urls_are_https_or_dev_hosts', () {
-    expect(validWebUrl('https://thesisai.example/auth/feco'), isTrue);
+    expect(validWebUrl('https://binhai-office.example/'), isTrue);
     expect(validWebUrl('http://localhost:3000/auth/feco'), isTrue);
     expect(validWebUrl('http://10.0.2.2:3000/'), isTrue);
     for (final bad in [
@@ -98,10 +101,10 @@ void main() {
     final apps = CatalogApp.listFromJson(
       jsonDecode(
         '''
-      {"apps":[{"id":"thesisai","name":"ThesisAI","developer":"x","summary":"s","category":"education",
+      {"apps":[{"id":"binhai-office","name":"BinhAI Office","developer":"x","summary":"s","category":"education",
         "price_coin":0,"has_icon":true,"web_url":"http://localhost:3000/auth/feco","platforms":["web"],
         "latest_version":"0.1.0"},
-       {"id":"kibi","name":"kibi","developer":"y","summary":"","category":"tools","price_coin":0,
+       {"id":"vietpdf","name":"vietpdf","developer":"y","summary":"","category":"tools","price_coin":0,
         "has_icon":false,"web_url":null,"platforms":["windows-x64"],"latest_version":"0.3.3"}]}''',
       ) as Map<String, Object?>,
     );
@@ -114,7 +117,7 @@ void main() {
     expect((w.balance, w.owns('a'), w.prices['b']), (10, true, 49));
     final lib = LibraryItem.listFromJson(
       jsonDecode(
-        '{"apps":[{"id":"thesisai","name":"ThesisAI","has_icon":false,"installed":true,"installed_version":"0.1.0","purchased":false,"latest":"0.2.0","web_url":"https://t/","update_available":true}]}',
+        '{"apps":[{"id":"binhai-office","name":"BinhAI Office","has_icon":false,"installed":true,"installed_version":"0.1.0","purchased":false,"latest":"0.2.0","web_url":"https://t/","update_available":true}]}',
       ) as Map<String, Object?>,
     );
     expect(
@@ -182,7 +185,7 @@ void main() {
           jsonEncode({
             'error': 'insufficient_funds',
             'message': 'Not enough',
-            'message_vi': 'Không đủ F-Coin: còn thiếu 39.',
+            'message_vi': 'Không đủ V-Coin: còn thiếu 39.',
           }),
         ),
         402,
@@ -196,7 +199,7 @@ void main() {
     ).purchase('so-tay-pro', 49);
     expect(r, isA<PurchaseFailed>());
     expect((r as PurchaseFailed).code, 'insufficient_funds');
-    expect(r.message, 'Không đủ F-Coin: còn thiếu 39.');
+    expect(r.message, 'Không đủ V-Coin: còn thiếu 39.');
   });
 
   // ---- Tin nhắn (`/v1/chat`, design C4 của thay đổi chat-and-source-scan).
@@ -585,7 +588,10 @@ void main() {
   test('admin_sections_from_the_server', () {
     final list = AdminSection.listFromJson([
       {'key': 'reviews', 'url': 'https://f-eco.example/admin/reviews'},
-      {'key': 'chat-reports', 'url': 'http://127.0.0.1:8080/admin/chat-reports'},
+      {
+        'key': 'chat-reports',
+        'url': 'http://127.0.0.1:8080/admin/chat-reports',
+      },
       {'key': 'orders', 'url': 'javascript:alert(1)'},
       {'key': '<b>', 'url': 'https://f-eco.example/admin/x'},
       {'url': 'https://f-eco.example/admin/y'},

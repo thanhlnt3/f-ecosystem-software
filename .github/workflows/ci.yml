@@ -24,7 +24,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - name: F-Launcher lưu đăng nhập qua Secret Service trên Linux (launcher-linux-keyring)
+      - name: V-Launcher lưu đăng nhập qua Secret Service trên Linux (launcher-linux-keyring)
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -33,7 +33,7 @@ jobs:
           dbus-run-session -- bash -c 'echo -n feco-ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null && FECO_TEST_SECRET_SERVICE=present cargo test -p feco-launcher --lib secret_service -- --nocapture'
           # Không có D-Bus phiên: launcher báo cần GNOME Keyring, KWallet hoặc KeePassXC.
           FECO_TEST_SECRET_SERVICE=absent DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent cargo test -p feco-launcher --lib secret_service -- --nocapture
-      - name: Diễn tập chuỗi tin cậy TUF bằng feco-tuf (tasks.md 5.1–5.3)
+      - name: Diễn tập chuỗi tin cậy TUF bằng veco-tuf (tasks.md 5.1–5.3)
         shell: bash
         run: scripts/tuf-drill.sh
 
@@ -102,7 +102,7 @@ jobs:
       - run: python3 scripts/check-docs-i18n.py
 
   sdk:
-    # tasks.md 10.2: binding C, Python, TypeScript của F-SDK.
+    # tasks.md 10.2: binding C, Python, TypeScript của V-SDK.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -128,7 +128,7 @@ jobs:
         run: node --test test/fsdk.test.ts
 
   f-builder:
-    # tasks.md 11: F-Builder là Cargo workspace riêng trong clients/f-builder (edition 2024).
+    # tasks.md 11: V-Builder là Cargo workspace riêng trong clients/f-builder (edition 2024).
     runs-on: ubuntu-latest
     env:
       CARGO_INCREMENTAL: "0"
@@ -153,9 +153,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: clients/f-builder
-      - name: Kiểm tra của F-Builder (fmt, clippy, test, lớp, khóa, bí mật, bản dịch, wasm)
+      - name: Kiểm tra của V-Builder (fmt, clippy, test, lớp, khóa, bí mật, bản dịch, wasm)
         run: cargo xtask ci
-      - name: License và lỗ hổng phụ thuộc của F-Builder
+      - name: License và lỗ hổng phụ thuộc của V-Builder
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: clients/f-builder/Cargo.toml
@@ -184,7 +184,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - name: App mẫu F-SDK và thư viện OIDC chuẩn cho E2E (tasks.md 10.2, 10.4)
+      - name: App mẫu V-SDK và thư viện OIDC chuẩn cho E2E (tasks.md 10.2, 10.4)
         run: |
           python -m pip install "authlib>=1.3,<2" "requests>=2.31,<3"
           cargo build -p fsdk-c
@@ -196,15 +196,15 @@ jobs:
           # Bắt buộc chạy E2E đăng nhập Google/GitHub với nhà cung cấp OIDC giả.
           FECO_E2E_OIDC: "1"
           FSDK_C_EXAMPLE: ${{ github.workspace }}/target/debug/fsdk-login
-        run: cargo test -p feco-server --test e2e_auth --test e2e_chat --test e2e_source_scan -- --nocapture
-      - name: feco-server chạy và trả lời /healthz
+        run: cargo test -p feco-server --test e2e_auth --test e2e_chat --test e2e_source_scan --test e2e_integrations -- --nocapture
+      - name: veco-server chạy và trả lời /healthz
         env:
           FECO_ENV: dev
           FECO_HTTP_ADDR: 127.0.0.1:8080
           FECO_DATABASE_URL: postgres://feco:feco-dev-only@127.0.0.1:5432/feco
         run: |
           cargo build -p feco-server
-          ./target/debug/feco-server &
+          ./target/debug/veco-server &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && exit 0; sleep 1; done
           exit 1
       - name: Nhật ký khi lỗi
@@ -212,7 +212,7 @@ jobs:
         run: docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml logs --no-color --tail 200
 
   mobile-android:
-    # mobile-launcher: F-Launcher di động trên Android 10 (API 29) và Android 16 (API 36).
+    # mobile-launcher: V-Launcher di động trên Android 10 (API 29) và Android 16 (API 36).
     strategy:
       fail-fast: false
       matrix:
@@ -297,15 +297,16 @@ jobs:
 
   integration-scan:
     # chat-and-source-scan (design S3): quét lại mọi app bên ngoài đã tích hợp ở đúng commit đã ghi
-    # (Mentor: MENTOR_COMMIT; ThesisAI: bảng commit trong README). Có phát hiện critical chưa được
+    # (Mentor: MENTOR_COMMIT; BinhAI Office, VietPDF: bảng commit trong README). Có phát hiện critical chưa được
     # cho phép trong integrations/<app>/scan-allow.toml thì job thất bại (scenario "Commit mới có bí
-    # mật"). Báo cáo Markdown được đính kèm làm artifact.
+    # mật"), kể cả lỗ hổng thư viện OSV CRITICAL (osv-critical-severity, scenario "App tích hợp có lỗ
+    # hổng CRITICAL"). Báo cáo Markdown được đính kèm làm artifact.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Quét Mentor và ThesisAI
+      - name: Quét Mentor, BinhAI Office và VietPDF
         run: scripts/scan-integrations-all.sh
       # Artifact chỉ để tiện xem; hết hạn mức lưu trữ thì không làm hỏng job.
       - uses: actions/upload-artifact@v4
@@ -328,11 +329,11 @@ jobs:
       - name: Dựng BinhAI Office và so với bản dựng sẵn
         run: integrations/binhai-office/build.sh "$RUNNER_TEMP/binhai-site" --verify-dist
 
-  vpdf:
-    # vpdf-integration: dựng VPdf (Windows x64) từ mã nguồn ở tag và commit trong README, với PDFium
-    # và qpdf tải theo SHA-256 ghim trong scripts/fetch-native.sh của VPdf; kiểm gói đủ tệp chạy,
-    # DLL và giấy phép. Gói được đính kèm làm artifact.
+  vietpdf:
+    # replace-vpdf-with-vietpdf: dựng VietPDF (Windows x64) từ mã nguồn ở commit trong README, với
+    # craft-fonts ở commit ghim; kiểm gói đủ tệp chạy và giấy phép. Gói được đính kèm làm artifact.
     runs-on: windows-latest
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -340,41 +341,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Dựng gói VPdf
+      - name: Dựng gói VietPDF
         run: |
-          integrations/vpdf/build.sh "$RUNNER_TEMP/vpdf-pkg"
-          for f in vpdf-app.exe pdfium.dll qpdf30.dll licenses/LICENSE-MIT licenses/LICENSE-APACHE \
-                   licenses/pdfium/LICENSE licenses/license-exceptions.toml licenses/F-ECO-NOTICE.md; do
-            test -f "$RUNNER_TEMP/vpdf-pkg/$f" || { echo "gói thiếu $f" >&2; exit 1; }
+          integrations/vietpdf/build.sh "$RUNNER_TEMP/vietpdf-pkg"
+          for f in VietPDF.exe vcruntime140.dll SOURCE.txt licenses/LICENSE-MIT licenses/LICENSE-APACHE \
+                   licenses/NOTICE licenses/ATTRIBUTION.md licenses/V-ECO-NOTICE.md; do
+            test -f "$RUNNER_TEMP/vietpdf-pkg/$f" || { echo "gói thiếu $f" >&2; exit 1; }
           done
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: vpdf-windows-x64-ci
-          path: ${{ runner.temp }}/vpdf-pkg
+          name: vietpdf-windows-x64-ci
+          path: ${{ runner.temp }}/vietpdf-pkg
           retention-days: 7
-
-  thesisai-fe:
-    # Bản vá thesisai-fe (đăng nhập F-Eco, Next.js 16.4.6 đã vá GHSA-2464-fhr4-w9xw và
-    # GHSA-673q-mjm6-r5xr, QUESTIONS.md 109) còn áp được lên commit trong README và dựng được.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Áp bản vá và dựng thesisai-fe
-        run: |
-          set -eu
-          read -r repo commit <<< "$(sed -nE 's#.*https://github\.com/([A-Za-z0-9_.-]+/thesisai-fe) \| `([0-9a-f]{40})`.*#\1 \2#p' integrations/thesisai/README.md)"
-          git init -q "$RUNNER_TEMP/fe"
-          cd "$RUNNER_TEMP/fe"
-          git fetch -q --depth 1 "https://github.com/$repo.git" "$commit"
-          git checkout -q FETCH_HEAD
-          git apply "$GITHUB_WORKSPACE/integrations/thesisai/thesisai-fe.patch"
-          test "$(node -p 'require("./package.json").dependencies.next')" = 16.4.6
-          npm ci --no-audit --no-fund
-          npx next build
 
   mentor-desktop:
     # mentor-integration: bản vá Mentor còn áp được lên commit đã ghi, test của Mentor qua, dựng được

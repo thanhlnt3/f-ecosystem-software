@@ -2,19 +2,19 @@
 
 ## Purpose
 
-Xác định nền tảng hệ điều hành, trình duyệt, ngôn ngữ, cùng các ngưỡng hiệu năng và độ sẵn sàng mà F-Eco phải đạt.
+Xác định nền tảng hệ điều hành, trình duyệt, ngôn ngữ, cùng các ngưỡng hiệu năng và độ sẵn sàng mà V-Eco phải đạt.
 
 ## ADDED Requirements
 
-### Requirement: Hệ điều hành cho launcher và F-Builder
-F-Launcher và F-Builder SHALL chạy trên Windows 10 (22H2) và Windows 11 bản x64, và trên macOS 13 trở lên cho cả Apple silicon lẫn Intel. Bộ cài MUST được ký mã, và trên macOS MUST được notarize.
+### Requirement: Hệ điều hành cho launcher và V-Builder
+V-Launcher và V-Builder SHALL chạy trên Windows 10 (22H2) và Windows 11 bản x64, và trên macOS 13 trở lên cho cả Apple silicon lẫn Intel. Bộ cài MUST được ký mã, và trên macOS MUST được notarize.
 
 #### Scenario: Windows 11
-- **WHEN** cài F-Launcher trên máy Windows 11 x64 mới cài, không có quyền quản trị
+- **WHEN** cài V-Launcher trên máy Windows 11 x64 mới cài, không có quyền quản trị
 - **THEN** cài đặt thành công và launcher đăng nhập được
 
 #### Scenario: macOS Apple silicon
-- **WHEN** chạy F-Launcher trên Mac M1 với macOS 13
+- **WHEN** chạy V-Launcher trên Mac M1 với macOS 13
 - **THEN** launcher chạy native arm64 và Gatekeeper không cảnh báo
 
 ### Requirement: Trình duyệt cho cổng web
@@ -39,7 +39,7 @@ Dịch vụ tài khoản, xác thực và API dữ liệu người dùng SHALL �
 - **THEN** trang trạng thái hiện sự cố trong vòng 10 phút, và các app con đã có token còn hạn vẫn chạy được
 
 ### Requirement: Hiệu năng
-Với 95% yêu cầu, API xác thực và `GET /v1/me` SHALL trả lời dưới 300 ms, và trang danh mục SHALL tải xong nội dung chính dưới 2 giây trên kết nối 4G. F-Launcher MUST khởi động tới khi hiện "App của tôi" dưới 3 giây trên máy 8 GB RAM.
+Với 95% yêu cầu, API xác thực và `GET /v1/me` SHALL trả lời dưới 300 ms, và trang danh mục SHALL tải xong nội dung chính dưới 2 giây trên kết nối 4G. V-Launcher MUST khởi động tới khi hiện "App của tôi" dưới 3 giây trên máy 8 GB RAM.
 
 #### Scenario: Kiểm thử tải
 - **WHEN** chạy kiểm thử tải 1.000 yêu cầu mỗi giây vào `GET /v1/me`

@@ -2,7 +2,7 @@
 
 ## Why
 
-Chủ dự án muốn có F-Launcher trên điện thoại, cho Android và iOS, hỗ trợ các phiên bản đang có nhiều người dùng nhất.
+Chủ dự án muốn có V-Launcher trên điện thoại, cho Android và iOS, hỗ trợ các phiên bản đang có nhiều người dùng nhất.
 
 Số liệu tháng 10–11/2026:
 - **Android**: Android 16 chiếm nhiều nhất (khoảng 25%). Android 11 tới 15 mỗi bản khoảng 10–15%. Android 10 trở về trước mỗi bản dưới 6%.
@@ -16,27 +16,27 @@ Chủ dự án chọn:
 Giới hạn của nền tảng di động:
 - iOS không cho cài app ngoài App Store.
 - Google Play hạn chế app tự cài app khác.
-- Các app F-Eco hiện là app desktop (Windows, macOS, Linux) hoặc app web.
+- Các app V-Eco hiện là app desktop (Windows, macOS, Linux) hoặc app web.
 
-Vì vậy F-Launcher di động là **ứng dụng đồng hành**: đăng nhập F-Eco, xem F-Store, mở app web, ví F-Coin, mua app, xem "Ứng dụng của tôi" và thông báo. Bản di động không cài app desktop.
+Vì vậy V-Launcher di động là **ứng dụng đồng hành**: đăng nhập V-Eco, xem V-Store, mở app web, ví V-Coin, mua app, xem "Ứng dụng của tôi" và thông báo. Bản di động không cài app desktop.
 
 ## What Changes
 
 - **Ứng dụng mới `clients/feco-mobile`** (Flutter 3.50, Dart 3.14), gói `vn.feco.launcher`:
-  - **Đăng nhập**: dùng tài khoản F-Eco theo OIDC (authorization code + PKCE qua trình duyệt hệ thống) bằng thư viện AppAuth. Refresh token lưu trong Keychain (iOS) hoặc Keystore (Android).
+  - **Đăng nhập**: dùng tài khoản V-Eco theo OIDC (authorization code + PKCE qua trình duyệt hệ thống) bằng thư viện AppAuth. Refresh token lưu trong Keychain (iOS) hoặc Keystore (Android).
   - **Năm tab**:
     - Ứng dụng của tôi: app đã thêm hoặc đã mua, báo bản mới; app web mở bằng trình duyệt;
-    - Cửa hàng: tìm, lọc nhóm, logo, giá F-Coin. App web có nút "Thêm" và "Mở"; app desktop ghi "Dùng trên máy tính qua F-Launcher";
+    - Cửa hàng: tìm, lọc nhóm, logo, giá V-Coin. App web có nút "Thêm" và "Mở"; app desktop ghi "Dùng trên máy tính qua V-Launcher";
     - Ví: số dư, mua app có giá (xác nhận, báo số còn thiếu), mở trang nạp và rút trên web;
     - Thông báo;
-    - Tài khoản: tên, vai trò, ngôn ngữ, đăng xuất, lối tới F-Eco trên web.
+    - Tài khoản: tên, vai trò, ngôn ngữ, đăng xuất, lối tới V-Eco trên web.
   - **Ngôn ngữ**: tiếng Việt, English, Français, 日本語.
-  - **Logo**: dùng logo F-Launcher làm biểu tượng app.
+  - **Logo**: dùng logo V-Launcher làm biểu tượng app.
   - **Phiên bản hệ điều hành**: Android 10 (API 29) trở lên, nhắm Android 16 (API 36); iOS 18 trở lên.
 - **Máy chủ**:
-  - client OAuth của app di động (`FECO_MOBILE_CLIENT_ID`) là app bên thứ nhất như F-Launcher desktop: không hỏi đồng ý, được gọi các API chỉ dành cho launcher (`/v1/wallet`, `/v1/wallet/purchases`, `/v1/catalog/installs`, `/v1/notifications`);
+  - client OAuth của app di động (`FECO_MOBILE_CLIENT_ID`) là app bên thứ nhất như V-Launcher desktop: không hỏi đồng ý, được gọi các API chỉ dành cho launcher (`/v1/wallet`, `/v1/wallet/purchases`, `/v1/catalog/installs`, `/v1/notifications`);
   - API mới `GET /v1/library` ("Ứng dụng của tôi" dạng JSON).
-  - Mã khởi chạy vẫn chỉ cấp cho F-Launcher desktop, vì điện thoại không chạy app con.
+  - Mã khởi chạy vẫn chỉ cấp cho V-Launcher desktop, vì điện thoại không chạy app con.
 - **Môi trường dev**: `scripts/dev-launcher.sh setup` tạo thêm client OAuth di động, chuyển hướng về `vn.feco.launcher:/oauth2redirect`.
 - **CI và phát hành**:
   - job `mobile`: `flutter analyze`, unit test và widget test;
@@ -48,7 +48,7 @@ Vì vậy F-Launcher di động là **ứng dụng đồng hành**: đăng nhậ
 
 ### New Capabilities
 
-- `mobile-launcher`: F-Launcher trên Android và iOS.
+- `mobile-launcher`: V-Launcher trên Android và iOS.
 
 ### Modified Capabilities
 

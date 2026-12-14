@@ -1,5 +1,5 @@
 //! Thông báo (spec notifications, task 14.3): email và trung tâm thông báo trên web
-//! (`/notifications`) và trong F-Launcher (`GET /v1/notifications`).
+//! (`/notifications`) và trong V-Launcher (`GET /v1/notifications`).
 //!
 //! - Loại bắt buộc (bảo mật, thanh toán, hóa đơn, đơn hàng, điều khoản) luôn được gửi.
 //! - Loại tùy chọn (cập nhật app, gợi ý app, bản tin) tắt được từng loại; bản tin mặc định tắt.
@@ -37,6 +37,9 @@ pub enum Category {
     Newsletter,
     /// Tin nhắn chat (thay đổi chat-and-source-scan): tùy chọn, bật mặc định.
     Messages,
+    /// Việc của nhà phát triển, ví dụ kết quả duyệt đề xuất tích hợp (bắt buộc; thay đổi
+    /// integration-proposals).
+    Developer,
 }
 
 impl Category {
@@ -58,6 +61,7 @@ impl Category {
             Category::Recommendations => "recommendations",
             Category::Newsletter => "newsletter",
             Category::Messages => "messages",
+            Category::Developer => "developer",
         }
     }
 
@@ -72,6 +76,7 @@ impl Category {
             Category::Recommendations,
             Category::Newsletter,
             Category::Messages,
+            Category::Developer,
         ]
         .into_iter()
         .find(|c| c.as_str() == s)
@@ -308,12 +313,12 @@ pub async fn announce_updates(state: &AppState, app: Option<&str>) -> sqlx::Resu
                 .await?;
         let note = Note::vi(
             format!("{name} có bản cập nhật {version}"),
-            format!("{name} {version} đã sẵn sàng trong F-Launcher."),
+            format!("{name} {version} đã sẵn sàng trong V-Launcher."),
             format!("/store/{app_id}"),
         )
         .en(
             format!("{name} {version} is available"),
-            format!("{name} {version} is ready in F-Launcher."),
+            format!("{name} {version} is ready in V-Launcher."),
         );
         for (subject, installed) in installs {
             if installed.is_some_and(|i| !crate::catalog::newer(&version, &i)) {
@@ -596,7 +601,7 @@ pub async fn unsubscribe(
     )
 }
 
-/// GET /v1/notifications (access token của F-Launcher): trung tâm thông báo trong launcher.
+/// GET /v1/notifications (access token của V-Launcher): trung tâm thông báo trong launcher.
 pub async fn api_list(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
         Ok(s) => s,

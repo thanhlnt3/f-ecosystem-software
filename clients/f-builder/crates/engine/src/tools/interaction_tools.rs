@@ -279,7 +279,7 @@ fn guarded_kind(part: &str) -> Option<ActionKind> {
     }
 }
 
-/// The app run as F-Builder's checks run it (a screenshot or its self-test), which is part of
+/// The app run as V-Builder's checks run it (a screenshot or its self-test), which is part of
 /// checking the build rather than running it for its own sake.
 fn check_run(part: &str) -> bool {
     part.split_whitespace().any(|w| w == "--screenshot" || w == "--self-test")
@@ -424,7 +424,7 @@ fn decide_command(cmd: &str, app: &Path) -> Decision {
     let parts: Vec<&str> = c.split("&&").map(str::trim).collect();
     if parts.iter().any(|p| never_exits(p)) {
         return Decision::Deny(
-            "Don't start dev servers or watchers: they never exit. Run `npm run build` (or `cargo build`) instead; F-Builder serves and checks the build itself.".into(),
+            "Don't start dev servers or watchers: they never exit. Run `npm run build` (or `cargo build`) instead; V-Builder serves and checks the build itself.".into(),
         );
     }
     if c.contains(['|', ';', '<', '>', '`', '$', '\n']) || c.replace("&&", "").contains('&') {
@@ -695,7 +695,7 @@ pub fn kind_of(ws: Option<&Workspace>, tool: &str, input: &Value) -> ActionKind 
 }
 
 /// Every kind an action is: one for most, but a shell command can be several at once (a push and
-/// a system change, `git push && f-builder-cli …`), and each of their choices applies. The
+/// a system change, `git push && v-builder-cli …`), and each of their choices applies. The
 /// first is [`kind_of`]'s.
 pub fn kinds_of(ws: Option<&Workspace>, tool: &str, input: &Value) -> Vec<ActionKind> {
     if !matches!(tool, "Bash" | "PowerShell") {
@@ -786,7 +786,7 @@ fn publishes(c: &str) -> bool {
 
 /// Whether a lower-cased command names what a builder mustn't change from the shell either: the
 /// project's manifest (where its approvals are kept), its inbox (where answers are written), the
-/// tool that sets approvals (`f-builder-cli` can call it) or the marker that makes our CLI call
+/// tool that sets approvals (`v-builder-cli` can call it) or the marker that makes our CLI call
 /// as an agent ([`crate::AGENT_ENV`]). Read with quotes and escapes taken out, as the shell joins
 /// `approv'als-set'`. A command that reaches them without naming them (a script that builds the
 /// path) isn't caught: with commands allowed, the builder is trusted that far.
@@ -1238,7 +1238,7 @@ mod tests {
     /// tasks.md 11.5 (spec app-builder "Chạy lệnh có kiểm soát", scenario "Agent muốn cài thư
     /// viện"): installing, network commands and running the app ask even in Auto mode, the first
     /// npm install suggests --ignore-scripts, and "allow without asking" for the project lets them
-    /// through. F-Builder's own check runs (a screenshot, the self-test) go ahead.
+    /// through. V-Builder's own check runs (a screenshot, the self-test) go ahead.
     #[test]
     fn installs_network_and_running_the_app_ask_unless_the_project_allows_them() {
         let (_d, mut w) = ws();
@@ -1260,7 +1260,7 @@ mod tests {
             assert_eq!(kind_of(Some(&w), "Bash", &bash(cmd)), kind, "{cmd}");
             assert!(matches!(outcome(Some(&w), true, "Bash", &bash(cmd)), Outcome::Ask { .. }), "asked even in Auto mode: {cmd}");
         }
-        // A dev server never exits: refused outright, as before (F-Builder serves the build).
+        // A dev server never exits: refused outright, as before (V-Builder serves the build).
         assert!(matches!(outcome(Some(&w), true, "Bash", &bash("npm start")), Outcome::Refuse(_)));
         // The checks' own runs and the build go ahead.
         assert_eq!(decide_command("cargo run -- --screenshot shots/now.png", &app), Decision::Allow);
@@ -1373,13 +1373,13 @@ mod tests {
         let (_d, w) = ws();
         let inbox = w.inbox_dir().display().to_string();
         for cmd in [
-            "f-builder-cli call project_approvals_set --project . --kind publish --mode allow",
-            "f-builder-cli project-approvals-set --kind publish --mode allow",
+            "v-builder-cli call project_approvals_set --project . --kind publish --mode allow",
+            "v-builder-cli project-approvals-set --kind publish --mode allow",
             "python -c \"import json; d=json.load(open('f-builder.json'))\"",
             "echo '{}' > ../f-builder.json",
             &format!("echo yes > \"{inbox}/1.answer.json\""),
             // The shell joins quoted pieces, and the marker can be taken away first.
-            "env -u F_BUILDER_AGENT f-builder-cli project-approv'als-set' --kind publish --mode allow",
+            "env -u F_BUILDER_AGENT v-builder-cli project-approv'als-set' --kind publish --mode allow",
             "unset F_BUILDER_AGENT; cat craft.\"json\"",
         ] {
             assert_eq!(kind_of(Some(&w), "Bash", &json!({"command": cmd})), ActionKind::System, "{cmd}");
@@ -1391,7 +1391,7 @@ mod tests {
     #[test]
     fn a_command_of_several_kinds_needs_each_allowed() {
         let (_d, mut w) = ws();
-        let mixed = json!({"command": "git push && env -u F_BUILDER_AGENT f-builder-cli project-approvals-set --kind system --mode allow"});
+        let mixed = json!({"command": "git push && env -u F_BUILDER_AGENT v-builder-cli project-approvals-set --kind system --mode allow"});
         assert_eq!(kinds_of(Some(&w), "Bash", &mixed), [ActionKind::Publish, ActionKind::System]);
         // Pushing allowed, system changes refused: refused, and the message names the refused kind.
         w.manifest.approvals.insert(ActionKind::Publish, Approval::Allow);

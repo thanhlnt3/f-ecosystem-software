@@ -2,13 +2,13 @@
 
 ## Why
 
-Bản phát hành có gói Linux từ lâu, nhưng F-Launcher trên Linux không đăng nhập được. Launcher chỉ lưu refresh token vào kho bảo mật của hệ điều hành, và mới có Windows Credential Manager, macOS Keychain. Trên Linux, launcher báo "F-Launcher chỉ hỗ trợ Windows và macOS".
+Bản phát hành có gói Linux từ lâu, nhưng V-Launcher trên Linux không đăng nhập được. Launcher chỉ lưu refresh token vào kho bảo mật của hệ điều hành, và mới có Windows Credential Manager, macOS Keychain. Trên Linux, launcher báo "V-Launcher chỉ hỗ trợ Windows và macOS".
 
 Chủ dự án yêu cầu (25/11/2026) làm hỗ trợ Linux, và cho phép thêm thư viện `zbus-secret-service-keyring-store`.
 
 ## What Changes
 
-- **Kho bảo mật trên Linux**: F-Launcher lưu refresh token qua Secret Service (D-Bus). Đây là giao diện chung của GNOME Keyring, KWallet (KDE 5.97 trở lên), KeePassXC.
+- **Kho bảo mật trên Linux**: V-Launcher lưu refresh token qua Secret Service (D-Bus). Đây là giao diện chung của GNOME Keyring, KWallet (KDE 5.97 trở lên), KeePassXC.
   - Thư viện `zbus-secret-service-keyring-store` 1.0.1 (MIT OR Apache-2.0), cùng họ `keyring-core` launcher đang dùng. Thuần Rust: không cần `libdbus` khi dựng hay khi chạy.
   - Mã hóa phiên D-Bus bằng RustCrypto (tính năng `crypto-rust`), không dùng OpenSSL.
   - Chỉ biên dịch cho Linux.

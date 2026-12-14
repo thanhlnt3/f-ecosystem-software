@@ -1,6 +1,6 @@
 [package]
 name = "feco-tuf"
-description = "Chuỗi tin cậy cho gói cài đặt F-Eco theo mô hình TUF (dựng kho, ký, thu hồi, xoay khóa, xác minh)"
+description = "Chuỗi tin cậy cho gói cài đặt V-Eco theo mô hình TUF (dựng kho, ký, thu hồi, xoay khóa, xác minh)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

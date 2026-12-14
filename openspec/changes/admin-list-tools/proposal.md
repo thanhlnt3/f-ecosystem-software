@@ -10,11 +10,11 @@ Các danh sách của bảng quản trị chưa lọc, sắp xếp hay tìm ki�
 - phân quyền (yêu cầu vai trò và người có quyền);
 - dự án;
 - báo cáo tin nhắn;
-- hàng chờ rút F-Coin và yêu cầu cấp F-Coin.
+- hàng chờ rút V-Coin và yêu cầu cấp V-Coin.
 
 Mỗi danh sách chỉ có một thứ tự cố định. Khi danh sách dài, quản trị viên không tìm được theo người gửi, theo thời gian hay theo trạng thái.
 
-Bảng quản trị chỉ có trên web. F-Launcher máy tính có một nút "Bảng quản trị" mở trang chủ quản trị. App di động chưa có lối vào nào. Chủ dự án chọn **dùng chung trang web** cho cả ba phiên bản (21/11/2026): F-Launcher và app di động mở thẳng từng mục quản trị trên web, nơi có lọc, sắp xếp và tìm kiếm. Thao tác quản trị vẫn đi qua web với xác thực hai lớp như hiện nay.
+Bảng quản trị chỉ có trên web. V-Launcher máy tính có một nút "Bảng quản trị" mở trang chủ quản trị. App di động chưa có lối vào nào. Chủ dự án chọn **dùng chung trang web** cho cả ba phiên bản (21/11/2026): V-Launcher và app di động mở thẳng từng mục quản trị trên web, nơi có lọc, sắp xếp và tìm kiếm. Thao tác quản trị vẫn đi qua web với xác thực hai lớp như hiện nay.
 
 ## What Changes
 
@@ -33,11 +33,11 @@ Bảng quản trị chỉ có trên web. F-Launcher máy tính có một nút "B
   - người có quyền: email;
   - dự án: khách hàng;
   - báo cáo tin nhắn: người báo cáo;
-  - rút F-Coin và cấp F-Coin: email ví.
+  - rút V-Coin và cấp V-Coin: email ví.
 - Đơn xây app lọc được cả đơn đã xong hoặc đã hủy. Mặc định vẫn chỉ hiện đơn đang mở, như trước. Danh sách dự án vẫn hiện mọi trạng thái, giờ lọc được theo từng trạng thái.
 - Bảng quản trị vừa màn hình điện thoại: bảng cuộn ngang, thanh công cụ xuống dòng.
 - `GET /v1/account/role` trả thêm `admin_sections`: các mục quản trị mà tài khoản được vào, gồm khóa và địa chỉ.
-- **F-Launcher máy tính**: nút "Bảng quản trị" mở menu các mục quản trị; chọn một mục thì mở trang đó trong trình duyệt.
+- **V-Launcher máy tính**: nút "Bảng quản trị" mở menu các mục quản trị; chọn một mục thì mở trang đó trong trình duyệt.
 - **App di động**: tab Tài khoản có thẻ "Bảng quản trị" cho quản trị viên, liệt kê các mục và mở trang web tương ứng.
 
 Trang "Người dùng" (Hỗ trợ) giữ cách tìm theo đúng email hoặc mã đơn và che email, để không lộ danh sách người dùng (spec admin-console, "Hỗ trợ khách hàng").

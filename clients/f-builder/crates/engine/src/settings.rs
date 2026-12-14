@@ -93,7 +93,7 @@ pub struct Settings {
     /// own engines and with Ghidra when it's installed. Off is Clean room: nothing inside the
     /// original is read, only what can be seen from outside ([`crate::clean_room`]).
     pub deep_mode: bool,
-    /// `studio-light` (the default, as F-Launcher) or `studio` (dark).
+    /// `studio-light` (the default, as V-Launcher) or `studio` (dark).
     pub theme: String,
     /// UI language (BCP 47), empty = system.
     pub language: String,
@@ -128,7 +128,7 @@ pub struct Settings {
     pub existing_files: Option<crate::workspace::ExistingFiles>,
     /// Generated game assets: the budget a new project starts with and the picture model.
     pub assets: AssetSettings,
-    /// External MCP servers whose tools are offered as F-Builder tools (`[[plugins.mcp]]`).
+    /// External MCP servers whose tools are offered as V-Builder tools (`[[plugins.mcp]]`).
     pub plugins: crate::plugins::PluginSettings,
     /// How builds are checked and when refining stops (`[build]`).
     pub build: BuildSettings,
@@ -330,7 +330,7 @@ impl Settings {
             Ok(text) => match read_settings(&text) {
                 Ok(s) => {
                     if s.version > SETTINGS_VERSION {
-                        log::warn!("{} is from a newer F-Builder (version {}); changes won't be saved over it", path.display(), s.version);
+                        log::warn!("{} is from a newer V-Builder (version {}); changes won't be saved over it", path.display(), s.version);
                     }
                     s
                 }
@@ -341,7 +341,7 @@ impl Settings {
                         .and_then(|t| t.get("version").and_then(toml::Value::as_integer))
                         .and_then(|n| u32::try_from(n).ok());
                     if let Some(version) = newer.filter(|v| *v > SETTINGS_VERSION) {
-                        log::warn!("{} is from a newer F-Builder (version {version}) and unreadable here ({e}); using defaults without saving", path.display());
+                        log::warn!("{} is from a newer V-Builder (version {version}) and unreadable here ({e}); using defaults without saving", path.display());
                         return Settings { version, ..Settings::default() };
                     }
                     log::warn!("{} is unreadable ({e}); using defaults and keeping a copy", path.display());
@@ -398,7 +398,7 @@ impl Settings {
             Err(e) => return Err(ToolError::io(path.display(), e)),
         };
         if current.version > SETTINGS_VERSION || pending.version > SETTINGS_VERSION {
-            return Err(ToolError::new(ErrorCode::BadSettings, "Update F-Builder to recover settings saved by a newer version."));
+            return Err(ToolError::new(ErrorCode::BadSettings, "Update V-Builder to recover settings saved by a newer version."));
         }
         pending.ai = current.ai;
         pending.save_to(path)?;
@@ -409,9 +409,9 @@ impl Settings {
         if self.version > SETTINGS_VERSION {
             return Err(ToolError::new(
                 ErrorCode::BadSettings,
-                format!("{} was written by a newer F-Builder (version {}), so this one doesn't change it.", path.display(), self.version),
+                format!("{} was written by a newer V-Builder (version {}), so this one doesn't change it.", path.display(), self.version),
             )
-            .with_remediation("Update F-Builder to change settings, or move config.toml aside to start fresh. Nothing was written."));
+            .with_remediation("Update V-Builder to change settings, or move config.toml aside to start fresh. Nothing was written."));
         }
         let text = toml::to_string_pretty(self).map_err(|e| ToolError::new(ErrorCode::BadSettings, e.to_string()))?;
         crate::project::write_atomic(path, text.as_bytes())

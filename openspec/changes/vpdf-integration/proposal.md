@@ -20,7 +20,7 @@ Chủ dự án chọn dựng gói từ mã nguồn, và duyệt tám ngoại l�
 - **CI**:
   - job `vpdf` (Windows) dựng gói và kiểm gói đủ tệp;
   - `scan-integrations-all.sh` thêm VPdf, nên quét lại ở mỗi lần CI và mỗi thứ Hai.
-- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop vào kho TUF và ghi F-Store.
+- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop vào kho TUF và ghi V-Store.
 
 ## Capabilities
 
@@ -30,4 +30,4 @@ Chủ dự án chọn dựng gói từ mã nguồn, và duyệt tám ngoại l�
 ## Impact
 
 - `integrations/vpdf/` (mới), `scripts/scan-integrations-all.sh`, `scripts/dev-apps.sh`, `.github/workflows/ci.yml`, README, CHANGELOG, QUESTIONS.md.
-- Không đổi mã của feco-server, F-Launcher hay app di động.
+- Không đổi mã của veco-server, V-Launcher hay app di động.

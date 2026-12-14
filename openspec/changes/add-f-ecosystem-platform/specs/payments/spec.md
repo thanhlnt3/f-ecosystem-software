@@ -14,7 +14,7 @@ Nền tảng SHALL hỗ trợ: chuyển khoản bằng mã VietQR, thẻ ATM n�
 - **THEN** trang hiện số tiền, nội dung mốc, và các phương thức: QR chuyển khoản, thẻ ATM, ví điện tử, thẻ quốc tế
 
 ### Requirement: Không lưu dữ liệu thẻ
-Nhập số thẻ SHALL diễn ra trên trang hoặc thành phần nhúng của cổng thanh toán. Máy chủ và cơ sở dữ liệu của F-Eco MUST không bao giờ nhận, ghi nhật ký hay lưu số thẻ, CVV hay ngày hết hạn; nền tảng chỉ lưu mã giao dịch và 4 số cuối do cổng trả về.
+Nhập số thẻ SHALL diễn ra trên trang hoặc thành phần nhúng của cổng thanh toán. Máy chủ và cơ sở dữ liệu của V-Eco MUST không bao giờ nhận, ghi nhật ký hay lưu số thẻ, CVV hay ngày hết hạn; nền tảng chỉ lưu mã giao dịch và 4 số cuối do cổng trả về.
 
 #### Scenario: Kiểm tra nhật ký
 - **WHEN** quét toàn bộ nhật ký và cơ sở dữ liệu sau một giao dịch thẻ thử

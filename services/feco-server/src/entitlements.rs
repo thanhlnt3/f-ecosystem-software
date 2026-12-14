@@ -3,7 +3,7 @@
 //! - `GET /v1/entitlements`: app chỉ thấy quyền của người dùng hiện tại với **chính app đó**
 //!   (lấy client ID từ access token), và token phải mang scope `purchases`.
 //! - Cấp hay thu hồi quyền gửi webhook `entitlement.changed` cho app. Nhóm 12–13 (đơn xây app,
-//!   thanh toán) sẽ cấp quyền; tạm thời dùng `feco-catalog grant`.
+//!   thanh toán) sẽ cấp quyền; tạm thời dùng `veco-catalog grant`.
 
 use std::sync::Arc;
 
@@ -213,7 +213,7 @@ pub struct LaunchAccess {
     pub price_coin: i64,
     /// Người dùng là chủ app hoặc thành viên tài khoản nhà phát triển của app.
     pub developer: bool,
-    /// Người dùng đã mua app bằng F-Coin hoặc có quyền sử dụng còn hiệu lực.
+    /// Người dùng đã mua app bằng V-Coin hoặc có quyền sử dụng còn hiệu lực.
     pub owns: bool,
 }
 

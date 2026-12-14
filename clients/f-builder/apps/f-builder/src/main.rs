@@ -1,4 +1,4 @@
-//! The F-Builder desktop app.
+//! The V-Builder desktop app.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -63,7 +63,7 @@ fn main() -> eframe::Result {
     log::info!("engine and AI ready; opening the window");
 
     let viewport = eframe::egui::ViewportBuilder::default()
-        .with_title("F-Builder")
+        .with_title("V-Builder")
         .with_app_id("io.github.thanhlnt3.f-builder")
         .with_inner_size([1360.0, 860.0])
         .with_min_inner_size([760.0, 520.0])
@@ -109,7 +109,7 @@ fn main() -> eframe::Result {
     // loop isn't retried; the app only reports the failure (below) and exits.
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         eframe::run_native(
-            "F-Builder",
+            "V-Builder",
             options,
             Box::new(move |cc| {
                 log::info!("window open");
@@ -157,7 +157,7 @@ fn main() -> eframe::Result {
             let retry = String::new();
             let _ = rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Error)
-                .set_title("F-Builder couldn't open its window")
+                .set_title("V-Builder couldn't open its window")
                 .set_description(format!(
                     "{e}\n\n{}{retry} What happened is written to {}; please attach it if you report this.",
                     graphics_advice(&e.to_string()),
@@ -226,7 +226,7 @@ fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
 fn graphics_advice(error: &str) -> &'static str {
     if error.to_lowercase().contains("device is lost") {
         if cfg!(target_os = "macos") {
-            "The Mac's graphics stopped while the window opened. Install the latest macOS update, then try again. If it keeps happening, please report it with the log file (F-Builder issue #742 covers the Metal shader case)."
+            "The Mac's graphics stopped while the window opened. Install the latest macOS update, then try again. If it keeps happening, please report it with the log file (V-Builder issue #742 covers the Metal shader case)."
         } else {
             "The graphics driver stopped while the window opened. Update it, then try again. If it keeps happening, set the environment variable F_BUILDER_RENDERER=software to draw without the graphics card (slower), and start the app again."
         }
@@ -299,7 +299,7 @@ fn pick_renderer(config: &std::path::Path, last_failed: bool) -> Option<renderer
 fn relaunch(args: &[String]) -> bool {
     let started = std::env::current_exe()
         .map_err(|e| e.to_string())
-        .and_then(|exe| f_builder_platform::process::Launch::new(&exe).args(args).label("F-Builder").start().map_err(|e| e.to_string()));
+        .and_then(|exe| f_builder_platform::process::Launch::new(&exe).args(args).label("V-Builder").start().map_err(|e| e.to_string()));
     if let Err(e) = &started {
         log::warn!("couldn't start again: {e}");
     }

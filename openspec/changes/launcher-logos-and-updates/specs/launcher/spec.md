@@ -17,15 +17,15 @@ Launcher SHALL hiện logo của app trong Thư viện, Cửa hàng, cửa sổ 
 - **THEN** ô kibi trong Cửa hàng hiện logo đó
 
 #### Scenario: Logo không phải PNG
-- **WHEN** nhà vận hành đặt logo là tệp GIF bằng `feco-tuf set-icon`
+- **WHEN** nhà vận hành đặt logo là tệp GIF bằng `veco-tuf set-icon`
 - **THEN** lệnh bị từ chối và metadata không đổi
 
-### Requirement: Logo F-Launcher
-F-Launcher SHALL có logo riêng, dùng làm biểu tượng cửa sổ, logo trên thanh bên và biểu tượng trang web.
+### Requirement: Logo V-Launcher
+V-Launcher SHALL có logo riêng, dùng làm biểu tượng cửa sổ, logo trên thanh bên và biểu tượng trang web.
 
 #### Scenario: Biểu tượng cửa sổ
-- **WHEN** người dùng mở F-Launcher
-- **THEN** thanh tác vụ hiện logo F-Launcher
+- **WHEN** người dùng mở V-Launcher
+- **THEN** thanh tác vụ hiện logo V-Launcher
 
 ### Requirement: Cửa sổ giữa màn hình
 Cửa sổ chính của launcher SHALL mở ở giữa màn hình. Cửa sổ Cài đặt và cửa sổ chi tiết app SHALL mở ở giữa màn hình. Nếu màn hình nhỏ hơn cửa sổ thì cửa sổ đặt ở góc trên bên trái.
@@ -59,8 +59,8 @@ Phiên bản người dùng bỏ qua MUST không được gợi ý lại; bản 
 - **THEN** kibi 0.3.3 không được gợi ý nữa; khi danh mục có kibi 0.3.4 thì kibi được gợi ý lại
 
 ### Requirement: Lối tới tính năng trên web
-Thanh bên của launcher SHALL có menu "F-Eco trên web": Hồ sơ và vai trò, Ví F-Coin, Ứng dụng của tôi, Dự án phần mềm, Đơn xây app, Thông báo. Mỗi mục mở trang tương ứng trên trình duyệt.
+Thanh bên của launcher SHALL có menu "V-Eco trên web": Hồ sơ và vai trò, Ví V-Coin, Ứng dụng của tôi, Dự án phần mềm, Đơn xây app, Thông báo. Mỗi mục mở trang tương ứng trên trình duyệt.
 
 #### Scenario: Mở dự án từ launcher
-- **WHEN** người dùng chọn "Dự án phần mềm" trong menu "F-Eco trên web"
-- **THEN** trình duyệt mở `/projects` của máy chủ F-Eco
+- **WHEN** người dùng chọn "Dự án phần mềm" trong menu "V-Eco trên web"
+- **THEN** trình duyệt mở `/projects` của máy chủ V-Eco

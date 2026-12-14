@@ -1,13 +1,13 @@
-# Using Codex with F-Builder
+# Using Codex with V-Builder
 
-F-Builder reaches Codex in two ways, and both have to get past Codex's own tool approval.
+V-Builder reaches Codex in two ways, and both have to get past Codex's own tool approval.
 
 ## Why a tool can be refused
 
 `codex exec` is non-interactive: it has no one to ask, so its approval policy is `never`. A tool
 that an MCP server doesn't mark read-only (such as `rebuild_start`, which runs a coding agent) is
 refused before our server sees the call, with `requires approval, but approval policy is never`.
-Codex's own settings decide this; F-Builder's consent is a second, separate check.
+Codex's own settings decide this; V-Builder's consent is a second, separate check.
 
 ## What we set
 
@@ -15,7 +15,7 @@ Only tools that ask the person themselves are approved on Codex's side
 (`AGENT_APP_PREAPPROVED_TOOLS` in the engine, today just `rebuild_start`; a test checks each one
 asks for consent). Every other tool keeps whatever approval policy you set in Codex.
 
-- **Connecting Codex to F-Builder** (`f-builder-cli setup --client codex --yes`, or the
+- **Connecting Codex to V-Builder** (`v-builder-cli setup --client codex --yes`, or the
   Connect screen) writes the entry in `~/.codex/config.toml` (`$CODEX_HOME/config.toml` if set):
 
   ```toml
@@ -30,21 +30,21 @@ asks for consent). Every other tool keeps whatever approval policy you set in Co
   `config.toml.f-builder.backup`, and settings you added to our entry (`env`,
   `enabled_tools`, approvals for other tools) are kept when setup updates it. Setting
   `approval_mode` for `rebuild_start` yourself is overwritten by the next setup run.
-  `f-builder-cli doctor --client codex` reports an entry without the approval as "a different
+  `v-builder-cli doctor --client codex` reports an entry without the approval as "a different
   copy or shape of the command"; running setup again fixes it.
 - **Building with Codex from the app** starts `codex exec` with the same setting on its `-c`
-  flags, so nothing in your config is needed. Chats and builds also start the F-Builder MCP
+  flags, so nothing in your config is needed. Chats and builds also start the V-Builder MCP
   server with `--all-tools`: Codex doesn't refresh its callable tool list after `enable_toolset`,
   so every tool permitted by the current mode is listed from startup. Clean room restrictions still apply.
 
 ## Who still asks
 
-Approving `rebuild_start` in Codex doesn't remove F-Builder's own consent: it runs a coding
+Approving `rebuild_start` in Codex doesn't remove V-Builder's own consent: it runs a coding
 agent, so our server asks before it runs. Who can answer depends on how the server was started:
 
 - **Builds started from the app** run the server with the project's inbox, so the person answers
   in the app (Allow / Don't allow).
-- **The entry from `setup`** starts `f-builder-cli mcp` on its own, with no app attached, so
+- **The entry from `setup`** starts `v-builder-cli mcp` on its own, with no app attached, so
   there is no approval card: the call returns `consent_required` and nothing runs. To let Codex
   start builds this way, add `"--allow-run"` to the entry's `args` (every tool that runs code is
   then treated as allowed, so only do it for a Codex you trust), or start the build from the app.

@@ -2,7 +2,7 @@
 
 ## Context
 
-Mọi chuỗi giao diện của F-Launcher 1.1 viết thẳng bằng tiếng Việt trong `main.rs` (khoảng 120 chuỗi), cùng một số nhãn trong `library.rs` và `prefs.rs`. Cài đặt giao diện lưu trong `settings.json`: mỗi trường đọc riêng, giá trị hỏng thì về mặc định (design E1 của `improve-launcher-experience`). Giao diện vẽ bằng egui 0.37: màu và độ bo góc lấy từ `egui::Style` cho từng chủ đề sáng và tối.
+Mọi chuỗi giao diện của V-Launcher 1.1 viết thẳng bằng tiếng Việt trong `main.rs` (khoảng 120 chuỗi), cùng một số nhãn trong `library.rs` và `prefs.rs`. Cài đặt giao diện lưu trong `settings.json`: mỗi trường đọc riêng, giá trị hỏng thì về mặc định (design E1 của `improve-launcher-experience`). Giao diện vẽ bằng egui 0.37: màu và độ bo góc lấy từ `egui::Style` cho từng chủ đề sáng và tối.
 
 ## Goals / Non-Goals
 
@@ -38,7 +38,7 @@ Mỗi phong cách (`UiStyle`) có:
   - phong cách họa sĩ có bảng màu cố định (nền sáng hoặc tối) và màu nhấn riêng, nên ô chọn chủ đề và màu nhấn bị tắt kèm lời giải thích;
 - **bảng màu**: nền cửa sổ, nền thanh bên, nền thẻ, chữ, chữ mờ, viền, màu nhấn, chữ trên nút nhấn;
 - **hình khối**: bo góc nút và thẻ, độ dày viền, khoảng cách;
-- **dải họa tiết**: 5 màu vẽ thành dải dưới tên F-Launcher ở thanh bên và trong ô xem trước.
+- **dải họa tiết**: 5 màu vẽ thành dải dưới tên V-Launcher ở thanh bên và trong ô xem trước.
 
 `main.rs` chỉ chuyển dữ liệu này thành `egui::Style`.
 
@@ -49,7 +49,7 @@ Mỗi phong cách (`UiStyle`) có:
 
 ### P3. Bảng màu của phong cách họa sĩ
 
-Bảng màu gợi lại cách dùng màu thường gặp trong tranh của họa sĩ, do F-Eco tự chọn. Không dùng, cắt hay tái tạo bất kỳ bức tranh nào.
+Bảng màu gợi lại cách dùng màu thường gặp trong tranh của họa sĩ, do V-Eco tự chọn. Không dùng, cắt hay tái tạo bất kỳ bức tranh nào.
 
 | Phong cách | Nền | Gợi ý màu |
 |---|---|---|

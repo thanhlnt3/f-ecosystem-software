@@ -3,8 +3,8 @@
 ## Why
 
 Chủ dự án cần ba thay đổi:
-- **Tiếng Nhật** cho cả F-Launcher và trang web.
-- **Tùy chỉnh giao diện trên web** như trên F-Launcher: ngôn ngữ, chủ đề, màu nhấn, phong cách. Trang web hiện chỉ có tiếng Việt, tiếng Anh và một kiểu giao diện cố định.
+- **Tiếng Nhật** cho cả V-Launcher và trang web.
+- **Tùy chỉnh giao diện trên web** như trên V-Launcher: ngôn ngữ, chủ đề, màu nhấn, phong cách. Trang web hiện chỉ có tiếng Việt, tiếng Anh và một kiểu giao diện cố định.
 - **Bảng quản trị chuyên nghiệp hơn.** Hiện bảng quản trị là một trang chữ với danh sách liên kết, không có trang tổng quan để người quản trị thấy ngay việc cần làm.
 
 Ở môi trường dev, bảng quản trị bắt buộc passkey, nhưng trình duyệt không cho tạo passkey trên địa chỉ IP `127.0.0.1` (QUESTIONS.md mục 5). Vì vậy người vận hành không thử được bảng quản trị trên máy mình.
@@ -12,12 +12,12 @@ Chủ dự án cần ba thay đổi:
 ## What Changes
 
 - **Tiếng Nhật**:
-  - **F-Launcher**: thêm 日本語 vào danh sách ngôn ngữ (Tiếng Việt, English, Français, 日本語).
+  - **V-Launcher**: thêm 日本語 vào danh sách ngôn ngữ (Tiếng Việt, English, Français, 日本語).
   - **Web**: thêm 日本語 bên cạnh tiếng Việt và tiếng Anh. Mọi chuỗi giao diện web có bản tiếng Nhật, có test bảo đảm.
   - Thông báo do hệ thống tạo mà chưa có bản tiếng Nhật (email, thông báo nghiệp vụ) hiện bằng tiếng Anh.
 - **Tùy chỉnh giao diện web** ở trang mới `/preferences` (Giao diện):
   - ngôn ngữ; chủ đề sáng, tối hoặc theo hệ thống; màu nhấn;
-  - phong cách: 10 phong cách giống F-Launcher;
+  - phong cách: 10 phong cách giống V-Launcher;
   - mật độ: thường hoặc gọn; cỡ chữ.
 
   Tùy chỉnh lưu trong cookie trên trình duyệt, không gửi lên tài khoản. Máy chủ áp tùy chỉnh khi trả trang, nên trang hiện đúng giao diện ngay, không cần JavaScript.
@@ -39,7 +39,7 @@ Chủ dự án cần ba thay đổi:
 - **Bỏ yêu cầu passkey chỉ ở dev**:
   - cấu hình `FECO_ADMIN_PASSKEY_OPTIONAL=true` chỉ được nhận khi `FECO_ENV=dev`; staging và production từ chối khởi động;
   - khi bật, bảng quản trị hiện cảnh báo "Chế độ dev: không bắt buộc passkey".
-- Bảng màu phong cách chuyển vào `feco-core` (`ui_palette`), để F-Launcher và web dùng chung một nguồn.
+- Bảng màu phong cách chuyển vào `feco-core` (`ui_palette`), để V-Launcher và web dùng chung một nguồn.
 
 ## Capabilities
 

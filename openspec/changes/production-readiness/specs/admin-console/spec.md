@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bổ sung cho capability `admin-console`: tài khoản quản trị viên mặc định luôn hoạt động; quản trị viên chuyển F-Coin cho người dùng.
+Bổ sung cho capability `admin-console`: tài khoản quản trị viên mặc định luôn hoạt động; quản trị viên chuyển V-Coin cho người dùng.
 
 ## ADDED Requirements
 
@@ -30,43 +30,43 @@ Tài khoản quản trị viên mặc định MUST không bị hạ vai trò, b�
 - **WHEN** một Quản trị hệ thống khác đổi vai trò của tài khoản mặc định thành Người dùng phổ thông
 - **THEN** thao tác bị từ chối với thông báo "Không thể hạ vai trò của tài khoản quản trị viên mặc định" và vai trò không đổi
 
-### Requirement: Quản trị viên chuyển F-Coin
-Quản trị viên Tài chính SHALL chuyển F-Coin cho một người dùng khác ở trang Ví F-Coin, chọn một trong hai nguồn:
+### Requirement: Quản trị viên chuyển V-Coin
+Quản trị viên Tài chính SHALL chuyển V-Coin cho một người dùng khác ở trang Ví V-Coin, chọn một trong hai nguồn:
 - **Ví của tôi**: ghi ngay;
-- **Quỹ nền tảng**: phát hành thêm F-Coin. Dưới 1.000.000 ₫ thì ghi ngay; từ 1.000.000 ₫ trở lên MUST được một quản trị viên Tài chính khác duyệt.
+- **Quỹ nền tảng**: phát hành thêm V-Coin. Dưới 1.000.000 ₫ thì ghi ngay; từ 1.000.000 ₫ trở lên MUST được một quản trị viên Tài chính khác duyệt.
 
 
 #### Scenario: Chuyển từ ví của quản trị viên
-- **GIVEN** quản trị viên Tài chính có 200 F-Coin
-- **WHEN** chuyển 50 F-Coin từ "Ví của tôi" cho Lan với lý do "Hoàn tiền hỗ trợ"
-- **THEN** ví quản trị viên còn 150, Lan có thêm 50, Lan nhận email "Bạn nhận được 50 F-Coin", và nhật ký có `wallet.admin_transfer`
+- **GIVEN** quản trị viên Tài chính có 200 V-Coin
+- **WHEN** chuyển 50 V-Coin từ "Ví của tôi" cho Lan với lý do "Hoàn tiền hỗ trợ"
+- **THEN** ví quản trị viên còn 150, Lan có thêm 50, Lan nhận email "Bạn nhận được 50 V-Coin", và nhật ký có `wallet.admin_transfer`
 
 #### Scenario: Ví của quản trị viên không đủ
-- **GIVEN** quản trị viên có 10 F-Coin
-- **WHEN** chuyển 50 F-Coin từ "Ví của tôi"
-- **THEN** thao tác bị từ chối "còn thiếu 40 F-Coin" và không ví nào đổi
+- **GIVEN** quản trị viên có 10 V-Coin
+- **WHEN** chuyển 50 V-Coin từ "Ví của tôi"
+- **THEN** thao tác bị từ chối "còn thiếu 40 V-Coin" và không ví nào đổi
 
 #### Scenario: Cấp từ quỹ nền tảng
-- **WHEN** quản trị viên cấp 100 F-Coin (100.000 ₫) từ "Quỹ nền tảng" cho Lan với lý do "Khuyến mại ra mắt"
-- **THEN** Lan có thêm 100 F-Coin, tài khoản `issuance` giảm 100, sổ cái vẫn cân
+- **WHEN** quản trị viên cấp 100 V-Coin (100.000 ₫) từ "Quỹ nền tảng" cho Lan với lý do "Khuyến mại ra mắt"
+- **THEN** Lan có thêm 100 V-Coin, tài khoản `issuance` giảm 100, sổ cái vẫn cân
 
 #### Scenario: Cấp lớn cần người thứ hai
-- **WHEN** quản trị viên A cấp 2.000 F-Coin (2.000.000 ₫) từ "Quỹ nền tảng" cho Lan
-- **THEN** yêu cầu cấp đang chờ, Lan chưa nhận gì; A không tự duyệt được; quản trị viên Tài chính B duyệt thì Lan nhận 2.000 F-Coin
+- **WHEN** quản trị viên A cấp 2.000 V-Coin (2.000.000 ₫) từ "Quỹ nền tảng" cho Lan
+- **THEN** yêu cầu cấp đang chờ, Lan chưa nhận gì; A không tự duyệt được; quản trị viên Tài chính B duyệt thì Lan nhận 2.000 V-Coin
 
-### Requirement: Ràng buộc khi chuyển F-Coin
+### Requirement: Ràng buộc khi chuyển V-Coin
 Lý do MUST bắt buộc. Người nhận MUST khác người gửi, MUST có tài khoản và ví không bị khóa. Gửi lại cùng biểu mẫu MUST không chuyển hai lần. Người nhận SHALL nhận thông báo và email, và nhật ký kiểm toán SHALL ghi mọi lần chuyển.
 
 #### Scenario: Gửi lại biểu mẫu
-- **WHEN** quản trị viên gửi cùng một biểu mẫu chuyển 50 F-Coin hai lần
-- **THEN** Lan chỉ nhận 50 F-Coin
+- **WHEN** quản trị viên gửi cùng một biểu mẫu chuyển 50 V-Coin hai lần
+- **THEN** Lan chỉ nhận 50 V-Coin
 
 #### Scenario: Chuyển cho chính mình
-- **WHEN** quản trị viên cấp F-Coin từ "Quỹ nền tảng" cho chính email của mình
+- **WHEN** quản trị viên cấp V-Coin từ "Quỹ nền tảng" cho chính email của mình
 - **THEN** thao tác bị từ chối và không bút toán nào được ghi
 
 ### Requirement: Vai trò chỉ cấp cho email đã xác minh
-Cấp vai trò theo email (bảng quản trị, `feco-catalog role-set`, `admin-set`) và duyệt yêu cầu vai trò MUST chỉ thực hiện khi tài khoản có email đã xác minh. Từ chối yêu cầu thì vẫn được.
+Cấp vai trò theo email (bảng quản trị, `veco-catalog role-set`, `admin-set`) và duyệt yêu cầu vai trò MUST chỉ thực hiện khi tài khoản có email đã xác minh. Từ chối yêu cầu thì vẫn được.
 
 #### Scenario: Duyệt khi email chưa xác minh
 - **GIVEN** Mai chọn vai trò Khách hàng doanh nghiệp khi đăng ký và chưa xác minh email

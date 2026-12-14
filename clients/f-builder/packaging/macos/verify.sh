@@ -86,9 +86,9 @@ trap 'rm -rf "$WORK"' EXIT
 if [ "$HAS_CLI" = 1 ]; then
   echo "==> $(basename "$CLI_ZIP")"
   ditto -x -k "$CLI_ZIP" "$WORK/cli"
-  CLI="$WORK/cli/f-builder-cli-$VERSION-macos-$ARCH/f-builder-cli"
+  CLI="$WORK/cli/f-builder-cli-$VERSION-macos-$ARCH/v-builder-cli"
   if [ ! -x "$CLI" ]; then
-    echo "error: $(basename "$CLI_ZIP") has no executable f-builder-cli-$VERSION-macos-$ARCH/f-builder-cli" >&2
+    echo "error: $(basename "$CLI_ZIP") has no executable f-builder-cli-$VERSION-macos-$ARCH/v-builder-cli" >&2
     exit 1
   fi
 
@@ -96,7 +96,7 @@ if [ "$HAS_CLI" = 1 ]; then
   for a in $WANT_ARCHS; do
     case " $archs " in
       *" $a "*) ;;
-      *) echo "error: f-builder-cli lacks $a (has: $archs)" >&2; exit 1 ;;
+      *) echo "error: v-builder-cli lacks $a (has: $archs)" >&2; exit 1 ;;
     esac
   done
 
@@ -106,22 +106,22 @@ if [ "$HAS_CLI" = 1 ]; then
   printf '%s\n' "$details" | grep -E '^(Identifier|Format|CodeDirectory|Authority|Timestamp|TeamIdentifier)[= ]' || true
 
   printf '%s\n' "$details" | grep -Eq '^CodeDirectory .*flags=0x[0-9a-f]+\([^)]*runtime' \
-    || fail "f-builder-cli is not signed with the hardened runtime"
+    || fail "v-builder-cli is not signed with the hardened runtime"
   printf '%s\n' "$details" | grep -q '^Authority=Developer ID Application:' \
-    || fail "f-builder-cli is not signed with a Developer ID Application identity"
+    || fail "v-builder-cli is not signed with a Developer ID Application identity"
   printf '%s\n' "$details" | grep -q '^Timestamp=' \
-    || fail "f-builder-cli signature has no secure timestamp"
+    || fail "v-builder-cli signature has no secure timestamp"
   if [ -n "${APPLE_TEAM_ID:-}" ]; then
     printf '%s\n' "$details" | grep -qx "TeamIdentifier=$APPLE_TEAM_ID" \
-      || fail "f-builder-cli is signed by a different team"
+      || fail "v-builder-cli is signed by a different team"
   fi
   if gk="$(assess --assess --type install -vv "$CLI")"; then
     printf '%s\n' "$gk"
     printf '%s\n' "$gk" | grep -q 'source=Notarized Developer ID' \
-      || fail "Gatekeeper accepts f-builder-cli but not as notarized"
+      || fail "Gatekeeper accepts v-builder-cli but not as notarized"
   else
     printf '%s\n' "$gk"
-    fail "Gatekeeper rejects f-builder-cli (not notarized?)"
+    fail "Gatekeeper rejects v-builder-cli (not notarized?)"
   fi
   "$CLI" --version
 fi

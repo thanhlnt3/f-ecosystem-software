@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-disasm"
-description = "F-Builder's own native engine: decoding, functions, control flow, references, pseudo-C"
+description = "V-Builder's own native engine: decoding, functions, control flow, references, pseudo-C"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

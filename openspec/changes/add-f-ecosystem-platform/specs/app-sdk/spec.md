@@ -2,27 +2,27 @@
 
 ## Purpose
 
-F-SDK và API công khai cho phép app con của bên thứ ba đăng nhập người dùng, đọc dữ liệu người dùng trong phạm vi được đồng ý, kiểm tra quyền sử dụng và nhận sự kiện từ nền tảng.
+V-SDK và API công khai cho phép app con của bên thứ ba đăng nhập người dùng, đọc dữ liệu người dùng trong phạm vi được đồng ý, kiểm tra quyền sử dụng và nhận sự kiện từ nền tảng.
 
 ## ADDED Requirements
 
 ### Requirement: Chuẩn mở cho xác thực
-API xác thực SHALL theo OAuth 2.0 và OpenID Connect, công bố tài liệu khám phá tại `/.well-known/openid-configuration` và khóa ký tại JWKS. Một app con MUST tích hợp được bằng thư viện OIDC chuẩn bất kỳ, không bắt buộc dùng F-SDK.
+API xác thực SHALL theo OAuth 2.0 và OpenID Connect, công bố tài liệu khám phá tại `/.well-known/openid-configuration` và khóa ký tại JWKS. Một app con MUST tích hợp được bằng thư viện OIDC chuẩn bất kỳ, không bắt buộc dùng V-SDK.
 
 #### Scenario: Dùng thư viện OIDC chuẩn
-- **WHEN** một app viết bằng Python dùng thư viện OIDC phổ biến trỏ tới địa chỉ khám phá của F-Eco
+- **WHEN** một app viết bằng Python dùng thư viện OIDC phổ biến trỏ tới địa chỉ khám phá của V-Eco
 - **THEN** app đăng nhập được và kiểm tra được chữ ký ID token qua JWKS
 
-### Requirement: F-SDK chính thức
-F-Eco SHALL cung cấp F-SDK cho Rust, C (ABI ổn định), TypeScript/Node.js và Python, gói gọn: nhận mã khởi chạy từ launcher, đổi lấy token, tự làm mới token, gọi API dữ liệu người dùng, kiểm tra quyền sử dụng, và báo lỗi khi app gặp sự cố (tùy chọn). F-SDK MUST có license MIT OR Apache-2.0.
+### Requirement: V-SDK chính thức
+V-Eco SHALL cung cấp V-SDK cho Rust, C (ABI ổn định), TypeScript/Node.js và Python, gói gọn: nhận mã khởi chạy từ launcher, đổi lấy token, tự làm mới token, gọi API dữ liệu người dùng, kiểm tra quyền sử dụng, và báo lỗi khi app gặp sự cố (tùy chọn). V-SDK MUST có license MIT OR Apache-2.0.
 
-#### Scenario: Đăng nhập bằng F-SDK
+#### Scenario: Đăng nhập bằng V-SDK
 - **WHEN** app Rust gọi `fsdk::session_from_launcher()` khi được launcher khởi chạy
 - **THEN** app nhận một phiên có access token hợp lệ và thông tin `profile` theo scope đã đồng ý
 
 #### Scenario: Chạy ngoài launcher
 - **WHEN** người dùng mở app trực tiếp, không qua launcher
-- **THEN** F-SDK mở trình duyệt để đăng nhập bằng PKCE, rồi trả về phiên như bình thường
+- **THEN** V-SDK mở trình duyệt để đăng nhập bằng PKCE, rồi trả về phiên như bình thường
 
 ### Requirement: API dữ liệu người dùng
 API SHALL cung cấp endpoint `GET /v1/me` trả về chỉ các trường thuộc scope mà token mang. API MUST có phiên bản trong đường dẫn, và một phiên bản API MUST được giữ ít nhất 12 tháng sau khi công bố ngừng hỗ trợ.

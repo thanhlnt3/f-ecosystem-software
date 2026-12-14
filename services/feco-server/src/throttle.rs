@@ -3,7 +3,7 @@
 //! - từ lần sai thứ 5 trong 15 phút, yêu cầu thử thách chống bot;
 //! - không bao giờ khóa cứng tài khoản.
 //!
-//! Bộ đếm hiện lưu trong bộ nhớ của tiến trình. Khi chạy nhiều bản feco-server,
+//! Bộ đếm hiện lưu trong bộ nhớ của tiến trình. Khi chạy nhiều bản veco-server,
 //! cần chuyển sang Valkey để các bản dùng chung bộ đếm (ghi trong tasks.md 2.2).
 
 use std::{

@@ -28,9 +28,9 @@
       - không báo khi đang mở hội thoại;
       - nhóm "Tin nhắn" bật mặc định và tắt được.
 
-## 2. Chat trong F-Launcher
+## 2. Chat trong V-Launcher
 
-- [x] 2.1 F-Launcher máy tính: mục "Tin nhắn", huy hiệu, danh sách, luồng tin, gửi, hỏi 5 giây; xác minh bằng test scenario "Huy hiệu chưa đọc", "Trả lời trong launcher"
+- [x] 2.1 V-Launcher máy tính: mục "Tin nhắn", huy hiệu, danh sách, luồng tin, gửi, hỏi 5 giây; xác minh bằng test scenario "Huy hiệu chưa đọc", "Trả lời trong launcher"
   - Xác minh: `clients/feco-launcher/tests/chat.rs`, với máy chủ `/v1/chat` giả:
     - `unread_badge_after_sync`: Huy hiệu chưa đọc. 3 tin chưa đọc thì huy hiệu "3", lần hỏi 60 giây sau thì "4"; token sai được coi là hết phiên.
     - `reply_in_launcher`: Trả lời trong launcher.
@@ -39,7 +39,7 @@
       - lần hỏi sau lấy được tin trả lời mà không trùng tin vừa gửi.
 
     Thêm: unit test đọc JSON, gộp trang, lịch hỏi 5 giây và 60 giây, thông báo lỗi; `every_icon_paints_inside_its_box` có icon `Chat`, `Send`. feco-launcher: 74 test qua.
-- [x] 2.2 F-Launcher di động: tab "Tin nhắn"; xác minh bằng widget test scenario "Gửi tin từ điện thoại", "Chưa đăng nhập"
+- [x] 2.2 V-Launcher di động: tab "Tin nhắn"; xác minh bằng widget test scenario "Gửi tin từ điện thoại", "Chưa đăng nhập"
   - Xác minh:
     - widget test `scenario_gui_tin_tu_dien_thoai` và `scenario_tin_nhan_chua_dang_nhap`;
     - thêm: hỏi 5 giây và dừng khi rời luồng tin, tệp đính kèm chỉ xem, unit test JSON và đường dẫn HTTP, `app_version_matches_pubspec`;
@@ -48,14 +48,14 @@
 
 ## 3. Quét mã nguồn
 
-- [x] 3.1 Crate `feco-codescan` (thư viện và lệnh); xác minh bằng unit test scenario "Khóa riêng trong mã", "Khóa giả trong test", "Thư viện có lỗ hổng" (máy chủ OSV giả), "Đào tiền ảo", "Zip độc"
+- [x] 3.1 Crate `veco-codescan` (thư viện và lệnh); xác minh bằng unit test scenario "Khóa riêng trong mã", "Khóa giả trong test", "Thư viện có lỗ hổng" (máy chủ OSV giả), "Đào tiền ảo", "Zip độc"
   - Xác minh: 31 unit test và 4 test tích hợp.
     - `rules::tests::private_key_in_code`, `fake_key_in_tests_is_medium`, `miner`;
     - `tests/scan.rs::vulnerable_library_via_osv`: máy chủ OSV giả; kiểm cả việc chỉ gửi hệ sinh thái, tên và phiên bản;
     - `archive::tests::evil_zip_is_refused_without_writing`.
-- [x] 3.2 Migration `0020_source_scan.sql`; nộp mã nguồn (web, `PUT /v1/dev/versions/{id}/source`, `[source]` trong `f-app.toml`, `f-dev publish --source`); `run_submit` quét mã nguồn; báo cáo ở trang phiên bản và trang duyệt; xác minh bằng E2E scenario "Bí mật lộ bị từ chối", "Lỗ hổng cần người duyệt", "Không kèm mã nguồn", "Thứ tự kiểm tra"
+- [x] 3.2 Migration `0020_source_scan.sql`; nộp mã nguồn (web, `PUT /v1/dev/versions/{id}/source`, `[source]` trong `f-app.toml`, `v-dev publish --source`); `run_submit` quét mã nguồn; báo cáo ở trang phiên bản và trang duyệt; xác minh bằng E2E scenario "Bí mật lộ bị từ chối", "Lỗ hổng cần người duyệt", "Không kèm mã nguồn", "Thứ tự kiểm tra"
   - Xác minh: `tests/e2e_source_scan.rs::source_scan_end_to_end`.
-    - Bí mật lộ bị từ chối: nộp bằng `f-dev --source`, phiên bản bị từ chối với `reject_code` `source_scan`; email ghi luật và tệp, không có token; trang hiện `ghp_****`.
+    - Bí mật lộ bị từ chối: nộp bằng `v-dev --source`, phiên bản bị từ chối với `reject_code` `source_scan`; email ghi luật và tệp, không có token; trang hiện `ghp_****`.
     - Lỗ hổng cần người duyệt: lý do đúng "Quét mã nguồn: 1 phát hiện cần xem"; bảng phát hiện hiện ở trang app và `/admin/reviews`.
     - Không kèm mã nguồn: `checks.source` ghi "Không có mã nguồn", bản cập nhật vẫn tự duyệt.
     - Thứ tự kiểm tra: gói EICAR cùng mã nguồn có bí mật thì bị từ chối vì `malware`, mã nguồn không được quét.

@@ -1,7 +1,7 @@
-# Kế hoạch F-Builder trong F-Eco
+# Kế hoạch V-Builder trong V-Eco
 
 Kế hoạch chính là nhóm task 11 trong `openspec/changes/add-f-ecosystem-platform/tasks.md` ở gốc repo
-(spec `app-builder`). Các dòng `- [ ]` dưới đây là việc còn mở của F-Builder (`cargo xtask pending`);
+(spec `app-builder`). Các dòng `- [ ]` dưới đây là việc còn mở của V-Builder (`cargo xtask pending`);
 dòng `- [x]` là việc đã xong. Kế hoạch của Craft Anything 0.6.0 (bản gốc) không được mang theo.
 
 ## Nhóm 11
@@ -9,7 +9,7 @@ dòng `- [x]` là việc đã xong. Kế hoạch của Craft Anything 0.6.0 (b�
 ### R11.1 Fork, đổi tên, gỡ tài sản thương hiệu
 - [x] Nhập Craft Anything 0.6.0 vào `clients/f-builder` (git subtree, squash), giữ LICENSE và NOTICE
 - [x] Đổi tên crate, binary, thư mục dữ liệu, biến môi trường, định danh; gỡ `docs/brand` và biểu tượng
-      con quạ; biểu tượng và màu giao diện của F-Eco
+      con quạ; biểu tượng và màu giao diện của V-Eco
 - [ ] Dựng lại `packaging/macos/dmg/DS_Store` bằng `generate.py` (cần resvg, ds_store, mac_alias)
 
 ### R11.2 Tạo dự án và bốn bước
@@ -25,7 +25,7 @@ dòng `- [x]` là việc đã xong. Kế hoạch của Craft Anything 0.6.0 (b�
 
 ### R11.4 Clean room và thương hiệu
 - [x] Xác nhận quyền phân tích khi bật đọc sâu, ghi vào dự án
-- [x] Chặn nộp lên F-Store khi dự án có lượt chạy ở chế độ đọc sâu
+- [x] Chặn nộp lên V-Store khi dự án có lượt chạy ở chế độ đọc sâu
 - [x] Bước Kiểm tra cảnh báo khi giao diện app mới chứa tên sản phẩm tham khảo
 
 ### R11.5 Khóa API và chạy lệnh
@@ -37,6 +37,6 @@ dòng `- [x]` là việc đã xong. Kế hoạch của Craft Anything 0.6.0 (b�
 - [x] Tạo `f-app.toml` nháp và gói cài đặt từ dự án Sẵn sàng, nộp qua API cổng nhà phát triển
 - [ ] Gói nhiều tệp (thư mục tài nguyên cạnh chương trình); hiện chỉ đóng gói tệp chạy chính
 - [ ] E2E nộp với môi trường sandbox (chờ task 8.6)
-- [ ] Đăng nhập F-Eco bằng F-SDK
-- [x] "Nhờ F-Eco xây hộ": tạo đơn nháp đính kèm spec
-- [ ] Gửi đơn nháp tới F-Eco (chờ API đơn hàng, nhóm 12)
+- [ ] Đăng nhập V-Eco bằng V-SDK
+- [x] "Nhờ V-Eco xây hộ": tạo đơn nháp đính kèm spec
+- [ ] Gửi đơn nháp tới V-Eco (chờ API đơn hàng, nhóm 12)

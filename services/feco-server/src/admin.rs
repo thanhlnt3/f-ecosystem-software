@@ -43,15 +43,18 @@ pub enum Role {
     ProjectManager,
     Finance,
     Sysadmin,
+    /// Duyệt đề xuất tích hợp app (thay đổi integration-proposals).
+    IntegrationReviewer,
 }
 
 impl Role {
-    pub const ALL: [Role; 5] = [
+    pub const ALL: [Role; 6] = [
         Role::Reviewer,
         Role::Support,
         Role::ProjectManager,
         Role::Finance,
         Role::Sysadmin,
+        Role::IntegrationReviewer,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -61,6 +64,7 @@ impl Role {
             Role::ProjectManager => "project_manager",
             Role::Finance => "finance",
             Role::Sysadmin => "sysadmin",
+            Role::IntegrationReviewer => "integration_reviewer",
         }
     }
 
@@ -75,6 +79,7 @@ impl Role {
             Role::ProjectManager => "admin.role.project_manager",
             Role::Finance => "admin.role.finance",
             Role::Sysadmin => "admin.role.sysadmin",
+            Role::IntegrationReviewer => "admin.role.integration_reviewer",
         })
     }
 
@@ -86,6 +91,7 @@ impl Role {
             Role::ProjectManager => ("/admin/orders", "admin.nav.orders"),
             Role::Finance => ("/admin/refunds", "admin.nav.refunds"),
             Role::Sysadmin => ("/admin/members", "admin.nav.members"),
+            Role::IntegrationReviewer => ("/admin/integrations", "admin.nav.integrations"),
         }
     }
 }
@@ -129,7 +135,7 @@ pub async fn admin_roles(
 }
 
 fn page_status(lang: Lang, status: StatusCode, key: &str) -> Response {
-    (status, Html(format!("<!doctype html><meta charset=\"utf-8\"><title>F-Eco</title><p>{}</p><p><a href=\"/\">F-Eco</a></p>", lang.t(key)))).into_response()
+    (status, Html(format!("<!doctype html><meta charset=\"utf-8\"><title>V-Eco</title><p>{}</p><p><a href=\"/\">V-Eco</a></p>", lang.t(key)))).into_response()
 }
 
 fn see_other(to: &str) -> Response {
@@ -667,7 +673,7 @@ struct AdminPage {
     alerts: Vec<AlertRow>,
 }
 
-/// Mục điều hướng của bảng quản trị theo vai trò con. Ví F-Coin cho Tài chính và Quản trị hệ
+/// Mục điều hướng của bảng quản trị theo vai trò con. Ví V-Coin cho Tài chính và Quản trị hệ
 /// thống, Dự án cho Quản lý dự án (thay đổi fcoin-wallet-and-marketplace).
 /// Các mục quản trị mà một tập vai trò được vào: (khóa, đường dẫn, khóa nhãn). Nguồn chung cho
 /// thanh điều hướng và `GET /v1/account/role` (thay đổi admin-list-tools, design L4).
@@ -1647,9 +1653,11 @@ async fn render_refunds_q(
         Err(e) => page.messages.push(explain(lang, e)),
     }
     let txs: Result<Vec<TxQueryRow>, sqlx::Error> = sqlx::query_as(
-        "SELECT t.id, o.code, t.provider, t.amount_vnd, t.refunded_vnd FROM payment_transactions t
-         JOIN payment_requests r ON r.id = t.request_id JOIN orders o ON o.id = r.order_id
-         WHERE t.status = 'succeeded' ORDER BY t.settled_at DESC NULLS LAST LIMIT 50",
+        "SELECT t.id, coalesce(o.code, a.code), t.provider, t.amount_vnd, t.refunded_vnd FROM payment_transactions t
+         JOIN payment_requests r ON r.id = t.request_id LEFT JOIN orders o ON o.id = r.order_id
+         LEFT JOIN app_orders a ON a.id = r.app_order_id
+         WHERE t.status = 'succeeded' AND (o.id IS NOT NULL OR a.id IS NOT NULL)
+         ORDER BY t.settled_at DESC NULLS LAST LIMIT 50",
     )
     .fetch_all(&state.db)
     .await;
@@ -2203,7 +2211,7 @@ async fn render_members_q(
             email_verified: verified == Some(true),
             id: r.id.to_string(),
             email: r.email,
-            // Ghi chú tự động của F-Eco đã hiện thành nhãn nguồn.
+            // Ghi chú tự động của V-Eco đã hiện thành nhãn nguồn.
             note: if from_registration {
                 String::new()
             } else {
@@ -2313,7 +2321,7 @@ pub async fn members(
     .await
 }
 
-/// Thêm hoặc đổi vai trò của một thành viên quản trị (dùng chung cho web và `feco-catalog`).
+/// Thêm hoặc đổi vai trò của một thành viên quản trị (dùng chung cho web và `veco-catalog`).
 pub async fn set_member(
     state: &AppState,
     by: &str,

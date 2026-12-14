@@ -2,7 +2,7 @@
 //!
 //! **The rule:** a new action in the app (a `BuilderApp` method that does something, a button,
 //! a setting) gets a row in [`ACTIONS`] naming its headless counterpart: a tool id (MCP and
-//! `f-builder-cli <tool-id-in-kebab-case>`) or a built-in CLI command (`rebuild …`). An
+//! `v-builder-cli <tool-id-in-kebab-case>`) or a built-in CLI command (`rebuild …`). An
 //! action with no counterpart yet is `Pending`, naming the tool it waits for and the roadmap item;
 //! a pure view action (theme, panels, the palette) is `UiOnly` with the reason.
 //!
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 /// How a person does the same thing without the app.
 enum Headless {
-    /// Tool ids (MCP, and the CLI as `f-builder-cli <id-in-kebab-case>`).
+    /// Tool ids (MCP, and the CLI as `v-builder-cli <id-in-kebab-case>`).
     Tool(&'static [&'static str]),
     /// A built-in CLI command; `<…>` are arguments, `--flags` must exist.
     Cli(&'static str),
@@ -226,7 +226,7 @@ fn named_tools_exist_and_are_reachable_from_the_cli() {
                 }
                 let cli = id.replace('_', "-");
                 if r.get(&cli).map(|s| s.id) != Some(*id) {
-                    missing.push(format!("{} -> {id}: `f-builder-cli {cli}` doesn't reach it", act.ui));
+                    missing.push(format!("{} -> {id}: `v-builder-cli {cli}` doesn't reach it", act.ui));
                 }
             }
         }

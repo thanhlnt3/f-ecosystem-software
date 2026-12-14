@@ -1265,15 +1265,15 @@ fn feed(app: &mut BuilderApp, ui: &mut Ui, ws: &Workspace) {
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| outcome_button(app, ui, ws, 44.0, 13.0));
             });
-            // tasks.md 11.6: from here to F-Store, or to F-Eco's custom builds.
+            // tasks.md 11.6: from here to V-Store, or to V-Eco's custom builds.
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 let project = serde_json::json!({"project": ws.root});
-                if widgets::secondary(ui, Some("upload"), "Submit to F-Store").clicked() {
-                    app.act("project_store_submit", project.clone(), tr("Submit to F-Store"));
+                if widgets::secondary(ui, Some("upload"), "Submit to V-Store").clicked() {
+                    app.act("project_store_submit", project.clone(), tr("Submit to V-Store"));
                 }
-                if widgets::secondary(ui, Some("hammer"), "Ask F-Eco to build it").clicked() {
-                    app.act("project_order_draft", project, tr("Ask F-Eco to build it"));
+                if widgets::secondary(ui, Some("hammer"), "Ask V-Eco to build it").clicked() {
+                    app.act("project_order_draft", project, tr("Ask V-Eco to build it"));
                 }
             });
         });
@@ -1615,7 +1615,7 @@ pub fn can_continue(app: &BuilderApp, ws: &Workspace) -> bool {
 fn continue_card(app: &mut BuilderApp, ui: &mut Ui, ws: &Workspace) {
     let t = Tokens::get(ui.ctx());
     let (title, body) = if interrupted(app, ws) {
-        ("This build stopped part-way", "F-Builder or the computer closed while it was working. Everything so far is kept; Continue picks up where it stopped.")
+        ("This build stopped part-way", "V-Builder or the computer closed while it was working. Everything so far is kept; Continue picks up where it stopped.")
     } else {
         ("Paused", "Everything so far is kept. Continue picks up where it stopped.")
     };

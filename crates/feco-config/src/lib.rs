@@ -1,4 +1,4 @@
-//! Cấu hình dịch vụ F-Eco, đọc từ biến môi trường và kiểm tra lúc khởi động.
+//! Cấu hình dịch vụ V-Eco, đọc từ biến môi trường và kiểm tra lúc khởi động.
 //!
 //! Spec `payments`, "Môi trường thanh toán thử": môi trường dev và staging chỉ được
 //! dùng sandbox của cổng thanh toán; khóa thật chỉ có ở production. Vì mã merchant
@@ -86,7 +86,7 @@ pub struct ZalopayConfig {
 pub struct MisaConfig {
     pub client_id: String,
     pub client_secret: Secret,
-    /// Mã số thuế của F-Eco (người bán).
+    /// Mã số thuế của V-Eco (người bán).
     pub tax_code: String,
     pub username: String,
     pub password: Secret,
@@ -106,9 +106,12 @@ pub struct PaymentsConfig {
     /// `FECO_PUBLIC_URL`). Dùng khi máy chủ chạy sau tunnel hoặc proxy khác địa chỉ đăng nhập.
     pub callback_base: Option<Url>,
     pub misa: Option<MisaConfig>,
-    /// `FECO_WALLET_WITHDRAWALS=false`: tắt việc tạo lệnh rút F-Coin mới (thay đổi
+    /// `FECO_WALLET_WITHDRAWALS=false`: tắt việc tạo lệnh rút V-Coin mới (thay đổi
     /// fcoin-wallet-and-marketplace, design R5). Mặc định bật.
     pub withdrawals_disabled: bool,
+    /// `FECO_FCOIN=true`: hiện V-Coin (ví, giá app, ký quỹ dự án). Mặc định `false`: tạm ẩn
+    /// trên web, V-Launcher và di động (thay đổi hide-fcoin).
+    pub fcoin_enabled: bool,
 }
 
 /// Nhà cung cấp thử thách chống bot (spec account-identity, "Chống dò mật khẩu").
@@ -126,7 +129,7 @@ pub enum ChallengeProvider {
 /// Cấu hình đăng nhập và tài khoản (spec account-identity).
 #[derive(Debug, Clone)]
 pub struct AuthConfig {
-    /// Địa chỉ công khai của chính feco-server (để tạo liên kết trong email).
+    /// Địa chỉ công khai của chính veco-server (để tạo liên kết trong email).
     pub public_url: Url,
     /// API công khai của Ory Kratos.
     pub kratos_public_url: Url,
@@ -142,10 +145,10 @@ pub struct AuthConfig {
     pub hydra_admin_url: Url,
     /// Khóa tạo định danh người dùng riêng cho từng app (spec user-data-consent).
     pub pairwise_secret: Secret,
-    /// Client ID của F-Launcher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
+    /// Client ID của V-Launcher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
     /// client này được xin mã khởi chạy app con. Không đặt thì tắt tính năng mã khởi chạy.
     pub launcher_client_id: Option<String>,
-    /// Client ID của F-Launcher di động (Android, iOS; thay đổi mobile-launcher): client công
+    /// Client ID của V-Launcher di động (Android, iOS; thay đổi mobile-launcher): client công
     /// khai, bên thứ nhất, gọi được API dành cho launcher nhưng không xin mã khởi chạy.
     pub mobile_client_id: Option<String>,
 }
@@ -186,7 +189,7 @@ pub struct DeveloperConfig {
     /// Thư mục lưu gói nhà phát triển tải lên.
     pub package_dir: PathBuf,
     pub tuf: Option<TufConfig>,
-    /// ClamAV (`clamd`), engine quét thứ hai cạnh engine chữ ký của F-Eco. Bắt buộc ở production.
+    /// ClamAV (`clamd`), engine quét thứ hai cạnh engine chữ ký của V-Eco. Bắt buộc ở production.
     pub clamd: Option<SocketAddr>,
     /// Địa chỉ nhận cảnh báo kiểm duyệt (mã độc, phát hiện muộn).
     pub admin_emails: Vec<String>,
@@ -196,6 +199,9 @@ pub struct DeveloperConfig {
     /// Nơi tải mã nguồn GitHub tại một commit (`FECO_SOURCE_FETCH_URL`, mặc định
     /// `https://codeload.github.com`; kiểm thử dùng máy chủ giả).
     pub source_fetch_url: Url,
+    /// Nơi tải mã nguồn GitLab tại một commit cho đề xuất tích hợp (`FECO_GITLAB_URL`, mặc định
+    /// `https://gitlab.com`; kiểm thử dùng máy chủ giả; thay đổi integration-proposals).
+    pub gitlab_url: Url,
 }
 
 /// Tài khoản quản trị viên mặc định, luôn hoạt động (thay đổi production-readiness).
@@ -441,6 +447,17 @@ impl Config {
             }
         };
 
+        let fcoin_enabled = match get("FECO_FCOIN") {
+            None | Some("false" | "0" | "") => false,
+            Some("true" | "1") => true,
+            Some(v) => {
+                return Err(ConfigError::Invalid {
+                    var: "FECO_FCOIN",
+                    reason: format!("cần true hoặc false, nhận {v:?}"),
+                })
+            }
+        };
+
         let auth = auth_config(environment, &get)?;
         let security = security_config(environment, &get)?;
         let developer = developer_config(environment, &get)?;
@@ -461,6 +478,7 @@ impl Config {
                 callback_base,
                 misa,
                 withdrawals_disabled,
+                fcoin_enabled,
             },
         };
         config.validate()?;
@@ -601,7 +619,7 @@ fn auth_config<'a>(
             .filter(|v| !v.is_empty())
             .map(str::to_owned),
         email_from: get("FECO_EMAIL_FROM")
-            .unwrap_or("F-Eco <no-reply@f-eco.example>")
+            .unwrap_or("V-Eco <no-reply@f-eco.example>")
             .to_owned(),
         challenge,
     })
@@ -777,6 +795,11 @@ fn developer_config<'a>(
         "FECO_SOURCE_FETCH_URL",
         get("FECO_SOURCE_FETCH_URL").unwrap_or("https://codeload.github.com"),
     )?;
+    let gitlab_url = gateway_url(
+        environment,
+        "FECO_GITLAB_URL",
+        get("FECO_GITLAB_URL").unwrap_or("https://gitlab.com"),
+    )?;
     Ok(DeveloperConfig {
         dns_servers,
         package_dir,
@@ -785,6 +808,7 @@ fn developer_config<'a>(
         admin_emails,
         osv_url,
         source_fetch_url,
+        gitlab_url,
     })
 }
 
@@ -1119,14 +1143,17 @@ mod tests {
             c.developer.source_fetch_url.as_str(),
             "https://codeload.github.com/"
         );
+        assert_eq!(c.developer.gitlab_url.as_str(), "https://gitlab.com/");
         let c = Config::from_vars(&with_env(
             "dev",
             &[
                 ("FECO_OSV", "off"),
                 ("FECO_SOURCE_FETCH_URL", "http://127.0.0.1:9100"),
+                ("FECO_GITLAB_URL", "http://127.0.0.1:9101"),
             ],
         ))
         .unwrap();
+        assert_eq!(c.developer.gitlab_url.as_str(), "http://127.0.0.1:9101/");
         assert_eq!(c.developer.osv_url, None);
         assert_eq!(
             c.developer.source_fetch_url.as_str(),

@@ -1,6 +1,6 @@
 # Example check plugin: does the build say how to run it?
 
-A F-Builder check plugin written in Rust. Its one check, `readme_says_how_to_run`, passes when
+A V-Builder check plugin written in Rust. Its one check, `readme_says_how_to_run`, passes when
 the build has a `README.md` at its top that tells a person how to start it, and otherwise says what
 to add. It implements `f-builder:plugin/checks` from
 [`crates/engines/wit/plugin.wit`](../../crates/engines/wit/plugin.wit), imports nothing, and asks
@@ -19,7 +19,7 @@ wasm-tools component new target/wasm32-unknown-unknown/release/wasm_plugin_readm
 
 ## Use
 
-F-Builder built with `--features wasm-plugins`, and in `config.toml` (or Settings → Plugins):
+V-Builder built with `--features wasm-plugins`, and in `config.toml` (or Settings → Plugins):
 
 ```toml
 [[plugins.wasm]]

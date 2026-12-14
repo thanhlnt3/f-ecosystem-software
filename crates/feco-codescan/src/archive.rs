@@ -152,8 +152,68 @@ pub async fn download_github_zip(
         )));
     }
     let url = format!("{}/{owner}/{repo}/zip/{commit}", base.trim_end_matches('/'));
+    download_zip(http, &url, dest, max_bytes).await
+}
+
+/// Một phần đường dẫn project GitLab: chữ, số, `.`, `-`, `_`; không bắt đầu bằng `.` hay `-`,
+/// không kết thúc bằng `.git` hay `.atom`.
+fn valid_gitlab_segment(s: &str) -> bool {
+    !s.is_empty()
+        && s.len() <= 100
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        && !s.starts_with(['.', '-'])
+        && !s.ends_with(".git")
+        && !s.ends_with(".atom")
+}
+
+/// Đường dẫn project của repo công khai `https://gitlab.com/<nhóm>[/<nhóm con>…]/<project>`
+/// (chấp nhận đuôi `.git` và `/`), từ 2 đến 5 phần. Máy chủ khác trả `None`.
+pub fn gitlab_project(url: &str) -> Option<String> {
+    let rest = url.trim().strip_prefix("https://gitlab.com/")?;
+    let rest = rest.trim_end_matches('/');
+    let rest = rest.strip_suffix(".git").unwrap_or(rest);
+    let parts: Vec<&str> = rest.split('/').collect();
+    ((2..=5).contains(&parts.len()) && parts.iter().all(|p| valid_gitlab_segment(p)))
+        .then(|| parts.join("/"))
+}
+
+/// Tải zip của project GitLab tại `commit`:
+/// `{base}/<đường dẫn>/-/archive/<commit>/<project>-<commit>.zip`, tối đa `max_bytes`. Chỉ gửi
+/// đi đường dẫn project và commit. Zip của GitLab bọc mọi thứ trong `<project>-<commit>-<commit>/`.
+pub async fn download_gitlab_zip(
+    http: &reqwest::Client,
+    base: &str,
+    project: &str,
+    commit: &str,
+    dest: &Path,
+    max_bytes: u64,
+) -> Result<u64, FetchError> {
+    let parts: Vec<&str> = project.split('/').collect();
+    if !(2..=5).contains(&parts.len())
+        || !parts.iter().all(|p| valid_gitlab_segment(p))
+        || !valid_commit(commit)
+    {
+        return Err(FetchError::Io(format!(
+            "project hoặc commit không hợp lệ: {project}@{commit}"
+        )));
+    }
+    let name = parts[parts.len() - 1];
+    let url = format!(
+        "{}/{project}/-/archive/{commit}/{name}-{commit}.zip",
+        base.trim_end_matches('/')
+    );
+    download_zip(http, &url, dest, max_bytes).await
+}
+
+async fn download_zip(
+    http: &reqwest::Client,
+    url: &str,
+    dest: &Path,
+    max_bytes: u64,
+) -> Result<u64, FetchError> {
     let mut res = http
-        .get(&url)
+        .get(url)
         .send()
         .await
         .map_err(|e| FetchError::Network(e.to_string()))?;
@@ -284,5 +344,30 @@ mod tests {
         assert!(!valid_github_name(".."));
         assert!(valid_commit("0a3b8b708cf435f730a77453b8203fbff280d198"));
         assert!(!valid_commit("main"));
+    }
+
+    #[test]
+    fn gitlab_projects() {
+        assert_eq!(
+            gitlab_project("https://gitlab.com/acme/tools/notes.git/").as_deref(),
+            Some("acme/tools/notes")
+        );
+        assert_eq!(
+            gitlab_project("https://gitlab.com/a/b").as_deref(),
+            Some("a/b")
+        );
+        for bad in [
+            "https://gitlab.com/onlyone",
+            "https://gitlab.com/a/b/c/d/e/f",
+            "https://gitlab.com/a/../b",
+            "https://gitlab.com/a/-/b",
+            "https://gitlab.com/a/.hidden",
+            "https://gitlab.com/a/b?x=1",
+            "http://gitlab.com/a/b",
+            "https://gitlab.example.com/a/b",
+            "https://github.com/a/b",
+        ] {
+            assert_eq!(gitlab_project(bad), None, "{bad}");
+        }
     }
 }

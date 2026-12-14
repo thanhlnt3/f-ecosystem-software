@@ -3,7 +3,7 @@
 //! `Retry-After`.
 //!
 //! Dùng cửa sổ trượt xấp xỉ (hai cửa sổ cố định có trọng số), bộ đếm trong bộ nhớ của
-//! tiến trình. Khi chạy nhiều bản feco-server cần chuyển sang Valkey (QUESTIONS.md).
+//! tiến trình. Khi chạy nhiều bản veco-server cần chuyển sang Valkey (QUESTIONS.md).
 
 use std::{
     collections::HashMap,

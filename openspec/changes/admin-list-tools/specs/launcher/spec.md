@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Bổ sung cho capability `launcher`: quản trị viên mở thẳng từng mục quản trị từ F-Launcher.
+Bổ sung cho capability `launcher`: quản trị viên mở thẳng từng mục quản trị từ V-Launcher.
 
 ## ADDED Requirements
 
 ### Requirement: Menu mục quản trị
-Với tài khoản có vai trò quản trị, nút "Bảng quản trị" của F-Launcher SHALL mở một menu gồm trang chủ quản trị và các mục mà tài khoản được vào. Chọn một mục SHALL mở trang đó trong trình duyệt. F-Launcher MUST chỉ mở địa chỉ `https` hoặc của máy cục bộ.
+Với tài khoản có vai trò quản trị, nút "Bảng quản trị" của V-Launcher SHALL mở một menu gồm trang chủ quản trị và các mục mà tài khoản được vào. Chọn một mục SHALL mở trang đó trong trình duyệt. V-Launcher MUST chỉ mở địa chỉ `https` hoặc của máy cục bộ.
 
 #### Scenario: Mở hàng chờ duyệt
 - **GIVEN** quản trị viên có vai trò Người duyệt app

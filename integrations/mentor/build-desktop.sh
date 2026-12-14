@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Dựng app desktop Mentor cho Windows từ mã gốc và bản vá F-Eco (thay đổi mentor-integration).
+# Dựng app desktop Mentor cho Windows từ mã gốc và bản vá V-Eco (thay đổi mentor-integration).
 #
-#   integrations/mentor/build-desktop.sh <thư-mục-ra> <phiên-bản-F-Eco>
+#   integrations/mentor/build-desktop.sh <thư-mục-ra> <phiên-bản-V-Eco>
 #
 # 0. Quét Mentor tại đúng commit bằng scripts/scan-integration.sh (spec source-scan); dừng nếu có
 #    phát hiện critical chưa được cho phép trong scan-allow.toml.
 # 1. Tải Mentor đúng commit trong MENTOR_COMMIT, áp mentor-gateway.patch và mentor-app.patch.
 # 2. Chạy test của gateway (pytest) và của app (vitest), trừ khi MENTOR_SKIP_TESTS=1.
 # 3. Dựng app Tauri (--no-bundle) với VITE_API_BASE (mặc định http://localhost:8100/api) và
-#    tauri.feco.conf.json (bỏ địa chỉ cập nhật của Mentor: F-Launcher cập nhật qua TUF).
+#    tauri.feco.conf.json (bỏ địa chỉ cập nhật của Mentor: V-Launcher cập nhật qua TUF).
 # 4. Đóng gói Mentor.exe, NOTICE.md, SOURCE.txt thành <thư-mục-ra>/mentor-<phiên-bản>-windows-x64.zip.
 #
 # Cần: git, curl, uv, Node 22 + pnpm 9, Rust stable, Python 3.11+. Chạy trên Windows (CI: windows-latest).
@@ -58,7 +58,7 @@ mkdir -p "$pkg"
 cp apps/app/src-tauri/target/release/mentor-app.exe "$pkg/Mentor.exe"
 cp "$here/NOTICE.md" "$pkg/NOTICE.md"
 cp THIRD_PARTY_NOTICES.md "$pkg/THIRD_PARTY_NOTICES.md"
-printf 'Mentor: https://github.com/%s tại commit %s\nĐã áp bản vá integrations/mentor của F-Eco %s (đăng nhập bằng F-Eco).\nApp gọi gateway Mentor ở %s.\n' \
+printf 'Mentor: https://github.com/%s tại commit %s\nĐã áp bản vá integrations/mentor của V-Eco %s (đăng nhập bằng V-Eco).\nApp gọi gateway Mentor ở %s.\n' \
   "$repo" "$commit" "$version" "${MENTOR_API_BASE:-http://localhost:8100/api}" > "$pkg/SOURCE.txt"
 python -I - "$pkg" "$out/mentor-$version-windows-x64.zip" <<'EOF'
 import os, sys, zipfile

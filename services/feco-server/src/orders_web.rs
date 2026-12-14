@@ -6,7 +6,7 @@
 //! - `GET /orders/{id}/files/{file}`, `GET /orders/{id}/handover` (chỉ khi Hoàn tất và trả đủ);
 //! - `GET /policy/custom-build`: Điều khoản dịch vụ xây app (bản nháp, chờ luật sư rà soát).
 //!
-//! Đội F-Eco báo giá, bàn giao, trả lời và giải quyết tranh chấp qua `feco-catalog order-*` cho
+//! Đội V-Eco báo giá, bàn giao, trả lời và giải quyết tranh chấp qua `veco-catalog order-*` cho
 //! tới khi có bảng quản trị (nhóm 14).
 
 use std::{path::PathBuf, sync::Arc};
@@ -654,7 +654,7 @@ fn actor_label(lang: Lang, actor: &str) -> String {
     if actor.starts_with("customer:") {
         (if vi { "Bạn" } else { "You" }).into()
     } else if let Some(name) = actor.strip_prefix("team:") {
-        format!("{} ({name})", if vi { "Đội F-Eco" } else { "F-Eco team" })
+        format!("{} ({name})", if vi { "Đội V-Eco" } else { "V-Eco team" })
     } else {
         (if vi { "Hệ thống" } else { "System" }).into()
     }
@@ -870,7 +870,7 @@ async fn render_order(
                 author: match m.author.as_str() {
                     "team" => format!(
                         "{}{}",
-                        if vi { "Đội F-Eco" } else { "F-Eco team" },
+                        if vi { "Đội V-Eco" } else { "V-Eco team" },
                         if m.author_name.is_empty() {
                             String::new()
                         } else {
@@ -1229,9 +1229,9 @@ pub struct TermView {
 pub const TERMS: &[(&str, &str, &str, &str)] = &[
     (
         "Phạm vi công việc",
-        "Đội F-Eco chỉ làm những gì ghi trong phần \"Phạm vi\" của báo giá đã được chấp nhận. Những gì ghi trong \"Không bao gồm\", và mọi yêu cầu mới sau khi chấp nhận, cần báo giá bổ sung.",
+        "Đội V-Eco chỉ làm những gì ghi trong phần \"Phạm vi\" của báo giá đã được chấp nhận. Những gì ghi trong \"Không bao gồm\", và mọi yêu cầu mới sau khi chấp nhận, cần báo giá bổ sung.",
         "Scope of work",
-        "The F-Eco team builds only what the accepted quote lists under \"Scope\". Anything under \"Not included\", and any new request after acceptance, needs an additional quote.",
+        "The V-Eco team builds only what the accepted quote lists under \"Scope\". Anything under \"Not included\", and any new request after acceptance, needs an additional quote.",
     ),
     (
         "Báo giá, mốc và thanh toán",
@@ -1241,15 +1241,15 @@ pub const TERMS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "Bàn giao, nghiệm thu và sửa lỗi",
-        "Mỗi mốc được bàn giao qua F-Launcher dưới dạng app riêng tư chỉ bạn thấy, kèm ghi chú thay đổi và kết quả kiểm tra. Bạn nghiệm thu hoặc yêu cầu sửa trong 7 ngày; không phản hồi thì nền tảng nhắc, và mốc tự nghiệm thu sau 14 ngày. Mỗi mốc có số lượt sửa miễn phí ghi trong báo giá (mặc định 2); sửa thêm cần báo giá bổ sung.",
+        "Mỗi mốc được bàn giao qua V-Launcher dưới dạng app riêng tư chỉ bạn thấy, kèm ghi chú thay đổi và kết quả kiểm tra. Bạn nghiệm thu hoặc yêu cầu sửa trong 7 ngày; không phản hồi thì nền tảng nhắc, và mốc tự nghiệm thu sau 14 ngày. Mỗi mốc có số lượt sửa miễn phí ghi trong báo giá (mặc định 2); sửa thêm cần báo giá bổ sung.",
         "Delivery, acceptance and fixes",
-        "Each milestone is delivered through F-Launcher as a private app only you can see, with change notes and test results. You accept it or ask for changes within 7 days; without an answer the platform reminds you, and the milestone is accepted automatically after 14 days. Each milestone has the free revisions the quote states (2 by default); more changes need an additional quote.",
+        "Each milestone is delivered through V-Launcher as a private app only you can see, with change notes and test results. You accept it or ask for changes within 7 days; without an answer the platform reminds you, and the milestone is accepted automatically after 14 days. Each milestone has the free revisions the quote states (2 by default); more changes need an additional quote.",
     ),
     (
         "Quyền sở hữu mã nguồn",
-        "Quyền sở hữu hoặc quyền sử dụng mã nguồn theo đúng nội dung ghi trong báo giá bạn đã chấp nhận. Mã nguồn, spec, tài liệu và bản build chỉ được tải về khi đơn hoàn tất và đã thanh toán đủ; trước đó bạn chỉ chạy thử bản build qua F-Launcher. Thư viện bên thứ ba giữ giấy phép của chúng.",
+        "Quyền sở hữu hoặc quyền sử dụng mã nguồn theo đúng nội dung ghi trong báo giá bạn đã chấp nhận. Mã nguồn, spec, tài liệu và bản build chỉ được tải về khi đơn hoàn tất và đã thanh toán đủ; trước đó bạn chỉ chạy thử bản build qua V-Launcher. Thư viện bên thứ ba giữ giấy phép của chúng.",
         "Source code ownership",
-        "Ownership of, or the right to use, the source code is exactly as stated in the quote you accepted. The source, spec, documents and builds can be downloaded only once the order is completed and fully paid; before that you can only run the builds through F-Launcher. Third-party libraries keep their own licenses.",
+        "Ownership of, or the right to use, the source code is exactly as stated in the quote you accepted. The source, spec, documents and builds can be downloaded only once the order is completed and fully paid; before that you can only run the builds through V-Launcher. Third-party libraries keep their own licenses.",
     ),
     (
         "Hủy đơn và hoàn tiền",
@@ -1259,9 +1259,9 @@ pub const TERMS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "Tranh chấp",
-        "Bạn mở được tranh chấp cho một mốc trong 14 ngày sau khi bàn giao. Quản trị viên F-Eco phản hồi trong 2 ngày làm việc, căn cứ vào báo giá, spec và tin nhắn trong đơn. Kết quả là một trong: tiếp tục sửa, hoàn tiền một phần, hoặc hoàn toàn bộ tiền của mốc.",
+        "Bạn mở được tranh chấp cho một mốc trong 14 ngày sau khi bàn giao. Quản trị viên V-Eco phản hồi trong 2 ngày làm việc, căn cứ vào báo giá, spec và tin nhắn trong đơn. Kết quả là một trong: tiếp tục sửa, hoàn tiền một phần, hoặc hoàn toàn bộ tiền của mốc.",
         "Disputes",
-        "You can open a dispute about a milestone within 14 days of its delivery. An F-Eco administrator answers within 2 business days, based on the quote, the spec and the order's messages. The outcome is one of: continue fixing, a partial refund, or a full refund of the milestone.",
+        "You can open a dispute about a milestone within 14 days of its delivery. An V-Eco administrator answers within 2 business days, based on the quote, the spec and the order's messages. The outcome is one of: continue fixing, a partial refund, or a full refund of the milestone.",
     ),
 ];
 

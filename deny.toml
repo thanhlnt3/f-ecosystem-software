@@ -32,6 +32,10 @@ allow = [
     "MPL-2.0",
     "PostgreSQL",
     "0BSD",
+    # Chủ dự án cho phép 14/12/2026 (QUESTIONS.md 170), có trong VietPDF:
+    "IJG",
+    "CDLA-Permissive-2.0",
+    "Ubuntu-font-1.0",
 ]
 
 [advisories]

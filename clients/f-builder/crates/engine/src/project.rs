@@ -40,7 +40,7 @@ pub fn read_project_meta(text: &str) -> Result<ProjectMeta, ToolError> {
     };
     if found > FORMAT_VERSION {
         return Err(
-            ToolError::unsupported(format!("This project was made by a newer F-Builder (format {found}).")).with_remediation("Update F-Builder to open it.")
+            ToolError::unsupported(format!("This project was made by a newer V-Builder (format {found}).")).with_remediation("Update V-Builder to open it.")
         );
     }
     let reached = upgrade(&mut table, found, FIRST_FORMAT, FORMAT_STEPS).map_err(bad)?;

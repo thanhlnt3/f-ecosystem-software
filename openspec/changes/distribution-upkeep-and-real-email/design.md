@@ -28,11 +28,11 @@ Hàm đọc kho (`load`, không chặn hạn), rồi so thời gian còn lại c
 
 `main.rs` gọi hàm này lúc khởi động và mỗi 5 phút. Với timestamp 1 giờ, việc ký lại xảy ra khoảng mỗi 30 phút. Kết quả `Refreshed` hoặc `Resigned` được ghi log mức info, lỗi ghi mức error.
 
-## D3. F-Launcher
+## D3. V-Launcher
 
 Thêm biến thể `LauncherError::ExpiredMetadata(String)`. `classify` chọn biến thể này khi chi tiết lỗi chứa `ExpiredMetadata`. Nội dung hiển thị:
 
-> Dữ liệu phân phối của máy chủ đã hết hạn nên danh mục chưa cập nhật được. Các app đã cài vẫn mở được; F-Launcher sẽ tự thử lại. Nếu giờ trên máy tính đang sai, hãy chỉnh lại giờ.
+> Dữ liệu phân phối của máy chủ đã hết hạn nên danh mục chưa cập nhật được. Các app đã cài vẫn mở được; V-Launcher sẽ tự thử lại. Nếu giờ trên máy tính đang sai, hãy chỉnh lại giờ.
 
 `InvalidMetadata` chỉ hiện "Metadata phân phối không hợp lệ, đã từ chối". Chi tiết lỗi chỉ có trong `detail()`, dùng cho nhật ký và sự kiện bảo mật.
 
@@ -48,7 +48,7 @@ Trang Cửa hàng hiện thông báo này thay cho "Đang ngoại tuyến". Sự
 
 `AppState.reload`:
 
-- `ApiException` (máy chủ có trả lời) → `error_server`: "Máy chủ F-Eco đang gặp lỗi. Hãy thử lại sau ít phút.";
+- `ApiException` (máy chủ có trả lời) → `error_server`: "Máy chủ V-Eco đang gặp lỗi. Hãy thử lại sau ít phút.";
 - lỗi khác → `error_network` như cũ.
 
 `onResume`: nếu `error != null` thì gọi `reload()`; nếu không thì gọi `refreshLibrary()` như hiện nay.
@@ -59,10 +59,10 @@ Trang Cửa hàng hiện thông báo này thay cho "Đang ngoại tuyến". Sự
 
 - địa chỉ SMTP lấy theo thứ tự `FECO_SMTP_URL` → `.dev/smtp-url` → Mailpit;
 - địa chỉ gửi lấy theo thứ tự `FECO_EMAIL_FROM` → `.dev/smtp-from`;
-- có địa chỉ gửi thì đặt `COURIER_SMTP_FROM_ADDRESS` (Gmail yêu cầu địa chỉ gửi trùng tài khoản) và `COURIER_SMTP_FROM_NAME=F-Eco`;
+- có địa chỉ gửi thì đặt `COURIER_SMTP_FROM_ADDRESS` (Gmail yêu cầu địa chỉ gửi trùng tài khoản) và `COURIER_SMTP_FROM_NAME=V-Eco`;
 - không in URL SMTP ra log, vì URL chứa mật khẩu.
 
-**feco-server**:
+**veco-server**:
 
 - `FECO_SMTP_URL_FILE`: đọc URL SMTP từ tệp và cắt khoảng trắng, như `FECO_ADMIN_PASSWORD_FILE`;
 - `FECO_SMTP_URL` được ưu tiên nếu đặt cả hai;

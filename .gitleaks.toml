@@ -5,7 +5,7 @@
 useDefault = true
 
 [allowlist]
-description = "Khóa giả của test feco-codescan và E2E quét mã nguồn"
+description = "Khóa giả của test veco-codescan và E2E quét mã nguồn"
 paths = [
     '''crates/feco-codescan/src/rules\.rs''',
     '''crates/feco-codescan/tests/scan\.rs''',

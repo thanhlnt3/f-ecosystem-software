@@ -193,7 +193,7 @@ impl Momo {
         })
     }
 
-    /// Kiểm cấu hình bằng truy vấn một mã đơn ngẫu nhiên (`feco-catalog payments-check`). MoMo trả
+    /// Kiểm cấu hình bằng truy vấn một mã đơn ngẫu nhiên (`veco-catalog payments-check`). MoMo trả
     /// 42 ("đơn không tồn tại") khi chữ ký và mã đối tác đúng; mã khác được báo nguyên văn.
     pub async fn check(&self) -> Result<String, String> {
         let order_id = format!("fecocheck{}", uuid::Uuid::new_v4().simple());
@@ -253,7 +253,10 @@ impl Momo {
             .await?;
         Ok(match v["resultCode"].as_i64() {
             Some(0) => RefundStatus::Succeeded,
-            Some(1080 | 7000 | 7002) => RefundStatus::Processing,
+            // 99 (lỗi không xác định) hoặc không có mã: MoMo có thể đã hoàn. Không coi là thất bại
+            // (lệnh thất bại không tính vào tổng đã hoàn, dễ hoàn lần nữa); để quản trị viên kiểm tra
+            // (rà soát bảo mật thanh toán 12/12/2026).
+            Some(1080 | 7000 | 7002 | 99) | None => RefundStatus::Processing,
             _ => RefundStatus::Failed(format!("{}: {}", s(&v, "resultCode"), s(&v, "message"))),
         })
     }
@@ -504,7 +507,7 @@ mod tests {
         assert_eq!(m.base.as_str(), "https://test-payment.momo.vn/");
     }
 
-    /// `feco-catalog payments-check`: khóa đúng thì cổng báo đơn không tồn tại (42); khóa sai
+    /// `veco-catalog payments-check`: khóa đúng thì cổng báo đơn không tồn tại (42); khóa sai
     /// thì báo lỗi kèm mã của cổng.
     #[tokio::test]
     async fn check_tells_good_keys_from_bad() {

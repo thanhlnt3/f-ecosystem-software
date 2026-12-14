@@ -1,4 +1,4 @@
-// F-Builder headless bridge for Ghidra (our own clean-room implementation).
+// V-Builder headless bridge for Ghidra (our own clean-room implementation).
 //
 // Run as a Ghidra post-script: analyzeHeadless ... -postScript FBuilderBridge.java <descriptor>
 //
@@ -203,7 +203,7 @@ public class FBuilderBridge extends GhidraScript {
             throw new NotFound("the address is not in executable memory");
         }
         TimeoutTaskMonitor limit = TimeoutTaskMonitor.timeoutIn(CREATE_SECONDS, TimeUnit.SECONDS, monitor);
-        int tx = currentProgram.startTransaction("F-Builder: function on demand");
+        int tx = currentProgram.startTransaction("V-Builder: function on demand");
         Function f = null;
         try {
             if (currentProgram.getListing().getInstructionAt(a) == null) {

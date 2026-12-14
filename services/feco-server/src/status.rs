@@ -7,7 +7,7 @@
 //! - `/status` (HTML) và `/status.json` (cho công cụ giám sát) hiện tình trạng từng thành phần, tỉ
 //!   lệ sẵn sàng 24 giờ và 30 ngày, các sự cố trong 30 ngày.
 //!
-//! Trang chạy trong chính feco-server nên không hiện được khi máy chủ hay cơ sở dữ liệu ngừng hẳn;
+//! Trang chạy trong chính veco-server nên không hiện được khi máy chủ hay cơ sở dữ liệu ngừng hẳn;
 //! production cần thêm giám sát từ bên ngoài (docs/ops/status-and-backup.md).
 
 use std::sync::Arc;
@@ -142,7 +142,7 @@ pub async fn record(
     Ok(())
 }
 
-/// Một vòng kiểm tra (gọi mỗi phút từ feco-server).
+/// Một vòng kiểm tra (gọi mỗi phút từ veco-server).
 pub async fn run_once(state: &AppState) {
     let now = OffsetDateTime::now_utc();
     for (c, ok, latency, detail) in probe(state).await {

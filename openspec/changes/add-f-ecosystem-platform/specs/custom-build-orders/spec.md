@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Cho phép khách hàng trả tiền để đội ngũ F-Eco xây hộ một app con theo yêu cầu, qua một vòng đời đơn hàng minh bạch: yêu cầu, báo giá, thanh toán theo mốc, bàn giao, nghiệm thu.
+Cho phép khách hàng trả tiền để đội ngũ V-Eco xây hộ một app con theo yêu cầu, qua một vòng đời đơn hàng minh bạch: yêu cầu, báo giá, thanh toán theo mốc, bàn giao, nghiệm thu.
 
 ## ADDED Requirements
 
@@ -25,7 +25,7 @@ Khách hàng đã xác minh email SHALL gửi yêu cầu gồm: tên dự án, m
 - **THEN** thao tác bị từ chối vì không phải bước chuyển hợp lệ
 
 ### Requirement: Báo giá theo mốc
-Đội F-Eco SHALL gửi báo giá trong 3 ngày làm việc, gồm: phạm vi công việc, những gì không bao gồm, các mốc (mỗi mốc có sản phẩm bàn giao, số tiền bằng VND đã gồm thuế, thời hạn), số lượt sửa miễn phí của mỗi mốc (mặc định 2), và hạn hiệu lực của báo giá (mặc định 7 ngày). Mốc đầu tiên là tiền đặt cọc MUST không vượt quá 30% tổng giá.
+Đội V-Eco SHALL gửi báo giá trong 3 ngày làm việc, gồm: phạm vi công việc, những gì không bao gồm, các mốc (mỗi mốc có sản phẩm bàn giao, số tiền bằng VND đã gồm thuế, thời hạn), số lượt sửa miễn phí của mỗi mốc (mặc định 2), và hạn hiệu lực của báo giá (mặc định 7 ngày). Mốc đầu tiên là tiền đặt cọc MUST không vượt quá 30% tổng giá.
 
 #### Scenario: Khách chấp nhận báo giá
 - **GIVEN** báo giá 30.000.000 ₫ gồm ba mốc 9.000.000 ₫, 12.000.000 ₫ và 9.000.000 ₫
@@ -38,7 +38,7 @@ Khách hàng đã xác minh email SHALL gửi yêu cầu gồm: tên dự án, m
 
 #### Scenario: Thương lượng
 - **WHEN** khách hàng bấm "Đề nghị điều chỉnh" và ghi chú yêu cầu
-- **THEN** đơn vẫn ở trạng thái "Đã báo giá" và đội F-Eco nhận được đề nghị để gửi báo giá mới
+- **THEN** đơn vẫn ở trạng thái "Đã báo giá" và đội V-Eco nhận được đề nghị để gửi báo giá mới
 
 ### Requirement: Bắt đầu thực hiện sau khi đặt cọc
 Đơn SHALL chuyển sang "Đang thực hiện" chỉ sau khi thanh toán đặt cọc thành công theo capability `payments`. Thời hạn của các mốc MUST tính từ ngày đặt cọc thành công.
@@ -48,7 +48,7 @@ Khách hàng đã xác minh email SHALL gửi yêu cầu gồm: tên dự án, m
 - **THEN** đơn chuyển sang "Đang thực hiện" và khách hàng nhận email kèm lịch các mốc
 
 ### Requirement: Bàn giao mốc và nghiệm thu
-Mỗi mốc SHALL được bàn giao kèm bản build chạy được qua F-Launcher (dạng app riêng tư chỉ khách hàng thấy), ghi chú thay đổi, và kết quả kiểm tra theo spec. Khách hàng MUST nghiệm thu hoặc yêu cầu sửa trong 7 ngày; quá hạn mà không phản hồi, nền tảng gửi nhắc, và mốc tự nghiệm thu sau 14 ngày.
+Mỗi mốc SHALL được bàn giao kèm bản build chạy được qua V-Launcher (dạng app riêng tư chỉ khách hàng thấy), ghi chú thay đổi, và kết quả kiểm tra theo spec. Khách hàng MUST nghiệm thu hoặc yêu cầu sửa trong 7 ngày; quá hạn mà không phản hồi, nền tảng gửi nhắc, và mốc tự nghiệm thu sau 14 ngày.
 
 #### Scenario: Yêu cầu sửa trong giới hạn
 - **GIVEN** mốc 2 còn 2 lượt sửa miễn phí
@@ -65,10 +65,10 @@ Mỗi mốc SHALL được bàn giao kèm bản build chạy được qua F-Laun
 - **THEN** nền tảng tạo yêu cầu thanh toán cho mốc 3, hoặc chuyển đơn sang "Hoàn tất" nếu đó là mốc cuối
 
 ### Requirement: Kênh trao đổi trong đơn
-Mỗi đơn SHALL có luồng tin nhắn giữa khách hàng và đội F-Eco, đính kèm được tệp. Mọi tin nhắn MUST được lưu cùng đơn hàng để làm căn cứ khi có tranh chấp.
+Mỗi đơn SHALL có luồng tin nhắn giữa khách hàng và đội V-Eco, đính kèm được tệp. Mọi tin nhắn MUST được lưu cùng đơn hàng để làm căn cứ khi có tranh chấp.
 
 #### Scenario: Gửi tin nhắn
-- **WHEN** đội F-Eco hỏi khách hàng về quy trình nhập kho
+- **WHEN** đội V-Eco hỏi khách hàng về quy trình nhập kho
 - **THEN** khách hàng nhận thông báo và trả lời được ngay trong đơn
 
 ### Requirement: Bàn giao cuối và quyền sở hữu

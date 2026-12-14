@@ -66,7 +66,7 @@ pub(crate) fn problem(
     })
 }
 
-fn invalid(vi: impl Into<String>, en: impl Into<String>) -> DevError {
+pub(crate) fn invalid(vi: impl Into<String>, en: impl Into<String>) -> DevError {
     problem(StatusCode::BAD_REQUEST, "invalid_request", vi, en)
 }
 
@@ -274,6 +274,17 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect()
+}
+
+/// Tài khoản nhà phát triển theo mã (thay đổi integration-proposals).
+pub async fn account_by_id(db: &Db, id: Uuid) -> DevResult<Option<Account>> {
+    let row: Option<AccountRow> = sqlx::query_as(&format!(
+        "SELECT {ACCOUNT_COLUMNS} FROM developer_accounts a WHERE a.id = $1"
+    ))
+    .bind(id)
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(account_from))
 }
 
 /// Tài khoản nhà phát triển mà người dùng đang là thành viên.
@@ -549,7 +560,7 @@ pub async fn accept_invitation(
     Ok(())
 }
 
-/// Tạo token cho CLI `f-dev`. Giá trị token chỉ trả về một lần.
+/// Tạo token cho CLI `v-dev`. Giá trị token chỉ trả về một lần.
 pub async fn create_token(db: &Db, m: &Membership, name: &str) -> DevResult<String> {
     need_edit(m.role)?;
     let token = random_token("fdev_");
@@ -596,7 +607,7 @@ pub fn valid_redirect(uri: &str) -> bool {
     }
 }
 
-fn parse_redirects(text: &str) -> DevResult<Vec<String>> {
+pub(crate) fn parse_redirects(text: &str) -> DevResult<Vec<String>> {
     let uris: Vec<String> = text
         .split(|c: char| c.is_whitespace() || c == ',')
         .filter(|s| !s.is_empty())
@@ -646,6 +657,20 @@ pub async fn create_app(
 ) -> DevResult<CreatedApp> {
     m.need_agreement()?;
     need_edit(m.role)?;
+    let redirects = parse_redirects(redirects)?;
+    create_app_for(state, &m.account, app_id, name, server_side, &redirects).await
+}
+
+/// Tạo app và OAuth client cho `account`, không kiểm vai trò thành viên: dùng khi người duyệt
+/// duyệt một đề xuất tích hợp (thay đổi integration-proposals, design I5).
+pub async fn create_app_for(
+    state: &AppState,
+    account: &Account,
+    app_id: &str,
+    name: &str,
+    server_side: bool,
+    redirects: &[String],
+) -> DevResult<CreatedApp> {
     let app_id = app_id.trim();
     if !feco_manifest::valid_app_id(app_id) {
         return Err(invalid(
@@ -656,7 +681,6 @@ pub async fn create_app(
     if name.trim().is_empty() {
         return Err(invalid("Tên app là bắt buộc.", "An app name is required."));
     }
-    let redirects = parse_redirects(redirects)?;
     let taken: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM developer_apps WHERE app_id = $1)
              OR EXISTS (SELECT 1 FROM catalog_apps WHERE id = $1)",
@@ -682,8 +706,8 @@ pub async fn create_app(
             "token_endpoint_auth_method": if server_side { "client_secret_basic" } else { "none" },
             "subject_type": "pairwise",
             "metadata": {
-                "developer": m.account.display_name,
-                "developer_verified": m.account.domain_verified,
+                "developer": account.display_name,
+                "developer_verified": account.domain_verified,
                 "scopes": {},
             },
         }))
@@ -698,7 +722,7 @@ pub async fn create_app(
         "INSERT INTO developer_apps (app_id, account_id, client_id, name, kind) VALUES ($1, $2, $3, $4, $5)",
     )
     .bind(app_id)
-    .bind(m.account.id)
+    .bind(account.id)
     .bind(&client_id)
     .bind(name.trim())
     .bind(kind)
@@ -1301,7 +1325,7 @@ pub async fn release(
     let dev_app = app(&state.db, m, &info.app_id).await?;
 
     // OAuth client: chính sách quyền riêng tư và scope kèm mục đích lấy từ manifest, để màn hình
-    // đồng ý và trang F-Store hiện đúng điều app đã khai báo.
+    // đồng ý và trang V-Store hiện đúng điều app đã khai báo.
     let mut client = client_json(state, &dev_app.client_id).await?;
     let scopes: serde_json::Map<String, Value> = manifest
         .scopes
@@ -1370,7 +1394,7 @@ pub async fn release(
                 platform: platform.clone(),
                 size_bytes: (*size).max(0) as u64,
                 tuf_target: target,
-                // Ghi chú phát hành trong manifest là lịch sử thay đổi trên F-Store.
+                // Ghi chú phát hành trong manifest là lịch sử thay đổi trên V-Store.
                 changelog: manifest.release_notes.clone().unwrap_or_default(),
             },
         )
@@ -1448,8 +1472,8 @@ async fn sign_target(
         platform: platform.to_owned(),
         title: Some(manifest.name.clone()),
         entry,
-        // App không khai báo scope (ví dụ app mã nguồn mở không dùng F-SDK) không đăng nhập
-        // bằng F-Eco: launcher mở app mà không xin mã khởi chạy.
+        // App không khai báo scope (ví dụ app mã nguồn mở không dùng V-SDK) không đăng nhập
+        // bằng V-Eco: launcher mở app mà không xin mã khởi chạy.
         client_id: (!manifest.scopes.is_empty()).then(|| app.client_id.clone()),
         private,
         summary: some(&manifest.summary),
@@ -1637,7 +1661,7 @@ pub async fn record_activity(db: &Db, client_id: &str, subject: Uuid) {
     }
 }
 
-/// App báo một lần lỗi khi chạy (qua F-SDK).
+/// App báo một lần lỗi khi chạy (qua V-SDK).
 pub async fn record_crash(db: &Db, client_id: &str, version: &str) -> DevResult<bool> {
     let n = sqlx::query(
         "INSERT INTO app_crashes (app_id, version, day, count)

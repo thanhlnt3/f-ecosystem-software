@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  F-Builder MSI (WiX Toolset v5: `dotnet tool install -g wix`, plus the UI and Util extensions:
+  V-Builder MSI (WiX Toolset v5: `dotnet tool install -g wix`, plus the UI and Util extensions:
   `wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2`). Built by package.ps1:
 
     wix build f-builder.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext
@@ -8,29 +8,29 @@
       -d BinDir=... -d IconPath=... -d BannerBmp=... -d DialogBmp=... -d HasCli=1 -o out.msi
 
   Per-machine install with a setup wizard that names the version: Welcome, install folder
-  (Program Files\F-Builder by default, remembered for upgrades), Ready, a progress page, and a
-  Finish page with a ticked "Launch F-Builder" box. Installs a Start Menu shortcut and an
-  App Paths entry (Win+R "f-builder"), plus f-builder-cli when HasCli=1. No file types are
-  claimed: F-Builder opens anything, so it never takes over another app's default.
+  (Program Files\V-Builder by default, remembered for upgrades), Ready, a progress page, and a
+  Finish page with a ticked "Launch V-Builder" box. Installs a Start Menu shortcut and an
+  App Paths entry (Win+R "v-builder"), plus v-builder-cli when HasCli=1. No file types are
+  claimed: V-Builder opens anything, so it never takes over another app's default.
   `msiexec /qn` still installs silently.
 
-  UpgradeCode is fixed for F-Builder forever (generated once; never reuse another app's).
+  UpgradeCode is fixed for V-Builder forever (generated once; never reuse another app's).
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package
-      Name="F-Builder"
+      Name="V-Builder"
       Manufacturer="Learning Machines LLC"
       Version="$(var.Version)"
       UpgradeCode="8F69A8B5-4384-479B-B3FF-93C5374BCA51"
       Scope="perMachine"
       Compressed="yes"
       Language="1033">
-    <SummaryInformation Description="F-Builder: find out how any software works" Manufacturer="Learning Machines LLC" />
+    <SummaryInformation Description="V-Builder: find out how any software works" Manufacturer="Learning Machines LLC" />
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
     <MajorUpgrade AllowSameVersionUpgrades="yes"
-        DowngradeErrorMessage="A newer version of F-Builder is already installed." />
+        DowngradeErrorMessage="A newer version of V-Builder is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- MSI caches this icon using its Id as the filename. Advertised shortcuts to an
@@ -42,16 +42,16 @@
     <Property Id="ARPHELPLINK" Value="https://github.com/thanhlnt3/f-ecosystem-software/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="INSTALLFOLDER" Name="F-Builder" />
+      <Directory Id="INSTALLFOLDER" Name="V-Builder" />
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
 
     <!-- An upgrade installs where the user put the previous version (written by FBuilderApp). -->
     <Property Id="INSTALLFOLDER">
-      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\F-Builder" Name="InstallDir" Type="raw" />
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\V-Builder" Name="InstallDir" Type="raw" />
     </Property>
 
-    <Feature Id="Main" Title="F-Builder" Level="1">
+    <Feature Id="Main" Title="V-Builder" Level="1">
       <ComponentGroupRef Id="FBuilderFiles" />
     </Feature>
 
@@ -73,8 +73,8 @@
     <Property Id="FBuilderVersion" Value="$(var.DisplayVersion)" />
 
     <!-- Finish page: say where to find the app, and offer to start it (ticked by default). -->
-    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="F-Builder $(var.DisplayVersion) is installed. You can start it any time from the Start menu." />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch F-Builder" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="V-Builder $(var.DisplayVersion) is installed. You can start it any time from the Start menu." />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Launch V-Builder" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixShellExecTarget" Value="[#FBuilderExe]" />
     <!-- Runs in the wizard's own (unelevated) process, so the app starts as the user, not as admin. -->
@@ -84,22 +84,22 @@
   <Fragment>
     <ComponentGroup Id="FBuilderFiles" Directory="INSTALLFOLDER">
       <Component Id="FBuilderApp" Guid="60FCAC4D-3674-43B5-824E-D73D95F95627">
-        <File Id="FBuilderExe" Source="$(var.BinDir)\f-builder.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="F-Builder"
+        <File Id="FBuilderExe" Source="$(var.BinDir)\v-builder.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="V-Builder"
               Description="Find out how any software works, then craft your own" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
               Icon="FBuilderIcon.exe" IconIndex="0" />
         </File>
 
-        <!-- The "Open with" app list (any file) and the Run dialog (Win+R "f-builder"). -->
-        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\f-builder.exe" Name="FriendlyAppName" Value="F-Builder" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\f-builder.exe\shell\open\command" Value="&quot;[#FBuilderExe]&quot; &quot;%1&quot;" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\f-builder.exe" Value="[#FBuilderExe]" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\F-Builder" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+        <!-- The "Open with" app list (any file) and the Run dialog (Win+R "v-builder"). -->
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\v-builder.exe" Name="FriendlyAppName" Value="V-Builder" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\v-builder.exe\shell\open\command" Value="&quot;[#FBuilderExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\v-builder.exe" Value="[#FBuilderExe]" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\V-Builder" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
 <?if $(var.HasCli) = 1 ?>
       <Component Id="FBuilderCli">
-        <File Id="FBuilderCliExe" Source="$(var.BinDir)\f-builder-cli.exe" KeyPath="yes" />
+        <File Id="FBuilderCliExe" Source="$(var.BinDir)\v-builder-cli.exe" KeyPath="yes" />
       </Component>
 <?endif?>
     </ComponentGroup>

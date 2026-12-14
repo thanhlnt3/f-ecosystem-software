@@ -106,7 +106,7 @@ pub fn specs() -> Vec<ToolSpec> {
         spec(
             "engines_apktool_check",
             "Is Apktool available?",
-            "Report whether Apktool is installed (Settings path, managed engine store, then PATH) and its version. F-Builder's built-in resource and manifest decoders need nothing installed; Apktool is optional.",
+            "Report whether Apktool is installed (Settings path, managed engine store, then PATH) and its version. V-Builder's built-in resource and manifest decoders need nothing installed; Apktool is optional.",
             "Check whether the optional Apktool helper is installed.",
             Android,
             e.union(Effects::LAUNCHES_PROCESS),
@@ -1236,7 +1236,7 @@ fn engines_apktool_check(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput,
     let summary = match (&found, &version) {
         (Some(p), Some(v)) => format!("Apktool {v} is available at {}. The built-in decoder is used by default and needs nothing installed.", p.display()),
         (Some(p), None) => format!("Apktool was found at {} but did not report a version. The built-in decoder works without it.", p.display()),
-        (None, _) => "Apktool is not installed. That's fine: android_resources_read and android_package_show use F-Builder's built-in decoders.".into(),
+        (None, _) => "Apktool is not installed. That's fine: android_resources_read and android_package_show use V-Builder's built-in decoders.".into(),
     };
     let b = builder(ctx, "engines_apktool_check", Subject { kind: "engine".into(), sha256: None, name: Some("apktool".into()) }, json!({}))
         .result(json!({

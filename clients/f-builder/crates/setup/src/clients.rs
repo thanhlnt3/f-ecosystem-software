@@ -250,7 +250,9 @@ pub fn is_owned_entry(entry: &serde_json::Value) -> bool {
     let Some(cmd) = entry_command(entry) else { return false };
     let Some((program, args)) = cmd.split_first() else { return false };
     let file = program.rsplit(['/', '\\']).next().unwrap_or_default();
-    (file == "f-builder-cli" || file.eq_ignore_ascii_case("f-builder-cli.exe")) && args.first().is_some_and(|a| a == "mcp")
+    // f-builder-cli: the name before the V-Eco rename, still in configs written by older versions.
+    let ours = ["v-builder-cli", "f-builder-cli"].iter().any(|n| file == *n || file.eq_ignore_ascii_case(&format!("{n}.exe")));
+    ours && args.first().is_some_and(|a| a == "mcp")
 }
 
 /// Every supported client, resolved for `host`.
@@ -452,7 +454,7 @@ pub fn clients(host: &Host) -> Vec<Client> {
         }
         if c.id == "dsh" {
             c.manual = Some(
-                "Add an MCP client entry for a stdio server named f-builder whose command is the path of f-builder-cli with the argument `mcp`, using the harness's own configuration commands.",
+                "Add an MCP client entry for a stdio server named f-builder whose command is the path of v-builder-cli with the argument `mcp`, using the harness's own configuration commands.",
             );
         }
     }
@@ -517,10 +519,10 @@ mod tests {
 
     #[test]
     fn ownership() {
-        assert!(is_owned_entry(&json!({"command": "/opt/bin/f-builder-cli", "args": ["mcp"]})));
+        assert!(is_owned_entry(&json!({"command": "/opt/bin/v-builder-cli", "args": ["mcp"]})));
         assert!(is_owned_entry(&json!({"command": "C:\\x\\f-builder-cli.exe", "args": ["mcp", "--all-tools"]})));
         assert!(is_owned_entry(&json!({"type": "local", "command": ["/b/f-builder-cli", "mcp"]})));
-        assert!(!is_owned_entry(&json!({"command": "npx", "args": ["f-builder-cli", "mcp"]})));
+        assert!(!is_owned_entry(&json!({"command": "npx", "args": ["v-builder-cli", "mcp"]})));
         assert!(!is_owned_entry(&json!({"command": "/b/f-builder-cli", "args": ["doctor"]})));
         assert!(!is_owned_entry(&json!({"url": "http://x"})));
     }

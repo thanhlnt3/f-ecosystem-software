@@ -89,7 +89,7 @@
       "minimum": 0
     },
     "deep_used": {
-      "description": "A run read the reference deeply (its code, unpacked or decompiled). Never cleared: what such\na run learned stays in the app, which is for private use and isn't submitted to F-Store.",
+      "description": "A run read the reference deeply (its code, unpacked or decompiled). Never cleared: what such\na run learned stays in the app, which is for private use and isn't submitted to V-Store.",
       "type": "boolean"
     },
     "generate_assets": {

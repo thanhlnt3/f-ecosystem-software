@@ -25,7 +25,7 @@ Thanh bên của launcher SHALL có hai chế độ: đầy đủ (icon và ch�
 - **THEN** thanh bên đầy đủ và các cài đặt khác giữ nguyên
 
 ### Requirement: Icon ở thanh bên thu gọn
-Ở chế độ thu gọn, mỗi icon SHALL có tooltip ghi tên mục. Số thông báo chưa đọc và số bản cập nhật SHALL hiện thành huy hiệu ở góc icon (trên 9 thì ghi "9+"). Mọi chức năng của chế độ đầy đủ MUST vẫn dùng được: Thư viện, Cửa hàng, Thông báo, Cài đặt, đồng bộ, F-Eco trên web, bảng quản trị, cổng nhà phát triển, ví F-Coin, đăng nhập, đăng xuất.
+Ở chế độ thu gọn, mỗi icon SHALL có tooltip ghi tên mục. Số thông báo chưa đọc và số bản cập nhật SHALL hiện thành huy hiệu ở góc icon (trên 9 thì ghi "9+"). Mọi chức năng của chế độ đầy đủ MUST vẫn dùng được: Thư viện, Cửa hàng, Thông báo, Cài đặt, đồng bộ, V-Eco trên web, bảng quản trị, cổng nhà phát triển, ví V-Coin, đăng nhập, đăng xuất.
 
 #### Scenario: Huy hiệu thông báo
 - **GIVEN** thanh bên thu gọn và có 12 thông báo chưa đọc
@@ -56,8 +56,8 @@ Launcher SHALL hiện app web (target TUF nền tảng `web` có `web_url` trong
 - **THEN** trình duyệt mặc định mở `http://localhost:3000/auth/feco` và Thư viện ghi lần mở
 
 ### Requirement: Địa chỉ app web an toàn
-`web_url` MUST chỉ lấy từ metadata đã xác minh và MUST là địa chỉ HTTPS, hoặc `http://localhost`, `http://127.0.0.1`, không chứa thông tin đăng nhập. Địa chỉ khác thì `feco-tuf` MUST từ chối khi phát hành và launcher MUST không mở mà báo lỗi.
+`web_url` MUST chỉ lấy từ metadata đã xác minh và MUST là địa chỉ HTTPS, hoặc `http://localhost`, `http://127.0.0.1`, không chứa thông tin đăng nhập. Địa chỉ khác thì `veco-tuf` MUST từ chối khi phát hành và launcher MUST không mở mà báo lỗi.
 
 #### Scenario: Địa chỉ không an toàn
 - **WHEN** nhà vận hành phát hành app web với `web_url` là `http://example.com/app`
-- **THEN** `feco-tuf publish` từ chối và kho TUF không đổi
+- **THEN** `veco-tuf publish` từ chối và kho TUF không đổi

@@ -1046,7 +1046,7 @@ mod tests {
         core.sign_in_fix = super::super::adapter_for("copilot").sign_in_fix();
         core.start();
         let output = events(core.line(r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"Authentication required"}}"#));
-        assert!(matches!(&output[0], AgentEvent::Error { remediation: Some(fix), .. } if fix.contains("copilot login") && fix.contains("restart F-Builder")));
+        assert!(matches!(&output[0], AgentEvent::Error { remediation: Some(fix), .. } if fix.contains("copilot login") && fix.contains("restart V-Builder")));
     }
 
     #[test]
@@ -1295,7 +1295,7 @@ printf '{"jsonrpc":"2.0","id":%s,"result":{"stopReason":"end_turn"}}\n' "$prompt
 "#;
         std::fs::write(&program, script).unwrap();
         std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let mcp = McpCommand { command: "f-builder-cli".into(), args: vec!["mcp".into()], notes: None };
+        let mcp = McpCommand { command: "v-builder-cli".into(), args: vec!["mcp".into()], notes: None };
         let mut c = AcpConversation::new("Scripted ACP", "gemini-cli", program.display().to_string(), vec![recovery.into()], dir.path().into(), mcp, None)
             .with_preamble("P:".into());
         let finish = |c: &mut AcpConversation| {

@@ -704,7 +704,7 @@ async fn app_icon_is_signed_with_its_targets() {
         .await;
     let other = "notes-1.0.0-windows-x64.zip";
     fixture.publish(other, "notes", "1.0.0", b"Notes").await;
-    let png = include_bytes!("../../../assets/logos/kibi-128.png");
+    let png = include_bytes!("../../../assets/logos/f-launcher-128.png");
     let icon = feco_tuf::repo::icon_from_png(png).unwrap();
     assert!(feco_tuf::repo::icon_from_png(b"GIF89a").is_err());
     let mut big = png.to_vec();

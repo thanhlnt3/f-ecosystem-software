@@ -2,18 +2,18 @@
 
 ## 1. Metadata và manifest (`developer-portal`)
 
-- [x] 1.1 `TargetMeta` thêm `summary`, `category`, `developer`, `source`, `terminal` (không bắt buộc); `feco-tuf publish` nhận cờ tương ứng; xác minh metadata cũ vẫn đọc được
+- [x] 1.1 `TargetMeta` thêm `summary`, `category`, `developer`, `source`, `terminal` (không bắt buộc); `veco-tuf publish` nhận cờ tương ứng; xác minh metadata cũ vẫn đọc được
   - Đã xác minh:
     - unit test `display_fields_are_optional` (`crates/feco-tuf`): metadata của bản 1.0 vẫn đọc được, trường rỗng không được ghi ra;
-    - `feco-tuf publish --summary --category --developer --source --terminal` ký năm app của danh mục dev.
+    - `veco-tuf publish --summary --category --developer --source --terminal` ký năm app của danh mục dev.
   - `TargetMeta` không từ chối trường lạ, nên launcher 1.0 bỏ qua các trường mới. Chưa chạy thử launcher 1.0 với kho mới.
 - [x] 1.2 `f-app.toml` thêm `source` (HTTPS) và `terminal`; xác minh bằng unit test của `feco-manifest`
   - Đã xác minh: unit test `source_and_terminal` gồm `source` http bị từ chối với đúng thông báo của spec, và `terminal` sai kiểu.
 - [x] 1.3 Máy chủ ghi thông tin hiển thị khi ký target; xác minh bằng E2E phát hành rồi đọc target TUF
   - Đã xác minh: E2E `child_app_integration_end_to_end`. Manifest có `summary`, `category`, `source`; sau khi duyệt và phát hành, launcher đồng bộ và đọc được đủ các trường từ target đã ký, kể cả `developer` lấy từ danh mục.
   - App không khai scope thì target không có `client_id` (`developer.rs`, `sign_target`).
-- [x] 1.4 `f-dev pack` từ chối gói có `source` mà thiếu giấy phép gốc; xác minh bằng unit test
-  - Đã xác minh, unit test của `f-dev`:
+- [x] 1.4 `v-dev pack` từ chối gói có `source` mà thiếu giấy phép gốc; xác minh bằng unit test
+  - Đã xác minh, unit test của `v-dev`:
     - `source_package_needs_upstream_license`: gói chỉ có `kibi.exe` bị từ chối, không tạo zip; có `licenses/LICENSE-*` thì đạt;
     - `license_file_names`;
     - `terminal_app_with_scopes_on_macos_warns`.
@@ -49,27 +49,27 @@
 
 ## 3. App mới và hướng dẫn
 
-- [x] 3.1 App mẫu dùng F-SDK `examples/apps/f-notes` (Ghi chú) và `examples/apps/f-timer` (Bấm giờ); xác minh bằng unit test và mở từ launcher
+- [x] 3.1 App mẫu dùng V-SDK `examples/apps/f-notes` (Ghi chú) và `examples/apps/f-timer` (Bấm giờ); xác minh bằng unit test và mở từ launcher
   - Đã xác minh:
     - unit test của `f-notes` (thêm, sửa, tìm, xóa, lưu, file hỏng), `f-timer` (bấm giờ, vòng, hẹn giờ chuyển pha, định dạng, thống kê) và `feco-sample-common`;
     - Ghi chú cài từ launcher; chạy ở chế độ khách thì tạo và tự lưu ghi chú.
-  - Đăng nhập qua mã khởi chạy dùng `fsdk::session`, cùng đường F-SDK mà E2E `child_app_integration_end_to_end` đã kiểm. Lần đầu chưa đồng ý quyền thì F-SDK mở trình duyệt.
+  - Đăng nhập qua mã khởi chạy dùng `fsdk::session`, cùng đường V-SDK mà E2E `child_app_integration_end_to_end` đã kiểm. Lần đầu chưa đồng ý quyền thì V-SDK mở trình duyệt.
 - [x] 3.2 `scripts/dev-apps.sh`: đưa app mẫu và app từ GitHub (tải đúng tag/commit, dựng, đóng gói kèm giấy phép gốc, ký TUF, ghi danh mục) vào môi trường dev; xác minh bằng chạy với kibi, bottom, eframe template
   - Đã xác minh: `scripts/dev-apps.sh all` ký và ghi danh mục cho f-notes, f-timer, kibi 0.3.3, bottom 0.15.0, eframe template (commit `f108546`). Chạy lại thì bỏ qua phiên bản đã có.
-  - Mã nguồn dựng ngoài repo (`~/.feco-dev-ext`): dựng trong repo thì Cargo coi là thành viên workspace, và `git describe` của kibi đọc nhầm tag F-Eco.
+  - Mã nguồn dựng ngoài repo (`~/.feco-dev-ext`): dựng trong repo thì Cargo coi là thành viên workspace, và `git describe` của kibi đọc nhầm tag V-Eco.
 - [x] 3.3 `docs/github-apps.md` và mục mới trong `docs/integration-guide.md`; README cập nhật
   - Đã xác minh:
     - `docs/github-apps.md` có 11 mục, theo đúng các bước đã làm với ba app;
-    - `integration-guide.md` có thêm `source`, `terminal`, `f-dev pack`, mục 13 "App hiển thị thế nào trong F-Launcher";
+    - `integration-guide.md` có thêm `source`, `terminal`, `v-dev pack`, mục 13 "App hiển thị thế nào trong V-Launcher";
     - README bước 6 có thêm mục 9 và 10; CHANGELOG có mục "Chưa phát hành".
 
 ## 4. Trang chi tiết app (`launcher`, `developer-portal`)
 
-- [x] 4.1 `TargetMeta` và manifest thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`; máy chủ ký các trường này và ghi `release_notes` vào lịch sử thay đổi F-Store; xác minh bằng unit test manifest và E2E phát hành
+- [x] 4.1 `TargetMeta` và manifest thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`; máy chủ ký các trường này và ghi `release_notes` vào lịch sử thay đổi V-Store; xác minh bằng unit test manifest và E2E phát hành
   - Đã xác minh:
     - unit test `website_features_release_notes`: 13 dòng `features` bị từ chối đúng thông báo của spec; `website` không phải https bị từ chối; dòng rỗng, quá 120 ký tự, sai kiểu đều báo lỗi;
-    - unit test `display_fields_are_optional` của `feco-tuf`;
-    - E2E `child_app_integration_end_to_end`: target đã ký có `website`, hai `features`, `release_notes`, `license`, `released_at` và danh sách nền tảng; trang F-Store của app hiện "Bản đầu tiên" trong lịch sử thay đổi.
+    - unit test `display_fields_are_optional` của `veco-tuf`;
+    - E2E `child_app_integration_end_to_end`: target đã ký có `website`, hai `features`, `release_notes`, `license`, `released_at` và danh sách nền tảng; trang V-Store của app hiện "Bản đầu tiên" trong lịch sử thay đổi.
 - [x] 4.2 `library::neighbors`, `platform_label`, danh sách nền tảng của cùng phiên bản; xác minh bằng unit test
   - Đã xác minh: unit test `previous_and_next_follow_the_shown_order` (scenario "Duyệt lần lượt": app đầu không có "Trước", app cuối không có "Sau") và `platform_labels_and_dates`. Danh sách nền tảng được kiểm trong E2E 4.1.
 - [x] 4.3 Trang chi tiết trong launcher: bấm vào ô hoặc hàng để mở; phần đầu, giới thiệu, tính năng, có gì mới, bảng thông tin; nút hành động theo trạng thái; nút và phím chuyển app trước, sau; Esc quay lại; xác minh bằng chạy thử trên Windows

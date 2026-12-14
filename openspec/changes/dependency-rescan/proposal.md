@@ -2,7 +2,7 @@
 
 ## Why
 
-Rà soát ngày 23/11/2026: quét lại toàn bộ app con trong kho bằng `feco-codescan`. Không app nào có phát hiện `critical`, nhưng có lỗ hổng thư viện **công bố sau khi app đã phát hành**:
+Rà soát ngày 23/11/2026: quét lại toàn bộ app con trong kho bằng `veco-codescan`. Không app nào có phát hiện `critical`, nhưng có lỗ hổng thư viện **công bố sau khi app đã phát hành**:
 
 - Mentor: `pypdf` 6.21.3 (3 lỗ hổng HIGH) và `soupsieve` 2.10 (2 HIGH);
 - eframe-template, Mentor: `url` 2.5.8 (RUSTSEC-2026-0592, công bố 20/11);
@@ -11,9 +11,9 @@ Rà soát ngày 23/11/2026: quét lại toàn bộ app con trong kho bằng `fec
 Hệ thống hiện không tự phát hiện được những trường hợp này:
 
 1. **Quét lại 7 ngày một lần chỉ quét gói** (mã độc, chữ ký), không tra lại lỗ hổng thư viện của mã nguồn đã nộp. Lỗ hổng mới công bố sau khi duyệt sẽ không ai biết.
-2. **Cảnh báo quản trị** (`admin_alerts`) chỉ được gửi qua email và đọc được bằng `feco-catalog`, không có trong bảng quản trị.
-3. **App tích hợp từ bên ngoài** (Mentor, ThesisAI) chỉ được quét khi có commit mới đẩy lên repo F-Eco. Không đẩy gì thì không quét lại.
-4. **E2E ghi vào CSDL dev** khi không đặt `FECO_E2E_DATABASE_URL`. Hệ quả là khoảng 270 app thử nằm trên F-Store dev; đã dọn ngày 23/11/2026, có sao lưu.
+2. **Cảnh báo quản trị** (`admin_alerts`) chỉ được gửi qua email và đọc được bằng `veco-catalog`, không có trong bảng quản trị.
+3. **App tích hợp từ bên ngoài** (Mentor, ThesisAI) chỉ được quét khi có commit mới đẩy lên repo V-Eco. Không đẩy gì thì không quét lại.
+4. **E2E ghi vào CSDL dev** khi không đặt `FECO_E2E_DATABASE_URL`. Hệ quả là khoảng 270 app thử nằm trên V-Store dev; đã dọn ngày 23/11/2026, có sao lưu.
 
 ## What Changes
 

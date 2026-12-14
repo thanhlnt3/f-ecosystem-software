@@ -9,7 +9,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [[bin]]
-name = "feco-codescan"
+name = "veco-codescan"
 path = "src/main.rs"
 
 [dependencies]

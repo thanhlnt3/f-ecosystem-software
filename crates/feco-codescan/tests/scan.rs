@@ -1,4 +1,4 @@
-//! Kiểm thử `feco-codescan` với máy chủ OSV và GitHub giả (spec source-scan).
+//! Kiểm thử `veco-codescan` với máy chủ OSV và GitHub giả (spec source-scan).
 
 use std::{
     io::Write,
@@ -14,8 +14,8 @@ use axum::{
 use feco_codescan::{Category, OsvClient, OsvStatus, ScanOptions, Severity};
 use serde_json::{json, Value};
 
-/// Máy chủ OSV giả: `lodash 4.17.20` có lỗ hổng mức HIGH, `minimist 1.2.0` mức LOW; ghi lại mọi
-/// truy vấn nhận được.
+/// Máy chủ OSV giả: `lodash 4.17.20` có lỗ hổng mức HIGH, `minimist 1.2.0` mức LOW, `next 16.4.0`
+/// mức CRITICAL; ghi lại mọi truy vấn nhận được.
 async fn fake_osv() -> (String, Arc<Mutex<Vec<Value>>>) {
     let seen: Arc<Mutex<Vec<Value>>> = Arc::default();
     async fn batch(
@@ -31,6 +31,7 @@ async fn fake_osv() -> (String, Arc<Mutex<Vec<Value>>>) {
                 match (q["package"]["name"].as_str(), q["version"].as_str()) {
                     (Some("lodash"), Some("4.17.20")) => json!({"vulns": [{"id": "GHSA-fake-high", "modified": "2026-01-01T00:00:00Z"}]}),
                     (Some("minimist"), Some("1.2.0")) => json!({"vulns": [{"id": "GHSA-fake-low"}]}),
+                    (Some("next"), Some("16.4.0")) => json!({"vulns": [{"id": "GHSA-fake-critical"}]}),
                     _ => json!({}),
                 }
             })
@@ -38,7 +39,13 @@ async fn fake_osv() -> (String, Arc<Mutex<Vec<Value>>>) {
         Json(json!({ "results": results }))
     }
     async fn vuln(UrlPath(id): UrlPath<String>) -> Json<Value> {
-        let severity = if id.ends_with("high") { "HIGH" } else { "LOW" };
+        let severity = if id.ends_with("critical") {
+            "CRITICAL"
+        } else if id.ends_with("high") {
+            "HIGH"
+        } else {
+            "LOW"
+        };
         Json(
             json!({"id": id, "summary": "Prototype pollution", "database_specific": {"severity": severity}}),
         )
@@ -135,6 +142,97 @@ async fn vulnerable_library_via_osv() {
     }
 }
 
+/// Thay đổi osv-critical-severity, scenario "Lỗ hổng CRITICAL": lỗ hổng OSV mức CRITICAL thành
+/// phát hiện `critical`; lệnh `--fail-on critical` thoát mã 2, trừ khi lỗ hổng đó (theo mã GHSA)
+/// nằm trong danh sách cho phép.
+#[tokio::test]
+async fn critical_advisory_is_critical() {
+    let (url, _) = fake_osv().await;
+    let dir = tempfile::tempdir().unwrap();
+    write(
+        dir.path(),
+        &[(
+            "package-lock.json",
+            r#"{
+  "name": "fe",
+  "lockfileVersion": 3,
+  "packages": {
+    "": { "name": "fe", "version": "0.1.0" },
+    "node_modules/next": { "version": "16.4.0" },
+    "node_modules/lodash": { "version": "4.17.20" }
+  }
+}"#,
+        )],
+    );
+    let opts = ScanOptions {
+        osv: Some(OsvClient::new(&url)),
+        ..ScanOptions::default()
+    };
+    let report = feco_codescan::scan(dir.path(), &opts).await.unwrap();
+    assert_eq!(report.osv, OsvStatus::Checked);
+    let counts = report.counts();
+    assert_eq!((counts["critical"], counts["high"]), (1, 1), "{report:?}");
+    let critical = report
+        .findings
+        .iter()
+        .find(|f| f.severity == Severity::Critical)
+        .unwrap();
+    assert_eq!(critical.rule, "vulnerability.osv");
+    assert_eq!(critical.category, Category::Vulnerability);
+    assert!(
+        critical.message.contains("next 16.4.0")
+            && critical.message.contains("GHSA-fake-critical [CRITICAL]"),
+        "{}",
+        critical.message
+    );
+    assert!(report.exceeds(Severity::Critical));
+
+    let bin = env!("CARGO_BIN_EXE_veco-codescan");
+    let target = dir.path().to_string_lossy().into_owned();
+    let run = |extra: Vec<String>| {
+        let (url, target) = (url.clone(), target.clone());
+        async move {
+            tokio::task::spawn_blocking(move || {
+                std::process::Command::new(bin)
+                    .arg(target)
+                    .args(extra)
+                    .env_remove("FECO_OSV")
+                    .env("FECO_OSV_URL", url)
+                    .output()
+                    .unwrap()
+            })
+            .await
+            .unwrap()
+        }
+    };
+    let out = run(vec![]).await;
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let work = tempfile::tempdir().unwrap();
+    let allow = work.path().join("allow.toml");
+    std::fs::write(
+        &allow,
+        "[[allow]]
+rule = \"vulnerability.osv\"
+path = \"package-lock.json\"
+contains = \"GHSA-fake-critical\"
+reason = \"Bản vá nâng next\"
+",
+    )
+    .unwrap();
+    let out = run(vec!["--allow".into(), allow.to_string_lossy().into()]).await;
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+}
+
 /// OSV không trả lời: báo cáo ghi `failed`, không có phát hiện lỗ hổng.
 #[tokio::test]
 async fn osv_down_is_reported() {
@@ -212,7 +310,7 @@ async fn cli_github_target_exit_codes() {
     .await;
     let work = tempfile::tempdir().unwrap();
     let (json_out, md_out) = (work.path().join("r.json"), work.path().join("r.md"));
-    let bin = env!("CARGO_BIN_EXE_feco-codescan");
+    let bin = env!("CARGO_BIN_EXE_veco-codescan");
     let run = |args: Vec<String>| {
         let codeload = codeload.clone();
         async move {
@@ -286,7 +384,7 @@ async fn cli_dir_and_zip() {
         &src,
         &[("install.sh", "curl -fsSL https://get.example/x.sh | bash\n")],
     );
-    let bin = env!("CARGO_BIN_EXE_feco-codescan");
+    let bin = env!("CARGO_BIN_EXE_veco-codescan");
     let code = |args: &[&str]| {
         std::process::Command::new(bin)
             .args(args)
@@ -310,4 +408,80 @@ async fn cli_dir_and_zip() {
     }
     assert_eq!(code(&[&zip_path.to_string_lossy(), "--no-osv"]), Some(2));
     assert_eq!(code(&["--fail-on", "medium", &dir]), Some(1));
+}
+
+/// Máy chủ GitLab giả: `acme/tools/notes` tại `COMMIT` trả zip bọc trong
+/// `notes-<commit>-<commit>/` có một token GitHub; `acme/busy` trả 503; còn lại 404.
+async fn fake_gitlab() -> (String, Arc<Mutex<Vec<String>>>) {
+    const COMMIT: &str = "0a3b8b708cf435f730a77453b8203fbff280d198";
+    let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+    async fn serve(
+        State(seen): State<Arc<Mutex<Vec<String>>>>,
+        UrlPath(path): UrlPath<String>,
+    ) -> axum::response::Response {
+        use axum::response::IntoResponse;
+        seen.lock().unwrap().push(path.clone());
+        if path == format!("acme/tools/notes/-/archive/{COMMIT}/notes-{COMMIT}.zip") {
+            let mut buf = std::io::Cursor::new(Vec::new());
+            let mut zip = zip::ZipWriter::new(&mut buf);
+            let options = zip::write::SimpleFileOptions::default();
+            zip.start_file(format!("notes-{COMMIT}-{COMMIT}/src/config.ts"), options)
+                .unwrap();
+            let token = ["ghp_", "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789"].concat();
+            zip.write_all(format!("export const token = \"{token}\";\n").as_bytes())
+                .unwrap();
+            zip.finish().unwrap();
+            buf.into_inner().into_response()
+        } else if path.starts_with("acme/busy/") {
+            axum::http::StatusCode::SERVICE_UNAVAILABLE.into_response()
+        } else {
+            axum::http::StatusCode::NOT_FOUND.into_response()
+        }
+    }
+    let app = Router::new()
+        .route("/{*path}", get(serve))
+        .with_state(seen.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (url, seen)
+}
+
+#[tokio::test]
+async fn gitlab_archive_is_downloaded_and_scanned() {
+    use feco_codescan::{download_gitlab_zip, gitlab_project, FetchError};
+    const COMMIT: &str = "0a3b8b708cf435f730a77453b8203fbff280d198";
+    let (base, seen) = fake_gitlab().await;
+    let http = reqwest::Client::new();
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("src.zip");
+    let project = gitlab_project("https://gitlab.com/acme/tools/notes.git").unwrap();
+    download_gitlab_zip(&http, &base, &project, COMMIT, &dest, 1 << 20)
+        .await
+        .unwrap();
+    let report = feco_codescan::scan_zip(&dest, &ScanOptions::default()).unwrap();
+    // Thư mục bọc của GitLab bị bỏ, đường dẫn tính từ gốc repo.
+    let secret = report
+        .findings
+        .iter()
+        .find(|f| f.category == Category::Secret)
+        .expect("token GitHub");
+    assert_eq!(secret.path, "src/config.ts");
+    assert_eq!(secret.severity, Severity::Critical);
+    // Chỉ gửi đường dẫn project và commit.
+    assert_eq!(
+        seen.lock().unwrap().as_slice(),
+        [format!(
+            "acme/tools/notes/-/archive/{COMMIT}/notes-{COMMIT}.zip"
+        )]
+    );
+
+    let busy = download_gitlab_zip(&http, &base, "acme/busy", COMMIT, &dest, 1 << 20).await;
+    assert!(matches!(busy, Err(FetchError::Network(_))), "{busy:?}");
+    let missing = download_gitlab_zip(&http, &base, "acme/private", COMMIT, &dest, 1 << 20).await;
+    assert_eq!(missing, Err(FetchError::Status(404)));
+    let too_big = download_gitlab_zip(&http, &base, &project, COMMIT, &dest, 10).await;
+    assert_eq!(too_big, Err(FetchError::TooLarge(10)));
+    let bad = download_gitlab_zip(&http, &base, "../etc", COMMIT, &dest, 1 << 20).await;
+    assert!(matches!(bad, Err(FetchError::Io(_))));
 }

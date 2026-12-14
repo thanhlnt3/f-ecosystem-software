@@ -1,7 +1,7 @@
 //! Adapter VNPAY (tài liệu sandbox.vnpayment.vn/apis, phiên bản 2.1.0):
 //! - Thanh toán: chuyển khách tới `vpcpay.html` với các tham số `vnp_*` sắp tăng dần theo tên,
 //!   mã hóa kiểu form (dấu cách thành `+`), ký HMAC-SHA512 bằng `vnp_HashSecret`.
-//! - IPN: VNPAY gọi GET tới máy chủ F-Eco với cùng cách ký; F-Eco trả JSON `RspCode`.
+//! - IPN: VNPAY gọi GET tới máy chủ V-Eco với cùng cách ký; V-Eco trả JSON `RspCode`.
 //! - Truy vấn (`querydr`) và hoàn tiền (`refund`): POST JSON tới `merchant_webapi/api/transaction`,
 //!   chữ ký là HMAC-SHA512 của các trường nối bằng `|` theo thứ tự trong tài liệu.
 //!
@@ -19,6 +19,18 @@ use url::Url;
 use crate::gateways::{GatewayError, PayStatus, RefundStatus};
 
 pub const VERSION: &str = "2.1.0";
+
+/// Kết quả lệnh hoàn VNPAY đã nhận (`vnp_ResponseCode` 00) theo `vnp_TransactionStatus`: 00 hoàn
+/// xong; 05 VNPAY đang xử lý, 06 đã gửi sang ngân hàng (VNPAY đã nhận lệnh, coi như đã hoàn,
+/// QUESTIONS.md 161); 09 bị từ chối. Mã khác: chưa rõ, để quản trị viên kiểm tra (rà soát bảo mật
+/// thanh toán 12/12/2026).
+pub fn refund_status(transaction_status: &str) -> RefundStatus {
+    match transaction_status {
+        "00" | "05" | "06" => RefundStatus::Succeeded,
+        "09" => RefundStatus::Failed("09: VNPAY từ chối lệnh hoàn".to_owned()),
+        _ => RefundStatus::Processing,
+    }
+}
 
 pub fn hmac512(key: &str, input: &str) -> String {
     let mut mac =
@@ -394,7 +406,7 @@ impl Vnpay {
                         "vnp_OrderInfo",
                     ],
                 )?;
-                RefundStatus::Succeeded
+                refund_status(v["vnp_TransactionStatus"].as_str().unwrap_or_default())
             }
             "94" => RefundStatus::Processing,
             code => RefundStatus::Failed(format!(
@@ -649,6 +661,15 @@ pub mod testing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refund_rejection_is_not_success() {
+        assert_eq!(refund_status("00"), RefundStatus::Succeeded);
+        assert_eq!(refund_status("05"), RefundStatus::Succeeded);
+        assert!(matches!(refund_status("09"), RefundStatus::Failed(_)));
+        assert_eq!(refund_status(""), RefundStatus::Processing);
+        assert_eq!(refund_status("99"), RefundStatus::Processing);
+    }
 
     #[test]
     fn sign_data_sorts_and_form_encodes() {

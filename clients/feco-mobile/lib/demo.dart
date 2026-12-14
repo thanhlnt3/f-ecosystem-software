@@ -27,9 +27,13 @@ class DemoAuth implements Auth {
 }
 
 class DemoBackend implements Backend {
-  DemoBackend({this.balance = 10});
+  DemoBackend({this.balance = 10, this.fcoin = false});
 
   int balance;
+
+  /// V-Coin có bật không; mặc định ẩn như máy chủ (thay đổi hide-fcoin).
+  @override
+  bool fcoin;
 
   /// Lỗi giả lập khi tải danh mục (widget test thông báo lỗi); `null`: bình thường.
   Exception? failure;
@@ -42,36 +46,37 @@ class DemoBackend implements Backend {
 
   static const apps = [
     CatalogApp(
-      id: 'thesisai',
-      name: 'ThesisAI',
-      developer: 'justAchillGuy8386',
-      summary: 'Luyện bảo vệ đồ án tốt nghiệp với hội đồng AI.',
-      category: 'education',
+      id: 'binhai-office',
+      name: 'BinhAI Office',
+      developer: 'binhtran89',
+      summary: 'Phòng AI với 18 agent và văn phòng 3D, chạy trong trình duyệt.',
+      category: 'productivity',
       priceCoin: 0,
       hasIcon: false,
-      webUrl: 'https://thesisai.example/auth/feco',
+      webUrl: 'https://binhai-office.example/',
       platforms: ['web'],
       latestVersion: '0.1.0',
     ),
     CatalogApp(
-      id: 'kibi',
-      name: 'kibi',
-      developer: 'Ilaï Deutel',
-      summary: 'Trình soạn thảo văn bản siêu nhỏ chạy trong terminal.',
-      category: 'tools',
+      id: 'vietpdf',
+      name: 'VietPDF',
+      developer: 'Viện QACI',
+      summary: 'Xem, sửa, ký PDF tiếng Việt, chạy offline.',
+      category: 'productivity',
       priceCoin: 0,
       hasIcon: false,
       webUrl: null,
-      platforms: ['linux-x64', 'macos-arm64', 'windows-x64'],
+      platforms: ['windows-x64'],
       latestVersion: '0.3.3',
     ),
     CatalogApp(
       id: 'so-tay-pro',
       name: 'Sổ tay Pro',
-      developer: 'F-Eco',
+      developer: 'V-Eco',
       summary: 'Ghi chú có đồng bộ và mẫu trang.',
       category: 'productivity',
       priceCoin: 49,
+      priceVnd: 49000,
       hasIcon: false,
       webUrl: 'https://so-tay.example/',
       platforms: ['web'],
@@ -101,7 +106,7 @@ class DemoBackend implements Backend {
   @override
   Future<PurchaseResult> purchase(String appId, int expectedPrice) async {
     if (expectedPrice > balance) {
-      return PurchaseFailed('insufficient_funds', 'Không đủ F-Coin');
+      return PurchaseFailed('insufficient_funds', 'Không đủ V-Coin');
     }
     balance -= expectedPrice;
     _owned.add(appId);
@@ -133,7 +138,7 @@ class DemoBackend implements Backend {
   Future<List<NotificationItem>> notifications() async => [
     NotificationItem(
       id: 1,
-      title: 'Chào mừng tới F-Eco',
+      title: 'Chào mừng tới V-Eco',
       body: 'Tài khoản của bạn đã sẵn sàng.',
       link: '/',
       createdAt: DateTime(2026, 11, 17, 9),
@@ -170,9 +175,9 @@ class DemoBackend implements Backend {
       id: appChat,
       kind: ConversationKind.direct,
       role: ChatRole.customer,
-      peerName: 'justAchillGuy8386',
-      title: 'ThesisAI',
-      appId: 'thesisai',
+      peerName: 'binhtran89',
+      title: 'BinhAI Office',
+      appId: 'binhai-office',
       webUrl: _web(appChat),
     ),
     blockedChat: Conversation(
@@ -240,7 +245,7 @@ class DemoBackend implements Backend {
         id: 6,
         side: MessageSide.customer,
         mine: true,
-        body: 'ThesisAI có hỗ trợ tiếng Anh không?',
+        body: 'BinhAI Office có hỗ trợ tiếng Anh không?',
         at: DateTime.utc(2026, 11, 15, 8),
       ),
       ChatMessage(

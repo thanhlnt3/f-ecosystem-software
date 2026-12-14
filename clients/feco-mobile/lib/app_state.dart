@@ -179,8 +179,11 @@ class AppState extends ChangeNotifier {
     return openUrl(forDevice(Uri.parse(url!), config.server));
   }
 
-  /// Mở một trang của F-Eco trên web (ví, hồ sơ, dự án...).
+  /// Mở một trang của V-Eco trên web (ví, hồ sơ, dự án...).
   Future<bool> openPage(String path) => openUrl(config.page(path));
+
+  /// V-Coin có bật trên máy chủ (hide-fcoin).
+  bool get fcoin => backend.fcoin;
 
   int priceOf(CatalogApp app) => wallet?.prices[app.id] ?? app.priceCoin;
   bool owns(String appId) => wallet?.owns(appId) ?? false;

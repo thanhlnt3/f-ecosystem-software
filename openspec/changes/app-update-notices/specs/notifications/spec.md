@@ -34,5 +34,5 @@ Nền tảng SHALL gửi thông báo cập nhật app khi một phiên bản đ�
 - **THEN** không ai nhận thông báo cập nhật
 
 #### Scenario: Phát hành bằng công cụ vận hành
-- **WHEN** quản trị phát hành một phiên bản bằng `feco-catalog release`
+- **WHEN** quản trị phát hành một phiên bản bằng `veco-catalog release`
 - **THEN** người đang cài bản cũ hơn nhận thông báo cập nhật trong vòng 10 phút

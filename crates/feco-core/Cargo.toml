@@ -1,6 +1,6 @@
 [package]
 name = "feco-core"
-description = "Kiểu dữ liệu dùng chung của F-Eco: tiền VND, scope dữ liệu, môi trường"
+description = "Kiểu dữ liệu dùng chung của V-Eco: tiền VND, scope dữ liệu, môi trường"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

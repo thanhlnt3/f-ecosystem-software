@@ -1,4 +1,4 @@
-//! Scenario của spec launcher, chạy với kho TUF thật (feco-tuf + tough) trên đĩa và gói zip thật.
+//! Scenario của spec launcher, chạy với kho TUF thật (veco-tuf + tough) trên đĩa và gói zip thật.
 
 use feco_launcher::broker::{Broker, Issuer, LaunchCode};
 use feco_launcher::events::EventLog;
@@ -293,7 +293,7 @@ async fn package_with_path_traversal_is_rejected() {
 }
 
 /// Thay đổi distribution-upkeep-and-real-email: scenario "Metadata hết hạn" và "Máy chủ đã gia
-/// hạn". Metadata hết hạn không làm F-Launcher báo ngoại tuyến; ký lại thì hết thông báo.
+/// hạn". Metadata hết hạn không làm V-Launcher báo ngoại tuyến; ký lại thì hết thông báo.
 #[tokio::test]
 async fn expired_metadata_is_not_offline_and_clears_after_renewal() {
     let f = Fixture::new().await;
@@ -875,7 +875,7 @@ async fn web_apps_show_everywhere_and_open_their_url() {
 }
 
 /// Thay đổi launcher-self-update: scenario "Có bản launcher mới", "Gói bị sửa", "Không hiện trong
-/// Cửa hàng". Gói F-Launcher được tải qua kho phân phối, kiểm tra, chờ cài, rồi thay tệp đang chạy
+/// Cửa hàng". Gói V-Launcher được tải qua kho phân phối, kiểm tra, chờ cài, rồi thay tệp đang chạy
 /// lúc khởi động lại.
 #[tokio::test]
 async fn self_update_downloads_verifies_and_installs_on_restart() {
@@ -893,7 +893,7 @@ async fn self_update_downloads_verifies_and_installs_on_restart() {
     let update = l
         .self_update("1.17.0")
         .cloned()
-        .expect("có bản F-Launcher mới");
+        .expect("có bản V-Launcher mới");
     assert_eq!(update.version, "99.0.0");
 
     // Gói bị sửa sau khi ký: từ chối, không có gì chờ cài, ghi sự kiện bảo mật.
@@ -933,4 +933,72 @@ async fn self_update_downloads_verifies_and_installs_on_restart() {
     f.revoke(&name, "Lỗi nghiêm trọng").await;
     l.sync(Timestamp::now()).await.unwrap();
     assert!(l.self_update("1.17.0").is_none());
+}
+
+/// Giấy phép do máy chủ kiểm thử ký cho (app, máy).
+fn signed_license(
+    kp: &ring::signature::Ed25519KeyPair,
+    app: &str,
+    device: &str,
+) -> feco_launcher::license::InstallLicense {
+    use base64::Engine;
+    let b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD;
+    let body =
+        serde_json::json!({"v": 1, "sub": "u", "app": app, "device": device, "issued_at": 1})
+            .to_string();
+    feco_launcher::license::InstallLicense {
+        license: b64.encode(body.as_bytes()),
+        signature: b64.encode(kp.sign(body.as_bytes()).as_ref()),
+    }
+}
+
+/// Scenario "Giấy phép theo máy" (vnd-prices-and-device-licenses): bản cài chỉ có giá trị trên máy
+/// có giấy phép; trạng thái chép sang máy khác không mở được; gỡ máy trên web bỏ giấy phép.
+#[tokio::test]
+async fn install_license_binds_to_machine() {
+    use base64::Engine;
+    use ring::signature::{Ed25519KeyPair, KeyPair};
+    let f = Fixture::new().await;
+    f.publish_app("soundlab", "1.2.0").await;
+    f.publish_app("paintbox", "0.9.0").await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    for (app, v) in [("soundlab", "1.2.0"), ("paintbox", "0.9.0")] {
+        l.install(&entry(&l, app, v), Timestamp::now())
+            .await
+            .unwrap();
+    }
+    let kp = Ed25519KeyPair::from_seed_unchecked(&[9u8; 32]).unwrap();
+    let key = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(kp.public_key().as_ref());
+    let (a, b) = (
+        "0123456789abcdef0123456789abcdef",
+        "fedcba9876543210fedcba9876543210",
+    );
+    assert_eq!(l.machine(), None, "trạng thái cũ chưa ghi mã máy");
+    assert_eq!(l.unlicensed(a).len(), 2);
+    l.set_license("soundlab", signed_license(&kp, "soundlab", a), &key)
+        .unwrap();
+    l.set_machine(a).unwrap();
+    assert!(l.license_ok("soundlab", a));
+    assert_eq!(l.unlicensed(a), ["paintbox"]);
+    // Cùng thư mục dữ liệu trên máy khác: không giấy phép nào hợp lệ.
+    assert!(!l.license_ok("soundlab", b));
+    assert_eq!(l.unlicensed(b).len(), 2);
+    // Giấy phép của app khác không dùng được cho app này.
+    l.set_license("paintbox", signed_license(&kp, "soundlab", a), &key)
+        .unwrap();
+    assert!(!l.license_ok("paintbox", a));
+    // Giấy phép và mã máy được lưu lại.
+    drop(l);
+    let mut l = f.launcher().await;
+    assert_eq!(l.machine(), Some(a));
+    assert!(l.license_ok("soundlab", a));
+    // Máy bị gỡ trên web: máy chủ không còn liệt kê app → bỏ giấy phép.
+    l.keep_licenses(&Default::default()).unwrap();
+    assert!(!l.license_ok("soundlab", a));
+    // Gỡ app thì bỏ luôn giấy phép.
+    l.set_license("soundlab", signed_license(&kp, "soundlab", a), &key)
+        .unwrap();
+    l.uninstall("soundlab", false).unwrap();
+    assert!(!l.license_ok("soundlab", a));
 }

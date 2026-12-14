@@ -2,7 +2,7 @@
 //! C6): hội thoại trực tiếp và hội thoại dự án, tin nhắn, đã đọc, chặn, báo cáo, giới hạn, tệp
 //! đính kèm được quét mã độc, báo giữa các máy chủ qua `LISTEN/NOTIFY`, thông báo gộp 15 phút.
 //!
-//! Trang web ở `chat_web.rs`, API cho F-Launcher ở `chat_api.rs`.
+//! Trang web ở `chat_web.rs`, API cho V-Launcher ở `chat_api.rs`.
 
 use std::{
     collections::HashMap,
@@ -456,7 +456,7 @@ fn email_verified(identity: &serde_json::Value) -> bool {
 }
 
 /// Tên hiển thị của nhà phát triển: hồ sơ nhận việc, tài khoản nhà phát triển, rồi tên trong hồ
-/// sơ F-Eco. Không dùng email đầy đủ.
+/// sơ V-Eco. Không dùng email đầy đủ.
 pub async fn developer_name(state: &AppState, subject: Uuid) -> String {
     let profile: Option<String> = sqlx::query_scalar(
         "SELECT display_name FROM provider_profiles WHERE subject = $1 AND display_name <> ''",
@@ -484,11 +484,11 @@ pub async fn developer_name(state: &AppState, subject: Uuid) -> String {
     person_name(state, subject).await
 }
 
-/// Tên trong hồ sơ F-Eco (hoặc phần trước @ của email).
+/// Tên trong hồ sơ V-Eco (hoặc phần trước @ của email).
 pub async fn person_name(state: &AppState, subject: Uuid) -> String {
     match state.kratos.get_identity(&subject.to_string()).await {
-        Ok(Some(i)) => identity_name(&i).unwrap_or_else(|| "F-Eco".into()),
-        _ => "F-Eco".into(),
+        Ok(Some(i)) => identity_name(&i).unwrap_or_else(|| "V-Eco".into()),
+        _ => "V-Eco".into(),
     }
 }
 
@@ -516,7 +516,7 @@ pub async fn app_owner(db: &Db, app_id: &str) -> sqlx::Result<Option<Uuid>> {
 }
 
 /// Người này nhận được hội thoại trực tiếp: vai trò Lập trình viên cá nhân hoặc Công ty phát
-/// triển phần mềm, hoặc chủ tài khoản nhà phát triển có app trong F-Store.
+/// triển phần mềm, hoặc chủ tài khoản nhà phát triển có app trong V-Store.
 pub async fn is_developer(db: &Db, subject: Uuid) -> sqlx::Result<bool> {
     if roles::role_of(db, subject).await?.can_take_projects() {
         return Ok(true);
@@ -603,7 +603,7 @@ pub async fn start_direct(
     if recent >= NEW_PER_DAY {
         return Err(ChatError::RateLimited);
     }
-    let customer_name = identity_name(&identity).unwrap_or_else(|| "F-Eco".into());
+    let customer_name = identity_name(&identity).unwrap_or_else(|| "V-Eco".into());
     let developer_name = developer_name(state, developer).await;
     let created: Option<Uuid> = sqlx::query_scalar(
         "INSERT INTO conversations (kind, customer, developer, app_id, customer_name, developer_name)
@@ -970,10 +970,10 @@ pub async fn notify_new(state: &AppState, c: &Conversation, message_id: i64, sid
         "customer" => (c.customer_name.clone(), c.customer_name.clone()),
         "developer" => (c.developer_name.clone(), c.developer_name.clone()),
         "admin" => (
-            "Quản trị F-Eco".to_owned(),
-            "F-Eco administrator".to_owned(),
+            "Quản trị V-Eco".to_owned(),
+            "V-Eco administrator".to_owned(),
         ),
-        _ => ("F-Eco".to_owned(), "F-Eco".to_owned()),
+        _ => ("V-Eco".to_owned(), "V-Eco".to_owned()),
     };
     for role in recipients {
         let (subject, read_col, notified_col) = match role {
@@ -1003,12 +1003,12 @@ pub async fn notify_new(state: &AppState, c: &Conversation, message_id: i64, sid
         }
         let note = Note::vi(
             format!("Tin nhắn mới từ {name_vi}"),
-            "Mở hội thoại trên F-Eco để đọc tin.",
+            "Mở hội thoại trên V-Eco để đọc tin.",
             format!("/messages/{}", c.id),
         )
         .en(
             format!("New message from {name_en}"),
-            "Open the conversation on F-Eco to read it.",
+            "Open the conversation on V-Eco to read it.",
         );
         notifications::notify(state, subject, None, Category::Messages, &note).await;
     }

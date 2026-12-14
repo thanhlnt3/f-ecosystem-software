@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::{i18n::Lang, kratos::FlowKind};
 
-/// Mã thông báo của Kratos dùng trong F-Eco.
+/// Mã thông báo của Kratos dùng trong V-Eco.
 pub mod ids {
     pub const CREDENTIALS_INVALID: i64 = 4000006;
     pub const DUPLICATE_IDENTIFIER: i64 = 4000007;
@@ -177,7 +177,7 @@ pub fn translate(lang: Lang, id: i64, text: &str) -> String {
         1010004 => "Hãy hoàn tất bước xác thực thứ hai.",
         1050001 => "Đã lưu thay đổi.",
         1060001 => "Bạn đã khôi phục tài khoản. Hãy đặt mật khẩu mới trong vòng 15 phút.",
-        1060003 => "Nếu email này có tài khoản F-Eco, chúng tôi đã gửi mã khôi phục tới đó. Mã có hạn 30 phút.",
+        1060003 => "Nếu email này có tài khoản V-Eco, chúng tôi đã gửi mã khôi phục tới đó. Mã có hạn 30 phút.",
         1080001 | 1080003 => "Chúng tôi đã gửi email chứa liên kết xác minh. Liên kết có hạn 24 giờ.",
         1080002 => "Bạn đã xác minh email thành công.",
         // Lỗi
@@ -211,16 +211,16 @@ pub fn translate_with(lang: Lang, id: i64, text: &str, context: &Value) -> Strin
         (1040002, Lang::Ja) => format!("{p} で登録"),
         (1040002, Lang::Fr) => format!("S'inscrire avec {p}"),
         (1010016, Lang::Vi) => format!(
-            "Email {email} đã có tài khoản F-Eco. Hãy đăng nhập bằng cách bạn vẫn dùng để liên kết {p} với tài khoản này; lần sau bạn đăng nhập bằng {p} được ngay."
+            "Email {email} đã có tài khoản V-Eco. Hãy đăng nhập bằng cách bạn vẫn dùng để liên kết {p} với tài khoản này; lần sau bạn đăng nhập bằng {p} được ngay."
         ),
         (1010016, Lang::En) => format!(
-            "The email {email} already has an F-Eco account. Sign in the way you usually do to link {p} to that account; next time you can sign in with {p} directly."
+            "The email {email} already has an V-Eco account. Sign in the way you usually do to link {p} to that account; next time you can sign in with {p} directly."
         ),
         (1010016, Lang::Ja) => format!(
-            "メールアドレス {email} には既に F-Eco アカウントがあります。いつもの方法でログインすると {p} がこのアカウントに連携され、次回から {p} でログインできます。"
+            "メールアドレス {email} には既に V-Eco アカウントがあります。いつもの方法でログインすると {p} がこのアカウントに連携され、次回から {p} でログインできます。"
         ),
         (1010016, Lang::Fr) => format!(
-            "L'adresse {email} a déjà un compte F-Eco. Connectez-vous comme d'habitude pour lier {p} à ce compte ; la prochaine fois, vous pourrez vous connecter directement avec {p}."
+            "L'adresse {email} a déjà un compte V-Eco. Connectez-vous comme d'habitude pour lier {p} à ce compte ; la prochaine fois, vous pourrez vous connecter directement avec {p}."
         ),
         (4000027, Lang::Vi) => "Đã có tài khoản dùng email này.".into(),
         (4000027, Lang::Ja) => "このメールアドレスのアカウントは既に存在します。".into(),
@@ -384,8 +384,8 @@ fn add_node(lang: Lang, form: &mut FormGroup, node: &Value) {
     }
 }
 
-/// Dựng dữ liệu hiển thị từ một luồng. Biểu mẫu luôn gửi về chính feco-server
-/// (không gửi thẳng tới Kratos), để các bước của F-Eco luôn được áp dụng.
+/// Dựng dữ liệu hiển thị từ một luồng. Biểu mẫu luôn gửi về chính veco-server
+/// (không gửi thẳng tới Kratos), để các bước của V-Eco luôn được áp dụng.
 pub fn flow_view(lang: Lang, kind: FlowKind, flow: &Value) -> FlowView {
     let id = flow["id"].as_str().unwrap_or_default();
     let ui = &flow["ui"];
@@ -588,7 +588,7 @@ mod tests {
         assert_eq!(oidc.buttons[0].label, "Đăng nhập bằng GitHub");
         assert!(view.messages[0]
             .text
-            .starts_with("Email lan@example.com đã có tài khoản F-Eco"));
+            .starts_with("Email lan@example.com đã có tài khoản V-Eco"));
     }
 
     use serde_json::json;
@@ -691,7 +691,7 @@ mod tests {
             .collect();
         assert_eq!(labels, ["Email", "Mật khẩu", "Ngôn ngữ"]);
         assert_eq!(vi.forms[0].buttons[0].label, "Đăng ký");
-        assert_eq!(vi.title, "Đăng ký tài khoản F-Eco");
+        assert_eq!(vi.title, "Đăng ký tài khoản V-Eco");
 
         let en = flow_view(Lang::En, FlowKind::Registration, &flow);
         let labels: Vec<&str> = en.forms[0]
@@ -701,7 +701,7 @@ mod tests {
             .collect();
         assert_eq!(labels, ["Email", "Password", "Language"]);
         assert_eq!(en.forms[0].buttons[0].label, "Sign up");
-        assert_eq!(en.title, "Create your F-Eco account");
+        assert_eq!(en.title, "Create your V-Eco account");
     }
 
     #[test]

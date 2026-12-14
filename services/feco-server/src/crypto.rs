@@ -21,6 +21,8 @@ const NONCE_LEN: usize = 12;
 #[derive(Clone)]
 pub struct DataKey {
     cipher: Aes256Gcm,
+    /// Gốc để dẫn xuất khóa con (`derive`), không phải bản thân khóa dữ liệu.
+    root: [u8; 32],
 }
 
 impl std::fmt::Debug for DataKey {
@@ -40,7 +42,16 @@ pub enum CryptoError {
 impl DataKey {
     pub fn from_bytes(key: &[u8]) -> Result<Self, CryptoError> {
         let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| CryptoError::BadKey)?;
-        Ok(DataKey { cipher })
+        Ok(DataKey {
+            cipher,
+            root: hmac32(key, b"feco-data-key-derive-v1"),
+        })
+    }
+
+    /// Khóa con 32 byte cho một mục đích (`label`), ví dụ hạt giống khóa ký giấy phép cài
+    /// (vnd-prices-and-device-licenses, design D4). Cùng khóa dữ liệu thì cùng kết quả.
+    pub fn derive(&self, label: &str) -> [u8; 32] {
+        hmac32(&self.root, label.as_bytes())
     }
 
     pub fn from_base64(key: &str) -> Result<Self, CryptoError> {
@@ -99,6 +110,14 @@ impl DataKey {
             .map_err(|_| CryptoError::Decrypt)?;
         String::from_utf8(self.decrypt(&data, aad)?).map_err(|_| CryptoError::Decrypt)
     }
+}
+
+fn hmac32(key: &[u8], msg: &[u8]) -> [u8; 32] {
+    use hmac::{KeyInit as _, Mac};
+    let mut mac =
+        hmac::Hmac::<sha2::Sha256>::new_from_slice(key).expect("HMAC nhận khóa mọi độ dài");
+    mac.update(msg);
+    mac.finalize().into_bytes().into()
 }
 
 #[cfg(test)]

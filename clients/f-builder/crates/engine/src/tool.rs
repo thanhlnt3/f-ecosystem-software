@@ -207,8 +207,8 @@ pub enum Caller {
     Agent,
 }
 
-/// Set in the environment of every coding agent F-Builder starts, and inherited by what it
-/// runs, so a `f-builder-cli` a builder starts calls tools as [`Caller::Agent`], not as the
+/// Set in the environment of every coding agent V-Builder starts, and inherited by what it
+/// runs, so a `v-builder-cli` a builder starts calls tools as [`Caller::Agent`], not as the
 /// person (it can't loosen a project's approvals that way).
 pub const AGENT_ENV: &str = "F_BUILDER_AGENT";
 

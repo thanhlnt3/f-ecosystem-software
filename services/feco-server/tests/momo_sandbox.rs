@@ -43,7 +43,7 @@ async fn create_and_query_against_the_real_sandbox() {
         .create(
             &order_id,
             10_000,
-            "F-Eco - kiem thu sandbox",
+            "V-Eco - kiem thu sandbox",
             "https://f-eco.invalid/payments/return",
             "https://f-eco.invalid/v1/payments/momo/ipn",
             15,
@@ -63,7 +63,7 @@ async fn create_and_query_against_the_real_sandbox() {
         .create(
             &other,
             10_000,
-            "F-Eco",
+            "V-Eco",
             "https://f-eco.invalid/r",
             "https://f-eco.invalid/i",
             15,

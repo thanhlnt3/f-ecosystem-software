@@ -1,8 +1,8 @@
-//! Connect F-Builder to coding-agent apps: detect them, plan the change, merge our MCP
+//! Connect V-Builder to coding-agent apps: detect them, plan the change, merge our MCP
 //! server entry into their config without disturbing anything else (comments included), back up,
 //! verify, roll back on failure, install our skill, check health (`doctor`) and uninstall.
 //!
-//! Typical flow (what `f-builder-cli setup` does):
+//! Typical flow (what `v-builder-cli setup` does):
 //! ```no_run
 //! use f_builder_setup::*;
 //! let host = Host::current();

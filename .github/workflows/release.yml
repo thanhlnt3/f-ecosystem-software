@@ -1,6 +1,6 @@
 name: release
 
-# Đẩy tag v* (ví dụ v1.0.0): dựng bản phát hành cho Windows, Linux, macOS, đóng gói kèm F-SDK,
+# Đẩy tag v* (ví dụ v1.0.0): dựng bản phát hành cho Windows, Linux, macOS, đóng gói kèm V-SDK,
 # tài liệu, THIRD_PARTY_NOTICES và SBOM, rồi tạo bản phát hành NHÁP trên GitHub để chủ dự án xem
 # lại trước khi công bố.
 on:
@@ -33,7 +33,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Dựng bản release
         run: cargo build --release --locked -p feco-launcher -p feco-server -p f-dev -p feco-tuf -p fsdk-c
-      - name: Đóng gói (chương trình, F-SDK, tài liệu, notices, SBOM)
+      - name: Đóng gói (chương trình, V-SDK, tài liệu, notices, SBOM)
         shell: bash
         run: bash scripts/package-release.sh ${{ matrix.target }} target
       # Tag v*: gói đi thẳng vào bản phát hành nháp (không tính vào hạn mức artifact).
@@ -154,4 +154,4 @@ jobs:
           gh release download "$GITHUB_REF_NAME" -D dist -p '*.zip' -p '*.apk'
           (cd dist && sha256sum *.zip *.apk > SHA256SUMS.txt)
           gh release upload "$GITHUB_REF_NAME" dist/SHA256SUMS.txt --clobber
-          gh release edit "$GITHUB_REF_NAME" --draft --title "F-Eco $version" --notes-file notes.md
+          gh release edit "$GITHUB_REF_NAME" --draft --title "V-Eco $version" --notes-file notes.md

@@ -42,11 +42,11 @@ void main() {
     await state.start();
     await tester.pumpAndSettle();
 
-    // Sáu tab.
+    // Năm tab: V-Coin đang ẩn nên không có tab Ví (thay đổi hide-fcoin).
+    expect(find.byKey(const Key('tab-wallet')), findsNothing);
     for (final k in [
       'library',
       'store',
-      'wallet',
       'messages',
       'notifications',
       'account',
@@ -54,24 +54,21 @@ void main() {
       expect(find.byKey(Key('tab-$k')), findsOneWidget);
     }
     // Cửa hàng: app web mở bằng trình duyệt; app desktop không có nút cài.
-    expect(find.byKey(const Key('desktop-kibi')), findsOneWidget);
-    await tapKey(tester, 'open-thesisai');
-    expect(opened.last.host, 'thesisai.example');
+    expect(find.byKey(const Key('desktop-vietpdf')), findsOneWidget);
+    await tapKey(tester, 'open-binhai-office');
+    expect(opened.last.host, 'binhai-office.example');
 
-    // Đăng nhập (dữ liệu mẫu), mua khi thiếu F-Coin.
-    await tapKey(tester, 'tab-wallet');
+    // Đăng nhập (dữ liệu mẫu); app có giá bằng ₫ mua trên trang V-Store.
+    await tapKey(tester, 'tab-library');
     await tapKey(tester, 'sign-in');
-    expect(find.byKey(const Key('wallet-balance')), findsOneWidget);
     await tapKey(tester, 'tab-store');
-    await tapKey(tester, 'buy-so-tay-pro');
-    expect(find.byKey(const Key('topup')), findsOneWidget);
-    await tapKey(tester, 'topup');
-    expect(opened.last.path, '/wallet');
+    expect(find.byKey(const Key('buy-so-tay-pro')), findsNothing);
+    expect(find.byKey(const Key('buy-vnd-so-tay-pro')), findsOneWidget);
 
     // Thêm app web vào Ứng dụng của tôi.
-    await tapKey(tester, 'add-thesisai');
+    await tapKey(tester, 'add-binhai-office');
     await tapKey(tester, 'tab-library');
-    expect(find.byKey(const Key('library-thesisai')), findsOneWidget);
+    expect(find.byKey(const Key('library-binhai-office')), findsOneWidget);
 
     // Tin nhắn: mở hội thoại, gửi tin, tin hiện trong luồng.
     await tapKey(tester, 'tab-messages');

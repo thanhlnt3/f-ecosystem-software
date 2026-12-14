@@ -4,7 +4,7 @@
 #
 #   scripts/scan-integration.sh <owner/repo> <commit> [allow.toml]
 #
-# 1. Dựng feco-codescan (cargo build --release), trừ khi FECO_CODESCAN trỏ tới lệnh đã dựng sẵn.
+# 1. Dựng veco-codescan (cargo build --release), trừ khi FECO_CODESCAN trỏ tới lệnh đã dựng sẵn.
 # 2. Quét github:<owner/repo>@<commit>: tải zip từ codeload.github.com, tra lỗ hổng thư viện trên
 #    OSV.dev (chỉ gửi hệ sinh thái, tên và phiên bản thư viện).
 # 3. Ghi scan-report.json và scan-report.md vào .dev/scans/<repo>-<commit>/.
@@ -36,7 +36,7 @@ bin="${FECO_CODESCAN:-}"
 if [[ -z "$bin" ]]; then
   cargo build --release -q -p feco-codescan --manifest-path "$root/Cargo.toml" >&2
   target="${CARGO_TARGET_DIR:-$root/target}"
-  bin="$target/release/feco-codescan"
+  bin="$target/release/veco-codescan"
   [[ -x "$bin" ]] || bin="$bin.exe"
 fi
 

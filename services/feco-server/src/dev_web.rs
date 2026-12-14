@@ -1,7 +1,7 @@
 //! Trang web và API của cổng nhà phát triển (spec developer-portal).
 //!
-//! Web (phiên đăng nhập F-Eco): `/developer`, `/developer/apps/{id}` và các biểu mẫu của chúng.
-//! API cho CLI `f-dev` (token nhà phát triển `Authorization: Bearer fdev_...`):
+//! Web (phiên đăng nhập V-Eco): `/developer`, `/developer/apps/{id}` và các biểu mẫu của chúng.
+//! API cho CLI `v-dev` (token nhà phát triển `Authorization: Bearer fdev_...`):
 //! - `POST /v1/dev/apps/{app}/versions`: thân là `f-app.toml` → phiên bản nháp.
 //! - `PUT /v1/dev/versions/{id}/packages/{platform}`: thân là gói zip, header `X-Feco-Sha256`.
 //! - `PUT /v1/dev/versions/{id}/source`: thân là zip mã nguồn (tối đa 200 MB), header
@@ -119,7 +119,7 @@ struct AppPage {
     crashes_30d: i64,
     rating: String,
     distribution: Vec<(String, i64)>,
-    /// Giá trên F-Store (F-Coin), nhà phát triển đặt (thay đổi fcoin-wallet-and-marketplace).
+    /// Giá trên V-Store (V-Coin), nhà phát triển đặt (thay đổi fcoin-wallet-and-marketplace).
     price_coin: i64,
 }
 
@@ -158,7 +158,7 @@ fn text(lang: Lang, p: &Problem) -> String {
 }
 
 /// Thông báo và mã HTTP cho một lỗi; lỗi hệ thống được ghi nhật ký và thay bằng thông báo chung.
-fn explain(lang: Lang, e: DevError) -> (StatusCode, Msg) {
+pub(crate) fn explain(lang: Lang, e: DevError) -> (StatusCode, Msg) {
     match e {
         DevError::Problem(p) => (p.status, Msg::error(text(lang, &p))),
         other => {
@@ -407,7 +407,7 @@ async fn render_app(
             },
             distribution: metrics.versions,
             price_coin: sqlx::query_scalar(
-                "SELECT price_coin FROM developer_apps WHERE app_id = $1",
+                "SELECT price_vnd FROM developer_apps WHERE app_id = $1",
             )
             .bind(app_id)
             .fetch_optional(&state.db)
@@ -553,7 +553,7 @@ pub async fn app_page(
 }
 
 /// Người đang đăng nhập và tài khoản nhà phát triển của họ; chưa đăng ký thì về `/developer`.
-async fn member(
+pub(crate) async fn member(
     state: &AppState,
     lang: Lang,
     headers: &HeaderMap,
@@ -738,10 +738,10 @@ pub async fn account_action(
                 let role = Role::parse(form.get("role")).unwrap_or(Role::Viewer);
                 dev::invite(&state.db, &m, form.get("email"), role).await?;
                 let (subject_line, body) = (
-                    "Lời mời vào nhóm nhà phát triển F-Eco / F-Eco developer team invitation",
+                    "Lời mời vào nhóm nhà phát triển V-Eco / V-Eco developer team invitation",
                     format!(
-                        "{name} mời bạn tham gia nhóm nhà phát triển trên F-Eco với vai trò {role}.\nMở {url}developer để chấp nhận.\n\n\
-                         {name} invited you to their F-Eco developer team as {role_en}.\nOpen {url}developer to accept.\n",
+                        "{name} mời bạn tham gia nhóm nhà phát triển trên V-Eco với vai trò {role}.\nMở {url}developer để chấp nhận.\n\n\
+                         {name} invited you to their V-Eco developer team as {role_en}.\nOpen {url}developer to accept.\n",
                         name = m.account.display_name,
                         role = role.label_vi(),
                         role_en = role.label_en(),
@@ -985,8 +985,8 @@ pub async fn version_action(
 }
 
 /// Ghi gói đang tải lên vào file tạm, vừa ghi vừa tính SHA-256 và chặn ở 2 GB.
-struct Incoming {
-    path: PathBuf,
+pub(crate) struct Incoming {
+    pub(crate) path: PathBuf,
     file: tokio::fs::File,
     hasher: sha2::Sha256,
     size: u64,
@@ -996,7 +996,7 @@ struct Incoming {
 
 impl Incoming {
     /// File tạm cho mã nguồn: chặn ở 200 MB.
-    async fn create_source(state: &AppState) -> DevResult<Self> {
+    pub(crate) async fn create_source(state: &AppState) -> DevResult<Self> {
         let mut incoming = Self::create(state).await?;
         incoming.source = true;
         Ok(incoming)
@@ -1020,7 +1020,7 @@ impl Incoming {
         })
     }
 
-    async fn push(&mut self, chunk: &[u8]) -> DevResult<()> {
+    pub(crate) async fn push(&mut self, chunk: &[u8]) -> DevResult<()> {
         self.size += chunk.len() as u64;
         if self.source && self.size > crate::source_scan::MAX_SOURCE_BYTES {
             return Err(DevError::Problem(Problem {
@@ -1045,7 +1045,7 @@ impl Incoming {
             .map_err(|e| DevError::Upstream(e.to_string()))
     }
 
-    async fn finish(mut self) -> DevResult<(PathBuf, String, u64)> {
+    pub(crate) async fn finish(mut self) -> DevResult<(PathBuf, String, u64)> {
         self.file
             .flush()
             .await
@@ -1220,7 +1220,7 @@ pub async fn upload_source(
     }
 }
 
-// ---------- API cho CLI f-dev ----------
+// ---------- API cho CLI v-dev ----------
 
 fn api_problem(e: DevError) -> Response {
     match e {

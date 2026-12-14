@@ -119,7 +119,7 @@ fn open_project(app: &mut BuilderApp, folder: &std::path::Path) {
     }
 }
 
-/// Use the picked folder's files this way, unless something there is named like F-Builder's
+/// Use the picked folder's files this way, unless something there is named like V-Builder's
 /// own files: then the folder isn't used (nothing of theirs is ever replaced).
 fn choose(app: &mut BuilderApp, choice: ExistingFiles) {
     let Some(folder) = app.state.make.folder.clone() else { return };
@@ -133,7 +133,7 @@ fn choose(app: &mut BuilderApp, choice: ExistingFiles) {
         clear(app);
         let names = clash.join(", ");
         app.toast(
-            trf("That folder already has {names}, where F-Builder keeps its own files. Pick another folder, or move those out first.", &[("names", &names)]),
+            trf("That folder already has {names}, where V-Builder keeps its own files. Pick another folder, or move those out first.", &[("names", &names)]),
             true,
         );
     }
@@ -165,7 +165,7 @@ pub fn existing_modal(app: &mut BuilderApp, ui: &mut Ui, close: &mut bool) {
             size,
             "code",
             "They're my app: edit them in place",
-            "The builder works on these files directly and keeps what works. F-Builder adds a few records of its own beside them.",
+            "The builder works on these files directly and keeps what works. V-Builder adds a few records of its own beside them.",
             current == Some(ExistingFiles::Edit),
         );
         if edit.clicked() {

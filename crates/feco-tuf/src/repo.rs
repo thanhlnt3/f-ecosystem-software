@@ -83,7 +83,7 @@ pub struct TargetMeta {
     /// Nhóm của app trong danh mục, ví dụ `productivity` (từ `category` của manifest).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub category: Option<String>,
-    /// Tên nhà phát triển (từ danh mục F-Store).
+    /// Tên nhà phát triển (từ danh mục V-Store).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub developer: Option<String>,
     /// Địa chỉ mã nguồn (HTTPS), ví dụ kho GitHub của app mã nguồn mở.

@@ -1,6 +1,6 @@
 [package]
 name = "feco-config"
-description = "Đọc và kiểm tra cấu hình dịch vụ F-Eco lúc khởi động"
+description = "Đọc và kiểm tra cấu hình dịch vụ V-Eco lúc khởi động"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

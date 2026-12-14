@@ -2,9 +2,9 @@
 
 ## 1. Bảng màu chung và tiếng Nhật
 
-- [x] 1.1 `feco_core::ui_palette` (10 phong cách, bảng màu, độ tương phản); F-Launcher `style.rs` dùng dữ liệu này; xác minh bằng unit test tương phản
+- [x] 1.1 `feco_core::ui_palette` (10 phong cách, bảng màu, độ tương phản); V-Launcher `style.rs` dùng dữ liệu này; xác minh bằng unit test tương phản
   - Xác minh: `feco-core` `every_style_is_readable`, `codes_and_shapes` (mã cũ của 1.2 vẫn đọc được), `accents_have_readable_text`; launcher `accents_match_the_shared_palette`, `styles_have_distinct_translated_names`.
-- [x] 1.2 F-Launcher tiếng Nhật: `Language::Ja`, cột `ja` trong bảng dịch, phông chữ Nhật của hệ điều hành; xác minh bằng unit test và chạy thử
+- [x] 1.2 V-Launcher tiếng Nhật: `Language::Ja`, cột `ja` trong bảng dịch, phông chữ Nhật của hệ điều hành; xác minh bằng unit test và chạy thử
   - Xác minh: bảng riêng `i18n_ja.rs` (design đã cập nhật); test `japanese_sidebar_labels` (ライブラリ, ストア, 通知, 設定), `japanese_table_matches` (194 khóa, cùng số `{}`); phông Yu Gothic/Meiryo/MS Gothic nạp làm phông dự phòng; chạy thử launcher 1.4.0 trên Windows 10.
 - [x] 1.3 Web tiếng Nhật: `Lang::Ja`, `i18n_ja.rs`, nhận `Accept-Language: ja`, `/lang/ja`; xác minh bằng unit test (đủ khóa) và E2E scenario "Chọn tiếng Nhật", "Trình duyệt tiếng Nhật"
   - Xác minh: unit test `every_key_has_japanese` (545 khóa, cùng chỗ `{…}`), `detects_language`; E2E `web_japanese_and_appearance`. Schema Kratos nhận `locale = ja`.

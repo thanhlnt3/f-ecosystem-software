@@ -5,7 +5,7 @@ Theo spec `platform-support` ("Hiệu năng", scenario "Kiểm thử tải"; tas
 ## Môi trường
 
 - Một máy dev Windows 10: Intel Core i9-10900X (10 lõi, 20 luồng), 32 GB RAM. Máy tạo tải và máy chủ chạy chung trên máy này.
-- feco-server 1.5.0 bản release; PostgreSQL 17, Kratos 1.3.1 và Hydra 2.3.0 chạy trực tiếp, Kratos và Hydra dùng SQLite.
+- veco-server 1.5.0 bản release; PostgreSQL 17, Kratos 1.3.1 và Hydra 2.3.0 chạy trực tiếp, Kratos và Hydra dùng SQLite.
 - Kết quả trên máy dev chưa thay được phép đo trên staging giống production (QUESTIONS 84).
 
 ## 1. Tải `GET /v1/me`
@@ -18,7 +18,7 @@ FECO_E2E=1 cargo test --release -p feco-server --test e2e_auth -- --ignored load
 
 Cách đo:
 - Token thật của một app, lấy qua luồng OAuth đầy đủ.
-- Một máy chủ feco-server riêng, giới hạn tần suất đặt rất cao, để đo hiệu năng chứ không đo bộ chặn.
+- Một máy chủ veco-server riêng, giới hạn tần suất đặt rất cao, để đo hiệu năng chứ không đo bộ chặn.
 - Tải mở (open-loop): gửi đều 1.000 yêu cầu mỗi giây trong 30 giây, không chờ yêu cầu trước. Mỗi yêu cầu đi qua toàn bộ đường xử lý: kiểm token với Hydra, đọc danh tính từ Kratos, đọc cơ sở dữ liệu.
 
 | Chỉ số | Giá trị |
@@ -36,12 +36,12 @@ Cách đo:
 
 Kết luận: **đạt** (yêu cầu p95 dưới 300 ms, lỗi dưới 0,1%).
 
-## 2. Thời gian khởi động F-Launcher
+## 2. Thời gian khởi động V-Launcher
 
 Lệnh chạy:
 
 ```powershell
-powershell -File scripts\measure-launcher-startup.ps1 -Exe <feco-launcher.exe bản release> -Runs 5
+powershell -File scripts\measure-launcher-startup.ps1 -Exe <v-launcher.exe bản release> -Runs 5
 ```
 
 Launcher ghi thời gian từ lúc tiến trình bắt đầu tới khung hình đầu tiên. Khung hình đầu tiên đã hiện Thư viện (App của tôi) từ trạng thái lưu trên máy, việc đồng bộ chạy nền sau đó.

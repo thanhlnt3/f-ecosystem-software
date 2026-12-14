@@ -2,9 +2,9 @@
 
 ## Why
 
-Bản 1.0 của F-Launcher xếp mọi app thành một danh sách dọc, mỗi app một khung, với thanh tab đơn giản. Khi có nhiều app, người dùng khó tìm, không sắp xếp được, và không chỉnh được giao diện (sáng, tối, cỡ chữ). Các launcher của những bộ ứng dụng desktop thường cho xem app theo lưới hoặc danh sách, tìm kiếm, lọc theo nhóm, và có trang cài đặt giao diện. F-Launcher cần những chức năng đó. F-Launcher dùng thiết kế và tên riêng của F-Eco, không dùng tên, logo hay tài sản của sản phẩm khác.
+Bản 1.0 của V-Launcher xếp mọi app thành một danh sách dọc, mỗi app một khung, với thanh tab đơn giản. Khi có nhiều app, người dùng khó tìm, không sắp xếp được, và không chỉnh được giao diện (sáng, tối, cỡ chữ). Các launcher của những bộ ứng dụng desktop thường cho xem app theo lưới hoặc danh sách, tìm kiếm, lọc theo nhóm, và có trang cài đặt giao diện. V-Launcher cần những chức năng đó. V-Launcher dùng thiết kế và tên riêng của V-Eco, không dùng tên, logo hay tài sản của sản phẩm khác.
 
-Danh mục 1.0 chỉ có Demo App, nên chưa thấy được giá trị của launcher. Nhà phát triển cũng chưa có hướng dẫn đưa một app mã nguồn mở có sẵn trên GitHub vào F-Eco: dựng từ mã nguồn, giữ giấy phép gốc, và đóng gói cả app chạy trong terminal.
+Danh mục 1.0 chỉ có Demo App, nên chưa thấy được giá trị của launcher. Nhà phát triển cũng chưa có hướng dẫn đưa một app mã nguồn mở có sẵn trên GitHub vào V-Eco: dựng từ mã nguồn, giữ giấy phép gốc, và đóng gói cả app chạy trong terminal.
 
 ## What Changes
 
@@ -21,8 +21,8 @@ Danh mục 1.0 chỉ có Demo App, nên chưa thấy được giá trị của l
 - **Manifest `f-app.toml`** có thêm các trường không bắt buộc: `source` (địa chỉ mã nguồn, HTTPS), `terminal` (app chạy trong cửa sổ terminal), `website`, `features`, `release_notes`.
 - **Mở app chạy trong terminal**: launcher mở cửa sổ terminal riêng cho app.
 - **App mới trong danh mục dev**:
-  - hai app mẫu do F-Eco viết, dùng F-SDK: Ghi chú và Bấm giờ;
-  - ba app mã nguồn mở dựng từ GitHub, không dùng F-SDK: kibi (soạn thảo văn bản trong terminal, MIT hoặc Apache-2.0), bottom (theo dõi hệ thống, MIT) và eframe template (app cửa sổ mẫu, MIT hoặc Apache-2.0).
+  - hai app mẫu do V-Eco viết, dùng V-SDK: Ghi chú và Bấm giờ;
+  - ba app mã nguồn mở dựng từ GitHub, không dùng V-SDK: kibi (soạn thảo văn bản trong terminal, MIT hoặc Apache-2.0), bottom (theo dõi hệ thống, MIT) và eframe template (app cửa sổ mẫu, MIT hoặc Apache-2.0).
 - **Hướng dẫn tích hợp app từ mã nguồn trên GitHub**, kèm script dev tự tải, dựng, đóng gói (có giấy phép gốc), ký TUF và đưa vào danh mục.
 
 ## Capabilities

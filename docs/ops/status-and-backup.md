@@ -7,7 +7,7 @@ Tài liệu vận hành cho spec `platform-support` ("Độ sẵn sàng", "Sao l
 - **Địa chỉ:**
   - `/status`: trang công khai, có đủ 4 ngôn ngữ;
   - `/status.json`: cho công cụ giám sát. Trường `state` là `operational` hoặc `outage`; mỗi thành phần có `uptime_24h` và `uptime_30d`.
-- **Thành phần được kiểm tra** mỗi phút (tác vụ nền của feco-server):
+- **Thành phần được kiểm tra** mỗi phút (tác vụ nền của veco-server):
 
   | Thành phần | Cách kiểm tra |
   |---|---|
@@ -19,7 +19,7 @@ Tài liệu vận hành cho spec `platform-support` ("Độ sẵn sàng", "Sao l
   - hai lần kiểm tra lỗi liên tiếp mở một sự cố, lần đạt đầu tiên đóng sự cố;
   - sự cố hiện trên trang trong khoảng 2 phút (spec yêu cầu trong vòng 10 phút);
   - kết quả kiểm tra giữ 90 ngày.
-- **Giới hạn:** trang chạy trong feco-server. Khi máy chủ hoặc cơ sở dữ liệu ngừng hẳn, trang cũng không mở được. Ở production cần thêm một dịch vụ giám sát bên ngoài, ví dụ một máy khác gọi `/healthz` và `/status.json` mỗi phút rồi báo cho người trực. Việc chọn dịch vụ giám sát còn mở (QUESTIONS.md).
+- **Giới hạn:** trang chạy trong veco-server. Khi máy chủ hoặc cơ sở dữ liệu ngừng hẳn, trang cũng không mở được. Ở production cần thêm một dịch vụ giám sát bên ngoài, ví dụ một máy khác gọi `/healthz` và `/status.json` mỗi phút rồi báo cho người trực. Việc chọn dịch vụ giám sát còn mở (QUESTIONS.md).
 
 ## 2. Sao lưu liên tục
 

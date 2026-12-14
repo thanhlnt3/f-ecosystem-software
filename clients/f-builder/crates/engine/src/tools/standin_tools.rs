@@ -33,7 +33,7 @@ const MAX_MISSING: usize = 1_000;
 const MAX_LOGGED_PATH: usize = 512;
 const MAX_LOGGED_QUERY_NAMES: usize = 32;
 /// Tells a client which kind of answer it got: a recorded 404 and "nothing recorded" look alike otherwise.
-const ANSWER_HEADER: &str = "X-F-Builder-Stand-In";
+const ANSWER_HEADER: &str = "X-V-Builder-Stand-In";
 
 /// Steps that bring an older file to the current version (none yet).
 const STANDIN_STEPS: &[Step<Value>] = &[];
@@ -104,7 +104,7 @@ pub fn parse_standin(bytes: &[u8]) -> Result<StandIn, ToolError> {
     let version = doc.get("version").and_then(Value::as_u64).and_then(|v| u32::try_from(v).ok()).ok_or_else(|| not_one("it has no version".into()))?;
     if version > STANDIN_VERSION {
         return Err(ToolError::unsupported(format!("This stand-in file is version {version}; this build reads up to {STANDIN_VERSION}."))
-            .with_remediation("Update F-Builder, or make the file again with web_standin_build."));
+            .with_remediation("Update V-Builder, or make the file again with web_standin_build."));
     }
     upgrade(&mut doc, version, FIRST_STANDIN_VERSION, STANDIN_STEPS).map_err(not_one)?;
     let mut standin: StandIn = serde_json::from_value(doc).map_err(|e| not_one(e.to_string()))?;
@@ -168,8 +168,8 @@ fn web_standin_build(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, Too
         && let Ok(v) = serde_json::from_slice::<Value>(&existing)
         && v.get("version").and_then(Value::as_u64).is_some_and(|n| n > u64::from(STANDIN_VERSION))
     {
-        return Err(ToolError::unsupported(format!("{} was made by a newer F-Builder, so it isn't replaced.", out.display()))
-            .with_remediation("Update F-Builder, or use another folder."));
+        return Err(ToolError::unsupported(format!("{} was made by a newer V-Builder, so it isn't replaced.", out.display()))
+            .with_remediation("Update V-Builder, or use another folder."));
     }
     ctx.report(None, format!("Reading {}", path.display()));
     let bytes = read_capped(&path, MAX_RECORDING_BYTES)?;

@@ -2,7 +2,7 @@
 
 ## Why
 
-F-Launcher 1.1 chỉ có giao diện tiếng Việt. Người dùng chỉ đổi được chủ đề sáng hoặc tối và màu nhấn. Người dùng nói tiếng Anh hoặc tiếng Pháp không đọc được launcher. Người dùng cũng muốn launcher mang dáng vẻ riêng hơn: nút bo tròn, hoặc bảng màu gợi nhớ tranh của các họa sĩ họ yêu thích.
+V-Launcher 1.1 chỉ có giao diện tiếng Việt. Người dùng chỉ đổi được chủ đề sáng hoặc tối và màu nhấn. Người dùng nói tiếng Anh hoặc tiếng Pháp không đọc được launcher. Người dùng cũng muốn launcher mang dáng vẻ riêng hơn: nút bo tròn, hoặc bảng màu gợi nhớ tranh của các họa sĩ họ yêu thích.
 
 ## What Changes
 
@@ -14,7 +14,7 @@ F-Launcher 1.1 chỉ có giao diện tiếng Việt. Người dùng chỉ đổi
   - **Chân phương** (mặc định): góc gần vuông, phẳng, theo chủ đề sáng, tối hoặc hệ thống và màu nhấn người dùng chọn, như 1.1;
   - **Trang nhã**: nút và thẻ bo tròn, khoảng cách rộng hơn, vẫn theo chủ đề và màu nhấn;
   - **Phong cách họa sĩ**: Leonardo da Vinci, Michelangelo, Vincent van Gogh, Claude Monet, Pablo Picasso, Tô Ngọc Vân, Bùi Xuân Phái, Nguyễn Gia Trí. Mỗi phong cách có bảng màu, độ bo góc và dải họa tiết màu riêng, lấy cảm hứng từ cách dùng màu thường thấy trong tranh của họa sĩ.
-  - Phong cách chỉ dùng màu và hình khối do F-Eco tự vẽ, không dùng hình ảnh hay bản sao tác phẩm nào.
+  - Phong cách chỉ dùng màu và hình khối do V-Eco tự vẽ, không dùng hình ảnh hay bản sao tác phẩm nào.
 
 ## Capabilities
 
@@ -34,5 +34,5 @@ Không có.
   - `prefs.rs`: thêm `language`, `style`;
   - `main.rs`: mọi chuỗi giao diện đi qua bảng dịch, áp phong cách, trang Cài đặt mới;
   - `library.rs`: nhãn nhóm và nhãn sắp xếp được dịch.
-- Không đổi máy chủ, metadata TUF hay F-SDK.
+- Không đổi máy chủ, metadata TUF hay V-SDK.
 - `settings.json` cũ vẫn đọc được: thiếu `language` thì dùng tiếng Việt, thiếu `style` thì dùng Chân phương.

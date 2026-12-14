@@ -1,11 +1,16 @@
 [package]
 name = "f-builder"
-description = "F-Builder: find out how any software works, then craft your own"
+description = "V-Builder: find out how any software works, then craft your own"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
 build = "build.rs"
+
+# Tên file chạy theo tên V-Eco; tên gói giữ nguyên.
+[[bin]]
+name = "v-builder"
+path = "src/main.rs"
 
 [lints]
 workspace = true

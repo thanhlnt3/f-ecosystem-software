@@ -52,7 +52,7 @@ index 1e9a97f..0e023b1 100644
    return (await res.json()) as T;
  }
  
-+/** Where "Sign in with F-Eco" starts: the gateway sends the browser to F-Eco and back to `returnTo`. */
++/** Where "Sign in with V-Eco" starts: the gateway sends the browser to V-Eco and back to `returnTo`. */
 +export const fecoLoginUrl = (returnTo: string) => `${API_BASE}/auth/feco/login?return=${encodeURIComponent(returnTo)}`;
 +
  export const qs = (o: Record<string, string | undefined>) => {
@@ -107,9 +107,9 @@ index 7d63237..b9458a2 100644
  export interface Api {
    login(username: string, password: string, role: Role): Promise<LoginResult>;
    logout(token: string): Promise<void>;
-+  /** GET /auth/feco/status: whether "Sign in with F-Eco" is offered. */
++  /** GET /auth/feco/status: whether "Sign in with V-Eco" is offered. */
 +  fecoStatus(): Promise<{ enabled: boolean }>;
-+  /** POST /auth/feco/exchange: the one-time code from the F-Eco callback -> a session like `login`. */
++  /** POST /auth/feco/exchange: the one-time code from the V-Eco callback -> a session like `login`. */
 +  fecoExchange(code: string): Promise<LoginResult>;
    getMe(token: string): Promise<User>;
    patchMe(token: string, patch: UserPatch): Promise<User>;
@@ -129,7 +129,7 @@ index 0000000..7d0e538
 --- /dev/null
 +++ b/apps/app/src/feco-login.test.tsx
 @@ -0,0 +1,84 @@
-+// "Sign in with F-Eco" (F-Eco change `mentor-integration`): the button, the one-time code on the way back, errors.
++// "Sign in with V-Eco" (V-Eco change `mentor-integration`): the button, the one-time code on the way back, errors.
 +import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 +import { render, screen, waitFor } from "@testing-library/react";
 +import userEvent from "@testing-library/user-event";
@@ -153,7 +153,7 @@ index 0000000..7d0e538
 +  window.history.replaceState(null, "", "/" + search + "#/");
 +}
 +
-+describe("sign in with F-Eco", () => {
++describe("sign in with V-Eco", () => {
 +  beforeEach(async () => {
 +    await i18n.changeLanguage("vi");
 +    localStorage.clear();
@@ -163,10 +163,10 @@ index 0000000..7d0e538
 +    at("");
 +  });
 +
-+  it("shows the button only when the gateway has F-Eco sign-in on", async () => {
++  it("shows the button only when the gateway has V-Eco sign-in on", async () => {
 +    renderApp();
 +    await screen.findByRole("radiogroup");
-+    expect(screen.queryByRole("button", { name: "Đăng nhập bằng F-Eco" })).toBeNull();
++    expect(screen.queryByRole("button", { name: "Đăng nhập bằng V-Eco" })).toBeNull();
 +  });
 +
 +  it("the button sends the browser to the gateway with this app's origin to come back to", async () => {
@@ -175,7 +175,7 @@ index 0000000..7d0e538
 +    vi.spyOn(window, "location", "get").mockReturnValue({ ...window.location, origin: "http://tauri.localhost", assign } as Location);
 +    const ui = userEvent.setup();
 +    renderApp();
-+    await ui.click(await screen.findByRole("button", { name: "Đăng nhập bằng F-Eco" }));
++    await ui.click(await screen.findByRole("button", { name: "Đăng nhập bằng V-Eco" }));
 +    expect(assign).toHaveBeenCalledWith(fecoLoginUrl("http://tauri.localhost"));
 +    expect(fecoLoginUrl("http://tauri.localhost")).toMatch(/\/auth\/feco\/login\?return=http%3A%2F%2Ftauri\.localhost$/);
 +  });
@@ -193,18 +193,18 @@ index 0000000..7d0e538
 +  it("a used or expired code shows a message on the sign-in screen", async () => {
 +    at("?feco_code=used-code");
 +    renderApp();
-+    expect(await screen.findByRole("alert")).toHaveTextContent("Mã đăng nhập F-Eco đã hết hạn. Thử lại nhé.");
++    expect(await screen.findByRole("alert")).toHaveTextContent("Mã đăng nhập V-Eco đã hết hạn. Thử lại nhé.");
 +    expect(window.location.search).toBe("");
 +  });
 +
 +  it("an error from the gateway is shown; an unknown one falls back to the generic message", async () => {
 +    at("?feco_error=feco_denied");
 +    const { unmount } = renderApp();
-+    expect(await screen.findByRole("alert")).toHaveTextContent("Bạn đã hủy đăng nhập bằng F-Eco.");
++    expect(await screen.findByRole("alert")).toHaveTextContent("Bạn đã hủy đăng nhập bằng V-Eco.");
 +    unmount();
 +    at("?feco_error=<script>");
 +    renderApp();
-+    expect(await screen.findByRole("alert")).toHaveTextContent("Đăng nhập bằng F-Eco không thành công. Thử lại nhé.");
++    expect(await screen.findByRole("alert")).toHaveTextContent("Đăng nhập bằng V-Eco không thành công. Thử lại nhé.");
 +  });
 +
 +  it("takeFecoReturn leaves other addresses alone", () => {
@@ -222,14 +222,14 @@ index 1212bcf..ad26ffc 100644
        unknown: "Something went wrong. Try again in a moment.",
      },
 +    feco: {
-+      button: "Sign in with F-Eco",
++      button: "Sign in with V-Eco",
 +      errors: {
-+        feco_denied: "You cancelled signing in with F-Eco.",
-+        feco_failed: "Signing in with F-Eco didn't work. Try again.",
-+        feco_state: "The F-Eco sign-in expired. Try again.",
-+        feco_disabled: "This Mentor server hasn't turned on F-Eco sign-in.",
-+        feco_unavailable: "Can't reach F-Eco. Try again in a moment.",
-+        invalid_code: "The F-Eco sign-in code expired. Try again.",
++        feco_denied: "You cancelled signing in with V-Eco.",
++        feco_failed: "Signing in with V-Eco didn't work. Try again.",
++        feco_state: "The V-Eco sign-in expired. Try again.",
++        feco_disabled: "This Mentor server hasn't turned on V-Eco sign-in.",
++        feco_unavailable: "Can't reach V-Eco. Try again in a moment.",
++        invalid_code: "The V-Eco sign-in code expired. Try again.",
 +        network: "Can't reach the server. Try again in a moment.",
 +      },
 +    },
@@ -245,14 +245,14 @@ index e4199c1..b7eb756 100644
        unknown: "Có lỗi xảy ra. Thử lại sau nhé.",
      },
 +    feco: {
-+      button: "Đăng nhập bằng F-Eco",
++      button: "Đăng nhập bằng V-Eco",
 +      errors: {
-+        feco_denied: "Bạn đã hủy đăng nhập bằng F-Eco.",
-+        feco_failed: "Đăng nhập bằng F-Eco không thành công. Thử lại nhé.",
-+        feco_state: "Phiên đăng nhập F-Eco đã hết hạn. Thử lại nhé.",
-+        feco_disabled: "Máy chủ Mentor chưa bật đăng nhập bằng F-Eco.",
-+        feco_unavailable: "Không kết nối được F-Eco. Thử lại sau nhé.",
-+        invalid_code: "Mã đăng nhập F-Eco đã hết hạn. Thử lại nhé.",
++        feco_denied: "Bạn đã hủy đăng nhập bằng V-Eco.",
++        feco_failed: "Đăng nhập bằng V-Eco không thành công. Thử lại nhé.",
++        feco_state: "Phiên đăng nhập V-Eco đã hết hạn. Thử lại nhé.",
++        feco_disabled: "Máy chủ Mentor chưa bật đăng nhập bằng V-Eco.",
++        feco_unavailable: "Không kết nối được V-Eco. Thử lại sau nhé.",
++        invalid_code: "Mã đăng nhập V-Eco đã hết hạn. Thử lại nhé.",
 +        network: "Không kết nối được máy chủ. Thử lại sau nhé.",
 +      },
 +    },
@@ -285,7 +285,7 @@ index da03ab3..196bf64 100644
 -    await ui.type(screen.getByLabelText("Hạn mới"), "gửi báo cáo 25/11, 17:00");
 -    await ui.click(within(screen.getByLabelText("Hạn mới").closest("form")!).getByRole("button", { name: "Thêm" }));
 -    expect(await screen.findByText("Gửi báo cáo")).toBeInTheDocument();
-+    // F-Eco: "25/11" has no year and is read against today, so the test expired on 26/11/2026.
++    // V-Eco: "25/11" has no year and is read against today, so the test expired on 26/11/2026.
 +    // Today is pinned to a day before it (only Date is faked; user-event's timers stay real).
 +    vi.useFakeTimers({ toFake: ["Date"] });
 +    vi.setSystemTime(new Date(2026, 10, 20, 9, 0));
@@ -379,7 +379,7 @@ index faa4bdc..3dc1737 100644
  
 +const FECO_ERRORS = ["feco_denied", "feco_failed", "feco_state", "feco_disabled", "feco_unavailable", "invalid_code"];
 +
-+/** `?feco_code=` / `?feco_error=` that the gateway appends when F-Eco sends the browser back. Both are removed
++/** `?feco_code=` / `?feco_error=` that the gateway appends when V-Eco sends the browser back. Both are removed
 + * from the address bar at once, so the one-time code is not kept in history or bookmarks. */
 +export function takeFecoReturn(): { code: string | null; error: string | null } {
 +  const params = new URLSearchParams(window.location.search);
@@ -400,7 +400,7 @@ index faa4bdc..3dc1737 100644
 +type FecoReturn = { code: string | null; error: string | null; result?: Promise<LoginResult> };
 +let fecoPending: FecoReturn | null = null;
 +
-+/** The F-Eco return of this page load, read and traded once: the start-up effect may run twice (StrictMode,
++/** The V-Eco return of this page load, read and traded once: the start-up effect may run twice (StrictMode,
 + * remounts) and a code only works once. Cleared by the run that applies it. */
 +function fecoReturnOnce(): FecoReturn | null {
 +  const r = takeFecoReturn();
@@ -414,7 +414,7 @@ index faa4bdc..3dc1737 100644
    /** Session token (for course/media calls). */
    token: string | null;
    login(username: string, password: string, role: Role): Promise<User>;
-+  /** Error code of the last "Sign in with F-Eco" attempt (from the return URL), shown on the sign-in screen. */
++  /** Error code of the last "Sign in with V-Eco" attempt (from the return URL), shown on the sign-in screen. */
 +  fecoError: string | null;
    logout(): Promise<void>;
    updateMe(patch: UserPatch): Promise<void>;

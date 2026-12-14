@@ -1,4 +1,4 @@
-/// Dữ liệu từ API của F-Eco (`/v1/catalog`, `/v1/wallet`, `/v1/library`, `/v1/notifications`,
+/// Dữ liệu từ API của V-Eco (`/v1/catalog`, `/v1/wallet`, `/v1/library`, `/v1/notifications`,
 /// `/v1/chat`).
 library;
 
@@ -8,7 +8,7 @@ String _s(Object? v) => v is String ? v : '';
 int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
 bool _b(Object? v) => v == true;
 
-/// Một app trong danh mục F-Store.
+/// Một app trong danh mục V-Store.
 class CatalogApp {
   const CatalogApp({
     required this.id,
@@ -17,6 +17,7 @@ class CatalogApp {
     required this.summary,
     required this.category,
     required this.priceCoin,
+    this.priceVnd = 0,
     required this.hasIcon,
     required this.webUrl,
     required this.platforms,
@@ -29,6 +30,9 @@ class CatalogApp {
   final String summary;
   final String category;
   final int priceCoin;
+
+  /// Giá bằng ₫ (thay đổi vnd-prices-and-device-licenses); 0: miễn phí.
+  final int priceVnd;
   final bool hasIcon;
 
   /// Địa chỉ của app web; null với app desktop.
@@ -46,6 +50,7 @@ class CatalogApp {
     summary: _s(j['summary']),
     category: _s(j['category']),
     priceCoin: _i(j['price_coin']),
+    priceVnd: _i(j['price_vnd']),
     hasIcon: _b(j['has_icon']),
     webUrl: j['web_url'] is String && (j['web_url'] as String).isNotEmpty
         ? j['web_url'] as String
@@ -63,7 +68,7 @@ class CatalogApp {
           .toList();
 }
 
-/// Ví F-Coin (`GET /v1/wallet`).
+/// Ví V-Coin (`GET /v1/wallet`).
 class Wallet {
   const Wallet({
     required this.balance,
@@ -97,7 +102,7 @@ class Wallet {
   );
 }
 
-/// Số F-Coin còn thiếu để mua app giá [price] (0 khi đủ).
+/// Số V-Coin còn thiếu để mua app giá [price] (0 khi đủ).
 int shortfall(int balance, int price) => price > balance ? price - balance : 0;
 
 /// Một app trong "Ứng dụng của tôi" (`GET /v1/library`).
@@ -122,7 +127,7 @@ class LibraryItem {
   final String? webUrl;
   final bool updateAvailable;
 
-  /// App máy tính có bản mới (cập nhật bằng F-Launcher trên máy tính). App web luôn mở bản mới
+  /// App máy tính có bản mới (cập nhật bằng V-Launcher trên máy tính). App web luôn mở bản mới
   /// nhất nên không tính (thay đổi app-update-notices, design U5).
   bool get desktopUpdate => updateAvailable && webUrl == null;
 
