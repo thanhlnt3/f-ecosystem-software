@@ -10,7 +10,6 @@
 #                                   # gốc, ký TUF, ghi danh mục (xem docs/github-apps.md)
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
-#   scripts/dev-apps.sh vpdf        # app desktop VPdf (gói dựng bằng integrations/vpdf/build.sh)
 #   scripts/dev-apps.sh vietpdf     # app desktop VietPDF (gói dựng bằng integrations/vietpdf/build.sh)
 #   scripts/dev-apps.sh mentor      # Mentor: client OAuth phía máy chủ, target web; có
 #                                   # MENTOR_DESKTOP_ZIP thì thêm target desktop; logo, danh mục; in biến
@@ -213,24 +212,6 @@ binhai() {
 ENVEOF
 }
 
-# App desktop VPdf (thay đổi vpdf-integration): đọc PDF offline, không cần đăng nhập. Gói dựng từ mã
-# nguồn bằng integrations/vpdf/build.sh (đặt VPDF_PKG nếu gói nằm chỗ khác).
-vpdf() {
-  need_repo
-  build
-  local id=vpdf name="VPdf" version="${VPDF_VERSION:-0.2.0}"
-  local pkg="${VPDF_PKG:-$EXT/vpdf/pkg}"
-  [[ -f "$pkg/vpdf-app.exe" ]] || { echo "chưa có gói: chạy integrations/vpdf/build.sh $pkg" >&2; exit 1; }
-  ICON=""
-  WEBSITE="https://github.com/thanhlnt3/vpdf"
-  DESCRIPTION="VPdf là ứng dụng đọc PDF trên Windows, chạy offline: mở file kể cả có mật khẩu hoặc hỏng, cuộn và phóng 10%–6400%, ảnh thu nhỏ, mục lục, nhiều tab, sao chép chữ, và tìm chữ khi đang gõ (gõ không dấu vẫn ra chữ có dấu). Dựng hình bằng PDFium."
-  FEATURES="Tìm khi đang gõ, gõ không dấu ra chữ có dấu|Mở file có mật khẩu, tự sửa file hỏng nhẹ|Phóng 10%–6400%, ảnh thu nhỏ, mục lục tiếng Việt|Nhiều tab, nhớ vị trí đọc|Chạy offline, không cần tài khoản"
-  NOTES="Bản 0.2.0 của VPdf: tìm chữ khi đang gõ, tìm tiếng Việt không dấu, tùy chọn phân biệt dấu, hoa thường, khớp nguyên từ. Gói do V-Eco dựng từ mã nguồn tại tag v0.2.0 (integrations/vpdf)."
-  publish_app "$id" "$name" "$version" "$pkg" "vpdf-app.exe" "" \
-    "Đọc PDF offline, tìm tiếng Việt không dấu." productivity "thanhlnt3" \
-    "MIT OR Apache-2.0" "https://github.com/thanhlnt3/vpdf" "false" "desktop-vpdf"
-}
-
 # App desktop VietPDF (Viện QACI): xem, sửa, ký PDF tiếng Việt, chạy offline, không cần đăng nhập.
 # Gói dựng từ mã nguồn bằng integrations/vietpdf/build.sh (đặt VIETPDF_PKG nếu gói nằm chỗ khác).
 vietpdf() {
@@ -326,9 +307,8 @@ ENVEOF
 
 case "${1:-}" in
   binhai) binhai ;;
-  vpdf) vpdf ;;
   vietpdf) vietpdf ;;
   mentor) mentor ;;
   github) shift; github "$@" ;;
-  *) sed -n '2,23p' "$0"; exit 2 ;;
+  *) sed -n '2,22p' "$0"; exit 2 ;;
 esac

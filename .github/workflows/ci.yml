@@ -297,7 +297,7 @@ jobs:
 
   integration-scan:
     # chat-and-source-scan (design S3): quét lại mọi app bên ngoài đã tích hợp ở đúng commit đã ghi
-    # (Mentor: MENTOR_COMMIT; BinhAI Office, VPdf: bảng commit trong README). Có phát hiện critical chưa được
+    # (Mentor: MENTOR_COMMIT; BinhAI Office, VietPDF: bảng commit trong README). Có phát hiện critical chưa được
     # cho phép trong integrations/<app>/scan-allow.toml thì job thất bại (scenario "Commit mới có bí
     # mật"), kể cả lỗ hổng thư viện OSV CRITICAL (osv-critical-severity, scenario "App tích hợp có lỗ
     # hổng CRITICAL"). Báo cáo Markdown được đính kèm làm artifact.
@@ -306,7 +306,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Quét Mentor, BinhAI Office và VPdf
+      - name: Quét Mentor, BinhAI Office và VietPDF
         run: scripts/scan-integrations-all.sh
       # Artifact chỉ để tiện xem; hết hạn mức lưu trữ thì không làm hỏng job.
       - uses: actions/upload-artifact@v4
@@ -329,11 +329,11 @@ jobs:
       - name: Dựng BinhAI Office và so với bản dựng sẵn
         run: integrations/binhai-office/build.sh "$RUNNER_TEMP/binhai-site" --verify-dist
 
-  vpdf:
-    # vpdf-integration: dựng VPdf (Windows x64) từ mã nguồn ở tag và commit trong README, với PDFium
-    # và qpdf tải theo SHA-256 ghim trong scripts/fetch-native.sh của VPdf; kiểm gói đủ tệp chạy,
-    # DLL và giấy phép. Gói được đính kèm làm artifact.
+  vietpdf:
+    # replace-vpdf-with-vietpdf: dựng VietPDF (Windows x64) từ mã nguồn ở commit trong README, với
+    # craft-fonts ở commit ghim; kiểm gói đủ tệp chạy và giấy phép. Gói được đính kèm làm artifact.
     runs-on: windows-latest
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -341,18 +341,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Dựng gói VPdf
+      - name: Dựng gói VietPDF
         run: |
-          integrations/vpdf/build.sh "$RUNNER_TEMP/vpdf-pkg"
-          for f in vpdf-app.exe pdfium.dll qpdf30.dll licenses/LICENSE-MIT licenses/LICENSE-APACHE \
-                   licenses/pdfium/LICENSE licenses/license-exceptions.toml licenses/V-ECO-NOTICE.md; do
-            test -f "$RUNNER_TEMP/vpdf-pkg/$f" || { echo "gói thiếu $f" >&2; exit 1; }
+          integrations/vietpdf/build.sh "$RUNNER_TEMP/vietpdf-pkg"
+          for f in VietPDF.exe vcruntime140.dll SOURCE.txt licenses/LICENSE-MIT licenses/LICENSE-APACHE \
+                   licenses/NOTICE licenses/ATTRIBUTION.md licenses/V-ECO-NOTICE.md; do
+            test -f "$RUNNER_TEMP/vietpdf-pkg/$f" || { echo "gói thiếu $f" >&2; exit 1; }
           done
       - uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
-          name: vpdf-windows-x64-ci
-          path: ${{ runner.temp }}/vpdf-pkg
+          name: vietpdf-windows-x64-ci
+          path: ${{ runner.temp }}/vietpdf-pkg
           retention-days: 7
 
   mentor-desktop:

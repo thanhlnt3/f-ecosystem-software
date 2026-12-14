@@ -109,7 +109,7 @@ setup() {
       "metadata":{"developer":"V-Eco (app mẫu)","scopes":{
         "profile":{"required":true,"purpose_vi":"Hiển thị tên của bạn trong app","purpose_en":"Show your name in the app"},
         "purchases":{"required":true,"purpose_vi":"Kiểm tra bạn có quyền dùng app","purpose_en":"Check that you may use the app"}}}}'
-  echo "Thêm app vào kho bằng scripts/dev-apps.sh mentor, vpdf, binhai hoặc github (docs/github-apps.md)." >&2
+  echo "Thêm app vào kho bằng scripts/dev-apps.sh mentor, vietpdf, binhai hoặc github (docs/github-apps.md)." >&2
   env_vars
 }
 

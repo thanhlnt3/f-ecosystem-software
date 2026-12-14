@@ -104,7 +104,7 @@ void main() {
       {"apps":[{"id":"binhai-office","name":"BinhAI Office","developer":"x","summary":"s","category":"education",
         "price_coin":0,"has_icon":true,"web_url":"http://localhost:3000/auth/feco","platforms":["web"],
         "latest_version":"0.1.0"},
-       {"id":"vpdf","name":"vpdf","developer":"y","summary":"","category":"tools","price_coin":0,
+       {"id":"vietpdf","name":"vietpdf","developer":"y","summary":"","category":"tools","price_coin":0,
         "has_icon":false,"web_url":null,"platforms":["windows-x64"],"latest_version":"0.3.3"}]}''',
       ) as Map<String, Object?>,
     );

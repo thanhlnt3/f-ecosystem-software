@@ -331,13 +331,13 @@ mod tests {
         let seed = key.derive(KEY_LABEL);
         let kp = Ed25519KeyPair::from_seed_unchecked(&seed).unwrap();
         let public = B64.encode(kp.public_key().as_ref());
-        let body = br#"{"app":"vpdf","device":"0123456789abcdef0123456789abcdef","sub":"x","v":1}"#;
+        let body = br#"{"app":"vietpdf","device":"0123456789abcdef0123456789abcdef","sub":"x","v":1}"#;
         let payload = B64.encode(body);
         let sig = B64.encode(kp.sign(body).as_ref());
         let v = verify(&public, &payload, &sig).unwrap();
-        assert_eq!(v["app"], "vpdf");
+        assert_eq!(v["app"], "vietpdf");
         let forged = B64.encode(
-            br#"{"app":"vpdf","device":"ffffffffffffffffffffffffffffffff","sub":"x","v":1}"#,
+            br#"{"app":"vietpdf","device":"ffffffffffffffffffffffffffffffff","sub":"x","v":1}"#,
         );
         assert!(verify(&public, &forged, &sig).is_none());
         // Cùng khóa dữ liệu thì cùng khóa ký; khác khóa dữ liệu thì khác.
