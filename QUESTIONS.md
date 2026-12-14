@@ -672,3 +672,17 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      khoản nhà phát triển và app `vietpdf` trên máy chủ thật?
 169. **Bản macOS của VietPDF.** Mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử; gói hiện chỉ
      có Windows x64. Có cần bản macOS cho V-Launcher trên macOS ở đợt này không?
+
+## Rà soát bảo mật VietPDF (14/12/2026)
+
+170. **Giấy phép ngoài danh sách cho phép.** Tệp chạy VietPDF có `jpeg-encoder` (IJG), `webpki-roots`
+     (CDLA-Permissive-2.0) và font mặc định của egui (Ubuntu-font-1.0). Cả ba là giấy phép dễ dãi
+     nhưng chưa có trong danh sách của V-Eco. Thêm ba giấy phép này vào danh sách cho app tích hợp,
+     hay yêu cầu VietPDF bỏ các thư viện đó? (`integrations/vietpdf/SCAN.md`)
+     **Đã trả lời (14/12/2026):** chủ dự án cho phép cả ba; đã thêm vào `deny.toml` và
+     `clients/f-builder/deny.toml`.
+171. **JavaScript trong PDF bật mặc định.** VietPDF có sandbox và giới hạn script lúc mở, nhưng mô tả
+     ban đầu nói "tắt mặc định". Có yêu cầu Viện QACI đổi mặc định thành tắt trước khi phát hành thật?
+172. **Dữ liệu ngoài `FECO_APP_DATA_DIR` và chữ "PdfCraft".** Nhật ký, từ điển, clipboard vẫn ghi vào
+     `%LOCALAPPDATA%\PdfCraft`; giao diện tiếng Anh còn "PdfCraft" và nhắc "ArtCraft Launcher". Đề nghị
+     Viện QACI sửa ở repo VietPDF rồi ghim commit mới.

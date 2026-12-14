@@ -223,7 +223,7 @@ vietpdf() {
   ICON="$ROOT/assets/logos/vietpdf-128.png"
   WEBSITE="https://github.com/Qaci-Vietsoft/VietPDF"
   DESCRIPTION="VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft, chạy offline: tìm tiếng Việt không dấu, chú thích và ký bằng chữ có dấu, điền biểu mẫu, sắp xếp trang, nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh, bảo vệ bằng mật khẩu AES-256. Dựng từ mã nguồn của pdfcraft (storytold/pdfcraft)."
-  FEATURES="Tìm tiếng Việt không dấu (gõ nguyen ra Nguyễn)|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
+  FEATURES="Tìm tiếng Việt không dấu (gõ nguyen ra Nguyễn)|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh|Bảo vệ bằng mật khẩu AES-256|Giao diện tiếng Việt, chạy offline"
   NOTES="Bản tích hợp đầu tiên với V-Eco: VietPDF 0.1.0 (WBS 4.2 đến 4.12), dựng từ mã nguồn tại commit ghim trong integrations/vietpdf."
   publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" \
     "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \

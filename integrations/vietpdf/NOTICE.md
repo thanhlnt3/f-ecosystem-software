@@ -8,5 +8,6 @@
 | `vcruntime140.dll` | Microsoft Visual C++ Redistributable (được phép đi kèm app) | — |
 | Logo VietPDF | thuộc VietSoft, không thuộc giấy phép mã nguồn | `licenses/LICENSE-brand.txt` |
 
-Chưa chạy quét giấy phép thư viện (`cargo deny check licenses`) theo danh sách cho phép của V-Eco;
-làm trước khi nộp bản thật.
+Quét giấy phép thư viện theo danh sách cho phép của V-Eco (14/12/2026): IJG (`jpeg-encoder`),
+CDLA-Permissive-2.0 (`webpki-roots`) và Ubuntu-font-1.0 (font mặc định của egui) chưa có trong danh
+sách lúc quét; chủ dự án đã cho phép ngày 14/12/2026 (QUESTIONS.md 170, `SCAN.md`).

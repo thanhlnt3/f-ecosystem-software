@@ -5,7 +5,8 @@ mã nguồn của pdfcraft (storytold/pdfcraft, MIT OR Apache-2.0). Các tính n
 - xem, tìm tiếng Việt không dấu (gõ "nguyen" ra "Nguyễn");
 - chú thích, điền biểu mẫu, ký bằng chữ tiếng Việt có dấu;
 - sắp xếp trang, nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh;
-- bảo vệ bằng mật khẩu AES-256; JavaScript trong PDF tắt mặc định.
+- bảo vệ bằng mật khẩu AES-256; JavaScript trong PDF chạy trong sandbox (bật mặc định, tắt được
+  trong Tùy chọn; xem `SCAN.md`).
 
 VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
@@ -20,7 +21,8 @@ VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 - Bản hiện tại chỉ có gói Windows 10/11 x64; mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử.
 - Trong V-Eco, VietPDF là **app desktop**: V-Launcher cài, mở, cập nhật và gỡ như mọi app con.
   VietPDF không tự cập nhật (không hỏi kho phát hành của pdfcraft).
-- Khi V-Launcher mở app, VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR`.
+- Khi V-Launcher mở app, VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR`; nhật ký,
+  từ điển và bộ nhớ đệm clipboard vẫn ở `%LOCALAPPDATA%\PdfCraft` (QUESTIONS.md 172).
 - VietPDF không cần tài khoản nên chưa đăng nhập bằng V-Eco (không khai scope).
 
 ## Dựng gói
@@ -65,4 +67,5 @@ rỗng. Đặt `FECO_EXT_DIR` là đường dẫn dạng `D:/...`, ví dụ `FEC
 ## Chưa xong trước khi phát hành thật
 
 - Ký Authenticode cho `VietPDF.exe` (gói chưa ký bị `v-dev` từ chối).
-- Quét bảo mật và giấy phép theo quy trình (`scripts/scan-integration.sh`), ghi `SCAN.md`.
+- Giấy phép ngoài danh sách cho phép, JavaScript bật mặc định, chữ "PdfCraft" còn sót: xem
+  `SCAN.md` và QUESTIONS.md 170–172.

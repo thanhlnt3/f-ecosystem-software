@@ -8,6 +8,7 @@ Thay đổi OpenSpec `replace-vpdf-with-vietpdf` (chủ dự án đồng ý ngà
 - **Gỡ VPdf**: xóa `integrations/vpdf/`, lệnh `dev-apps.sh vpdf` và job CI `vpdf`; bản đã cài vẫn mở được (không thu hồi).
 - **CI**: job `vietpdf` (Windows) dựng và kiểm gói; quét định kỳ Mentor, BinhAI Office và VietPDF.
 - **V-Launcher di động**: danh mục mẫu thay VPdf bằng VietPDF.
+- **Rà soát bảo mật VietPDF trước khi gộp**: không có phát hiện critical/high; mặc định không gửi gì ra mạng, không tự cập nhật. Ghi trong `integrations/vietpdf/SCAN.md`: JavaScript trong PDF bật mặc định, nhật ký và từ điển ngoài `FECO_APP_DATA_DIR`, chữ "PdfCraft" còn sót, QUESTIONS.md 171–172. Danh sách giấy phép cho phép thêm IJG, CDLA-Permissive-2.0, Ubuntu-font-1.0 (chủ dự án đồng ý, QUESTIONS.md 170). Sửa định dạng `licenses.rs` làm hỏng CI.
 
 ## 1.25.1 (12/12/2026)
 
