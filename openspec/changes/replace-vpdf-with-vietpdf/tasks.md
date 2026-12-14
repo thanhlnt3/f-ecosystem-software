@@ -6,7 +6,8 @@
   - Xác minh (14/12/2026, Windows, hạ tầng chạy trực tiếp không Docker): `build.sh` với `VIETPDF_SRC` và `VIETPDF_EXE` (bản dựng dev của VietPDF) tạo gói 103 MB, 42 tệp, đủ tệp chạy và giấy phép; `dev-apps.sh vietpdf` ký `vietpdf-0.1.1-windows-x64.zip` vào kho TUF dev và ghi danh mục. V-Launcher dev hiện VietPDF trong Cửa hàng với logo, Viện QACI, nhóm Năng suất, mô tả, tính năng, nút Mã nguồn và Website.
   - Chưa làm: cài, mở, gỡ VietPDF bằng V-Launcher; dựng `--release` bằng `build.sh` (để job CI `vietpdf` làm).
   - Phát hiện khi thử: gói `0.1.0` đầu tiên rỗng (22 byte) vì `zip_dir` dùng Python của Windows không đọc được `~/.feco-dev-ext` khi tên thư mục người dùng có `'`; ký lại thành `0.1.1` với `FECO_EXT_DIR=D:/...`. README ghi cách tránh.
-- [ ] 1.2 Quét `scripts/scan-integration.sh Qaci-Vietsoft/VietPDF <commit>` và ghi `SCAN.md`; scenario "Quét trước khi tích hợp"
+- [x] 1.2 Quét `scripts/scan-integration.sh Qaci-Vietsoft/VietPDF <commit>` và ghi `SCAN.md`; scenario "Quét trước khi tích hợp"
+  - Xác minh (14/12/2026): lần đầu 1 critical (`secret.assignment`, mật khẩu mẫu trong test của VietPDF), đã ghi vào `scan-allow.toml` kèm lý do; quét lại critical 0, high 0, medium 9 (thư viện từ pdfcraft), mã thoát 0. Chưa rà tay `build.rs` và `cargo deny check licenses`.
 
 ## 2. Gỡ VPdf
 
