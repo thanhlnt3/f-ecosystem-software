@@ -13,7 +13,7 @@ VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
 | Phần | Repo | Nhánh | Commit đã dùng |
 |---|---|---|---|
-| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `990be78a6be16e44548cb3f12ab73db675e1a283` |
+| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `8ede511e7e5d0305bc45b15a557da021880ac029` |
 
 - Font chữ Hán, Nhật, Hàn, Thái, Ả Rập lấy từ https://github.com/storytold/craft-fonts tại commit
   `b076417b5880bd4154bd22f00695b1d28c6bea83` (commit upstream pdfcraft ghim).
@@ -42,6 +42,18 @@ scripts/dev-apps.sh vietpdf
 Chỉ để thử trên máy dev, đặt `VIETPDF_EXE` trỏ tới một `pdfcraft.exe` đã dựng sẵn để bỏ qua bước 3.
 
 `scripts/dev-apps.sh vietpdf` ký gói vào kho TUF dev và ghi danh mục V-Store.
+
+## Đã thử trên máy dev (14/12/2026)
+
+- Hạ tầng chạy trực tiếp, không Docker (`scripts/dev-local.sh`), `veco-server` 1.25.1, V-Launcher dev.
+- `build.sh` (với `VIETPDF_EXE`, bản dựng dev) và `scripts/dev-apps.sh vietpdf`: gói 103 MB được ký
+  vào kho TUF dev; VietPDF hiện trong Cửa hàng của V-Launcher với logo, nhà phát triển, nhóm, mô tả,
+  tính năng, nút Mã nguồn và Website.
+- Chưa thử: cài, mở và gỡ VietPDF bằng V-Launcher; bản dựng `--release`.
+
+Lưu ý trên Windows: nếu tên thư mục người dùng có ký tự như `'` hoặc dấu cách, Python của Windows
+không đọc được đường dẫn mặc định `~/.feco-dev-ext` mà Git Bash truyền sang, và `zip_dir` tạo gói
+rỗng. Đặt `FECO_EXT_DIR` là đường dẫn dạng `D:/...`, ví dụ `FECO_EXT_DIR=D:/veco-dev-ext`.
 
 ## Giấy phép
 
