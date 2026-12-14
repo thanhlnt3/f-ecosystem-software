@@ -1,0 +1,7 @@
+# Phát hiện của veco-codescan đã xem xét và cho phép cho VietPDF (Qaci-Vietsoft/VietPDF).
+# Mỗi mục ghi rõ lý do; chỉ thêm sau khi đã đọc báo cáo trong .dev/scans/ (xem SCAN.md).
+
+[[allow]]
+rule = "secret.assignment"
+path = "crates/engine/src/tests.rs"
+reason = "Mật khẩu mẫu \"MậtKhẩu@2026\" trong test của VietPDF (initials_on_three_pages_undo_one_at_a_time_and_an_encrypted_file_stays_encrypted, aes256_vietnamese_passwords_open_precomposed_or_decomposed): kiểm tra tệp mã hóa AES-256 với mật khẩu tiếng Việt. Không phải bí mật thật, không nằm trong gói phát hành."

@@ -45,7 +45,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > - Bảng quản trị: tài khoản quản trị viên mặc định luôn có sẵn; mọi danh sách quản trị có tìm kiếm, lọc trạng thái và khoảng ngày, sắp xếp theo thời gian hoặc người gửi, dùng chung trên web, V-Launcher và điện thoại.
 > - Thông báo có bản cập nhật app trên web, V-Launcher và điện thoại; V-Launcher tự cập nhật chính nó qua TUF.
 > - Quét mã nguồn app con khi nộp và quét lại mỗi 7 ngày (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev); app bên ngoài được quét tường minh trước khi tích hợp và quét lại mỗi tuần.
-> - App tích hợp sẵn trong kho dev: BinhAI Office (app web), Mentor (web và desktop), VPdf (desktop Windows).
+> - App tích hợp sẵn trong kho dev: BinhAI Office (app web), Mentor (web và desktop), VietPDF (desktop Windows).
 > - V-Launcher di động (Flutter, Android và iOS) đồng hành với bản desktop.
 > - V-Launcher desktop chạy trên Windows, macOS và Linux; trên Linux, đăng nhập được lưu trong Secret Service (GNOME Keyring, KWallet, KeePassXC) từ 1.21.0.
 > - Gửi email xác minh và thông báo tới hòm thư thật qua SMTP (ví dụ Gmail) ở máy dev.
@@ -382,7 +382,7 @@ cargo run -p feco-demo-app -- --client-id <client_id> --scope "openid profile ph
 
 V-Launcher (`clients/feco-launcher`) là ứng dụng desktop. Bản dev đọc danh mục từ một kho TUF cục
 bộ mà script dưới đây dựng sẵn. App trong kho được thêm bằng `scripts/dev-apps.sh`: Mentor,
-BinhAI Office, VPdf (bước 16–18) hoặc app mã nguồn mở từ GitHub (bước 9). Demo App không còn nằm
+BinhAI Office, VietPDF (bước 16–18) hoặc app mã nguồn mở từ GitHub (bước 9). Demo App không còn nằm
 trong kho ứng dụng; nó chỉ dùng để thử đăng nhập một lần ở bước 5.
 
 1. Chuẩn bị (cần Hydra đang chạy). Script tạo khóa và kho TUF trong `.dev/` (không commit), đăng ký
@@ -409,11 +409,11 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 4. Bấm **Đăng nhập**: trình duyệt mặc định mở trang đăng nhập V-Eco, sau đó launcher hiện tên bạn.
    Refresh token được lưu trong Windows Credential Manager (macOS: Keychain), nên tắt mở lại launcher
    hay khởi động lại máy vẫn còn đăng nhập.
-5. Thêm app vào kho (ví dụ VPdf, bước 18), bấm **Đồng bộ**, rồi trang **Cửa hàng**
-   (thanh bên trái) → **Cài** VPdf. Hộp thoại xác nhận có dòng "App này chạy với quyền như mọi
+5. Thêm app vào kho (ví dụ VietPDF, bước 18), bấm **Đồng bộ**, rồi trang **Cửa hàng**
+   (thanh bên trái) → **Cài** VietPDF. Hộp thoại xác nhận có dòng "App này chạy với quyền như mọi
    ứng dụng khác trên máy bạn". Gói được kiểm tra chữ ký và SHA-256 qua TUF rồi cài vào
    `%LOCALAPPDATA%\F-Eco\Launcher\apps` (macOS: `~/Library/Application Support/F-Eco/Launcher`).
-6. Trang **Thư viện** → **Mở** VPdf. Với app dùng V-SDK, launcher xin mã khởi chạy dùng một lần
+6. Trang **Thư viện** → **Mở** VietPDF. Với app dùng V-SDK, launcher xin mã khởi chạy dùng một lần
    (sống 60 giây) rồi chạy app; app đổi mã lấy token, không cần mật khẩu. Lần đầu, nếu bạn chưa đồng
    ý cho app đọc hồ sơ, V-SDK mở trình duyệt để hỏi.
 7. Thử cập nhật và quay lại. Metadata TUF hết hạn sau 1 giờ:
@@ -503,14 +503,14 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
     ```
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn BinhAI Office → **Thêm** → **Mở**. Kết quả quét bảo mật nằm trong [integrations/binhai-office/SCAN.md](integrations/binhai-office/SCAN.md).
-18. **App desktop VPdf** (Windows x64): đọc PDF offline, tìm tiếng Việt không dấu. V-Eco dựng gói từ mã nguồn đã quét, kèm PDFium và qpdf (kiểm SHA-256):
+18. **App desktop VietPDF** (Windows x64, Viện QACI): xem, sửa, ký PDF tiếng Việt, chạy offline; tìm tiếng Việt không dấu. V-Eco dựng gói từ mã nguồn đã quét (Qaci-Vietsoft/VietPDF, dựng từ pdfcraft), kèm font craft-fonts ở commit ghim. VietPDF thay VPdf (thay đổi `replace-vpdf-with-vietpdf`):
 
     ```bash
-    integrations/vpdf/build.sh ~/.feco-dev-ext/vpdf/pkg
-    scripts/dev-apps.sh vpdf
+    integrations/vietpdf/build.sh ~/.feco-dev-ext/vietpdf/pkg
+    scripts/dev-apps.sh vietpdf
     ```
 
-    Bấm **Đồng bộ**, rồi trong Cửa hàng chọn VPdf → **Cài** → **Mở**. Quét bảo mật và giấy phép: [integrations/vpdf/SCAN.md](integrations/vpdf/SCAN.md), [integrations/vpdf/NOTICE.md](integrations/vpdf/NOTICE.md).
+    Bấm **Đồng bộ**, rồi trong Cửa hàng chọn VietPDF → **Cài** → **Mở**. Quét bảo mật và giấy phép: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). Trên Windows, nếu tên thư mục người dùng có `'` hoặc dấu cách, đặt `FECO_EXT_DIR=D:/...` (xem [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
 19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. V-Launcher di động có tab "Tin nhắn" (sáu tab).
 
 Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8080/` chỉ ở bản debug; bản release bắt buộc đặt, trừ khi `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
@@ -1045,8 +1045,8 @@ Câu hỏi còn chờ quyết định nằm ở [`QUESTIONS.md`](QUESTIONS.md).
 | `tools/f-dev` | CLI cho nhà phát triển: `v-dev validate`, `v-dev pack`, `v-dev publish` |
 | `tools/feco-license-check` | Kiểm tra license dịch vụ và ảnh container |
 | `infra/` | Hạ tầng dev: `docker-compose.yml`, cấu hình Kratos (schema, mẫu email) và Hydra |
-| `scripts/` | `dev-local.sh`: chạy hạ tầng không cần Docker; `tuf-drill.sh`: diễn tập chuỗi tin cậy TUF; `dev-launcher.sh`: kho TUF và client OAuth để dùng thử launcher; `dev-apps.sh`: đưa app mã nguồn mở từ GitHub, Mentor, BinhAI Office và VPdf vào kho dev; `scan-integration.sh`: quét repo bên ngoài trước khi tích hợp; `scan-integrations-all.sh`: quét lại mọi app đã tích hợp |
-| `integrations/` | Tích hợp app bên ngoài: `mentor/` (bản vá "Đăng nhập bằng V-Eco" cho bản web Mentor, gói desktop đã ghim và script lấy gói, hướng dẫn, nguồn gốc); `binhai-office/` và `vpdf/` (script dựng từ mã nguồn, kết quả quét, giấy phép) |
+| `scripts/` | `dev-local.sh`: chạy hạ tầng không cần Docker; `tuf-drill.sh`: diễn tập chuỗi tin cậy TUF; `dev-launcher.sh`: kho TUF và client OAuth để dùng thử launcher; `dev-apps.sh`: đưa app mã nguồn mở từ GitHub, Mentor, BinhAI Office và VietPDF vào kho dev; `scan-integration.sh`: quét repo bên ngoài trước khi tích hợp; `scan-integrations-all.sh`: quét lại mọi app đã tích hợp |
+| `integrations/` | Tích hợp app bên ngoài: `mentor/` (bản vá "Đăng nhập bằng V-Eco" cho bản web Mentor, gói desktop đã ghim và script lấy gói, hướng dẫn, nguồn gốc); `binhai-office/` và `vietpdf/` (script dựng từ mã nguồn, kết quả quét, giấy phép) |
 | `docs/security/` | Quy trình xử lý sự cố, quản lý khóa TUF, biên bản diễn tập |
 | `third_party/` | Khai báo license và ngoại lệ đã duyệt |
 | `openspec/` | Yêu cầu, thiết kế, kế hoạch |

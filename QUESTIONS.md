@@ -661,3 +661,14 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      vấn giao dịch của MoMo chưa được kiểm chữ ký (chỉ dựa vào TLS). Có cần làm không?
 166. **Bảng `payment_events`.** Callback sai chữ ký vẫn được lưu (để điều tra), nên ai cũng gửi được nhiều dòng
      rác, chỉ bị giới hạn bởi bộ giới hạn theo IP. Có cần giới hạn riêng hoặc tự xóa sự kiện sai chữ ký cũ không?
+
+## Thay đổi replace-vpdf-with-vietpdf (14/12/2026)
+
+167. **Câu hỏi về VPdf hết hiệu lực.** Chủ dự án đồng ý thay VPdf bằng VietPDF (Viện QACI) ngày
+     14/12/2026: `integrations/vpdf/`, lệnh `dev-apps.sh vpdf` và job CI `vpdf` đã gỡ. Mục 135 và 136
+     không còn cần trả lời. Máy dev đã cài VPdf vẫn mở được bản đã cài (gỡ khỏi kho, không thu hồi).
+168. **Ký mã và nộp bản thật của VietPDF.** Gói VietPDF chưa ký Authenticode nên `v-dev publish` sẽ
+     từ chối. V-Eco có chứng thư dùng chung cho app tích hợp không, hay Viện QACI tự lo? Ai tạo tài
+     khoản nhà phát triển và app `vietpdf` trên máy chủ thật?
+169. **Bản macOS của VietPDF.** Mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử; gói hiện chỉ
+     có Windows x64. Có cần bản macOS cho V-Launcher trên macOS ở đợt này không?

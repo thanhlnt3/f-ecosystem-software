@@ -45,7 +45,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > - Admin Console: a default administrator account is always present; every admin list has search, status and date-range filters, and sorting by time or sender, shared by the web, V-Launcher and the phone app.
 > - App update notifications on the web, in V-Launcher and on the phone; V-Launcher updates itself through TUF.
 > - Source scanning of sub-apps on submission and every 7 days (leaked secrets, suspicious code, library vulnerabilities via OSV.dev); outside apps are scanned explicitly before integration and rescanned weekly.
-> - Apps integrated into the dev repository: BinhAI Office (web app), Mentor (web and desktop), VPdf (Windows desktop).
+> - Apps integrated into the dev repository: BinhAI Office (web app), Mentor (web and desktop), VietPDF (Windows desktop).
 > - V-Launcher for mobile (Flutter, Android and iOS) as a companion to the desktop version.
 > - Desktop V-Launcher runs on Windows, macOS and Linux; on Linux, the sign-in is stored in Secret Service (GNOME Keyring, KWallet, KeePassXC) since 1.21.0.
 > - Verification and notification emails can go to real inboxes over SMTP (for example Gmail) on a dev machine.
@@ -382,7 +382,7 @@ cargo run -p feco-demo-app -- --client-id <client_id> --scope "openid profile ph
 
 V-Launcher (`clients/feco-launcher`) is a desktop application. The dev build reads its catalog from a local
 TUF repository that the script below sets up. Apps are added to the repository with `scripts/dev-apps.sh`: Mentor,
-BinhAI Office, VPdf (steps 16–18) or open-source apps from GitHub (step 9). Demo App is no longer in the
+BinhAI Office, VietPDF (steps 16–18) or open-source apps from GitHub (step 9). Demo App is no longer in the
 app repository; it is used only to try single sign-on in step 5.
 
 1. Preparation (Hydra must be running). The script creates the keys and the TUF repository in `.dev/` (not committed), registers
@@ -409,11 +409,11 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
 4. Click **Sign in**: the default browser opens the V-Eco sign-in page, after which the launcher shows your name.
    The refresh token is stored in Windows Credential Manager (macOS: Keychain), so you stay signed in
    after closing and reopening the launcher or restarting the machine.
-5. Add apps to the repository (for example VPdf, step 18), click **Sync** (Đồng bộ), then go to the **Store** page
-   (left sidebar) → **Install** VPdf. The confirmation dialog contains the line "This app runs with the same
+5. Add apps to the repository (for example VietPDF, step 18), click **Sync** (Đồng bộ), then go to the **Store** page
+   (left sidebar) → **Install** VietPDF. The confirmation dialog contains the line "This app runs with the same
    permissions as any other application on your machine". The package is checked for signature and SHA-256 through TUF and then installed to
    `%LOCALAPPDATA%\F-Eco\Launcher\apps` (macOS: `~/Library/Application Support/F-Eco/Launcher`).
-6. On the **Library** page → **Open** VPdf. For apps that use V-SDK, the launcher requests a one-time launch code (valid
+6. On the **Library** page → **Open** VietPDF. For apps that use V-SDK, the launcher requests a one-time launch code (valid
    for 60 seconds) and then runs the app; the app exchanges the code for a token and needs no password. The first time,
    if you have not yet allowed the app to read your profile, V-SDK opens the browser to ask.
 7. Try update and rollback. TUF metadata expires after 1 hour:
@@ -504,14 +504,14 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
     ```
 
     Click **Sync**, then in the Store choose BinhAI Office → **Add** → **Open**. The security scan results are in [integrations/binhai-office/SCAN.md](integrations/binhai-office/SCAN.md).
-18. **VPdf desktop app** (Windows x64): an offline PDF reader with Vietnamese search that ignores diacritics. V-Eco builds the package from the scanned source, with PDFium and qpdf (SHA-256 checked):
+18. **VietPDF desktop app** (Windows x64, QACI Institute): views, edits and signs Vietnamese PDFs offline; Vietnamese search that ignores diacritics. V-Eco builds the package from the scanned source (Qaci-Vietsoft/VietPDF, built from pdfcraft), with craft-fonts at a pinned commit. VietPDF replaces VPdf (change `replace-vpdf-with-vietpdf`):
 
     ```bash
-    integrations/vpdf/build.sh ~/.feco-dev-ext/vpdf/pkg
-    scripts/dev-apps.sh vpdf
+    integrations/vietpdf/build.sh ~/.feco-dev-ext/vietpdf/pkg
+    scripts/dev-apps.sh vietpdf
     ```
 
-    Click **Sync**, then in the Store choose VPdf → **Install** → **Open**. Security scan and licenses: [integrations/vpdf/SCAN.md](integrations/vpdf/SCAN.md), [integrations/vpdf/NOTICE.md](integrations/vpdf/NOTICE.md).
+    Click **Sync**, then in the Store choose VietPDF → **Install** → **Open**. Security scan and licenses: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). On Windows, if the user folder name contains `'` or a space, set `FECO_EXT_DIR=D:/...` (see [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
 19. **Messages**: the sidebar has a "Messages" item with the unread count (refreshed every 60 seconds). The Messages page lists conversations and shows the thread; type and click **Send** or press Ctrl+Enter. While a conversation is open, the launcher checks for new messages every 5 seconds. Attachments are sent on the web only; scanned, clean files open in the browser. The mobile V-Launcher has a "Messages" tab (six tabs).
 
 Launcher variables: `FECO_LAUNCHER_SERVER` (default `http://127.0.0.1:8080/` in debug builds only; required in release builds unless `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
@@ -1046,8 +1046,8 @@ Questions awaiting a decision are in [`QUESTIONS.md`](QUESTIONS.md).
 | `tools/f-dev` | CLI for developers: `v-dev validate`, `v-dev pack`, `v-dev publish` |
 | `tools/feco-license-check` | Checks service and container image licenses |
 | `infra/` | Dev infrastructure: `docker-compose.yml`, the Kratos configuration (schema, email templates) and Hydra |
-| `scripts/` | `dev-local.sh`: runs the infrastructure without Docker; `tuf-drill.sh`: drills the TUF chain of trust; `dev-launcher.sh`: the TUF repository and OAuth clients for trying the launcher; `dev-apps.sh`: puts open-source apps from GitHub, Mentor, BinhAI Office and VPdf into the dev repository; `scan-integration.sh`: scans an outside repository before integrating it; `scan-integrations-all.sh`: rescans every integrated app |
-| `integrations/` | Integrations with outside apps: `mentor/` (the "Sign in with V-Eco" patch for the Mentor web app, the pinned desktop package and its fetch script, guide, provenance); `binhai-office/` and `vpdf/` (build-from-source scripts, scan results, licenses) |
+| `scripts/` | `dev-local.sh`: runs the infrastructure without Docker; `tuf-drill.sh`: drills the TUF chain of trust; `dev-launcher.sh`: the TUF repository and OAuth clients for trying the launcher; `dev-apps.sh`: puts open-source apps from GitHub, Mentor, BinhAI Office and VietPDF into the dev repository; `scan-integration.sh`: scans an outside repository before integrating it; `scan-integrations-all.sh`: rescans every integrated app |
+| `integrations/` | Integrations with outside apps: `mentor/` (the "Sign in with V-Eco" patch for the Mentor web app, the pinned desktop package and its fetch script, guide, provenance); `binhai-office/` and `vietpdf/` (build-from-source scripts, scan results, licenses) |
 | `docs/security/` | Incident response procedure, TUF key management, drill reports |
 | `third_party/` | License declarations and approved exceptions |
 | `openspec/` | Requirements, design, plan |

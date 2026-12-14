@@ -79,9 +79,9 @@ void main() {
     await tapKey(tester, 'open-binhai-office');
     expect(h.opened.single, Uri.parse('https://binhai-office.example/'));
     // App desktop: không có nút cài, ghi dùng trên máy tính.
-    expect(find.byKey(const Key('desktop-vpdf')), findsOneWidget);
+    expect(find.byKey(const Key('desktop-vietpdf')), findsOneWidget);
     expect(find.text('Dùng trên máy tính qua V-Launcher'), findsOneWidget);
-    expect(find.byKey(const Key('open-vpdf')), findsNothing);
+    expect(find.byKey(const Key('open-vietpdf')), findsNothing);
   });
 
   testWidgets('scenario_f_coin_an', (tester) async {
@@ -148,7 +148,7 @@ void main() {
   // app-update-notices: "App máy tính có bản mới", "App web", "Quay lại app".
   testWidgets('scenario_bao_ban_moi_tren_dien_thoai', (tester) async {
     final h = Harness();
-    await h.backend.addToLibrary('vpdf', '0.3.0');
+    await h.backend.addToLibrary('vietpdf', '0.3.0');
     await h.backend.addToLibrary('binhai-office', '0.0.9');
     await h.pump(tester);
     await h.state.signIn();
@@ -156,7 +156,7 @@ void main() {
     await tester.tap(find.byKey(const Key('tab-library')));
     await tester.pumpAndSettle();
     // App máy tính có bản mới: nhãn, dòng tóm tắt, huy hiệu 1.
-    expect(find.byKey(const Key('update-vpdf')), findsOneWidget);
+    expect(find.byKey(const Key('update-vietpdf')), findsOneWidget);
     expect(
       find.text(
         'Số app có bản mới: 1. Mở V-Launcher trên máy tính để cập nhật.',
@@ -174,7 +174,7 @@ void main() {
     expect(find.byKey(const Key('library-binhai-office')), findsOneWidget);
     expect(find.byKey(const Key('update-binhai-office')), findsNothing);
     // Cập nhật trên máy tính rồi quay lại app: tải lại, hết "Có bản mới".
-    await h.backend.addToLibrary('vpdf', '0.3.3');
+    await h.backend.addToLibrary('vietpdf', '0.3.3');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -182,7 +182,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('update-vpdf')), findsNothing);
+    expect(find.byKey(const Key('update-vietpdf')), findsNothing);
     expect(find.byKey(const Key('updates-banner')), findsNothing);
     expect(h.state.updateCount, 0);
   });

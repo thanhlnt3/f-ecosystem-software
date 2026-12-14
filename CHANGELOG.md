@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+Thay đổi OpenSpec `replace-vpdf-with-vietpdf` (chủ dự án đồng ý ngày 14/12/2026): VietPDF của Viện QACI thay VPdf trong kho.
+
+- **Thêm VietPDF** (app desktop Windows x64): `integrations/vietpdf/` dựng gói từ mã nguồn Qaci-Vietsoft/VietPDF và craft-fonts ở commit ghim (`VietPDF.exe`, `vcruntime140.dll`, giấy phép); `scripts/dev-apps.sh vietpdf` ký vào kho dev, ghi danh mục kèm logo.
+- **Gỡ VPdf**: xóa `integrations/vpdf/`, lệnh `dev-apps.sh vpdf` và job CI `vpdf`; bản đã cài vẫn mở được (không thu hồi).
+- **CI**: job `vietpdf` (Windows) dựng và kiểm gói; quét định kỳ Mentor, BinhAI Office và VietPDF.
+- **V-Launcher di động**: danh mục mẫu thay VPdf bằng VietPDF.
+
 ## 1.25.1 (12/12/2026)
 
 Rà soát bảo mật thanh toán qua cổng (ZaloPay, VNPAY, MoMo), 12/12/2026. Không tìm thấy cách giả mạo thanh toán (chữ ký callback, ràng buộc số tiền, quyền truy cập đều đúng); sửa các lỗi về tiền:

@@ -54,7 +54,7 @@ void main() {
       expect(find.byKey(Key('tab-$k')), findsOneWidget);
     }
     // Cửa hàng: app web mở bằng trình duyệt; app desktop không có nút cài.
-    expect(find.byKey(const Key('desktop-vpdf')), findsOneWidget);
+    expect(find.byKey(const Key('desktop-vietpdf')), findsOneWidget);
     await tapKey(tester, 'open-binhai-office');
     expect(opened.last.host, 'binhai-office.example');
 
