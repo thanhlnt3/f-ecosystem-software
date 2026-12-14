@@ -10,7 +10,7 @@ VietCalendar là ứng dụng lịch làm việc và lịch âm Việt Nam (Rust
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop & máy chủ (`apps/desktop`, `apps/api-rs`) | https://github.com/Qaci-Vietsoft/VietCalendar | `v0.1.1` | `aef30ae8947734a1b0c928e9d7bc510da0ce6ccd` |
+| App desktop & máy chủ (`apps/desktop`, `apps/api-rs`) | https://github.com/Qaci-Vietsoft/VietCalendar | `v0.1.2` | `290d88058b1377be0803c9e33244e7799a2dc221` |
 
 - Trong V-Eco, VietCalendar là **app desktop** có **máy chủ riêng** (`apps/api-rs`, PostgreSQL):
   - V-Launcher cài, mở, cập nhật và gỡ `vietcalendar-desktop` như mọi app con.
@@ -56,7 +56,7 @@ Biến cho app desktop khi dùng cổng 3191: `VIETCALENDAR_SERVER_URL=http://12
 
 ## Đã thử trên máy dev (14/12/2026)
 
-- Quét `Qaci-Vietsoft/VietCalendar@aef30ae8947734a1b0c928e9d7bc510da0ce6ccd` bằng `scripts/scan-integration.sh`: `critical 0`, `high 0`, `medium 16`, `info 0` (xem `SCAN.md`).
+- Quét `Qaci-Vietsoft/VietCalendar@290d88058b1377be0803c9e33244e7799a2dc221` bằng `scripts/scan-integration.sh`: `critical 0`, `high 0`, `medium 16`, `info 0` (xem `SCAN.md`).
 - Chạy `integrations/vietcalendar/build.sh` trên Linux x64: dựng `vietcalendar-desktop` bản `--release --locked` và qua `v-dev validate` trên `apps/desktop/f-app.toml`.
 - Chưa thử chạy trực tiếp `veco-server` / V-Launcher trong phiên này (chủ dự án tự chạy theo `THU-NGHIEM.md`).
 

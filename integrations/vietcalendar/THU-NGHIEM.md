@@ -25,7 +25,7 @@ Theo `integrations/vietcalendar/README.md` và `scripts/dev-apps.sh vietcalendar
 ```bash
 cd <thư-mục-repo-V-Eco>
 integrations/vietcalendar/build.sh
-VIETCALENDAR_VERSION="0.1.1-dev.$(date +%Y%m%d%H%M%S)" scripts/dev-apps.sh vietcalendar
+VIETCALENDAR_VERSION="0.1.2-dev.$(date +%Y%m%d%H%M%S)" scripts/dev-apps.sh vietcalendar
 APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
   PUBLIC_URL=http://127.0.0.1:3191 \
   FECO_VIETCALENDAR_CLIENT_ID="$(cat .dev/vietcalendar-client-id)" \
@@ -53,7 +53,7 @@ cargo run -p feco-launcher
 Trong V-Launcher:
 1. **Đăng nhập:** bấm **Đăng nhập** → `admin@f-eco.local`, mật khẩu trong `.dev/admin-password`.
 2. **Cài / Cập nhật:** **Cửa hàng** → **VietCalendar** → **Cài đặt** (hoặc **Cập nhật**).
-3. **Mở:** **Thư viện** → **Mở** VietCalendar → đồng ý cấp quyền lần đầu → app tự đăng nhập và hiện lịch.
+3. **Mở:** **Thư viện** → **Mở** VietCalendar → đồng ý cấp quyền lần đầu → app tự đăng nhập và hiện lịch (từ `v0.1.2`, mục đăng nhập trong VietCalendar đổi tên thành **Đăng nhập V-Eco** khi đăng nhập trực tiếp ngoài V-Launcher).
 4. **Thử & Gỡ:** tạo sự kiện (`C`), bật/tắt âm lịch (`L`), rồi **Thư viện** → `...` → **Gỡ cài đặt**.
 
 > Nếu V-Launcher báo metadata TUF hết hạn (hạn 1 giờ), chạy `scripts/dev-launcher.sh refresh` rồi bấm **Đồng bộ**.
