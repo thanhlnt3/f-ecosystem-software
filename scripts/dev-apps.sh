@@ -11,6 +11,7 @@
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vpdf        # app desktop VPdf (gói dựng bằng integrations/vpdf/build.sh)
+#   scripts/dev-apps.sh vietpdf     # app desktop VietPDF (gói dựng bằng integrations/vietpdf/build.sh)
 #   scripts/dev-apps.sh mentor      # Mentor: client OAuth phía máy chủ, target web; có
 #                                   # MENTOR_DESKTOP_ZIP thì thêm target desktop; logo, danh mục; in biến
 #                                   # môi trường cho gateway Mentor (integrations/mentor/README.md).
@@ -230,6 +231,24 @@ vpdf() {
     "MIT OR Apache-2.0" "https://github.com/thanhlnt3/vpdf" "false" "desktop-vpdf"
 }
 
+# App desktop VietPDF (Viện QACI): xem, sửa, ký PDF tiếng Việt, chạy offline, không cần đăng nhập.
+# Gói dựng từ mã nguồn bằng integrations/vietpdf/build.sh (đặt VIETPDF_PKG nếu gói nằm chỗ khác).
+vietpdf() {
+  need_repo
+  build
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.1.0}"
+  local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
+  [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
+  ICON="$ROOT/assets/logos/vietpdf-128.png"
+  WEBSITE="https://github.com/Qaci-Vietsoft/VietPDF"
+  DESCRIPTION="VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft, chạy offline: tìm tiếng Việt không dấu, chú thích và ký bằng chữ có dấu, điền biểu mẫu, sắp xếp trang, nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh, bảo vệ bằng mật khẩu AES-256. Dựng từ mã nguồn của pdfcraft (storytold/pdfcraft)."
+  FEATURES="Tìm tiếng Việt không dấu (gõ nguyen ra Nguyễn)|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
+  NOTES="Bản tích hợp đầu tiên với V-Eco: VietPDF 0.1.0 (WBS 4.2 đến 4.12), dựng từ mã nguồn tại commit ghim trong integrations/vietpdf."
+  publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" \
+    "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
+    "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
+}
+
 # Mentor (thay đổi mentor-integration): một app, hai target. Target `web` mở thẳng đăng nhập V-Eco
 # của gateway Mentor; target desktop (Windows) lấy từ gói `mentor-<phiên bản>-windows-x64.zip` do CI
 # của V-Eco dựng (đặt MENTOR_DESKTOP_ZIP). Mã Mentor không nằm trong gói web.
@@ -308,7 +327,8 @@ ENVEOF
 case "${1:-}" in
   binhai) binhai ;;
   vpdf) vpdf ;;
+  vietpdf) vietpdf ;;
   mentor) mentor ;;
   github) shift; github "$@" ;;
-  *) sed -n '2,22p' "$0"; exit 2 ;;
+  *) sed -n '2,23p' "$0"; exit 2 ;;
 esac

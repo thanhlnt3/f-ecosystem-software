@@ -1,0 +1,56 @@
+# Tích hợp VietPDF với V-Eco
+
+VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft (Rust, egui), chạy offline, dựng từ
+mã nguồn của pdfcraft (storytold/pdfcraft, MIT OR Apache-2.0). Các tính năng chính:
+- xem, tìm tiếng Việt không dấu (gõ "nguyen" ra "Nguyễn");
+- chú thích, điền biểu mẫu, ký bằng chữ tiếng Việt có dấu;
+- sắp xếp trang, nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh;
+- bảo vệ bằng mật khẩu AES-256; JavaScript trong PDF tắt mặc định.
+
+VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
+
+## Mã nguồn
+
+| Phần | Repo | Nhánh | Commit đã dùng |
+|---|---|---|---|
+| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `990be78a6be16e44548cb3f12ab73db675e1a283` |
+
+- Font chữ Hán, Nhật, Hàn, Thái, Ả Rập lấy từ https://github.com/storytold/craft-fonts tại commit
+  `b076417b5880bd4154bd22f00695b1d28c6bea83` (commit upstream pdfcraft ghim).
+- Bản hiện tại chỉ có gói Windows 10/11 x64; mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử.
+- Trong V-Eco, VietPDF là **app desktop**: V-Launcher cài, mở, cập nhật và gỡ như mọi app con.
+  VietPDF không tự cập nhật (không hỏi kho phát hành của pdfcraft).
+- Khi V-Launcher mở app, VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR`.
+- VietPDF không cần tài khoản nên chưa đăng nhập bằng V-Eco (không khai scope).
+
+## Dựng gói
+
+V-Eco tự dựng gói từ mã nguồn. Cần Windows, Rust (MSVC) và Git Bash.
+
+```bash
+integrations/vietpdf/build.sh ~/.feco-dev-ext/vietpdf/pkg
+scripts/dev-apps.sh vietpdf
+```
+
+`build.sh` làm các bước sau:
+1. lấy repo VietPDF ở đúng commit trên (đặt `VIETPDF_SRC` để dùng một bản checkout có sẵn ở đúng commit);
+2. lấy craft-fonts ở đúng commit, đặt cạnh mã nguồn (`../craft-fonts`) để nhúng font lúc dựng;
+3. chạy `cargo build --release --locked -p pdfcraft`;
+4. sắp gói gồm `VietPDF.exe`, `vcruntime140.dll` (thư viện Visual C++ được phép đi kèm) và thư mục
+   `licenses/`, cùng `SOURCE.txt` ghi repo và commit.
+
+Chỉ để thử trên máy dev, đặt `VIETPDF_EXE` trỏ tới một `pdfcraft.exe` đã dựng sẵn để bỏ qua bước 3.
+
+`scripts/dev-apps.sh vietpdf` ký gói vào kho TUF dev và ghi danh mục V-Store.
+
+## Giấy phép
+
+- VietPDF và pdfcraft: MIT OR Apache-2.0 (`licenses/LICENSE-MIT`, `licenses/LICENSE-APACHE`, `licenses/NOTICE`).
+- Thành phần bên thứ ba: `licenses/ATTRIBUTION.md` và các tệp trong `licenses/third-party/`.
+- Font: OFL-1.1 (`licenses/fonts/`).
+- Logo VietPDF thuộc VietSoft, không thuộc giấy phép mã nguồn (`licenses/LICENSE-brand.txt`).
+
+## Chưa xong trước khi phát hành thật
+
+- Ký Authenticode cho `VietPDF.exe` (gói chưa ký bị `v-dev` từ chối).
+- Quét bảo mật và giấy phép theo quy trình (`scripts/scan-integration.sh`), ghi `SCAN.md`.
