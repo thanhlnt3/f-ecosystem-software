@@ -4,7 +4,8 @@
 # - Mentor: commit trong integrations/mentor/MENTOR_COMMIT (bản web có vá) và commit của gói desktop
 #   trong integrations/mentor/DESKTOP_PACKAGE;
 # - BinhAI Office: repo và commit trong bảng của integrations/binhai-office/README.md;
-# - VietPDF: repo và commit trong bảng của integrations/vietpdf/README.md.
+# - VietPDF: repo và commit trong bảng của integrations/vietpdf/README.md;
+# - VietNotion: repo và commit trong bảng của integrations/vietnotion/README.md.
 # Thoát mã khác 0 nếu một lần quét có phát hiện critical chưa được cho phép trong
 # integrations/<app>/scan-allow.toml, hoặc quét lỗi. Báo cáo ở .dev/scans/*/scan-report.md.
 # Dùng trong job integration-scan của ci.yml và workflow integration-scan.yml (hằng tuần).
@@ -28,4 +29,10 @@ if [ -z "${commit:-}" ]; then
   exit 1
 fi
 scripts/scan-integration.sh "$repo" "$commit" integrations/vietpdf/scan-allow.toml || status=1
+read -r repo commit <<< "$(sed -nE 's#.*https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+) \| `[A-Za-z0-9._/-]+` \| `([0-9a-f]{40})`.*#\1 \2#p' integrations/vietnotion/README.md | head -1)"
+if [ -z "${commit:-}" ]; then
+  echo "không đọc được repo và commit VietNotion từ README" >&2
+  exit 1
+fi
+scripts/scan-integration.sh "$repo" "$commit" integrations/vietnotion/scan-allow.toml || status=1
 exit "$status"

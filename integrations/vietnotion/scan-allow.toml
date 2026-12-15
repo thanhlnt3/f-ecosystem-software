@@ -1,0 +1,48 @@
+# Phát hiện của veco-codescan đã xem xét và cho phép cho VietNotion (Qaci-Vietsoft/VietNotion).
+# Mỗi mục ghi rõ lý do; chỉ thêm sau khi đã đọc báo cáo trong .dev/scans/ (xem SCAN.md).
+#
+# Lần quét 15/12/2026 (tag VietNotion-v1.0, commit 275495812f7555aad296e0c8dbbdece83227a96b):
+# 7 critical, tất cả được xem xét bên dưới. Hai nhóm lỗ hổng thư viện (zip, vitest/tinypool) là
+# lỗ hổng THẬT của phiên bản đang ghim, được cho phép vì không nằm trong gói desktop và không
+# chạm được tới đường dùng của VietNotion; cần nâng phiên bản ở repo VietNotion (xem SCAN.md).
+
+[[allow]]
+rule = "secret.assignment"
+path = "vietnotion/crates/server/static/assets/percentages-*.js"
+reason = "Chuỗi AIza... là cấu hình Firebase web công khai của chính thư viện Excalidraw (VITE_APP_FIREBASE_CONFIG của excalidraw.com), nằm trong bản dựng Excalidraw đi kèm giao diện web. Khóa Firebase web vốn công khai, và đây không phải khóa của VietNotion (khác khóa trong cấu hình VietNotion). Không nằm trong gói desktop."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "vietnotion/Cargo.lock"
+contains = "RUSTSEC-2026-0369"
+reason = "zip 2.6.1 chỉ thuộc máy chủ VietNotion (crates/server), không nằm trong gói desktop. Lỗi ở ZipArchive::extract() (áp quyền Unix qua symlink); máy chủ không gọi extract(): search_data/archive.rs đọc tệp nhập trong bộ nhớ (by_index), từ chối đường dẫn thoát thư mục và symlink ở vòng đầu, giới hạn số mục và tổng dung lượng."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "vietnotion/Cargo.lock"
+contains = "GHSA-m665-v7pm-7grj"
+reason = "zip 2.6.1 chỉ thuộc máy chủ VietNotion, không nằm trong gói desktop. Lỗi là sai khác giữa hai bộ đọc zip (Zip Cloaking): máy chủ dùng đúng một bộ đọc (crate zip) cho cả bước kiểm mục lục lẫn bước đọc nội dung, không có bộ đọc thứ hai để lệch, và không ghi tệp ra đĩa."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "web/package-lock.json"
+contains = "GHSA-5gmw-xhrv-c9v3"
+reason = "tinypool 1.1.1 chỉ là thư viện của vitest (devDependency để chạy test giao diện), không vào bản dựng web và không vào gói desktop. Cần nâng vitest ở repo VietNotion."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "web/package-lock.json"
+contains = "GHSA-85c8-ppgw-ccpr"
+reason = "tinypool 1.1.1 chỉ là thư viện của vitest (devDependency để chạy test giao diện), không vào bản dựng web và không vào gói desktop. Cần nâng vitest ở repo VietNotion."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "web/package-lock.json"
+contains = "GHSA-5xrq-8626-4rwp"
+reason = "vitest 2.1.8 chỉ là devDependency để chạy test (`vitest run`). Lỗi xảy ra khi máy chủ Vitest UI đang lắng nghe; VietNotion không bật Vitest UI (chỉ `vitest run` trong CI), và không vào gói desktop. Cần nâng vitest ở repo VietNotion."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "web/package-lock.json"
+contains = "GHSA-9crc-q9x8-hgqq"
+reason = "vitest 2.1.8 chỉ là devDependency để chạy test (`vitest run`). Lỗi xảy ra khi máy chủ API của Vitest đang lắng nghe; VietNotion không bật máy chủ này (chỉ `vitest run` trong CI), và không vào gói desktop. Cần nâng vitest ở repo VietNotion."

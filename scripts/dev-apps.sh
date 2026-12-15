@@ -11,6 +11,8 @@
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vietpdf     # app desktop VietPDF (gói dựng bằng integrations/vietpdf/build.sh)
+#   scripts/dev-apps.sh vietnotion  # app desktop VietNotion (vỏ Tauri mở bản VietNotion trên mạng; gói dựng bằng
+#                                   # integrations/vietnotion/build.sh)
 #   scripts/dev-apps.sh mentor      # Mentor: client OAuth phía máy chủ, target web; có
 #                                   # MENTOR_DESKTOP_ZIP thì thêm target desktop; logo, danh mục; in biến
 #                                   # môi trường cho gateway Mentor (integrations/mentor/README.md).
@@ -220,6 +222,28 @@ vietpdf() {
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
 
+# App desktop VietNotion (Viện QACI): không gian làm việc tri thức tiếng Việt. Gói là vỏ Tauri mở bản
+# VietNotion trên mạng; VietNotion có tài khoản riêng (Firebase) nên chưa đăng nhập bằng V-Eco.
+# Gói dựng từ mã nguồn bằng integrations/vietnotion/build.sh (đặt VIETNOTION_PKG nếu gói nằm chỗ khác).
+vietnotion() {
+  need_repo
+  build
+  local id=vietnotion name="VietNotion" version="${VIETNOTION_VERSION:-1.0.0}"
+  local pkg="${VIETNOTION_PKG:-$EXT/vietnotion/pkg}"
+  local entry="vietnotion-desktop"
+  [[ -f "$pkg/vietnotion-desktop.exe" ]] && entry="vietnotion-desktop.exe"
+  [[ -d "$pkg/VietNotion.app" ]] && entry="VietNotion.app/Contents/MacOS/vietnotion-desktop"
+  [[ -e "$pkg/$entry" ]] || { echo "chưa có gói: chạy integrations/vietnotion/build.sh $pkg" >&2; exit 1; }
+  ICON="$ROOT/assets/logos/vietnotion-128.png"
+  WEBSITE="https://vietnotion-qaci.pages.dev"
+  DESCRIPTION="VietNotion là không gian làm việc tri thức viết cho người Việt: trang theo khối, bảng dữ liệu, thư viện mẫu, tìm kiếm khớp cả khi gõ không dấu, chia sẻ và phân quyền theo trang, cộng tác thời gian thực. Trợ lý AI trả lời trên chính tài liệu của bạn, có dẫn nguồn, và che thông tin định danh trước khi gửi cho mô hình ngôn ngữ. Ứng dụng máy tính mở bản VietNotion trên mạng (cần kết nối Internet), đăng nhập bằng Google hoặc email."
+  FEATURES="Trang theo khối: tiêu đề, danh sách, bảng, công thức, khối mã, sơ đồ|Bảng dữ liệu nhiều kiểu xem, lọc, sắp xếp, nhóm|Tìm kiếm tiếng Việt khớp cả khi gõ không dấu|Chia sẻ và phân quyền theo trang, lời mời, lịch sử phiên bản|Hỏi VietNotion: trả lời trên tài liệu, có dẫn nguồn|Che thông tin định danh trước khi gửi cho mô hình ngôn ngữ|Thư viện mẫu, nhập mẫu từ Notion bằng liên kết|Xuất toàn bộ nội dung ra Markdown"
+  NOTES="Bản 1.0: dựng từ mã nguồn tại commit ghim trong integrations/vietnotion (tag VietNotion-v1.0), đã quét bảo mật (integrations/vietnotion/SCAN.md)."
+  publish_app "$id" "$name" "$version" "$pkg" "$entry" "" \
+    "Không gian làm việc tri thức tiếng Việt: ghi chú, bảng dữ liệu, hỏi đáp tài liệu." productivity "Viện QACI" \
+    "MIT" "https://github.com/Qaci-Vietsoft/VietNotion" "false" "desktop-vietnotion"
+}
+
 # Mentor (thay đổi mentor-integration): một app, hai target. Target `web` mở thẳng đăng nhập V-Eco
 # của gateway Mentor; target desktop (Windows) lấy từ gói `mentor-<phiên bản>-windows-x64.zip` do CI
 # của V-Eco dựng (đặt MENTOR_DESKTOP_ZIP). Mã Mentor không nằm trong gói web.
@@ -298,6 +322,7 @@ ENVEOF
 case "${1:-}" in
   binhai) binhai ;;
   vietpdf) vietpdf ;;
+  vietnotion) vietnotion ;;
   mentor) mentor ;;
   github) shift; github "$@" ;;
   *) sed -n '2,22p' "$0"; exit 2 ;;
