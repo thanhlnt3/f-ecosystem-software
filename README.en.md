@@ -2,9 +2,10 @@
 
 An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**VietBuilder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
 
-> **Version 1.25.2** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
+> **Version 1.25.3** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
+> - **New names VietLauncher, VietBuilder (1.25.3)**: V-Launcher is now VietLauncher (desktop, web, mobile) and V-Builder is now VietBuilder; the programs are `vietlauncher`, `vietbuilder`, `vietbuilder-cli`. Sign-ins, installed apps, projects and MCP configurations are kept.
 > - **VietPDF replaces VPdf, V-Coin fully hidden (1.25.2)**: the store has VietPDF (QACI Institute; view, edit and sign Vietnamese PDFs on Windows, offline), security-scanned before the merge; VPdf leaves the store. While V-Coin is hidden, the admin console no longer has the V-Coin wallet section either.
 > - **Safer payments (1.25.1)**: a fully refunded app purchase takes the app and its licences back; refunds can no longer be split to avoid the second approver; cancelling an order while a payment is being recorded no longer loses the deposit; payments left half-recorded (for example by MoMo) are finished automatically; an app order at an old price can no longer be paid after the price changes.
 > - **Integration proposals (1.25.0)**: developers and companies propose an app integration from a public GitHub/GitLab.com repo or a zip file; the server scans it (leaked secrets, vulnerable libraries, suspicious code) and checks the licence, app ID and name; admins with the **Integration reviewer** role approve it at `/admin/integrations` and the app is created in the Developer Portal.
@@ -316,7 +317,7 @@ The first build takes a few minutes. When you see the line `veco-server đang ch
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.2"}
+# {"status":"ok","environment":"dev","version":"1.25.3"}
 ```
 
 In the `dev` environment, every address has a default value pointing to the infrastructure from step 2, and the database schema is created automatically at startup. See also the [Configuration](#configuration) section.

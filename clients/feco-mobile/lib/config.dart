@@ -2,7 +2,7 @@
 library;
 
 /// Phiên bản app, trùng `version` trong pubspec.yaml (test `app_version_matches_pubspec`).
-const appVersion = '1.25.2';
+const appVersion = '1.25.3';
 
 class AppConfig {
   const AppConfig({

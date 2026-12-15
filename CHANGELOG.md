@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.25.3 (15/12/2026)
 
 Thay đổi OpenSpec `rename-to-vietlauncher-vietbuilder` (chủ dự án yêu cầu ngày 15/12/2026):
 
