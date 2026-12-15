@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Chat giữa khách hàng và nhà phát triển, trên web, V-Launcher máy tính và V-Launcher di động.
+Chat giữa khách hàng và nhà phát triển, trên web, VietLauncher máy tính và VietLauncher di động.
 
 ## ADDED Requirements
 
@@ -55,7 +55,7 @@ Người tham gia SHALL gửi tin văn bản 1–5.000 ký tự, kèm tối đa 
 - **THEN** `GET /v1/chat/unread` của nhà phát triển giảm 2
 
 ### Requirement: Tin đến gần như tức thời
-Trang hội thoại trên web SHALL hiện tin mới của bên kia mà không cần tải lại trang, qua Server-Sent Events. Khi có nhiều máy chủ, sự kiện SHALL đi qua PostgreSQL `LISTEN/NOTIFY`. V-Launcher máy tính và di động SHALL hỏi tin mới mỗi 5 giây khi đang mở hội thoại.
+Trang hội thoại trên web SHALL hiện tin mới của bên kia mà không cần tải lại trang, qua Server-Sent Events. Khi có nhiều máy chủ, sự kiện SHALL đi qua PostgreSQL `LISTEN/NOTIFY`. VietLauncher máy tính và di động SHALL hỏi tin mới mỗi 5 giây khi đang mở hội thoại.
 
 #### Scenario: Hai trình duyệt
 - **GIVEN** khách hàng và nhà phát triển cùng mở một hội thoại trên web
@@ -78,8 +78,8 @@ Nhà phát triển SHALL chặn và bỏ chặn được hội thoại trực ti
 - **THEN** máy chủ trả 409 `chat_blocked`
 
 ### Requirement: API chat cho launcher
-Máy chủ SHALL có `/v1/chat/unread`, `/v1/chat/conversations` (GET, POST), `/v1/chat/conversations/{id}/messages` (GET với `after`, POST), `/v1/chat/conversations/{id}/read`, nhận token của V-Launcher máy tính và di động, theo design C4.
+Máy chủ SHALL có `/v1/chat/unread`, `/v1/chat/conversations` (GET, POST), `/v1/chat/conversations/{id}/messages` (GET với `after`, POST), `/v1/chat/conversations/{id}/read`, nhận token của VietLauncher máy tính và di động, theo design C4.
 
 #### Scenario: Launcher gửi tin
-- **WHEN** V-Launcher gọi `POST /v1/chat/conversations/{id}/messages` với `{"body": "Chào anh"}`
+- **WHEN** VietLauncher gọi `POST /v1/chat/conversations/{id}/messages` với `{"body": "Chào anh"}`
 - **THEN** máy chủ trả 201 kèm tin có `mine: true`, và bên kia thấy tin trên web

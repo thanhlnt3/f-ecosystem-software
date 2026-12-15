@@ -1,28 +1,28 @@
 <p align="center">
-  <img src="assets/app-icon/hicolor/256x256/apps/io.github.thanhlnt3.f-builder.png" width="128" height="128" alt="Biểu tượng V-Builder: chữ F trắng và tia sáng trên nền xanh V-Eco">
+  <img src="assets/app-icon/hicolor/256x256/apps/io.github.thanhlnt3.f-builder.png" width="128" height="128" alt="Biểu tượng VietBuilder: chữ F trắng và tia sáng trên nền xanh V-Eco">
 </p>
 
-# V-Builder
+# VietBuilder
 
-V-Builder là app con có sẵn của **V-EcoSystem-Software (V-Eco)**: giúp bạn tự xây một app mới từ
+VietBuilder là app con có sẵn của **V-EcoSystem-Software (V-Eco)**: giúp bạn tự xây một app mới từ
 mô tả bằng lời, từ một bộ spec (ví dụ OpenSpec) hoặc từ một trang web, ứng dụng để tham khảo, bằng
 coding agent và tài khoản AI của chính bạn. Mỗi lượt xây đi qua bốn bước **Tìm hiểu → Xây → Kiểm
-tra → Sẵn sàng**; khi xong, bạn chạy thử app ngay trong V-Builder hoặc nộp lên V-Store.
+tra → Sẵn sàng**; khi xong, bạn chạy thử app ngay trong VietBuilder hoặc nộp lên V-Store.
 
-Yêu cầu của V-Builder nằm trong spec `app-builder` của V-Eco
+Yêu cầu của VietBuilder nằm trong spec `app-builder` của V-Eco
 (`openspec/changes/add-f-ecosystem-platform/specs/app-builder/spec.md`, nhóm task 11).
 
 ## Nguồn gốc
 
-V-Builder phát triển tiếp từ **Craft Anything 0.6.0** của nhóm ArtCraft và các người đóng góp
-(https://github.com/storytold/craft-anything, MIT OR Apache-2.0). V-Builder giữ nguyên `LICENSE-MIT`,
+VietBuilder phát triển tiếp từ **Craft Anything 0.6.0** của nhóm ArtCraft và các người đóng góp
+(https://github.com/storytold/craft-anything, MIT OR Apache-2.0). VietBuilder giữ nguyên `LICENSE-MIT`,
 `LICENSE-APACHE` và `NOTICE` gốc (trong `NOTICE`), ghi rõ các thay đổi, và không dùng tên, logo hay
-biểu tượng của ArtCraft hay Craft Anything. V-Builder không liên kết với và không được nhóm
+biểu tượng của ArtCraft hay Craft Anything. VietBuilder không liên kết với và không được nhóm
 ArtCraft bảo trợ.
 
 ## Đã có
 
-- App desktop (egui), CLI `v-builder-cli` và máy chủ MCP, cùng một engine.
+- App desktop (egui), CLI `vietbuilder-cli` và máy chủ MCP, cùng một engine.
 - Tạo dự án từ mô tả, từ thư mục có sẵn hoặc từ một trang web hay ứng dụng tham khảo; mỗi dự án
   một thư mục (`Documents\F-Builder\<tên>`) có yêu cầu, dữ liệu thu thập, `app/`, kết quả kiểm tra,
   câu hỏi mở và nhật ký.
@@ -50,7 +50,7 @@ Việc còn mở: `docs/ROADMAP.md`.
 
 ## Dựng và chạy
 
-V-Builder là một Cargo workspace riêng trong repo V-Eco (edition 2024, cần Rust 1.97 trở lên).
+VietBuilder là một Cargo workspace riêng trong repo V-Eco (edition 2024, cần Rust 1.97 trở lên).
 
 ```bash
 cd clients/f-builder
@@ -61,7 +61,7 @@ cargo xtask ci                     # mọi kiểm tra như CI
 ```
 
 Trên Linux cần thêm thư viện hệ thống cho cửa sổ: `libxkbcommon-dev libwayland-dev libx11-dev
-libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev`. V-Eco phát hành V-Builder cho Windows và
+libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev`. V-Eco phát hành VietBuilder cho Windows và
 macOS.
 
 Dữ liệu: cài đặt trong thư mục cấu hình (`%APPDATA%\f-builder`, đổi bằng `F_BUILDER_CONFIG_DIR`),

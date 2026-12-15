@@ -80,7 +80,7 @@ void main() {
     expect(h.opened.single, Uri.parse('https://binhai-office.example/'));
     // App desktop: không có nút cài, ghi dùng trên máy tính.
     expect(find.byKey(const Key('desktop-vietpdf')), findsOneWidget);
-    expect(find.text('Dùng trên máy tính qua V-Launcher'), findsOneWidget);
+    expect(find.text('Dùng trên máy tính qua VietLauncher'), findsOneWidget);
     expect(find.byKey(const Key('open-vietpdf')), findsNothing);
   });
 
@@ -159,7 +159,7 @@ void main() {
     expect(find.byKey(const Key('update-vietpdf')), findsOneWidget);
     expect(
       find.text(
-        'Số app có bản mới: 1. Mở V-Launcher trên máy tính để cập nhật.',
+        'Số app có bản mới: 1. Mở VietLauncher trên máy tính để cập nhật.',
       ),
       findsOneWidget,
     );

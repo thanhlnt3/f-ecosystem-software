@@ -170,7 +170,7 @@ Quy tắc:
     - Hoàn ký quỹ trả lại V-Coin của chính người dùng nên được trừ vào nhóm chi "Dự án", không tính là thu (thay đổi `fcoin-payments-hardening`, D7). Tổng theo nhóm khớp biểu đồ theo tháng.
   - Quản trị: số dư các tài khoản hệ thống, số lệnh rút chờ duyệt, nạp và rút 30 ngày (bằng V-Coin và đồng), biểu đồ nạp và rút theo ngày.
 
-## R10. V-Launcher
+## R10. VietLauncher
 
 - `GET /v1/wallet` (chỉ token của launcher) trả `{balance, rate_vnd, frozen, owned: [app], prices: {app: coin}}`.
 - `POST /v1/wallet/purchases {app_id, expected_price}` trả `201 {balance}`. `expected_price` bắt buộc (thiếu thì `400 invalid_request`). Trừ V-Coin và cấp quyền `license` trong cùng một giao dịch CSDL. Các mã lỗi:

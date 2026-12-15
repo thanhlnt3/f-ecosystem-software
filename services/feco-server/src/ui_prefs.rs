@@ -5,7 +5,7 @@
 //!   lưu lựa chọn trên trình duyệt; giá trị lạ về mặc định, cỡ chữ kẹp trong 90–125%.
 //! - Middleware [`apply`] gắn thuộc tính `data-*` và `--scale` vào thẻ `<html` của mọi trang
 //!   HTML, nên tùy chỉnh có hiệu lực từ lần vẽ đầu mà không cần JavaScript.
-//! - `/ui.css` sinh từ bảng màu chung `feco_core::ui_palette` (cùng dữ liệu với V-Launcher).
+//! - `/ui.css` sinh từ bảng màu chung `feco_core::ui_palette` (cùng dữ liệu với VietLauncher).
 //! - `/preferences` là trang chọn ngôn ngữ, chủ đề, màu nhấn, phong cách, mật độ, cỡ chữ.
 
 use std::fmt::Write as _;
@@ -290,7 +290,7 @@ pub fn css() -> &'static str {
     })
 }
 
-/// GET /favicon.svg: logo V-Launcher / V-Eco (assets/logos/f-launcher.svg), dùng làm biểu tượng
+/// GET /favicon.svg: logo VietLauncher / V-Eco (assets/logos/f-launcher.svg), dùng làm biểu tượng
 /// trang và logo trên thanh trên cùng.
 pub async fn favicon() -> Response {
     (

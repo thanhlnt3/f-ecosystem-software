@@ -1,6 +1,6 @@
 [package]
 name = "feco-launcher"
-description = "V-Launcher: đăng nhập một lần, cài, cập nhật, mở và gỡ app con của V-Eco (xác minh bằng TUF)"
+description = "VietLauncher: đăng nhập một lần, cài, cập nhật, mở và gỡ app con của V-Eco (xác minh bằng TUF)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,7 +10,7 @@ rust-version.workspace = true
 
 # Tên file chạy theo tên V-Eco; tên gói giữ nguyên.
 [[bin]]
-name = "v-launcher"
+name = "vietlauncher"
 path = "src/main.rs"
 
 [dependencies]

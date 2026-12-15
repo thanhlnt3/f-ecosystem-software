@@ -26,7 +26,7 @@ Nền tảng SHALL hiện nút đăng nhập và đăng ký cho mỗi nhà cung 
 Nền tảng SHALL nhận yêu cầu đổi token tại điểm nhận token của chính V-Eco, được công bố trong tài liệu discovery của OpenID Connect. Nền tảng MUST chỉ lưu băm của refresh token. Khi một refresh token đã được cấp, chưa hết hạn và chưa bị thu hồi chủ động lại bị từ chối, nền tảng SHALL gửi đúng một cảnh báo bảo mật cho mỗi chuỗi phiên (email và thông báo). Cảnh báo ghi tên app, thời điểm, thiết bị và IP. Nền tảng MUST không đăng xuất các thiết bị khác của người dùng.
 
 #### Scenario: Dùng lại token đã xoay vòng
-- **GIVEN** V-Launcher đã đổi refresh token A lấy refresh token B
+- **GIVEN** VietLauncher đã đổi refresh token A lấy refresh token B
 - **WHEN** refresh token A được gửi lại
 - **THEN** yêu cầu bị từ chối, refresh token B hết hiệu lực, và người dùng nhận một email cảnh báo
 

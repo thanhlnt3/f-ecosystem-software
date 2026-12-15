@@ -22,7 +22,7 @@ app PDF.
 - **CI**:
   - job `vpdf` thay bằng job `vietpdf` (Windows): dựng gói và kiểm gói đủ tệp;
   - `scan-integrations-all.sh` (job `integration-scan` và workflow hằng tuần) quét VietPDF thay VPdf.
-- **V-Launcher di động**: danh mục mẫu (`FECO_DEMO`) thay VPdf bằng VietPDF (app desktop).
+- **VietLauncher di động**: danh mục mẫu (`FECO_DEMO`) thay VPdf bằng VietPDF (app desktop).
 - **Tài liệu**: README hai thứ tiếng, QUESTIONS.md, CHANGELOG.md.
 - **Không đổi**: tính năng chung của nền tảng. Test giấy phép cài (`licenses.rs`) đổi mã app mẫu `vpdf`
   thành `vietpdf`, không đổi logic.

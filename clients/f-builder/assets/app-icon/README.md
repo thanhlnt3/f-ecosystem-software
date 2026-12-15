@@ -1,4 +1,4 @@
-# V-Builder app icon
+# VietBuilder app icon
 
 A white **V** with a small yellow spark on a rounded tile in V-Eco's teal (`#14957f` to
 `#0b5247`). The interface uses the same accent (`theme::BRAND`, `#0f6b5c`), as do the V-Eco web

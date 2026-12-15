@@ -1,4 +1,4 @@
-//! Tin nhắn trong V-Launcher với máy chủ `/v1/chat` giả lập theo design C4 (thay đổi
+//! Tin nhắn trong VietLauncher với máy chủ `/v1/chat` giả lập theo design C4 (thay đổi
 //! chat-and-source-scan). Luồng thật với máy chủ V-Eco được kiểm ở E2E "Launcher gửi tin".
 
 use axum::extract::{Path, Query, State};

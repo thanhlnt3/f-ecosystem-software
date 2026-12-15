@@ -11,8 +11,8 @@ V-Store SHALL có app desktop VPdf cho Windows x64. Gói MUST được V-Eco d�
 
 #### Scenario: Cài và mở VPdf
 - **GIVEN** VPdf đã được ký vào kho
-- **WHEN** người dùng Windows chọn VPdf trong Cửa hàng của V-Launcher, bấm "Cài" rồi "Mở"
-- **THEN** V-Launcher tải, kiểm tra và cài gói, rồi mở `vpdf-app.exe`
+- **WHEN** người dùng Windows chọn VPdf trong Cửa hàng của VietLauncher, bấm "Cài" rồi "Mở"
+- **THEN** VietLauncher tải, kiểm tra và cài gói, rồi mở `vpdf-app.exe`
 
 #### Scenario: Gói đủ giấy phép
 - **WHEN** job CI `vpdf` dựng gói

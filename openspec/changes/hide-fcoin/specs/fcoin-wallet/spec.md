@@ -7,7 +7,7 @@ Bổ sung cho capability `fcoin-wallet`: tạm ẩn V-Coin trên toàn hệ th�
 ## ADDED Requirements
 
 ### Requirement: Tạm ẩn V-Coin
-Máy chủ MUST đọc công tắc `FECO_FCOIN`, mặc định `false`. Khi `false`, web, V-Launcher và V-Launcher di động MUST NOT hiện ví, số dư, giá app hay nút mua; các đường dẫn nạp, rút, mua app, ký quỹ dự án và đặt giá app MUST trả 404. `GET /v1/catalog` và `GET /v1/wallet` MUST có trường `fcoin` cho biết trạng thái. Dữ liệu ví và app đã mua MUST được giữ nguyên, người đã mua vẫn cài được app.
+Máy chủ MUST đọc công tắc `FECO_FCOIN`, mặc định `false`. Khi `false`, web, VietLauncher và VietLauncher di động MUST NOT hiện ví, số dư, giá app hay nút mua; các đường dẫn nạp, rút, mua app, ký quỹ dự án và đặt giá app MUST trả 404. `GET /v1/catalog` và `GET /v1/wallet` MUST có trường `fcoin` cho biết trạng thái. Dữ liệu ví và app đã mua MUST được giữ nguyên, người đã mua vẫn cài được app.
 
 #### Scenario: Thanh trên cùng khi ẩn
 - **GIVEN** máy chủ chạy với `FECO_FCOIN=false`
@@ -16,7 +16,7 @@ Máy chủ MUST đọc công tắc `FECO_FCOIN`, mặc định `false`. Khi `fal
 
 #### Scenario: App có giá khi ẩn
 - **GIVEN** V-Coin bị ẩn và app giá 49 V-Coin mà người dùng chưa mua
-- **WHEN** người dùng mở trang app trên web, V-Launcher hoặc app di động
+- **WHEN** người dùng mở trang app trên web, VietLauncher hoặc app di động
 - **THEN** app hiện "Chưa mở bán", không có giá và nút Mua, và `POST /v1/wallet/purchases` trả `404 fcoin_hidden`
 
 #### Scenario: App đã mua khi ẩn

@@ -28,11 +28,11 @@ Hàm đọc kho (`load`, không chặn hạn), rồi so thời gian còn lại c
 
 `main.rs` gọi hàm này lúc khởi động và mỗi 5 phút. Với timestamp 1 giờ, việc ký lại xảy ra khoảng mỗi 30 phút. Kết quả `Refreshed` hoặc `Resigned` được ghi log mức info, lỗi ghi mức error.
 
-## D3. V-Launcher
+## D3. VietLauncher
 
 Thêm biến thể `LauncherError::ExpiredMetadata(String)`. `classify` chọn biến thể này khi chi tiết lỗi chứa `ExpiredMetadata`. Nội dung hiển thị:
 
-> Dữ liệu phân phối của máy chủ đã hết hạn nên danh mục chưa cập nhật được. Các app đã cài vẫn mở được; V-Launcher sẽ tự thử lại. Nếu giờ trên máy tính đang sai, hãy chỉnh lại giờ.
+> Dữ liệu phân phối của máy chủ đã hết hạn nên danh mục chưa cập nhật được. Các app đã cài vẫn mở được; VietLauncher sẽ tự thử lại. Nếu giờ trên máy tính đang sai, hãy chỉnh lại giờ.
 
 `InvalidMetadata` chỉ hiện "Metadata phân phối không hợp lệ, đã từ chối". Chi tiết lỗi chỉ có trong `detail()`, dùng cho nhật ký và sự kiện bảo mật.
 

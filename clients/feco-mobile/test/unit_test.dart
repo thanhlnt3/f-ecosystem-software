@@ -1,4 +1,4 @@
-// Unit test của V-Launcher di động (thay đổi mobile-launcher, design M5).
+// Unit test của VietLauncher di động (thay đổi mobile-launcher, design M5).
 
 import 'dart:convert';
 import 'dart:io';

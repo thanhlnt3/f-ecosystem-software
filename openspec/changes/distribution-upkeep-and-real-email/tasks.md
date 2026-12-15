@@ -7,7 +7,7 @@
 - [x] 1.2 veco-server chạy `maintain` lúc khởi động và mỗi 5 phút; xác minh bằng E2E và kiểm thủ công trên máy dev (`timestamp.json` được gia hạn)
   - Xác minh: E2E `developer_portal_end_to_end`: `maintain_tuf` trả `Nothing` sau phát hành; metadata ký lùi 72 giờ khiến client mới lỗi `ExpiredMetadata`; `maintain_tuf` trả `Refreshed` và client đồng bộ được. Máy dev (22/11/2026): `timestamp.json` hết hạn từ 19/11 (phiên bản 29); máy chủ 1.16 vừa khởi động ghi log "đã ký lại metadata phân phối done=Refreshed", phiên bản 30, hạn mới 1 giờ sau.
 
-## 2. V-Launcher máy tính
+## 2. VietLauncher máy tính
 
 - [x] 2.1 `LauncherError::ExpiredMetadata`, `distribution_error`, không coi là ngoại tuyến; xác minh bằng test scenario "Metadata hết hạn", "Máy chủ đã gia hạn"
   - Xác minh: `tests/launcher.rs::expired_metadata_is_not_offline_and_clears_after_renewal` (vẫn `is_online`, thông báo bắt đầu bằng "Dữ liệu phân phối của máy chủ đã hết hạn", không chứa `ExpiredMetadata`/`Tuf`, chi tiết vẫn trong `detail()` và sự kiện `expired_metadata`, danh mục cũ giữ nguyên; `maintain` rồi đồng bộ lại thì hết thông báo); `fake_manifest_is_rejected` cập nhật (không còn coi là ngoại tuyến, thông báo không có chi tiết kỹ thuật). Bản dịch Anh, Pháp, Nhật trong `i18n.rs`, `i18n_ja.rs`.

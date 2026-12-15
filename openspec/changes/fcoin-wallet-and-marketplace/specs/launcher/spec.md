@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Bổ sung cho capability `launcher`: số dư V-Coin, giá app và mua app trong V-Launcher.
+Bổ sung cho capability `launcher`: số dư V-Coin, giá app và mua app trong VietLauncher.
 
 ## ADDED Requirements
 
 ### Requirement: Số dư V-Coin trong launcher
-Khi người dùng đã đăng nhập, thanh bên của V-Launcher SHALL hiện số dư V-Coin với icon ví và tooltip. Bấm vào số dư thì mở trang ví trên trình duyệt. Số dư MUST được đọc lại mỗi lần đồng bộ và sau mỗi lần mua. `GET /v1/wallet` MUST chỉ nhận token của V-Launcher.
+Khi người dùng đã đăng nhập, thanh bên của VietLauncher SHALL hiện số dư V-Coin với icon ví và tooltip. Bấm vào số dư thì mở trang ví trên trình duyệt. Số dư MUST được đọc lại mỗi lần đồng bộ và sau mỗi lần mua. `GET /v1/wallet` MUST chỉ nhận token của VietLauncher.
 
 #### Scenario: Xem số dư
 - **GIVEN** ví có 120 V-Coin

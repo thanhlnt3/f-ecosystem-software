@@ -2,12 +2,12 @@
 
 ## Purpose
 
-V-Launcher trên điện thoại (Android, iOS): ứng dụng đồng hành với tài khoản V-Eco, V-Store, app web, ví V-Coin, "Ứng dụng của tôi" và thông báo.
+VietLauncher trên điện thoại (Android, iOS): ứng dụng đồng hành với tài khoản V-Eco, V-Store, app web, ví V-Coin, "Ứng dụng của tôi" và thông báo.
 
 ## ADDED Requirements
 
 ### Requirement: Nền tảng hỗ trợ
-V-Launcher di động SHALL chạy trên Android 10 (API 29) trở lên và iOS 18 trở lên, nhắm Android 16 (API 36). Gói và bundle id SHALL là `vn.feco.launcher`, biểu tượng app là logo V-Launcher.
+VietLauncher di động SHALL chạy trên Android 10 (API 29) trở lên và iOS 18 trở lên, nhắm Android 16 (API 36). Gói và bundle id SHALL là `vn.feco.launcher`, biểu tượng app là logo VietLauncher.
 
 #### Scenario: Android thấp nhất và mới nhất
 - **WHEN** CI cài APK lên Android emulator API 29 và API 36
@@ -39,7 +39,7 @@ App SHALL có năm tab: Ứng dụng của tôi, Cửa hàng, Ví, Thông báo, 
 ### Requirement: Cửa hàng trên điện thoại
 Tab Cửa hàng SHALL hiện danh mục V-Store: logo, tên, nhà phát triển, mô tả ngắn, giá V-Coin. Người dùng SHALL tìm được theo tên và lọc được theo nhóm.
 - App web SHALL có nút "Thêm" (ghi vào "Ứng dụng của tôi") và "Mở" (mở `web_url` bằng trình duyệt). `web_url` MUST là HTTPS, hoặc `localhost`, `127.0.0.1`, `10.0.2.2` trong môi trường dev.
-- App desktop SHALL ghi "Dùng trên máy tính qua V-Launcher" và không có nút cài.
+- App desktop SHALL ghi "Dùng trên máy tính qua VietLauncher" và không có nút cài.
 
 #### Scenario: Mở app web
 - **WHEN** người dùng bấm "Mở" ở ThesisAI
@@ -47,7 +47,7 @@ Tab Cửa hàng SHALL hiện danh mục V-Store: logo, tên, nhà phát triển,
 
 #### Scenario: App desktop
 - **WHEN** người dùng xem kibi trong Cửa hàng
-- **THEN** ô kibi ghi "Dùng trên máy tính qua V-Launcher" và không có nút cài
+- **THEN** ô kibi ghi "Dùng trên máy tính qua VietLauncher" và không có nút cài
 
 ### Requirement: Ví và mua app trên điện thoại
 Tab Ví SHALL hiện số dư V-Coin và tỷ giá, kèm nút mở trang nạp và rút trên web. App có giá SHALL có nút "Mua · N V-Coin" với hộp thoại xác nhận ghi số dư sau khi mua. Không đủ V-Coin thì hộp thoại SHALL ghi số còn thiếu kèm nút "Nạp V-Coin" mở trang ví trên web.

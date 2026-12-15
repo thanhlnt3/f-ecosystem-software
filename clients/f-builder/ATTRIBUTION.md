@@ -1,6 +1,6 @@
 # Attribution
 
-Third-party material bundled with V-Builder (based on Craft Anything), file by file. Rust crates are pulled from
+Third-party material bundled with VietBuilder (based on Craft Anything), file by file. Rust crates are pulled from
 crates.io under their own licences (see `Cargo.lock`) and are not listed here.
 
 ## Fonts (`assets/fonts/`)
@@ -36,13 +36,13 @@ texts are in the crate's `fonts/` folder.
 
 ## App icon (`assets/app-icon/`)
 
-V-Builder's own icon (a white F and a spark on V-Eco's teal), made for V-Builder and covered
+VietBuilder's own icon (a white F and a spark on V-Eco's teal), made for VietBuilder and covered
 by the repository's MIT OR Apache-2.0 licence. The raven icon of Craft Anything is not included.
 
 ## Brand
 
 The ArtCraft name, wordmark and logos (Craft Anything's `docs/brand/`) are trademarks of the
-ArtCraft Team and are not included in V-Builder.
+ArtCraft Team and are not included in VietBuilder.
 
 ## Optional build-time fonts
 

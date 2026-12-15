@@ -39,7 +39,7 @@ index 0000000..0b3e75f
 +exchange with the client secret, ID token signature through the issuer's JWKS); its state lives in a short signed
 +cookie (Starlette `SessionMiddleware`, see `app.py`).
 +
-+1. The app (web or desktop webview) or V-Launcher opens `GET /api/auth/feco/login?return=<app origin>`.
++1. The app (web or desktop webview) or VietLauncher opens `GET /api/auth/feco/login?return=<app origin>`.
 +2. V-Eco signs the person in and returns to `GET /api/auth/feco/callback`.
 +3. The callback finds the Mentor account linked to the V-Eco subject, or creates a student account, and sends the
 +   browser back to `<app origin>/?feco_code=<one-time code>` (or `?feco_error=<code>`).

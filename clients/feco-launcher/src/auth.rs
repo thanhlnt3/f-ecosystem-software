@@ -149,7 +149,7 @@ fn install_os_store() -> Result<(), String> {
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn install_os_store() -> Result<(), String> {
     Err(
-        "V-Launcher chỉ hỗ trợ Windows, macOS và Linux: chưa có kho bảo mật cho hệ điều hành này"
+        "VietLauncher chỉ hỗ trợ Windows, macOS và Linux: chưa có kho bảo mật cho hệ điều hành này"
             .into(),
     )
 }
@@ -913,7 +913,7 @@ pub async fn wait_for_callback(
                     return (
                         StatusCode::BAD_REQUEST,
                         Html(
-                            "<!doctype html><meta charset=utf-8><title>V-Launcher</title>\
+                            "<!doctype html><meta charset=utf-8><title>VietLauncher</title>\
                              <p>Yêu cầu không hợp lệ.</p><p>Invalid request.</p>",
                         ),
                     );
@@ -924,9 +924,9 @@ pub async fn wait_for_callback(
                 (
                     StatusCode::OK,
                     Html(
-                        "<!doctype html><meta charset=utf-8><title>V-Launcher</title>\
-                         <p>Đã đăng nhập. Hãy quay lại V-Launcher.</p>\
-                         <p>Signed in. Return to V-Launcher.</p>",
+                        "<!doctype html><meta charset=utf-8><title>VietLauncher</title>\
+                         <p>Đã đăng nhập. Hãy quay lại VietLauncher.</p>\
+                         <p>Signed in. Return to VietLauncher.</p>",
                     ),
                 )
             }

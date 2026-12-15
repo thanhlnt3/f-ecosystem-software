@@ -283,7 +283,7 @@ pub async fn settled(state: &AppState, request: Uuid, now: OffsetDateTime) -> Or
     let note = Note::vi(
         format!("Đã mua {name}"),
         format!(
-            "V-Eco đã nhận {} cho đơn {code}. Mở V-Launcher để cài {name}.",
+            "V-Eco đã nhận {} cho đơn {code}. Mở VietLauncher để cài {name}.",
             vnd(price)
         ),
         &link,
@@ -291,7 +291,7 @@ pub async fn settled(state: &AppState, request: Uuid, now: OffsetDateTime) -> Or
     .en(
         format!("You bought {name}"),
         format!(
-            "V-Eco received {} for order {code}. Open V-Launcher to install {name}.",
+            "V-Eco received {} for order {code}. Open VietLauncher to install {name}.",
             vnd(price)
         ),
     );

@@ -2,7 +2,7 @@
 
 ## Why
 
-V-Launcher 1.1 chỉ có giao diện tiếng Việt. Người dùng chỉ đổi được chủ đề sáng hoặc tối và màu nhấn. Người dùng nói tiếng Anh hoặc tiếng Pháp không đọc được launcher. Người dùng cũng muốn launcher mang dáng vẻ riêng hơn: nút bo tròn, hoặc bảng màu gợi nhớ tranh của các họa sĩ họ yêu thích.
+VietLauncher 1.1 chỉ có giao diện tiếng Việt. Người dùng chỉ đổi được chủ đề sáng hoặc tối và màu nhấn. Người dùng nói tiếng Anh hoặc tiếng Pháp không đọc được launcher. Người dùng cũng muốn launcher mang dáng vẻ riêng hơn: nút bo tròn, hoặc bảng màu gợi nhớ tranh của các họa sĩ họ yêu thích.
 
 ## What Changes
 

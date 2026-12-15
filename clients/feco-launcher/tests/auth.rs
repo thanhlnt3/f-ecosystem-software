@@ -235,7 +235,7 @@ fn os_keyring_round_trip() {
 }
 
 /// Scenario "Cập nhật rồi báo máy chủ" và "Gỡ rồi báo máy chủ" (thay đổi app-update-notices):
-/// V-Launcher gửi `POST /v1/catalog/installs` với phiên bản mới và
+/// VietLauncher gửi `POST /v1/catalog/installs` với phiên bản mới và
 /// `DELETE /v1/catalog/installs/{app}` khi gỡ, kèm access token.
 #[tokio::test]
 async fn reports_installed_version_and_uninstall() {

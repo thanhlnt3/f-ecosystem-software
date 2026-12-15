@@ -2,7 +2,7 @@
 
 ## Why
 
-Chủ dự án muốn đưa Mentor (https://github.com/katD2707/agent-mentor-maximum-experience) vào V-Eco: V-Store, V-Launcher và bản web.
+Chủ dự án muốn đưa Mentor (https://github.com/katD2707/agent-mentor-maximum-experience) vào V-Eco: V-Store, VietLauncher và bản web.
 
 Mentor là ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Mentor gồm:
 - app React 19 + Vite, đóng gói thành app desktop bằng Tauri 2 (`apps/app`);

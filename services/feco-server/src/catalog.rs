@@ -564,7 +564,7 @@ pub async fn set_private(
     Ok(n > 0)
 }
 
-/// Người dùng đã gỡ app trong V-Launcher (thay đổi app-update-notices design U3).
+/// Người dùng đã gỡ app trong VietLauncher (thay đổi app-update-notices design U3).
 pub async fn remove_install(db: &Db, subject: Uuid, app: &str) -> sqlx::Result<()> {
     sqlx::query("DELETE FROM catalog_installs WHERE subject = $1 AND app_id = $2")
         .bind(subject)
@@ -595,7 +595,7 @@ pub async fn record_install(
     Ok(n > 0 || has_installed(db, subject, app).await?)
 }
 
-/// Một app trong "Ứng dụng của tôi" trên web: đã cài qua V-Launcher hoặc đã mua bằng V-Coin.
+/// Một app trong "Ứng dụng của tôi" trên web: đã cài qua VietLauncher hoặc đã mua bằng V-Coin.
 #[derive(Debug, Clone, Serialize)]
 pub struct LibraryItem {
     pub id: String,

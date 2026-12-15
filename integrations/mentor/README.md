@@ -14,7 +14,7 @@ Trong V-Eco, Mentor có cả **app web** và **app desktop**, ở hai phiên b�
 | App desktop Windows | 0.2.4 (`DESKTOP_PACKAGE`) | Gói tự chứa do tác giả dựng, V-Eco ghim mã băm | Tài khoản Mentor tạo ngay trên máy; **chưa** đăng nhập bằng V-Eco |
 
 - V-Store có trang Mentor với nút "Mở ứng dụng web".
-- V-Launcher trên Windows cài và mở app desktop `Mentor.exe`. Trên máy khác, và trên V-Launcher di động, Mentor là app web.
+- VietLauncher trên Windows cài và mở app desktop `Mentor.exe`. Trên máy khác, và trên VietLauncher di động, Mentor là app web.
 
 Thư mục này chỉ có bản vá, script và ghi chép, không có mã Mentor (NOTICE.md).
 
@@ -28,7 +28,7 @@ Thư mục này chỉ có bản vá, script và ghi chép, không có mã Mentor
 | `build-desktop.sh` | Dựng app desktop 0.2.2 từ mã gốc và bản vá (CI dùng để kiểm bản vá; không còn đính vào bản phát hành) |
 | `mentor-gateway.patch` | Gateway: route `/api/auth/feco/*` (Authlib), cột `users.feco_subject`, bảng `feco_login_codes`, cấu hình `FECO_*`, lệnh `set-role`, test `tests/test_gw_feco_auth.py`, thư viện `authlib` và `itsdangerous` |
 | `mentor-app.patch` | App: nút "Đăng nhập bằng V-Eco", đổi mã dùng một lần lấy phiên, thông báo lỗi tiếng Việt và tiếng Anh, test `src/feco-login.test.tsx`; cố định ngày trong test "adds a deadline by text" của `src/research.test.tsx` (hạn "25/11" không có năm nên test hết hạn từ 26/11/2026) |
-| `tauri.feco.conf.json` | Cấu hình Tauri thêm khi V-Eco dựng app desktop: bỏ địa chỉ cập nhật của Mentor, vì V-Launcher cập nhật app qua TUF |
+| `tauri.feco.conf.json` | Cấu hình Tauri thêm khi V-Eco dựng app desktop: bỏ địa chỉ cập nhật của Mentor, vì VietLauncher cập nhật app qua TUF |
 
 Áp bản vá:
 
@@ -42,7 +42,7 @@ git apply ../f-ecosystem/integrations/mentor/mentor-app.patch
 
 ## Luồng đăng nhập
 
-1. Người dùng bấm "Đăng nhập bằng V-Eco" trong app, hoặc bấm "Mở" Mentor trong V-Launcher. Trình duyệt (hoặc webview của app desktop) mở `GET {gateway}/api/auth/feco/login?return=<origin của app>`.
+1. Người dùng bấm "Đăng nhập bằng V-Eco" trong app, hoặc bấm "Mở" Mentor trong VietLauncher. Trình duyệt (hoặc webview của app desktop) mở `GET {gateway}/api/auth/feco/login?return=<origin của app>`.
 2. Gateway kiểm `return`: phải là origin được phép của Mentor (`WEB_ORIGIN`, webview Tauri, `CORS_ORIGINS`). Sau đó gateway chuyển tới V-Eco theo authorization code + PKCE. `state`, `nonce` và mã PKCE nằm trong cookie ký `mentor_feco`, sống 10 phút.
 3. V-Eco đăng nhập người dùng, hỏi đồng ý chia sẻ tên (lần đầu), rồi chuyển về `GET /api/auth/feco/callback`.
 4. Gateway đổi mã bằng client secret và kiểm chữ ký ID token. Sau đó gateway lấy tên qua `GET {FECO_SERVER_URL}v1/me` và tìm tài khoản theo `feco_subject` (`sub` pairwise):
@@ -94,14 +94,14 @@ Lệnh này kết thúc các phiên đang mở của tài khoản. Lần đăng 
    VITE_API_BASE=http://localhost:8100/api pnpm dev
    ```
 
-5. Trong V-Launcher: Cửa hàng → Mentor → Thêm → Mở. Hoặc mở http://localhost:5173 rồi bấm "Đăng nhập bằng V-Eco".
+5. Trong VietLauncher: Cửa hàng → Mentor → Thêm → Mở. Hoặc mở http://localhost:5173 rồi bấm "Đăng nhập bằng V-Eco".
 
 ## App desktop
 
 Từ V-Eco 1.21.0, app desktop là **gói tự chứa Mentor 0.2.4** do tác giả dựng bằng `integrations/feco/build.ps1` trong repo Mentor (tag `v0.2.4`, commit `c7ac6f2`):
 
 - `Mentor.exe` (Tauri) tự bật `gateway\mentor-gateway.exe` (gateway đóng gói bằng PyInstaller) trên một cổng localhost trống. Không cần chạy gateway hay máy chủ Mentor riêng.
-- Dữ liệu (tài khoản, tiến độ, nhật ký) nằm trong `FECO_APP_DATA_DIR` do V-Launcher đặt, giữ nguyên khi cập nhật.
+- Dữ liệu (tài khoản, tiến độ, nhật ký) nằm trong `FECO_APP_DATA_DIR` do VietLauncher đặt, giữ nguyên khi cập nhật.
 - Lần đầu mở, người dùng tạo tài khoản Mentor ngay trên máy (học sinh hoặc giáo viên). Gói **chưa có** đăng nhập bằng V-Eco: hai bản vá trong thư mục này không áp được vào 0.2.4, vì tác giả đã viết lại giao diện (Làng gà) và gateway.
 - Kết nối mạng: khóa học tải từ danh mục công khai của chủ dự án Mentor trên Google Drive (kiểm mã băm, giữ lại để học khi mất mạng); tính năng AI gọi nhà cung cấp AI bằng khóa do người dùng nhập.
 - `Mentor.exe` và gateway **chưa ký Authenticode**. Kho dev nhận gói này; kiểm duyệt thật của V-Eco sẽ từ chối cho tới khi tác giả ký.

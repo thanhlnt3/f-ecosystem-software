@@ -148,7 +148,7 @@ pub fn describe_user_agent(ua: &str) -> String {
         ("Firefox/", "Firefox"),
         ("Chrome/", "Chrome"),
         ("Safari/", "Safari"),
-        ("V-Launcher", "V-Launcher"),
+        ("VietLauncher", "VietLauncher"),
     ]
     .iter()
     .find(|(k, _)| ua.contains(k))
@@ -599,7 +599,7 @@ fn deletion_due(identity: &Value, now: SystemTime) -> bool {
 
 /// Xóa hẳn các tài khoản đã chờ đủ 30 ngày. Trả về số tài khoản đã xóa.
 ///
-/// Phần dữ liệu ngoài Kratos (đồng ý cho app con, dự án V-Builder, đơn hàng; hóa đơn
+/// Phần dữ liệu ngoài Kratos (đồng ý cho app con, dự án VietBuilder, đơn hàng; hóa đơn
 /// được giữ) sẽ được xóa ở đây khi các nhóm task tương ứng có dữ liệu.
 pub async fn purge_due(state: &AppState, now: SystemTime) -> Result<usize, String> {
     let kratos = &state.kratos;

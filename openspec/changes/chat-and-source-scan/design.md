@@ -91,7 +91,7 @@ Mã lỗi mới (thêm vào `errors::CODES`): `chat_not_found`, `chat_forbidden`
   - launcher mỗi 60 giây (`GET /v1/chat/unread`);
   - di động khi kéo làm mới hoặc khi mở app.
 
-## C4. API `/v1/chat` (token của V-Launcher máy tính hoặc di động)
+## C4. API `/v1/chat` (token của VietLauncher máy tính hoặc di động)
 
 | Phương thức, đường dẫn | Vào | Ra |
 |---|---|---|

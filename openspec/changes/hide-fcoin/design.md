@@ -4,7 +4,7 @@
 
 `FECO_FCOIN` đọc trong `feco-config` (`PaymentsConfig::fcoin_enabled`), giá trị khác `true`/`false`/`1`/`0`/rỗng là lỗi cấu hình. Mặc định `false` vì yêu cầu là ẩn ngay trên mọi bản đang chạy. `AppState::fcoin_enabled` giữ giá trị này.
 
-Client không có công tắc riêng: V-Launcher và app di động đọc `"fcoin"` trong `GET /v1/catalog`, nên bật lại chỉ cần đổi biến môi trường của máy chủ, không phải phát hành client mới.
+Client không có công tắc riêng: VietLauncher và app di động đọc `"fcoin"` trong `GET /v1/catalog`, nên bật lại chỉ cần đổi biến môi trường của máy chủ, không phải phát hành client mới.
 
 ## D2. Web: đánh dấu trong template, lọc ở middleware
 
@@ -21,5 +21,5 @@ Làm vậy để không phải thêm trường `fcoin` vào hàng chục struct 
 
 ## D4. Client
 
-- V-Launcher: `View::fcoin` lấy từ `/v1/catalog`. Trước lần hỏi đầu tiên là `false`; thiếu trường là `true`. Khi `false`: `acquire` trả `Acquire::NotForSale` cho app có giá chưa mua; ẩn nút ví ở thanh bên, thanh trên và mục Ví trong menu.
+- VietLauncher: `View::fcoin` lấy từ `/v1/catalog`. Trước lần hỏi đầu tiên là `false`; thiếu trường là `true`. Khi `false`: `acquire` trả `Acquire::NotForSale` cho app có giá chưa mua; ẩn nút ví ở thanh bên, thanh trên và mục Ví trong menu.
 - Di động: `Backend.fcoin` (bản thật đọc từ `/v1/catalog`, bản mẫu `DemoBackend(fcoin: ...)`, mặc định `false`). Khi `false`: bỏ tab Ví, nút Mua thành nhãn "Chưa mở bán" không bấm được.

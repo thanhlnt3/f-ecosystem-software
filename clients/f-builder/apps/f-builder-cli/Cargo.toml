@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-cli"
-description = "V-Builder on the command line: every tool, the MCP server, setup and doctor"
+description = "VietBuilder on the command line: every tool, the MCP server, setup and doctor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,7 +8,7 @@ publish = false
 
 # Tên file chạy theo tên V-Eco; tên gói giữ nguyên.
 [[bin]]
-name = "v-builder-cli"
+name = "vietbuilder-cli"
 path = "src/main.rs"
 
 [lints]

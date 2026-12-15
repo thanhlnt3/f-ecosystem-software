@@ -36,12 +36,12 @@ Cách đo:
 
 Kết luận: **đạt** (yêu cầu p95 dưới 300 ms, lỗi dưới 0,1%).
 
-## 2. Thời gian khởi động V-Launcher
+## 2. Thời gian khởi động VietLauncher
 
 Lệnh chạy:
 
 ```powershell
-powershell -File scripts\measure-launcher-startup.ps1 -Exe <v-launcher.exe bản release> -Runs 5
+powershell -File scripts\measure-launcher-startup.ps1 -Exe <vietlauncher.exe bản release> -Runs 5
 ```
 
 Launcher ghi thời gian từ lúc tiến trình bắt đầu tới khung hình đầu tiên. Khung hình đầu tiên đã hiện Thư viện (App của tôi) từ trạng thái lưu trên máy, việc đồng bộ chạy nền sau đó.

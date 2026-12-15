@@ -1,4 +1,4 @@
-//! Bảng màu và hình khối của 10 phong cách giao diện, dùng chung cho V-Launcher và trang web
+//! Bảng màu và hình khối của 10 phong cách giao diện, dùng chung cho VietLauncher và trang web
 //! (thay đổi OpenSpec web-ui-and-japanese, design W3; trước đó nằm trong `feco-launcher`).
 //!
 //! Chân phương và Trang nhã theo chủ đề sáng/tối và màu nhấn người dùng chọn; tám phong cách còn
@@ -353,7 +353,7 @@ impl StyleId {
 }
 
 /// Màu nhấn người dùng chọn cho Chân phương và Trang nhã: (mã, màu). Mã trùng tên serde của
-/// `Accent` trong V-Launcher.
+/// `Accent` trong VietLauncher.
 pub const ACCENTS: [(&str, Rgb); 6] = [
     ("blue", [0x25, 0x63, 0xEB]),
     ("teal", [0x0D, 0x94, 0x88]),

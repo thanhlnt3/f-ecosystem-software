@@ -19,16 +19,16 @@ use serde_json::{Value, json};
 
 /// The manifest's file in app/.
 pub const MANIFEST_FILE: &str = "f-app.toml";
-/// The first line of a manifest V-Builder drafted: it's submitted only once the person has read it
+/// The first line of a manifest VietBuilder drafted: it's submitted only once the person has read it
 /// and taken this line out.
-pub const DRAFT_MARK: &str = "# V-BUILDER-DRAFT";
-/// The mark drafts got before the V-Eco rename: such a draft hasn't been reviewed either.
-const OLD_DRAFT_MARK: &str = "# F-BUILDER-DRAFT";
+pub const DRAFT_MARK: &str = "# VIETBUILDER-DRAFT";
+/// The marks drafts got before the VietBuilder and V-Eco renames: such a draft hasn't been reviewed either.
+const OLD_DRAFT_MARKS: [&str; 2] = ["# V-BUILDER-DRAFT", "# F-BUILDER-DRAFT"];
 
 /// Whether a manifest still starts with a draft mark (today's or the one from before the rename).
 fn is_draft(toml: &str) -> bool {
     let t = toml.trim_start();
-    t.starts_with(DRAFT_MARK) || t.starts_with(OLD_DRAFT_MARK)
+    t.starts_with(DRAFT_MARK) || OLD_DRAFT_MARKS.iter().any(|m| t.starts_with(m))
 }
 /// The developer token's name in the keychain.
 pub const TOKEN_KEY: &str = "feco:developer";
@@ -43,7 +43,7 @@ pub fn specs() -> Vec<ToolSpec> {
         ToolSpec {
             id: "project_store_submit",
             title: "Submit to V-Store",
-            summary: "Submit a Ready project to V-Store through the V-Eco developer portal. The first call writes a draft app/f-app.toml (name, version, licence, privacy policy, platform, data it uses) for the person to review; once they've removed its first line (# V-BUILDER-DRAFT), the next call checks it, packs the built program and submits the version, which then waits for review. Needs a developer token (the token parameter saves it in the system keychain, or FDEV_TOKEN). A project that used Deep mode is never submitted: what it learned from the original is for private use.",
+            summary: "Submit a Ready project to V-Store through the V-Eco developer portal. The first call writes a draft app/f-app.toml (name, version, licence, privacy policy, platform, data it uses) for the person to review; once they've removed its first line (# VIETBUILDER-DRAFT), the next call checks it, packs the built program and submits the version, which then waits for review. Needs a developer token (the token parameter saves it in the system keychain, or FDEV_TOKEN). A project that used Deep mode is never submitted: what it learned from the original is for private use.",
             beginner: "Sends a finished app to V-Store for review.",
             toolset: Toolset::Projects,
             effects: Effects::ACCESSES_NETWORK.union(Effects::WRITES_FILESYSTEM),
@@ -130,16 +130,16 @@ fn project_store_submit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
             "submitted": false,
             "draft": manifest_path.display().to_string(),
             "note": say(vi,
-                "Đã tạo bản nháp app/f-app.toml. Hãy xem lại tên, phiên bản, giấy phép và chính sách quyền riêng tư, xóa dòng đầu (# V-BUILDER-DRAFT), rồi nộp lại.",
-                "A draft app/f-app.toml was written. Review its name, version, licence and privacy policy, remove its first line (# V-BUILDER-DRAFT), then submit again."),
+                "Đã tạo bản nháp app/f-app.toml. Hãy xem lại tên, phiên bản, giấy phép và chính sách quyền riêng tư, xóa dòng đầu (# VIETBUILDER-DRAFT), rồi nộp lại.",
+                "A draft app/f-app.toml was written. Review its name, version, licence and privacy policy, remove its first line (# VIETBUILDER-DRAFT), then submit again."),
         })));
     }
     let toml = std::fs::read_to_string(&manifest_path).map_err(|e| ToolError::io(manifest_path.display(), e))?;
     if is_draft(&toml) {
         return Err(ToolError::invalid(say(
             vi,
-            "app/f-app.toml vẫn là bản nháp: xem lại rồi xóa dòng đầu (# V-BUILDER-DRAFT) trước khi nộp.",
-            "app/f-app.toml is still a draft: review it and remove its first line (# V-BUILDER-DRAFT) before submitting.",
+            "app/f-app.toml vẫn là bản nháp: xem lại rồi xóa dòng đầu (# VIETBUILDER-DRAFT) trước khi nộp.",
+            "app/f-app.toml is still a draft: review it and remove its first line (# VIETBUILDER-DRAFT) before submitting.",
         )));
     }
     let manifest = feco_manifest::parse(&toml).map_err(|errors| ToolError::invalid(format!("app/f-app.toml:\n{}", errors.join("\n"))))?;
@@ -212,12 +212,12 @@ fn toml_str(s: &str) -> String {
     toml::Value::String(s.to_string()).to_string()
 }
 
-/// The draft manifest for `ws`, with what V-Builder knows filled in and the rest marked to check.
+/// The draft manifest for `ws`, with what VietBuilder knows filled in and the rest marked to check.
 pub fn draft_manifest(ws: &Workspace, platform: &feco_manifest::Platform, entry: &str) -> String {
     let m = &ws.manifest;
     let summary: String = m.request.lines().next().unwrap_or_default().chars().take(120).collect();
     format!(
-        "{DRAFT_MARK}: V-Builder drafted this file. Check every value, then remove this line and submit again.\n\
+        "{DRAFT_MARK}: VietBuilder drafted this file. Check every value, then remove this line and submit again.\n\
          id = {id}\n\
          name = {name}\n\
          version = \"0.1.0\"\n\
@@ -588,6 +588,7 @@ mod tests {
         let draft = draft_manifest(&ws, &platform, "quanlykho.exe");
         assert!(draft.starts_with(DRAFT_MARK) && is_draft(&draft));
         assert!(is_draft("# F-BUILDER-DRAFT: older\nid = \"x\"\n"), "a draft from before the rename");
+        assert!(is_draft("# V-BUILDER-DRAFT: older\nid = \"x\"\n"), "a draft from before VietBuilder");
         let reviewed: String = draft.lines().skip(1).map(|l| format!("{l}\n")).collect();
         assert!(!is_draft(&reviewed));
         let m = feco_manifest::parse(&reviewed).unwrap_or_else(|e| panic!("{e:?}\n{reviewed}"));

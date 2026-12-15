@@ -31,7 +31,7 @@
 | Email provider (SMTP) | email, notification content | **not yet chosen** | if the server is abroad: a data transfer dossier is needed and it must be stated in the privacy policy |
 | ZaloPay, VNPAY, MoMo | order ID, amount | Vietnam | no card data is sent (the gateway's own payment page is used) |
 | MISA meInvoice | name, tax code, invoice address | Vietnam | |
-| AI provider for V-Builder | user's request description | **not yet chosen** (QUESTIONS.md) | may be abroad |
+| AI provider for VietBuilder | user's request description | **not yet chosen** (QUESTIONS.md) | may be abroad |
 | Child apps (developers) | data per the scopes the user consented to, a separate `sub` for each app | per developer | the user consents to each scope; revocable |
 | Server infrastructure | the entire database, backups | **not yet chosen** | a data center in Vietnam is proposed |
 

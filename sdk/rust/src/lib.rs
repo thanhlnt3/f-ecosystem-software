@@ -2,7 +2,7 @@
 //!
 //! ```no_run
 //! # async fn chay() -> Result<(), fsdk::Error> {
-//! // Được V-Launcher mở: đổi mã khởi chạy lấy phiên, không cần trình duyệt.
+//! // Được VietLauncher mở: đổi mã khởi chạy lấy phiên, không cần trình duyệt.
 //! // Chạy trực tiếp: mở trình duyệt để đăng nhập bằng PKCE.
 //! let config = fsdk::Config::from_env()?;
 //! let session = fsdk::session(&config).await?;
@@ -70,7 +70,7 @@ impl std::fmt::Display for ApiError {
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// App không được launcher khởi chạy (không có `FECO_LAUNCH_CODE`).
-    #[error("app không được V-Launcher khởi chạy")]
+    #[error("app không được VietLauncher khởi chạy")]
     NotLaunched,
     /// Người dùng chưa từng đồng ý các scope này cho app: cần đăng nhập qua trình duyệt một lần.
     #[error("người dùng chưa đồng ý các scope này cho app")]
@@ -507,7 +507,7 @@ async fn token_request(
     serde_json::from_value(body).map_err(|e| Error::Auth(e.to_string()))
 }
 
-/// Mã khởi chạy mà V-Launcher truyền cho app.
+/// Mã khởi chạy mà VietLauncher truyền cho app.
 #[derive(Debug, Clone)]
 pub struct Launch {
     pub code: String,
@@ -567,7 +567,7 @@ pub async fn session_from_launch(config: &Config, launch: &Launch) -> Result<Ses
     Ok(Session::from_tokens(http, config, discovery, t).await)
 }
 
-/// Phiên khi được V-Launcher khởi chạy (đọc `FECO_LAUNCH_CODE` và cấu hình từ biến môi trường).
+/// Phiên khi được VietLauncher khởi chạy (đọc `FECO_LAUNCH_CODE` và cấu hình từ biến môi trường).
 pub async fn session_from_launcher() -> Result<Session> {
     let launch = Launch::from_env().ok_or(Error::NotLaunched)?;
     session_from_launch(&Config::from_env()?, &launch).await

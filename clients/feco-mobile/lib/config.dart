@@ -18,7 +18,7 @@ class AppConfig {
   /// Máy chủ OAuth 2.0 / OIDC (Hydra).
   final Uri issuer;
 
-  /// Client OAuth của V-Launcher di động.
+  /// Client OAuth của VietLauncher di động.
   final String clientId;
 
   /// Dữ liệu mẫu, không gọi mạng (integration test, xem giao diện).

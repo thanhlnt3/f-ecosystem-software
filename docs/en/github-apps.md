@@ -3,7 +3,7 @@
 > English translation of [the Vietnamese original](../github-apps.md). If they differ, the Vietnamese version is authoritative.
 
 This guide is for people who want to bring an existing open-source app (usually on GitHub) into
-V-Store, so users can install and open it with V-Launcher. The app goes through exactly the same
+V-Store, so users can install and open it with VietLauncher. The app goes through exactly the same
 process as every other sub-app: manifest, package submission, review, TUF signing. The differences
 are in three places:
 - it is built from someone else's source code;
@@ -30,7 +30,7 @@ The running examples are three open-source apps that used to be in the dev catal
 4. [Package with the original license](#4-package-with-the-original-license)
 5. [Write the manifest](#5-write-the-manifest)
 6. [Sign, validate and submit](#6-sign-validate-and-submit)
-7. [Review and display in V-Launcher](#7-review-and-display-in-v-launcher)
+7. [Review and display in VietLauncher](#7-review-and-display-in-vietlauncher)
 8. [Update when the upstream project releases a new version](#8-update-when-the-upstream-project-releases-a-new-version)
 9. [Add V-Eco sign-in to the app (optional)](#9-add-v-eco-sign-in-to-the-app-optional)
 10. [Try it on a dev machine with one command](#10-try-it-on-a-dev-machine-with-one-command)
@@ -144,7 +144,7 @@ A windowed app (eframe template): drop `terminal`; the remaining fields are simi
 
 Explanation of the fields:
 - **`source`**:
-  - appears as the "Source" button in V-Launcher and V-Store;
+  - appears as the "Source" button in VietLauncher and V-Store;
   - enables the check for the original license in the package;
   - is where reviewers cross-check the license.
 - **`terminal = true`**:
@@ -154,7 +154,7 @@ Explanation of the fields:
   - users do not see a consent screen;
   - the TUF target has no `client_id`;
   - the launcher opens the app without requesting a launch code.
-- **`category`**: use one of the following codes so V-Launcher groups the app and shows the Vietnamese display name:
+- **`category`**: use one of the following codes so VietLauncher groups the app and shows the Vietnamese display name:
 
   | Code | Display name |
   |---|---|
@@ -187,7 +187,7 @@ v-dev pack     --manifest f-app.toml --package build/ --out dist/
 v-dev publish  --manifest f-app.toml --package dist/
 ```
 
-## 7. Review and display in V-Launcher
+## 7. Review and display in VietLauncher
 
 In addition to the usual review steps (malware scan, code signature, permissions), reviewers:
 - open the `source` link;
@@ -198,7 +198,7 @@ After release, the server signs the following information into the version's TUF
 - short description, category, `source`, `terminal`: taken from the manifest;
 - developer name: taken from the catalog.
 
-V-Launcher only shows information from this signed metadata. In addition, the server also signs the introduction,
+VietLauncher only shows information from this signed metadata. In addition, the server also signs the introduction,
 `features`, `website`, `release_notes`, license and release time, so the launcher can build the app's
 detail page:
 - **Library and Store**, in grid or list layout: first-letter icon, name, developer, category, short description;
@@ -247,7 +247,7 @@ The script does the following in order:
 4. signs into the dev TUF repository;
 5. writes the app into the dev V-Store catalog.
 
-Reopen the dev V-Launcher (or click Sync) to see the app in the Store. The script is for dev only. Real releases always go through `v-dev`, review, and server signing.
+Reopen the dev VietLauncher (or click Sync) to see the app in the Store. The script is for dev only. Real releases always go through `v-dev`, review, and server signing.
 
 ## 11. Checklist
 

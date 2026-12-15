@@ -28,4 +28,4 @@ BinhAI Office là web app tĩnh (React, Vite, three.js), chạy hoàn toàn tron
 ## Impact
 
 - `integrations/binhai-office/` (mới), `scripts/scan-integrations-all.sh`, `scripts/dev-apps.sh`, `.github/workflows/ci.yml`, README, CHANGELOG, QUESTIONS.md.
-- Không đổi mã của veco-server, V-Launcher hay app di động.
+- Không đổi mã của veco-server, VietLauncher hay app di động.

@@ -1263,9 +1263,9 @@ pub async fn revoke(
         app_id,
         &format!("{app_id}: thu hồi khẩn cấp / emergency revocation"),
         &format!(
-            "V-Eco đã thu hồi {scope} của {app_id}.\nLý do: {}\n\nApp biến khỏi V-Store và V-Launcher chặn mở các phiên bản bị thu hồi.\n\
+            "V-Eco đã thu hồi {scope} của {app_id}.\nLý do: {}\n\nApp biến khỏi V-Store và VietLauncher chặn mở các phiên bản bị thu hồi.\n\
              Bạn có thể phản hồi qua {}developer/apps/{app_id}\n\n---\n\
-             V-Eco revoked {scope_en} of {app_id}.\nReason: {0}\n\nThe app is removed from V-Store and V-Launcher blocks revoked versions.\n\
+             V-Eco revoked {scope_en} of {app_id}.\nReason: {0}\n\nThe app is removed from V-Store and VietLauncher blocks revoked versions.\n\
              You can respond at {1}developer/apps/{app_id}\n",
             reason.trim(),
             state.public_url

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Đưa thêm app vào môi trường dev của V-Launcher (thay đổi improve-launcher-experience, task 3.2).
+# Đưa thêm app vào môi trường dev của VietLauncher (thay đổi improve-launcher-experience, task 3.2).
 # Cần đã chạy `scripts/dev-launcher.sh setup` (kho TUF, khóa) và Hydra đang chạy.
 #
 #   scripts/dev-apps.sh github <owner/repo> <tag-hoặc-commit> --id ID --name TÊN --bin FILE \

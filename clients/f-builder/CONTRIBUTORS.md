@@ -1,7 +1,7 @@
 # Contributors
 
-V-Builder is based on Craft Anything 0.6.0 (https://github.com/storytold/craft-anything). The people below built Craft Anything;
-V-Builder's own changes are in the V-EcoSystem-Software git history.
+VietBuilder is based on Craft Anything 0.6.0 (https://github.com/storytold/craft-anything). The people below built Craft Anything;
+VietBuilder's own changes are in the V-EcoSystem-Software git history.
 
 ## Craft Anything contributors
 

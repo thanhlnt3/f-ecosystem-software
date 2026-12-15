@@ -5,7 +5,7 @@ Chủ dự án SHALL gỡ được một app khỏi kho dev: app MUST không cò
 
 #### Scenario: Cửa hàng sau khi gỡ
 - **GIVEN** ThesisAI, Ghi chú, Bấm giờ, kibi, bottom và eframe template đã gỡ khỏi kho dev
-- **WHEN** người dùng mở V-Store trên web hoặc Cửa hàng trong V-Launcher sau khi đồng bộ
+- **WHEN** người dùng mở V-Store trên web hoặc Cửa hàng trong VietLauncher sau khi đồng bộ
 - **THEN** không thấy sáu app đó; Mentor, VPdf, BinhAI Office vẫn còn
 
 #### Scenario: Bản đã cài vẫn mở được
@@ -14,5 +14,5 @@ Chủ dự án SHALL gỡ được một app khỏi kho dev: app MUST không cò
 - **THEN** kibi vẫn chạy, và không có bản cập nhật mới
 
 #### Scenario: Danh mục mẫu trên điện thoại
-- **WHEN** V-Launcher di động chạy với `FECO_DEMO=true`
+- **WHEN** VietLauncher di động chạy với `FECO_DEMO=true`
 - **THEN** Cửa hàng có BinhAI Office (app web), VPdf (app desktop) và Sổ tay Pro, không có ThesisAI hay kibi

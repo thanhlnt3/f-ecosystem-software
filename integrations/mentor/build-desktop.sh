@@ -8,7 +8,7 @@
 # 1. Tải Mentor đúng commit trong MENTOR_COMMIT, áp mentor-gateway.patch và mentor-app.patch.
 # 2. Chạy test của gateway (pytest) và của app (vitest), trừ khi MENTOR_SKIP_TESTS=1.
 # 3. Dựng app Tauri (--no-bundle) với VITE_API_BASE (mặc định http://localhost:8100/api) và
-#    tauri.feco.conf.json (bỏ địa chỉ cập nhật của Mentor: V-Launcher cập nhật qua TUF).
+#    tauri.feco.conf.json (bỏ địa chỉ cập nhật của Mentor: VietLauncher cập nhật qua TUF).
 # 4. Đóng gói Mentor.exe, NOTICE.md, SOURCE.txt thành <thư-mục-ra>/mentor-<phiên-bản>-windows-x64.zip.
 #
 # Cần: git, curl, uv, Node 22 + pnpm 9, Rust stable, Python 3.11+. Chạy trên Windows (CI: windows-latest).

@@ -63,7 +63,7 @@ Các thư viện này đến từ pdfcraft (upstream) và thư viện phụ thu�
 | Mức | Vấn đề | Chỗ |
 |---|---|---|
 | medium | JavaScript trong PDF **bật** mặc định (`Session::js_off` mặc định `false`). Đã giới hạn: Boa không đọc tệp, không mạng; script lúc mở chỉ được tô sáng, phóng, chuyển trang; mở URL phải hỏi; `submitForm` không gửi. | `crates/engine/src/session.rs`, `crates/engine/src/js.rs` |
-| medium | Nhật ký, từ điển, bộ nhớ đệm clipboard ghi vào `%LOCALAPPDATA%\PdfCraft`, không vào `FECO_APP_DATA_DIR`; gỡ app bằng V-Launcher không xóa các thư mục này. | `apps/pdfcraft/src/main.rs`, `crates/ui-egui/src/persist/recovery.rs` |
+| medium | Nhật ký, từ điển, bộ nhớ đệm clipboard ghi vào `%LOCALAPPDATA%\PdfCraft`, không vào `FECO_APP_DATA_DIR`; gỡ app bằng VietLauncher không xóa các thư mục này. | `apps/pdfcraft/src/main.rs`, `crates/ui-egui/src/persist/recovery.rs` |
 | low | Giao diện tiếng Anh còn chữ "PdfCraft" (màn hình chào, Tùy chọn, hộp thoại cập nhật, "Sao chép thông tin phiên bản") và nhắc "ArtCraft Launcher" ở trang Tùy chọn ▸ Agents; `OriginalFilename` trong tệp chạy là `pdfcraft.exe`. Tiếng Việt, tiêu đề cửa sổ, hộp Giới thiệu và `ProductName` đã là VietPDF. | `crates/ui-egui/src/...`, `apps/pdfcraft/build.rs` |
 | low | `open_external` gọi `rundll32` không kèm đường dẫn đầy đủ (craft-libs `platform/src/open.rs`). | craft-libs |
 

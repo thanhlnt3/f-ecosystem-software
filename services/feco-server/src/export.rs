@@ -189,7 +189,7 @@ pub async fn build_and_send(state: &AppState, id: Uuid, subject: Uuid) -> Result
         ("connected_apps.json", json!(connected_apps)),
         ("consents.json", json!(consents)),
         ("access_log_90_days.json", json!(access)),
-        // Có dữ liệu từ nhóm task 11 (V-Builder), 12 (đơn hàng), 13 (hóa đơn).
+        // Có dữ liệu từ nhóm task 11 (VietBuilder), 12 (đơn hàng), 13 (hóa đơn).
         ("builder_projects.json", json!([])),
         ("orders.json", json!([])),
         ("invoices.json", json!([])),
@@ -234,7 +234,7 @@ sessions.json           Phiên đăng nhập / Sign-in sessions\n\
 connected_apps.json     Ứng dụng đã kết nối / Connected apps\n\
 consents.json           Lịch sử đồng ý / Consent history\n\
 access_log_90_days.json Nhật ký app đọc dữ liệu (90 ngày) / App data access log (90 days)\n\
-builder_projects.json   Dự án V-Builder / V-Builder projects\n\
+builder_projects.json   Dự án VietBuilder / VietBuilder projects\n\
 orders.json             Đơn xây app / Custom app orders\n\
 invoices.json           Hóa đơn / Invoices\n";
 

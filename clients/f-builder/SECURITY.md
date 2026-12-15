@@ -1,6 +1,6 @@
 # Security
 
-V-Builder reads hostile files and runs other programs, so we take reports seriously.
+VietBuilder reads hostile files and runs other programs, so we take reports seriously.
 
 ## Reporting a vulnerability
 

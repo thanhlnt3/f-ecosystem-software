@@ -27,7 +27,7 @@ Trang Giao diện (`/preferences`) SHALL cho người dùng chọn:
 - ngôn ngữ;
 - chủ đề: theo hệ thống, sáng hoặc tối;
 - màu nhấn;
-- phong cách: 10 phong cách giống V-Launcher;
+- phong cách: 10 phong cách giống VietLauncher;
 - mật độ: thường hoặc gọn;
 - cỡ chữ: 90–125%.
 
@@ -43,7 +43,7 @@ Tùy chỉnh MUST lưu trên trình duyệt (cookie) và áp ngay từ lần v�
 - **THEN** trang dùng phong cách Chân phương và cỡ chữ 125%
 
 ### Requirement: Bảng màu chung và đọc được
-V-Launcher và trang web SHALL dùng chung một bảng màu cho 10 phong cách. Mọi phong cách MUST đạt độ tương phản WCAG 2.1:
+VietLauncher và trang web SHALL dùng chung một bảng màu cho 10 phong cách. Mọi phong cách MUST đạt độ tương phản WCAG 2.1:
 - chữ trên nền: ít nhất 4,5:1;
 - chữ mờ: ít nhất 3:1;
 - chữ trên nút nhấn: ít nhất 4,5:1.

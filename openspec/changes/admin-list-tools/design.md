@@ -71,7 +71,7 @@ Ghi chú:
 
 Mỗi mục chỉ có khi tài khoản có vai trò tương ứng. API trả `admin_sections: [{"key", "url"}]`, trong đó `url` là địa chỉ đầy đủ theo `public_url`.
 
-## L5. V-Launcher
+## L5. VietLauncher
 
 - `AccountRole.admin_sections: Vec<(String, String)>`: chỉ nhận URL `https` hoặc `localhost`, như `admin_console`.
 - Nút "Bảng quản trị" thành menu:

@@ -1,13 +1,13 @@
 # Hướng dẫn tích hợp app con vào V-Eco
 
 Tài liệu này dành cho nhóm phát triển muốn đưa một ứng dụng desktop (Windows, macOS) vào hệ sinh
-thái V-Eco: người dùng tìm thấy app trên V-Store, cài và mở bằng V-Launcher, đăng nhập một lần
+thái V-Eco: người dùng tìm thấy app trên V-Store, cài và mở bằng VietLauncher, đăng nhập một lần
 bằng tài khoản V-Eco, và app nhận đúng những dữ liệu người dùng đã đồng ý chia sẻ.
 
 Áp dụng cho V-Eco 1.1. So với 1.0:
 - manifest có thêm `source`, `terminal`, `website`, `features`, `release_notes`;
 - có lệnh `v-dev pack`;
-- V-Launcher hiện app theo lưới hoặc danh sách, và có trang chi tiết cho từng app.
+- VietLauncher hiện app theo lưới hoặc danh sách, và có trang chi tiết cho từng app.
 
 Mã lỗi đầy đủ và địa chỉ máy chủ có ở trang `/developer/docs` của máy chủ V-Eco bạn dùng.
 
@@ -28,7 +28,7 @@ Muốn đưa một app mã nguồn mở có sẵn (ví dụ trên GitHub) vào V
 10. [Tích hợp không dùng V-SDK (OIDC chuẩn)](#10-tích-hợp-không-dùng-v-sdk-oidc-chuẩn)
 11. [Thử trên máy của bạn](#11-thử-trên-máy-của-bạn)
 12. [Danh sách kiểm tra trước khi nộp](#12-danh-sách-kiểm-tra-trước-khi-nộp)
-13. [App hiển thị thế nào trong V-Launcher](#13-app-hiển-thị-thế-nào-trong-v-launcher)
+13. [App hiển thị thế nào trong VietLauncher](#13-app-hiển-thị-thế-nào-trong-vietlauncher)
 
 ## 1. App con chạy trong V-Eco như thế nào
 
@@ -38,7 +38,7 @@ Nhà phát triển          V-Eco (máy chủ)                    Máy người 
 f-app.toml + gói ──v-dev──▶ Cổng nhà phát triển
                             │ kiểm tra tự động, kiểm duyệt
                             ▼
-                         Phát hành ── ký target TUF ──▶ V-Launcher đồng bộ, kiểm chữ ký,
+                         Phát hành ── ký target TUF ──▶ VietLauncher đồng bộ, kiểm chữ ký,
                          V-Store (danh mục)               cài vào thư mục người dùng
                                                           │ người dùng bấm "Mở"
                          /v1/launch-codes ◀── xin mã ─────┤ (launcher đã đăng nhập V-Eco)
@@ -48,9 +48,9 @@ f-app.toml + gói ──v-dev──▶ Cổng nhà phát triển
                          webhook (đã ký) ──────────▶ máy chủ của app (nếu có)
 ```
 
-- **Cài đặt an toàn:** gói của app được ký thành target TUF khi phát hành; V-Launcher chỉ cài gói
+- **Cài đặt an toàn:** gói của app được ký thành target TUF khi phát hành; VietLauncher chỉ cài gói
   có chữ ký hợp lệ, đúng SHA-256, và chặn bản bị thu hồi.
-- **Đăng nhập một lần:** người dùng đăng nhập V-Launcher một lần. Khi mở app, launcher xin một
+- **Đăng nhập một lần:** người dùng đăng nhập VietLauncher một lần. Khi mở app, launcher xin một
   **mã khởi chạy** dùng một lần (sống 60 giây) cho đúng client ID của app và truyền qua biến môi
   trường. App đổi mã lấy access token và refresh token của riêng nó. Launcher không bao giờ đưa
   token của chính nó cho app.
@@ -159,12 +159,12 @@ Mọi lỗi được liệt kê cùng lúc, mỗi lỗi chỉ rõ trường sai 
 V-SDK có cho Rust (`fsdk`), C (`fsdk-c`, ABI ổn định), Python (`fsdk`, gọi qua C ABI) và
 TypeScript/Node.js (`@f-eco/sdk`, Node ≥ 22.6). Mọi bản đều làm cùng một việc:
 
-1. Nếu app được V-Launcher mở (`FECO_LAUNCH_CODE` có trong môi trường): đổi mã khởi chạy lấy token.
+1. Nếu app được VietLauncher mở (`FECO_LAUNCH_CODE` có trong môi trường): đổi mã khởi chạy lấy token.
 2. Nếu không (chạy thẳng, hoặc người dùng chưa đồng ý scope): mở trình duyệt đăng nhập (OAuth 2.0
    PKCE), nhận callback ở `127.0.0.1`.
 3. Tự làm mới access token (15 phút) bằng refresh token.
 
-**Biến môi trường V-Launcher đặt khi mở app** (mọi biến `FECO_*` khác của launcher bị gỡ):
+**Biến môi trường VietLauncher đặt khi mở app** (mọi biến `FECO_*` khác của launcher bị gỡ):
 
 | Biến | Nội dung |
 |---|---|
@@ -329,7 +329,7 @@ Bạn cũng có thể tải gói và gửi duyệt trên trang app ở Cổng nh
 3. **Từ chối** luôn kèm điều khoản trong Chính sách nội dung (`/policy/content`) và cách sửa. Mỗi
    lần từ chối được kháng nghị một lần.
 4. **Phát hành** (vai trò Quản trị hoặc Chủ sở hữu): chọn kênh `stable` hoặc `beta` và phần trăm
-   phát hành dần; tăng dần tới 100% hoặc tạm dừng. Phát hành sẽ ký target TUF; V-Launcher của
+   phát hành dần; tăng dần tới 100% hoặc tạm dừng. Phát hành sẽ ký target TUF; VietLauncher của
    người dùng nhận bản mới ở lần đồng bộ kế tiếp (tối đa 1 giờ) và người đã cài nhận thông báo
    cập nhật (nếu họ bật).
 5. Mọi phiên bản được quét lại định kỳ 7 ngày. Phát hiện vi phạm nghiêm trọng thì bản đó bị thu hồi
@@ -362,7 +362,7 @@ README phần "Hướng dẫn chạy hệ thống":
 2. Tạo tài khoản nhà phát triển và app trên `http://127.0.0.1:8080/developer`.
 3. `scripts/dev-launcher.sh setup` tạo kho TUF dev và client của launcher; `scripts/dev-launcher.sh
    publish` ký gói của bạn vào kho dev để launcher dev cài được (README bước 6).
-4. Mở app từ V-Launcher dev: app nhận các biến ở mục 5. Hoặc chạy thẳng app với
+4. Mở app từ VietLauncher dev: app nhận các biến ở mục 5. Hoặc chạy thẳng app với
    `FECO_CLIENT_ID`, `FECO_ISSUER_URL=http://127.0.0.1:4444/`,
    `FECO_SERVER_URL=http://127.0.0.1:8080/` để thử đăng nhập qua trình duyệt.
 5. App mẫu: `tools/feco-demo-app` (Rust) và `sdk/*/examples`. `scripts/dev-apps.sh github ...`
@@ -384,9 +384,9 @@ README phần "Hướng dẫn chạy hệ thống":
 - [ ] App chạy trong terminal có `terminal = true`. App dựng từ mã nguồn bên ngoài có `source`, và
       gói kèm giấy phép gốc.
 
-## 13. App hiển thị thế nào trong V-Launcher
+## 13. App hiển thị thế nào trong VietLauncher
 
-V-Launcher hiện app ở Thư viện (app đã cài) và Cửa hàng, theo **lưới** hoặc **danh sách**. Người
+VietLauncher hiện app ở Thư viện (app đã cài) và Cửa hàng, theo **lưới** hoặc **danh sách**. Người
 dùng tìm (không phân biệt dấu), lọc theo nhóm, và sắp xếp theo tên, lần mở gần nhất, ngày cài,
 nhóm hoặc dung lượng.
 

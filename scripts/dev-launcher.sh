@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Môi trường dev cho V-Launcher (README, bước 7). Cần Hydra đang chạy (bước 2).
+# Môi trường dev cho VietLauncher (README, bước 7). Cần Hydra đang chạy (bước 2).
 #
 #   scripts/dev-launcher.sh setup     # khóa + kho TUF cục bộ, client OAuth của launcher, của Demo
 #                                     # App (thử đăng nhập một lần, README bước 5) và app mẫu V-SDK
 #   scripts/dev-launcher.sh remove-demo  # gỡ Demo App khỏi kho TUF và danh mục (môi trường dev cũ)
 #   scripts/dev-launcher.sh refresh   # ký lại timestamp (hết hạn sau 1 giờ)
-#   scripts/dev-launcher.sh publish-self [PHIÊN-BẢN]  # ký V-Launcher vừa dựng bản release vào kho
+#   scripts/dev-launcher.sh publish-self [PHIÊN-BẢN]  # ký VietLauncher vừa dựng bản release vào kho
 #                                     # (thử tự cập nhật; mặc định phiên bản trong Cargo.toml)
 #   scripts/dev-launcher.sh env       # in biến môi trường cho veco-server, launcher và app mẫu V-SDK
 #
@@ -87,11 +87,11 @@ setup() {
     "$TUF" init --repo "$REPO" --root "$(k root-1),$(k root-2),$(k root-3)" --targets "$(k targets)" \
       --snapshot "$(k snapshot)" --timestamp "$(k timestamp)" --sign "$(k root-1),$(k root-2),$(RELEASE_KEYS)"
   fi
-  ensure_client launcher-client-id '{"client_name":"V-Launcher","grant_types":["authorization_code","refresh_token"],
+  ensure_client launcher-client-id '{"client_name":"VietLauncher","grant_types":["authorization_code","refresh_token"],
       "response_types":["code"],"scope":"openid offline_access profile",
       "redirect_uris":["http://127.0.0.1:47201/callback"],"token_endpoint_auth_method":"none"}'
-  # V-Launcher di động (mobile-launcher): client công khai, chuyển hướng về scheme của app.
-  ensure_client mobile-client-id '{"client_name":"V-Launcher di động","grant_types":["authorization_code","refresh_token"],
+  # VietLauncher di động (mobile-launcher): client công khai, chuyển hướng về scheme của app.
+  ensure_client mobile-client-id '{"client_name":"VietLauncher di động","grant_types":["authorization_code","refresh_token"],
       "response_types":["code"],"scope":"openid offline_access profile",
       "redirect_uris":["vn.feco.launcher:/oauth2redirect"],"token_endpoint_auth_method":"none"}'
   ensure_client demo-client-id '{"client_name":"Demo App","grant_types":["authorization_code","refresh_token"],
@@ -120,14 +120,14 @@ remove_demo() {
   catalog remove feco-demo-app "Gỡ app thử nghiệm khỏi kho ứng dụng"
 }
 
-# Ký bản V-Launcher vừa dựng (cargo build --release -p feco-launcher) vào kho dev, mã app dành
-# riêng feco-launcher (thay đổi launcher-self-update). V-Launcher đang chạy bản cũ hơn sẽ tải bản
+# Ký bản VietLauncher vừa dựng (cargo build --release -p feco-launcher) vào kho dev, mã app dành
+# riêng feco-launcher (thay đổi launcher-self-update). VietLauncher đang chạy bản cũ hơn sẽ tải bản
 # này sau lần đồng bộ tới và hỏi khởi động lại để cập nhật.
 publish_self() {
   build
   local version="${1:-$(sed -nE 's/^version = "([^"]+)"/\1/p' "$ROOT/Cargo.toml" | head -1)}"
   local bin plat zipname zipfile pkg
-  bin="$(exe "$TARGET_DIR/release/v-launcher")"
+  bin="$(exe "$TARGET_DIR/release/vietlauncher")"
   [[ -f "$bin" ]] || { echo "chưa có $bin: chạy cargo build --release -p feco-launcher" >&2; exit 1; }
   plat="$(platform)"
   zipname="feco-launcher-$version-$plat.zip"
@@ -144,9 +144,9 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(f, f.relative_to(src).as_posix())' "$pkg" "$zipfile"
   rm -rf "$pkg"
   "$TUF" publish --repo "$REPO" --file "$zipfile" --name "$zipname" --app feco-launcher \
-    --version "$version" --platform "$plat" --title "V-Launcher" --entry "$(basename "$bin")" \
+    --version "$version" --platform "$plat" --title "VietLauncher" --entry "$(basename "$bin")" \
     --sign "$(RELEASE_KEYS)"
-  echo "đã ký V-Launcher $version ($plat) vào kho dev" >&2
+  echo "đã ký VietLauncher $version ($plat) vào kho dev" >&2
 }
 
 refresh() {
@@ -163,10 +163,10 @@ env_vars() {
 export FECO_LAUNCHER_CLIENT_ID=$(cat "$DEV/launcher-client-id")
 export FECO_MOBILE_CLIENT_ID=$(cat "$DEV/mobile-client-id")
 
-# V-Launcher di động (clients/feco-mobile, chạy trên Android emulator):
+# VietLauncher di động (clients/feco-mobile, chạy trên Android emulator):
 #   flutter run --dart-define=FECO_CLIENT_ID=$(cat "$DEV/mobile-client-id") #     --dart-define=FECO_SERVER=http://10.0.2.2:8080/ --dart-define=FECO_ISSUER=http://10.0.2.2:4444/
 
-# V-Launcher:
+# VietLauncher:
 export FECO_LAUNCHER_CLIENT_ID=$(cat "$DEV/launcher-client-id")
 export FECO_LAUNCHER_TUF='$repo_native'
 # Bản release không có địa chỉ mặc định: đặt rõ máy chủ và Hydra của máy dev.

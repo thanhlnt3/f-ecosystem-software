@@ -48,7 +48,7 @@ Khách hàng đã xác minh email SHALL gửi yêu cầu gồm: tên dự án, m
 - **THEN** đơn chuyển sang "Đang thực hiện" và khách hàng nhận email kèm lịch các mốc
 
 ### Requirement: Bàn giao mốc và nghiệm thu
-Mỗi mốc SHALL được bàn giao kèm bản build chạy được qua V-Launcher (dạng app riêng tư chỉ khách hàng thấy), ghi chú thay đổi, và kết quả kiểm tra theo spec. Khách hàng MUST nghiệm thu hoặc yêu cầu sửa trong 7 ngày; quá hạn mà không phản hồi, nền tảng gửi nhắc, và mốc tự nghiệm thu sau 14 ngày.
+Mỗi mốc SHALL được bàn giao kèm bản build chạy được qua VietLauncher (dạng app riêng tư chỉ khách hàng thấy), ghi chú thay đổi, và kết quả kiểm tra theo spec. Khách hàng MUST nghiệm thu hoặc yêu cầu sửa trong 7 ngày; quá hạn mà không phản hồi, nền tảng gửi nhắc, và mốc tự nghiệm thu sau 14 ngày.
 
 #### Scenario: Yêu cầu sửa trong giới hạn
 - **GIVEN** mốc 2 còn 2 lượt sửa miễn phí

@@ -20,12 +20,12 @@ Launcher SHALL hiện logo của app trong Thư viện, Cửa hàng, cửa sổ 
 - **WHEN** nhà vận hành đặt logo là tệp GIF bằng `veco-tuf set-icon`
 - **THEN** lệnh bị từ chối và metadata không đổi
 
-### Requirement: Logo V-Launcher
-V-Launcher SHALL có logo riêng, dùng làm biểu tượng cửa sổ, logo trên thanh bên và biểu tượng trang web.
+### Requirement: Logo VietLauncher
+VietLauncher SHALL có logo riêng, dùng làm biểu tượng cửa sổ, logo trên thanh bên và biểu tượng trang web.
 
 #### Scenario: Biểu tượng cửa sổ
-- **WHEN** người dùng mở V-Launcher
-- **THEN** thanh tác vụ hiện logo V-Launcher
+- **WHEN** người dùng mở VietLauncher
+- **THEN** thanh tác vụ hiện logo VietLauncher
 
 ### Requirement: Cửa sổ giữa màn hình
 Cửa sổ chính của launcher SHALL mở ở giữa màn hình. Cửa sổ Cài đặt và cửa sổ chi tiết app SHALL mở ở giữa màn hình. Nếu màn hình nhỏ hơn cửa sổ thì cửa sổ đặt ở góc trên bên trái.

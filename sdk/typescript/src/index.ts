@@ -86,7 +86,7 @@ function slash(url: string): string {
   return url.endsWith("/") ? url : `${url}/`;
 }
 
-/** Cấu hình từ biến môi trường mà V-Launcher đặt khi mở app (Node.js). */
+/** Cấu hình từ biến môi trường mà VietLauncher đặt khi mở app (Node.js). */
 export function configFromEnv(env: Env = processEnv()): Config {
   const need = (k: string): string => {
     const v = env[k];
@@ -180,7 +180,7 @@ export class Session {
     };
   }
 
-  /** Phiên từ mã khởi chạy mà V-Launcher truyền (`FECO_LAUNCH_CODE`). */
+  /** Phiên từ mã khởi chạy mà VietLauncher truyền (`FECO_LAUNCH_CODE`). */
   static async fromLaunchCode(config: Config, code: string): Promise<Session> {
     const c = Session.#full(config);
     const discovery = await discover(c.issuer);
@@ -202,10 +202,10 @@ export class Session {
     return new Session(c, discovery, t);
   }
 
-  /** Phiên khi được V-Launcher mở (Node.js; đọc biến môi trường). */
+  /** Phiên khi được VietLauncher mở (Node.js; đọc biến môi trường). */
   static async fromLauncher(env: Env = processEnv()): Promise<Session> {
     const code = env.FECO_LAUNCH_CODE;
-    if (!code) throw new FsdkError("not_launched", "the app was not started by V-Launcher", "app không được V-Launcher khởi chạy");
+    if (!code) throw new FsdkError("not_launched", "the app was not started by VietLauncher", "app không được VietLauncher khởi chạy");
     return Session.fromLaunchCode(configFromEnv(env), code);
   }
 

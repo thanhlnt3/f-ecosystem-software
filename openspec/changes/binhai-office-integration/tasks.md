@@ -12,4 +12,4 @@
 ## 2. Tài liệu và phát hành
 
 - [x] 2.1 README hai thứ tiếng, CHANGELOG, QUESTIONS.md; phát hành 1.18.0
-  - Xác minh: README hai thứ tiếng (bước 18 của V-Launcher), `scripts/check-docs-i18n.py`; CHANGELOG 1.18.0; QUESTIONS.md 133–134; CI và release.yml của tag `v1.18.0`.
+  - Xác minh: README hai thứ tiếng (bước 18 của VietLauncher), `scripts/check-docs-i18n.py`; CHANGELOG 1.18.0; QUESTIONS.md 133–134; CI và release.yml của tag `v1.18.0`.

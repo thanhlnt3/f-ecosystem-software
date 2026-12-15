@@ -32,9 +32,9 @@ const UA_LINUX_FIREFOX: &str =
 /// Kratos dev dùng SQLite trong bộ nhớ (`DSN=memory`), vốn báo "database table is locked"
 /// khi nhiều luồng cùng ghi. Các test E2E vì vậy chạy lần lượt qua khóa này.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-/// Client ID của V-Launcher, tạo trong Hydra khi khởi động máy chủ kiểm thử.
+/// Client ID của VietLauncher, tạo trong Hydra khi khởi động máy chủ kiểm thử.
 static LAUNCHER: OnceLock<String> = OnceLock::new();
-/// Client OAuth của V-Launcher di động (thay đổi mobile-launcher).
+/// Client OAuth của VietLauncher di động (thay đổi mobile-launcher).
 static MOBILE: OnceLock<String> = OnceLock::new();
 /// Bản ghi của máy chủ DNS giả mà máy chủ kiểm thử dùng để xác minh tên miền.
 static DNS: OnceLock<feco_server::dns::testing::Records> = OnceLock::new();
@@ -967,10 +967,10 @@ async fn create_app(name: &str, scopes: Value) -> String {
     res["client_id"].as_str().expect("client_id").to_owned()
 }
 
-/// V-Launcher: client công khai bên thứ nhất (không hiện màn hình đồng ý).
+/// VietLauncher: client công khai bên thứ nhất (không hiện màn hình đồng ý).
 async fn create_launcher() -> String {
     let body = serde_json::json!({
-        "client_name": "V-Launcher",
+        "client_name": "VietLauncher",
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "scope": "openid offline_access profile",
@@ -989,11 +989,11 @@ async fn create_launcher() -> String {
     res["client_id"].as_str().expect("client_id").to_owned()
 }
 
-/// V-Launcher di động: client công khai bên thứ nhất, chuyển hướng về scheme của app (và
+/// VietLauncher di động: client công khai bên thứ nhất, chuyển hướng về scheme của app (và
 /// APP_CALLBACK để test nhận code).
 async fn create_mobile() -> String {
     let body = serde_json::json!({
-        "client_name": "V-Launcher di động",
+        "client_name": "VietLauncher di động",
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "scope": "openid offline_access profile",
@@ -2084,7 +2084,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     catalog::release_version(&st.db, &st.catalog, &paid, &version("2.0.0", "macos-arm64"))
         .await
         .unwrap();
-    let mut c = catalog_app(&builder, &client_id, &format!("V-Builder {stamp}"));
+    let mut c = catalog_app(&builder, &client_id, &format!("VietBuilder {stamp}"));
     c.first_party = true;
     catalog::upsert_app(&st.db, &st.catalog, &c).await.unwrap();
     catalog::release_version(
@@ -2144,7 +2144,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     let scope_at = page
         .find(scope_line)
         .unwrap_or_else(|| panic!("thiếu scope:\n{page}"));
-    assert!(scope_at < page.find("Cài bằng V-Launcher").expect("nút cài"));
+    assert!(scope_at < page.find("Cài bằng VietLauncher").expect("nút cài"));
     assert!(page.contains("Địa chỉ email (không bắt buộc): Gửi bản tin"));
     assert!(page.contains("https://app.example/privacy") && page.contains("MIT"));
     assert!(page.contains("1.2.0") && page.contains("Thay đổi của bản 1.1.0"));
@@ -2884,7 +2884,7 @@ async fn developer_portal_end_to_end() {
     // Không đổi scope hay quyền: duyệt tự động.
     feco_server::review::process_due(&st).await.unwrap();
     let next_release = format!("/developer/versions/{next_id}/release");
-    // app-update-notices: chủ app cài 1.2.0 qua V-Launcher, theo dõi thông báo cập nhật và
+    // app-update-notices: chủ app cài 1.2.0 qua VietLauncher, theo dõi thông báo cập nhật và
     // "Ứng dụng của tôi" qua các bước phát hành dần, tạm dừng, phát hành cho mọi người.
     let owner_token = launcher_token_for(&owner).await;
     record_install_as(&owner_token, &app_id, "1.2.0").await;
@@ -2955,10 +2955,10 @@ async fn developer_portal_end_to_end() {
         .await
         .unwrap();
     assert_eq!(app_update_notes(owner_subject, &app_id).await, 1);
-    // Scenario "Đã cập nhật trên máy tính": V-Launcher báo 1.3.0 thì hết "Có bản mới".
+    // Scenario "Đã cập nhật trên máy tính": VietLauncher báo 1.3.0 thì hết "Có bản mới".
     record_install_as(&owner_token, &app_id, "1.3.0").await;
     assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
-    // Chủ app gỡ app (V-Launcher báo gỡ): app rời "Ứng dụng của tôi" và không còn được tính trong
+    // Chủ app gỡ app (VietLauncher báo gỡ): app rời "Ứng dụng của tôi" và không còn được tính trong
     // số liệu lượt cài bên dưới.
     let res = reqwest::Client::new()
         .delete(format!("{BASE}/v1/catalog/installs/{app_id}"))
@@ -3677,7 +3677,7 @@ struct Example {
     env: Vec<(&'static str, String)>,
 }
 
-/// Chạy app mẫu của một binding như V-Launcher mở app (biến môi trường kèm mã khởi chạy);
+/// Chạy app mẫu của một binding như VietLauncher mở app (biến môi trường kèm mã khởi chạy);
 /// trả JSON app in ra, hoặc `None` nếu máy không có trình chạy (trừ khi FECO_E2E_SDKS=1).
 fn run_example(programs: &[&str], args: &[String], env: &[(&str, String)]) -> Option<Value> {
     let required = std::env::var("FECO_E2E_SDKS").is_ok();
@@ -3882,7 +3882,7 @@ async fn sdk_end_to_end() {
             env: vec![],
         },
     ];
-    // Demo App (tools/feco-demo-app) dùng V-SDK khi V-Launcher mở nó.
+    // Demo App (tools/feco-demo-app) dùng V-SDK khi VietLauncher mở nó.
     let demo_app = if cfg!(windows) {
         "veco-demo-app.exe"
     } else {
@@ -6677,7 +6677,7 @@ async fn admin_console_end_to_end() {
 }
 
 /// Bản 1.0, luồng tích hợp app con từ đầu tới cuối: nhà phát triển nộp app bằng `v-dev` → kiểm
-/// duyệt → phát hành (ký target TUF) → V-Launcher thật đồng bộ, cài, chuẩn bị lệnh mở app với mã
+/// duyệt → phát hành (ký target TUF) → VietLauncher thật đồng bộ, cài, chuẩn bị lệnh mở app với mã
 /// khởi chạy → app dùng V-SDK đổi mã lấy phiên, đọc `/v1/me`, quyền sử dụng, báo lỗi khi chạy.
 #[tokio::test]
 async fn child_app_integration_end_to_end() {
@@ -6788,7 +6788,7 @@ purpose = "Kiểm tra bản quyền"
         .unwrap();
     assert_eq!(detail.status().as_u16(), 200, "app hiện trong V-Store");
 
-    // 3. V-Launcher: đồng bộ metadata TUF máy chủ đã ký, cài, kiểm tra tệp.
+    // 3. VietLauncher: đồng bộ metadata TUF máy chủ đã ký, cài, kiểm tra tệp.
     let repo = feco_tuf::Repo::open(TUF_REPO.get().unwrap());
     let paths = feco_launcher::paths::Paths::new(work.path().join("launcher"));
     let tuf = feco_tuf::Client::for_local_repo(&repo, &repo.root_path(1), paths.tuf_datastore())
@@ -6944,7 +6944,7 @@ purpose = "Kiểm tra bản quyền"
         .expect("app nhận phiên từ launcher");
     let me = session.me().await.unwrap();
     assert_eq!(me.name.as_deref(), Some("Anh Hải"));
-    // Scenario "Token của app khác": chỉ V-Launcher được hỏi vai trò.
+    // Scenario "Token của app khác": chỉ VietLauncher được hỏi vai trò.
     let res = reqwest::Client::new()
         .get(format!("{BASE}/v1/account/role"))
         .bearer_auth(session.access_token().await.unwrap())
@@ -7035,7 +7035,7 @@ async fn web_japanese_and_appearance() {
             .select(&Selector::parse(r#"input[name="style"]"#).unwrap())
             .count(),
         10,
-        "đủ 10 phong cách như V-Launcher"
+        "đủ 10 phong cách như VietLauncher"
     );
     let (status, _) = post(
         &c,
@@ -7492,7 +7492,7 @@ async fn topup_manual(state: &AppState, subject: uuid::Uuid, email: &str, coins:
         .unwrap();
 }
 
-/// Access token của V-Launcher cho người dùng đang đăng nhập trong `user`.
+/// Access token của VietLauncher cho người dùng đang đăng nhập trong `user`.
 async fn launcher_token_for(user: &reqwest::Client) -> String {
     let launcher = LAUNCHER.get().unwrap().clone();
     let a = authorize(user, &launcher, "openid offline_access profile").await;
@@ -7502,7 +7502,7 @@ async fn launcher_token_for(user: &reqwest::Client) -> String {
         .to_owned()
 }
 
-/// V-Launcher báo đã cài (hoặc cập nhật lên) `version` của `app`.
+/// VietLauncher báo đã cài (hoặc cập nhật lên) `version` của `app`.
 async fn record_install_as(token: &str, app: &str, version: &str) {
     let res = reqwest::Client::new()
         .post(format!("{BASE}/v1/catalog/installs"))
@@ -8695,7 +8695,7 @@ async fn wallet_topup_for(state: &AppState, subject: uuid::Uuid, email: &str, co
 }
 
 /// Thay đổi launcher-logos-and-updates: logo app trên V-Store, biểu tượng trang, trang "Ứng dụng
-/// của tôi" trên web báo bản mới như Thư viện của V-Launcher.
+/// của tôi" trên web báo bản mới như Thư viện của VietLauncher.
 #[tokio::test]
 async fn app_logos_and_web_library() {
     if !e2e_ready() {
@@ -8760,10 +8760,10 @@ async fn app_logos_and_web_library() {
             .as_u16(),
         404
     );
-    // Biểu tượng trang là logo V-Launcher.
+    // Biểu tượng trang là logo VietLauncher.
     let fav = reqwest::get(format!("{BASE}/favicon.svg")).await.unwrap();
     assert_eq!(fav.headers()["content-type"], "image/svg+xml");
-    assert!(fav.text().await.unwrap().contains("V-Launcher"));
+    assert!(fav.text().await.unwrap().contains("VietLauncher"));
     assert!(page.contains(r#"href="/favicon.svg""#));
 
     // Scenario "Ứng dụng của tôi trên web": cài 1.0.0 qua launcher, có bản 1.1.0 → báo bản mới.
@@ -8798,7 +8798,7 @@ async fn app_logos_and_web_library() {
         "{lib}"
     );
     assert!(
-        lib.contains("updates-banner") && lib.contains("Mở V-Launcher để cập nhật."),
+        lib.contains("updates-banner") && lib.contains("Mở VietLauncher để cập nhật."),
         "{lib}"
     );
     // App đã mua mà chưa cài cũng có trong danh sách.
@@ -9167,7 +9167,7 @@ async fn app_update_notices() {
         "{lib}"
     );
 
-    // Scenario "Gỡ app": V-Launcher báo gỡ; app rời "Ứng dụng của tôi", không nhận thông báo nữa.
+    // Scenario "Gỡ app": VietLauncher báo gỡ; app rời "Ứng dụng của tôi", không nhận thông báo nữa.
     let delete = |token: String, app: String| async move {
         reqwest::Client::new()
             .delete(format!("{BASE}/v1/catalog/installs/{app}"))
@@ -9193,7 +9193,7 @@ async fn app_update_notices() {
         .unwrap();
     assert_eq!(app_update_notes(old_subject, &app).await, 1);
     assert_eq!(app_update_notes(new_subject, &app).await, 1);
-    // Không có token V-Launcher thì không gỡ được.
+    // Không có token VietLauncher thì không gỡ được.
     let res = reqwest::Client::new()
         .delete(format!("{BASE}/v1/catalog/installs/{app}"))
         .send()
@@ -11226,7 +11226,7 @@ async fn fcoin_hidden_end_to_end() {
 
 // ============ vnd-prices-and-device-licenses: giá bằng ₫, mua qua cổng, giấy phép theo máy ============
 
-/// Xin giấy phép cài cho máy `device` (token của V-Launcher).
+/// Xin giấy phép cài cho máy `device` (token của VietLauncher).
 async fn license_api(token: &str, app: &str, device: &str, name: &str) -> (u16, Value) {
     let res = reqwest::Client::new()
         .post(format!("{BASE}/v1/licenses"))

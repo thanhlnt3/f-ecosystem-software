@@ -18,7 +18,7 @@
     - duyệt yêu cầu ghi `audit_log` hành động `role.set` (`to` = `developer`).
   - Thêm `veco-catalog role-decide`.
 
-## 2. V-Launcher (`launcher`)
+## 2. VietLauncher (`launcher`)
 
 - [x] 2.1 `GET /v1/account/role` chỉ cho token của launcher; launcher hiện vai trò và lối tắt; xác minh bằng E2E và chạy thử
   - Đã xác minh:

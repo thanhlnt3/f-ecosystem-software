@@ -25,7 +25,7 @@ typedef struct FsdkSession fsdk_session;
 uint32_t fsdk_abi_version(void);
 const char *fsdk_last_error(void);
 
-/* Phiên từ mã khởi chạy mà V-Launcher truyền cho app. */
+/* Phiên từ mã khởi chạy mà VietLauncher truyền cho app. */
 fsdk_session *fsdk_session_from_launch_code(const char *code, const char *client_id,
                                             const char *issuer, const char *server,
                                             const char *redirect_uri, const char *scopes);

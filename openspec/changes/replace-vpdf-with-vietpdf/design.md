@@ -12,8 +12,8 @@ không thu hồi.
 |---|---|
 | Dựng gói | `build.sh` lấy VietPDF và craft-fonts đúng commit (giống VPdf), dựng `--release --locked`. `VIETPDF_SRC`, `VIETPDF_EXE` chỉ để thử trên máy dev |
 | Thư viện chạy | VietPDF chỉ cần `vcruntime140.dll` (Visual C++ Redistributable, được phép đi kèm); không có thư viện native bên thứ ba như PDFium, qpdf |
-| Dữ liệu app | VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR` khi V-Launcher mở |
-| Cập nhật | VietPDF không tự cập nhật; V-Launcher lo |
+| Dữ liệu app | VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR` khi VietLauncher mở |
+| Cập nhật | VietPDF không tự cập nhật; VietLauncher lo |
 | Đăng nhập | Không khai scope (app offline, không cần tài khoản) |
 | Gỡ VPdf | Xóa `integrations/vpdf/`, bỏ `vpdf` trong script và CI; kho dev gỡ bằng `veco-catalog remove`, `veco-tuf remove`, không `revoke` |
 | Quét | `scan-integrations-all.sh` quét VietPDF ở commit trong bảng README, dùng `integrations/vietpdf/scan-allow.toml` |

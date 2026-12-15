@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+Thay đổi OpenSpec `rename-to-vietlauncher-vietbuilder` (chủ dự án yêu cầu ngày 15/12/2026):
+
+- **Đổi tên V-Launcher thành VietLauncher, V-Builder thành VietBuilder** trên web, launcher desktop và di động, trình tạo app, email, gói cài, README và tài liệu. Tệp chương trình: `vietlauncher`, `vietbuilder`, `vietbuilder-cli`, `vietbuilder-web`. Giữ nguyên: biến môi trường `FECO_*`, `F_BUILDER_*`, tên gói Cargo, mã app `feco-launcher` trong kho phân phối, kho khóa và thư mục dữ liệu (đăng nhập, app đã cài, dự án không mất), tên máy chủ MCP `f-builder`.
+- **VietBuilder**: bản nháp `app/f-app.toml` mới đánh dấu `# VIETBUILDER-DRAFT`, bản nháp có dấu cũ vẫn bị chặn nộp; `setup` nhận mục MCP cũ trỏ tới `v-builder-cli` là của mình. Gói cài Windows cài vào `Program Files\VietBuilder`.
+- Máy đã cài VietLauncher bản cũ tự cập nhật vẫn giữ tên tệp `v-launcher.exe` (QUESTIONS.md 174).
+
 ## 1.25.2 (15/12/2026)
 
 Thay đổi OpenSpec `hide-fcoin-admin` (chủ dự án yêu cầu ngày 15/12/2026, trả lời QUESTIONS.md 145):

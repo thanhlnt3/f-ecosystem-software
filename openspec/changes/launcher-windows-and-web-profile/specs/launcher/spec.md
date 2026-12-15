@@ -7,7 +7,7 @@ Bổ sung cho capability `launcher`: icon kèm tooltip, cửa sổ riêng cho C�
 ## ADDED Requirements
 
 ### Requirement: Nút icon kèm tooltip
-V-Launcher SHALL dùng icon thay cho chữ ở các nút công cụ: Cài đặt, Lưới, Danh sách, Xóa bộ lọc, Đồng bộ, Đăng xuất, Bảng quản trị, Cổng nhà phát triển, menu thao tác của app, Mã nguồn, Website, Quay lại bản trước, Gỡ, app trước và app sau. Mỗi nút chỉ có icon MUST có tooltip (đã dịch) nói nút làm gì. Icon MUST theo màu của phong cách và chủ đề đang chọn, và không cần phông chữ hay tệp ảnh riêng.
+VietLauncher SHALL dùng icon thay cho chữ ở các nút công cụ: Cài đặt, Lưới, Danh sách, Xóa bộ lọc, Đồng bộ, Đăng xuất, Bảng quản trị, Cổng nhà phát triển, menu thao tác của app, Mã nguồn, Website, Quay lại bản trước, Gỡ, app trước và app sau. Mỗi nút chỉ có icon MUST có tooltip (đã dịch) nói nút làm gì. Icon MUST theo màu của phong cách và chủ đề đang chọn, và không cần phông chữ hay tệp ảnh riêng.
 
 #### Scenario: Chuyển lưới bằng icon
 - **WHEN** người dùng rê chuột lên icon lưới ở thanh công cụ
@@ -22,7 +22,7 @@ Bấm Cài đặt hoặc bấm vào một app SHALL mở một cửa sổ riêng
 
 #### Scenario: Mở chi tiết trong cửa sổ mới
 - **WHEN** người dùng bấm vào ô của app "V-Notes" trong Cửa hàng
-- **THEN** một cửa sổ "V-Notes · V-Launcher" mở ra với trang chi tiết, và cửa sổ chính vẫn hiện Cửa hàng
+- **THEN** một cửa sổ "V-Notes · VietLauncher" mở ra với trang chi tiết, và cửa sổ chính vẫn hiện Cửa hàng
 
 #### Scenario: Bấm lại app đang mở
 - **GIVEN** cửa sổ chi tiết của V-Notes đang mở
