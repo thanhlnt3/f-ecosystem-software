@@ -9,7 +9,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > - **Integration proposals (1.25.0)**: developers and companies propose an app integration from a public GitHub/GitLab.com repo or a zip file; the server scans it (leaked secrets, vulnerable libraries, suspicious code) and checks the licence, app ID and name; admins with the **Integration reviewer** role approve it at `/admin/integrations` and the app is created in the Developer Portal.
 > - **New name V-Eco (1.24.1)**: the ecosystem is renamed from F-Eco to V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK become V-Launcher, V-Builder, V-Store, V-Coin, V-SDK, with a new V logo. The programs are renamed: `veco-server`, `veco-catalog`, `veco-tuf`, `v-launcher`, `v-dev`, `v-builder`, `v-builder-cli`. The `FECO_*` environment variables, the Cargo package names (`cargo run -p feco-server`), saved sign-ins, installed apps and V-Builder projects are kept.
 > - **App prices in Vietnamese dong, installs bound to a computer**: paid apps are priced in VND and paid with ZaloPay, VNPAY or MoMo right on the app page (app order `MUA-000001`, listed in Payment history). Downloading and installing apps in V-Launcher needs sign-in; each install has a license signed by the server (Ed25519) and bound to the computer's ID, so a copy on another computer won't open or update and the server issues no sign-in code for it. There is no limit on computers; the My apps page lists the computers with installs and can remove each one.
-> - **V-Coin is temporarily hidden** on the web, V-Launcher and mobile (`FECO_FCOIN=false`, the default): no wallet or project escrow; paid apps can still be bought in VND through a payment gateway. Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
+> - **V-Coin is temporarily hidden** on the web, V-Launcher, mobile and the admin console (`FECO_FCOIN=false`, the default): no wallet or project escrow; paid apps can still be bought in VND through a payment gateway. Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
 > - Accounts: sign-up, email verification, sign-in, password-guessing protection, two-factor authentication (TOTP, recovery codes), signed-in devices, password recovery, account deletion after a 30-day waiting period.
 > - Single sign-on for sub-apps via OAuth 2.0/OIDC, a scope-based consent screen, the `/v1/me` API, a connected-apps page, permission revocation, webhooks, personal data export.
 > - Web UI in Vietnamese, English, French and Japanese; the Appearance (Giao diện) page (`/preferences`) lets you choose language, theme, accent color, the same 10 styles as V-Launcher, density and font size. A profile page for signed-in users (role, stat cards, security, privacy). Documentation has English versions in `docs/en/`.
@@ -751,7 +751,7 @@ Without ZaloPay keys the payment page reports that the gateway is not configured
 
 V-Coin is a payment unit used only inside V-Eco. The initial rate is 1 V-Coin = 1,000 VND; a Finance administrator can change it.
 
-> V-Coin is temporarily hidden. To try the wallet, buying apps with V-Coin and project escrow in this section, run `veco-server` with `FECO_FCOIN=true`. While hidden, `/wallet` returns 404, paid apps are only sold in VND through a payment gateway (step 10) and project pages say "Escrow is paused"; the V-Coin wallet admin page stays open to Finance to settle pending withdrawals and refunds.
+> V-Coin is temporarily hidden. To try the wallet, buying apps with V-Coin and project escrow in this section, run `veco-server` with `FECO_FCOIN=true`. While hidden, `/wallet` returns 404, paid apps are only sold in VND through a payment gateway (step 10) and project pages say "Escrow is paused"; the admin console has no V-Coin wallet section and `/admin/wallet` returns 404. Pending withdrawals and V-Coin grant requests are kept; set `FECO_FCOIN=true` to handle them.
 
 1. **Wallet**: open http://127.0.0.1:8080/wallet.
    - Top up: enter an amount of V-Coin (10–50,000) and choose a payment gateway (configure the ZaloPay, VNPAY or MoMo sandbox from steps 10 and 11). The V-Coin is added when the gateway confirms the payment.
@@ -886,7 +886,7 @@ The main `veco-server` APIs:
 | `FECO_GITLAB_URL` | `https://gitlab.com` | Where source code of integration proposals declared as a GitLab repository and commit is downloaded |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email of the default administrator account; required outside dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (generated) | Secret file with the initial password (≥ 12 characters), used only when the account is created; required outside dev |
-| `FECO_FCOIN` | `false` | `true`: show V-Coin (wallet, app prices, Buy buttons, project escrow) on the web, V-Launcher and mobile. `false`: temporarily hidden, data is kept |
+| `FECO_FCOIN` | `false` | `true`: show V-Coin (wallet, app prices, Buy buttons, project escrow, the V-Coin wallet admin page) on the web, V-Launcher and mobile. `false`: temporarily hidden, data is kept |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: stop accepting new V-Coin withdrawals (pending ones are still processed) |
 | `RUST_LOG` | `info` | Log level, for example `debug` |
 

@@ -149,7 +149,7 @@ pub async fn account_role(State(state): State<Arc<AppState>>, headers: HeaderMap
         .filter_map(|r| crate::admin::Role::parse(r))
         .collect();
     let base = state.public_url.as_str().trim_end_matches('/');
-    let sections: Vec<serde_json::Value> = crate::admin::sections(&roles)
+    let sections: Vec<serde_json::Value> = crate::admin::sections(&roles, state.fcoin_enabled)
         .into_iter()
         .map(|(key, href, _)| json!({ "key": key, "url": format!("{base}{href}") }))
         .collect();

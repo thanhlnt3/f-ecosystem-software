@@ -9,7 +9,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > - **Đề xuất tích hợp app (1.25.0)**: lập trình viên, công ty gửi đề xuất tích hợp app qua repo công khai GitHub/GitLab.com hoặc tệp zip; máy chủ quét bảo mật (bí mật lộ, lỗ hổng thư viện, mã đáng ngờ), kiểm tra giấy phép, mã app và tên; người có vai trò **Duyệt tích hợp** duyệt ở `/admin/integrations` và app được tạo trong Developer Portal.
 > - **Tên mới V-Eco (1.24.1)**: hệ sinh thái đổi tên từ F-Eco thành V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK thành V-Launcher, V-Builder, V-Store, V-Coin, V-SDK, logo mới chữ V. Tệp chương trình đổi tên: `veco-server`, `veco-catalog`, `veco-tuf`, `v-launcher`, `v-dev`, `v-builder`, `v-builder-cli`. Biến môi trường `FECO_*`, tên gói Cargo (`cargo run -p feco-server`), đăng nhập đã lưu, app đã cài và dự án V-Builder giữ nguyên.
 > - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong V-Launcher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
-> - **V-Coin đang tạm ẩn** trên web, V-Launcher và điện thoại (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
+> - **V-Coin đang tạm ẩn** trên web, V-Launcher, điện thoại và bảng quản trị (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
 > - Tài khoản: đăng ký, xác minh email, đăng nhập, chống dò mật khẩu, xác thực hai lớp (TOTP, mã khôi phục), thiết bị đang đăng nhập, khôi phục mật khẩu, xóa tài khoản sau 30 ngày chờ.
 > - Đăng nhập một lần cho app con qua OAuth 2.0/OIDC, màn hình đồng ý theo scope, API `/v1/me`, trang ứng dụng đã kết nối, thu hồi quyền, webhook, xuất dữ liệu cá nhân.
 > - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như V-Launcher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
@@ -750,7 +750,7 @@ Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; �
 
 V-Coin là đơn vị thanh toán chỉ dùng trong V-Eco. Tỷ giá ban đầu là 1 V-Coin = 1.000 ₫; quản trị viên Tài chính đổi được tỷ giá.
 
-> V-Coin đang tạm ẩn. Để dùng thử ví, mua app bằng V-Coin và ký quỹ dự án ở mục này, chạy `veco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá chỉ bán bằng ₫ qua cổng thanh toán (bước 10), trang dự án ghi "Ký quỹ đang tạm đóng"; trang quản trị Ví V-Coin vẫn mở cho Tài chính để xử lý lệnh rút, lệnh hoàn đang chờ.
+> V-Coin đang tạm ẩn. Để dùng thử ví, mua app bằng V-Coin và ký quỹ dự án ở mục này, chạy `veco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá chỉ bán bằng ₫ qua cổng thanh toán (bước 10), trang dự án ghi "Ký quỹ đang tạm đóng"; bảng quản trị không có mục Ví V-Coin và `/admin/wallet` trả 404. Lệnh rút, lệnh cấp V-Coin đang chờ được giữ nguyên; bật lại `FECO_FCOIN=true` để xử lý.
 
 1. **Ví**: mở http://127.0.0.1:8080/wallet.
    - Nạp: nhập số V-Coin (10–50.000), chọn cổng thanh toán (cần cấu hình ZaloPay, VNPAY hoặc MoMo sandbox ở bước 10 và 11). Cổng xác nhận đã thu thì V-Coin vào ví.
@@ -885,7 +885,7 @@ Các API chính của `veco-server`:
 | `FECO_GITLAB_URL` | `https://gitlab.com` | Nơi tải mã nguồn của đề xuất tích hợp khai bằng repo GitLab và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (tự sinh) | Tệp bí mật chứa mật khẩu ban đầu (≥ 12 ký tự), chỉ dùng khi tạo tài khoản; bắt buộc ngoài dev |
-| `FECO_FCOIN` | `false` | `true`: hiện V-Coin (ví, giá app, nút Mua, ký quỹ dự án) trên web, V-Launcher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
+| `FECO_FCOIN` | `false` | `true`: hiện V-Coin (ví, giá app, nút Mua, ký quỹ dự án, trang quản trị Ví V-Coin) trên web, V-Launcher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: tạm ngừng nhận lệnh rút V-Coin mới (lệnh đang chờ vẫn xử lý) |
 | `RUST_LOG` | `info` | Mức nhật ký, ví dụ `debug` |
 

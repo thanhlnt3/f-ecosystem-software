@@ -592,6 +592,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 145. **Trang quản trị Ví V-Coin khi ẩn.** V-Coin bị ẩn với người dùng, nhưng trang `/admin/wallet` vẫn mở
      cho quản trị viên Tài chính để xử lý nốt lệnh rút, lệnh hoàn và cấp V-Coin đang chờ. Có cần ẩn cả
      trang này (và mục Ví V-Coin trong bảng quản trị) không?
+     **Đã trả lời (15/12/2026):** chủ dự án yêu cầu ẩn; thay đổi `hide-fcoin-admin`.
 146. **Giá trong thương lượng dự án.** Khi ẩn V-Coin, đề nghị giá và giá thống nhất của dự án vẫn ghi theo
      V-Coin, vì đó là giá trị hợp đồng. Có cần đổi sang ghi theo đồng (₫) hoặc ẩn đơn vị không?
 147. **Dự án đang làm dở.** Dự án đã ký quỹ trước khi ẩn vẫn bàn giao, nghiệm thu và trả V-Coin cho người
@@ -686,3 +687,10 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 172. **Dữ liệu ngoài `FECO_APP_DATA_DIR` và chữ "PdfCraft".** Nhật ký, từ điển, clipboard vẫn ghi vào
      `%LOCALAPPDATA%\PdfCraft`; giao diện tiếng Anh còn "PdfCraft" và nhắc "ArtCraft Launcher". Đề nghị
      Viện QACI sửa ở repo VietPDF rồi ghim commit mới.
+
+## Thay đổi hide-fcoin-admin (15/12/2026)
+
+173. **Lệnh rút, lệnh cấp V-Coin đang chờ.** Khi ẩn V-Coin, trang quản trị Ví V-Coin cũng ẩn, nên
+     lệnh rút và lệnh cấp V-Coin còn chờ (V-Coin đang bị giữ) không được duyệt hay từ chối cho đến khi
+     bật lại `FECO_FCOIN=true`. Có cần bật lại tạm thời để xử lý hết, hoặc báo cho người dùng có lệnh
+     đang chờ không?

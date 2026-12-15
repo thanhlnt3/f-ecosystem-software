@@ -11073,6 +11073,27 @@ async fn fcoin_hidden_end_to_end() {
         let res = user.get(at(path)).send().await.unwrap();
         assert_eq!(res.status(), 404, "{path}");
     }
+    // Bảng quản trị khi ẩn (hide-fcoin-admin): admin Tài chính không thấy mục Ví V-Coin và
+    // /admin/wallet trả 404; máy chủ chính (V-Coin bật) vẫn có mục này.
+    let (finance, _) =
+        admin_with_passkey(&state, "an-tai-chinh", &[feco_server::admin::Role::Finance]).await;
+    let admin_home = get(&finance, &at("/admin")).await;
+    assert!(admin_home.contains(r#"id="admin-nav""#), "{admin_home}");
+    assert!(!admin_home.contains("/admin/wallet"), "{admin_home}");
+    for path in ["/admin/wallet", "/admin/wallet?q=NAP"] {
+        let res = finance.get(at(path)).send().await.unwrap();
+        assert_eq!(res.status(), 404, "{path}");
+    }
+    let res = finance
+        .post(at("/admin/wallet/rate"))
+        .form(&[("rate", "2000")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    let shown = get(&finance, "/admin").await;
+    assert!(shown.contains(r#"href="/admin/wallet""#), "{shown}");
+
     let store = get(&user, &at("/store")).await;
     // Giá bằng ₫ (vnd-prices-and-device-licenses): bộ lọc giá vẫn hiện.
     assert!(store.contains(r#"name="price""#), "{store}");

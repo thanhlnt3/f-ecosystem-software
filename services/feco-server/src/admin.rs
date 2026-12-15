@@ -101,6 +101,9 @@ pub struct Admin {
     pub subject: Uuid,
     pub email: String,
     pub roles: Vec<Role>,
+    /// V-Coin đang bật (`FECO_FCOIN`); khi ẩn, bảng quản trị không có mục Ví V-Coin
+    /// (thay đổi hide-fcoin-admin).
+    pub fcoin: bool,
 }
 
 impl Admin {
@@ -215,6 +218,7 @@ pub async fn gate(
         subject,
         email,
         roles,
+        fcoin: state.fcoin_enabled,
     };
     if let Some(r) = need {
         if !admin.has(r) {
@@ -674,10 +678,11 @@ struct AdminPage {
 }
 
 /// Mục điều hướng của bảng quản trị theo vai trò con. Ví V-Coin cho Tài chính và Quản trị hệ
-/// thống, Dự án cho Quản lý dự án (thay đổi fcoin-wallet-and-marketplace).
+/// thống, Dự án cho Quản lý dự án (thay đổi fcoin-wallet-and-marketplace); Ví V-Coin chỉ có khi
+/// `fcoin` bật (thay đổi hide-fcoin-admin).
 /// Các mục quản trị mà một tập vai trò được vào: (khóa, đường dẫn, khóa nhãn). Nguồn chung cho
 /// thanh điều hướng và `GET /v1/account/role` (thay đổi admin-list-tools, design L4).
-pub fn sections(roles: &[Role]) -> Vec<(&'static str, &'static str, &'static str)> {
+pub fn sections(roles: &[Role], fcoin: bool) -> Vec<(&'static str, &'static str, &'static str)> {
     let has = |r: Role| roles.contains(&r);
     let mut out: Vec<(&'static str, &'static str, &'static str)> = Role::ALL
         .into_iter()
@@ -687,7 +692,7 @@ pub fn sections(roles: &[Role]) -> Vec<(&'static str, &'static str, &'static str
             (href.trim_start_matches("/admin/"), href, label)
         })
         .collect();
-    if has(Role::Finance) || has(Role::Sysadmin) {
+    if fcoin && (has(Role::Finance) || has(Role::Sysadmin)) {
         out.push(("wallet", "/admin/wallet", "admin.nav.wallet"));
     }
     if has(Role::ProjectManager) {
@@ -705,7 +710,7 @@ pub fn sections(roles: &[Role]) -> Vec<(&'static str, &'static str, &'static str
 }
 
 pub fn nav(lang: Lang, admin: &Admin, section: &str) -> Vec<NavItem> {
-    sections(&admin.roles)
+    sections(&admin.roles, admin.fcoin)
         .into_iter()
         .map(|(key, href, label)| NavItem {
             href,
@@ -2542,6 +2547,23 @@ pub async fn decide_role_request(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wallet_section_only_while_fcoin_shown() {
+        let keys = |roles: &[Role], fcoin| -> Vec<&str> {
+            sections(roles, fcoin).into_iter().map(|s| s.0).collect()
+        };
+        for roles in [&[Role::Finance][..], &[Role::Sysadmin][..]] {
+            assert!(keys(roles, true).contains(&"wallet"), "{roles:?}");
+            assert!(!keys(roles, false).contains(&"wallet"), "{roles:?}");
+        }
+        // Các mục khác không đổi khi ẩn V-Coin.
+        let all = [Role::Finance, Role::ProjectManager, Role::Support];
+        let mut shown = keys(&all, true);
+        shown.retain(|k| *k != "wallet");
+        assert_eq!(keys(&all, false), shown);
+        assert!(shown.contains(&"projects") && shown.contains(&"chat-reports"));
+    }
 
     #[test]
     fn role_grant_by_email_requires_verified_address() {

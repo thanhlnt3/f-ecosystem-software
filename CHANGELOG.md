@@ -2,6 +2,11 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `hide-fcoin-admin` (chủ dự án yêu cầu ngày 15/12/2026, trả lời QUESTIONS.md 145):
+
+- **Ẩn Ví V-Coin trong bảng quản trị** khi `FECO_FCOIN=false` (mặc định): không còn mục "Ví V-Coin" trong thanh điều hướng và trong `admin_sections` của `GET /v1/account/role` (V-Launcher, app di động); `/admin/wallet` và các đường dẫn con trả 404. Lệnh rút, lệnh cấp V-Coin đang chờ giữ nguyên, bật lại `FECO_FCOIN=true` để xử lý (QUESTIONS.md 173).
+- **Dev store**: gỡ VPdf 0.2.0 khỏi kho TUF dev và danh mục (`veco-tuf remove --app vpdf`, `veco-catalog remove vpdf`).
+
 Thay đổi OpenSpec `replace-vpdf-with-vietpdf` (chủ dự án đồng ý ngày 14/12/2026): VietPDF của Viện QACI thay VPdf trong kho.
 
 - **Thêm VietPDF** (app desktop Windows x64): `integrations/vietpdf/` dựng gói từ mã nguồn Qaci-Vietsoft/VietPDF và craft-fonts ở commit ghim (`VietPDF.exe`, `vcruntime140.dll`, giấy phép); `scripts/dev-apps.sh vietpdf` ký vào kho dev, ghi danh mục kèm logo.
