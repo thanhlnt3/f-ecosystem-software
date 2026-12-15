@@ -1,0 +1,26 @@
+# Phát hiện của veco-codescan đã xem xét và cho phép cho VietNotion (Qaci-Vietsoft/VietNotion).
+# Mỗi mục ghi rõ lý do; chỉ thêm sau khi đã đọc báo cáo trong .dev/scans/ (xem SCAN.md).
+#
+# Gói V-Eco chỉ dựng desktop/src-tauri (workspace Cargo riêng, [workspace] rỗng). Máy chủ
+# vietnotion/ và app web web/ là phần do VietNotion vận hành, không nằm trong gói desktop.
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "vietnotion/**"
+reason = "Thư viện của máy chủ VietNotion (vietnotion/Cargo.lock, ví dụ zip 2.6.1: GHSA-m665-v7pm-7grj, RUSTSEC-2026-0369). Không nằm trong gói desktop của V-Eco; đã báo nhóm VietNotion nâng cấp (SCAN.md)."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "web/**"
+reason = "Công cụ dựng và test của app web VietNotion (web/package-lock.json: tinypool, vitest, vite). Chỉ dùng khi phát triển web, không nằm trong gói desktop của V-Eco (SCAN.md)."
+
+[[allow]]
+rule = "secret.assignment"
+path = "vietnotion/crates/server/static/assets/*.js"
+contains = "(apiKey)"
+reason = "Khóa trình duyệt của Google (AIza…) trong tệp JS đã dựng của bản web VietNotion: khóa phía client, vốn công khai trên trang web. Không nằm trong gói desktop; đề nghị nhóm VietNotion giới hạn khóa theo tên miền (SCAN.md)."
+
+[[allow]]
+rule = "suspicious.base64_exec"
+path = "vietnotion/crates/server/static/assets/*.js"
+reason = "Tệp JS đã dựng (Vite) của bản web VietNotion: khối base64 là mã worker được Vite nhúng sẵn. Phục vụ từ máy chủ VietNotion, không nằm trong gói desktop của V-Eco (SCAN.md)."

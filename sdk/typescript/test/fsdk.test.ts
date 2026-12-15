@@ -129,7 +129,12 @@ test("ai() ưu tiên AI tại chỗ, báo bận mà không chuyển sang máy ch
     assert.equal(await local.ask("chào"), "Xin chào");
     await assert.rejects(local.ask("nữa"), (e: FsdkError) => e.error === "ai_busy" && e.status === 503);
     assert.ok(seen.every((l) => l.endsWith("Bearer khoa")), seen.join("\n"));
-    await assert.rejects(ai(undefined, {}), (e: FsdkError) => e.error === "sdk_error");
+    // Chưa đăng nhập, không có AI tại chỗ: báo bận, không có đường lên máy chủ.
+    await assert.rejects(ai(undefined, {}), (e: FsdkError) => e.error === "ai_busy" && e.status === 503);
+    // Chọn đám mây: không hỏi AI tại chỗ, cần đăng nhập.
+    const before = seen.length;
+    await assert.rejects(ai(undefined, { FECO_AI_MODE: "cloud", FECO_AI_URL: `http://127.0.0.1:${port}/v1`, FECO_AI_KEY: "khoa" }), (e: FsdkError) => e.error === "sdk_error");
+    assert.equal(seen.length, before);
   } finally {
     server.close();
   }

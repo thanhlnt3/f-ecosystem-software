@@ -2,12 +2,22 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `ai-cloud-or-local` (chủ dự án yêu cầu ngày 16/12/2026): người dùng chọn AI chạy trên đám mây hay trên máy, mặc định đám mây; mọi app con dùng cùng một mô hình theo lựa chọn đó.
+
+- **Lựa chọn theo tài khoản** `cloud` (mặc định) hoặc `local`: trang web `/account/ai` (liên kết "AI cho app" ở trang chủ tài khoản, vi/en/fr/ja), Cài đặt > AI cho app trong VietLauncher (hai lựa chọn thay cho ô bật/tắt), tab Tài khoản của app di động. API `GET /v1/ai/preference` (scope `ai` hoặc VietLauncher), `PUT` chỉ cho VietLauncher. Bảng `ai_preferences` (migration 0027) xóa cùng tài khoản; mỗi lần đổi ghi audit `ai.mode_changed`.
+- **Không tự chuyển nơi chạy**: chọn `local` thì `POST /v1/ai/chat/completions` trả `409 ai_local_only`, máy chủ không gọi máy suy luận; chọn `cloud` thì VietLauncher không cấp `FECO_AI_URL`, `FECO_AI_KEY`. VietLauncher truyền `FECO_AI_MODE` cho app desktop.
+- **V-SDK** `ai()` (Rust, C, Python, TypeScript) theo `FECO_AI_MODE` hoặc lựa chọn của tài khoản; chọn `local` mà AI tại chỗ chưa sẵn sàng thì báo `ai_busy`, không gửi lên máy chủ. Thêm `fsdk::ai_mode`, `aiMode`.
+- **Repo VietAI ở `E:\F-Eco\VietAI`** (như VietShield): script dựng runtime, sắp gói và `serve-cloud.sh` (máy suy luận đám mây chạy cùng runtime và mô hình); mô hình 5,3 GB và runtime chuyển khỏi ổ C. `integrations/local-ai/` bị bỏ; `scripts/dev-apps.sh local-ai` đọc gói từ `E:/F-Eco/VietAI/dist/0.1.0` (`VIETAI_DIR`, `LOCAL_AI_PKG`).
+- **Đăng nhập bằng Gmail trên web, desktop và di động**: `scripts/dev-local.sh kratos` bật nhà cung cấp Google của Kratos khi có `.dev/google-oidc-client-id` và `.dev/google-oidc-client-secret` (hoặc `FECO_GOOGLE_CLIENT_ID`, `FECO_GOOGLE_CLIENT_SECRET`), qua `scripts/kratos-google-config.py`; VietLauncher và app di động đăng nhập qua cùng trang web nên có nút Google. Client OAuth do chủ dự án tạo trong Google Cloud Console (README, mục Đăng nhập bằng Google).
+- **VietCalendar** (PR #4 của XyzHuy, MIT, v0.1.2): `integrations/vietcalendar/` dựng từ mã nguồn ghim, `scripts/dev-apps.sh vietcalendar`, quét mã nguồn.
+- **App VietSoft trong Cửa hàng dev**: `integrations/vietslide`, `vietmail`, `vietmeet`, `vietnotion`, `vietcell`, `vietword` (README, NOTICE, `build.sh` dựng từ mã nguồn tại commit ghim; hàm chung `integrations/lib.sh`) và `scripts/dev-apps.sh <app>`. VietMail có client OAuth công khai (redirect `127.0.0.1:47280`). VietCell và VietMeet chưa dựng (Rust 1.100, libwebrtc dựng sẵn: QUESTIONS.md 189, 190); VietBrowser chưa có mã nguồn (185).
+
 Thay đổi OpenSpec `local-ai` (chủ dự án yêu cầu ngày 15/12/2026): AI mở trọng số cho mọi app con, ưu tiên chạy trên máy người dùng.
 
 - **AI tại chỗ trong VietLauncher**: gói `veco-local-ai` ("VietLauncher AI") cài qua TUF như mọi app; VietLauncher chọn mô hình theo RAM, VRAM, chạy `llama-server` ở `127.0.0.1` khi app cần, tắt sau 10 phút rảnh. Mỗi lần mở app desktop có `FECO_AI_URL`, `FECO_AI_KEY` riêng, hết hiệu lực khi app đóng. Cài đặt > AI tại chỗ: bật/tắt, trạng thái, phần cứng, số lượt theo app.
 - **API AI của máy chủ** cho web, di động, máy yếu: scope mới `ai`; `GET /v1/ai/models`, `POST /v1/ai/chat/completions` (stream được) chuyển tới `FECO_AI_UPSTREAM`; giới hạn mỗi người dùng 20 yêu cầu/phút, 2 cùng lúc; bận thì `503 ai_busy`. Chỉ ghi số token theo app (`ai_usage`, xóa sau 90 ngày và khi xóa tài khoản), không ghi nội dung. Trang quản trị `/admin/ai` (quản trị viên hệ thống): bật/tắt, số lượt theo app.
 - **V-SDK**: `ai()` trong Rust, C, Python, TypeScript chọn AI tại chỗ nếu có, không thì máy chủ; AI tại chỗ bận thì báo `ai_busy`, không chuyển lên máy chủ. App mẫu `sdk/python/examples/ask_ai.py`; hướng dẫn tích hợp mục 6.1.
-- **`integrations/local-ai/`**: dựng `llama-server` từ llama.cpp v1.1.1 (MIT, chỉ CPU), sắp gói với Qwen3.5-9B Q4_K_M (Apache-2.0, SHA-256 ghim); `scripts/dev-apps.sh local-ai` ký vào kho dev. `scripts/zip-dir.py` ghi tệp lớn theo luồng (zip64, không nén).
+- **`integrations/local-ai/`** (nay là repo VietAI, xem trên): dựng `llama-server` từ llama.cpp v1.1.1 (MIT, chỉ CPU), sắp gói với Qwen3.5-9B Q4_K_M (Apache-2.0, SHA-256 ghim); `scripts/dev-apps.sh local-ai` ký vào kho dev. `scripts/zip-dir.py` ghi tệp lớn theo luồng (zip64, không nén).
 - Muse Spark Open không dùng (816B, Muse Model License, QUESTIONS.md 176). Chờ chủ dự án: máy suy luận cho máy chủ (175), ngoại lệ giấy phép Unlicense, MIT-0, public domain trong runtime (179), bản dựng GPU (180).
 
 ## 1.25.3 (15/12/2026)

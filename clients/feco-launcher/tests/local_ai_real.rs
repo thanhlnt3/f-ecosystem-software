@@ -2,7 +2,7 @@
 //! `llama-server` của gói khi app đầu tiên hỏi, chuyển tiếp qua proxy có khóa riêng, đếm lượt.
 //! Cần gói thật (vài GB) nên bỏ qua mặc định:
 //!
-//!   FECO_LOCAL_AI_PKG=~/.feco-dev-ext/local-ai/pkg cargo test -p feco-launcher --test local_ai_real -- --ignored --nocapture
+//!   FECO_LOCAL_AI_PKG=E:/F-Eco/VietAI/dist/0.1.0 cargo test -p feco-launcher --test local_ai_real -- --ignored --nocapture
 
 use feco_launcher::events::EventLog;
 use feco_launcher::local_ai::{detect_hardware, LocalAi, Status};

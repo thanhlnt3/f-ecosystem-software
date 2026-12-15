@@ -40,6 +40,9 @@ class DemoBackend implements Backend {
 
   /// Vai trò và mục quản trị của tài khoản mẫu (widget test bảng quản trị).
   String role = 'customer';
+
+  /// Nơi chạy AI của tài khoản mẫu.
+  String ai = 'cloud';
   List<AdminSection> adminSections = const [];
   final Set<String> _owned = {};
   final Map<String, String> _library = {};
@@ -149,6 +152,17 @@ class DemoBackend implements Backend {
   @override
   Future<Account> account() async =>
       Account(name: 'Lan Nguyễn', role: role, adminSections: adminSections);
+
+  @override
+  Future<String> aiMode() async => ai;
+
+  @override
+  Future<String> setAiMode(String mode) async {
+    if (mode != 'cloud' && mode != 'local') {
+      throw const ApiException(400, 'invalid_request', '', '');
+    }
+    return ai = mode;
+  }
 
   @override
   Uri? iconUrl(String appId) => null;

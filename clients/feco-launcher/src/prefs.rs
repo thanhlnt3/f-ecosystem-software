@@ -168,13 +168,10 @@ pub struct Prefs {
     /// Thanh bên thu gọn, chỉ còn icon (launcher-sidebar-and-web-apps).
     #[serde(default)]
     pub sidebar_collapsed: bool,
-    /// Dùng AI tại chỗ cho app con khi máy đủ mạnh (spec local-ai); tắt thì app dùng AI của máy chủ.
-    #[serde(default = "yes")]
+    /// Chạy AI trên máy này cho app con (spec local-ai). Mặc định tắt: app dùng AI đám mây của V-Eco
+    /// (thay đổi ai-cloud-or-local). Khi đã đăng nhập, giá trị theo lựa chọn của tài khoản.
+    #[serde(default)]
     pub local_ai: bool,
-}
-
-fn yes() -> bool {
-    true
 }
 
 impl Default for Prefs {
@@ -194,7 +191,7 @@ impl Default for Prefs {
             style: UiStyle::Elegant,
             skipped_updates: Default::default(),
             sidebar_collapsed: false,
-            local_ai: true,
+            local_ai: false,
         }
     }
 }

@@ -373,6 +373,8 @@ struct View {
     ai_status: feco_launcher::local_ai::Status,
     ai_hardware: feco_launcher::local_ai::Hardware,
     ai_usage: Vec<(String, u64)>,
+    /// Đang chọn chạy AI trên máy này (thay đổi ai-cloud-or-local).
+    ai_local: bool,
 }
 
 async fn snapshot(shared: &Shared) -> View {
@@ -408,6 +410,7 @@ async fn snapshot(shared: &Shared) -> View {
         ai_status: shared.local_ai.status(),
         ai_hardware: shared.local_ai.hardware(),
         ai_usage: shared.local_ai.usage(),
+        ai_local: shared.local_ai.is_enabled(),
     }
 }
 
@@ -879,6 +882,7 @@ impl LauncherApp {
             }
             self.view = done.view;
             register_icons(&self.view.catalog);
+            self.adopt_ai_mode();
             match done.result {
                 Ok(text) if text.is_empty() => {}
                 Ok(text) => self.notice = Some((false, text)),
@@ -909,6 +913,9 @@ impl LauncherApp {
                         .await
                         .map_err(|e| e.to_string())?;
                     let name = session.name.clone();
+                    if let Some(mode) = &session.ai_mode {
+                        s.local_ai.set_enabled(mode == "local");
+                    }
                     *s.identity.session.lock().await = Some(session);
                     s.identity.set(SignIn::SignedIn);
                     s.launcher
@@ -2175,11 +2182,15 @@ impl LauncherApp {
         if prefs == self.prefs {
             return;
         }
-        if prefs.local_ai != self.prefs.local_ai {
+        let ai_changed = prefs.local_ai != self.prefs.local_ai;
+        if ai_changed {
             let _rt = self.rt.enter();
             self.shared.local_ai.set_enabled(prefs.local_ai);
         }
         self.prefs = prefs;
+        if ai_changed && self.signed_in() {
+            self.save_ai_mode(self.prefs.local_ai);
+        }
         apply_prefs(&self.ctx, &self.prefs);
         if let Err(e) = self.prefs.save(&self.prefs_path) {
             self.notice = Some((true, tf("Không lưu được cài đặt: {}", &[&e])));
@@ -2197,6 +2208,36 @@ impl LauncherApp {
             (Icon::Chat, Page::Messages, t("Tin nhắn"), self.chat.unread),
             (Icon::Bell, Page::Notifications, t("Thông báo"), unread),
         ]
+    }
+
+    /// Lựa chọn nơi chạy AI vừa đổi theo tài khoản (lúc đăng nhập): lưu vào cài đặt của máy. Bỏ qua
+    /// ảnh chụp cũ hơn lựa chọn hiện tại (người dùng vừa bấm đổi).
+    fn adopt_ai_mode(&mut self) {
+        let local = self.view.ai_local;
+        if local != self.prefs.local_ai && self.shared.local_ai.is_enabled() == local {
+            self.prefs.local_ai = local;
+            if let Err(e) = self.prefs.save(&self.prefs_path) {
+                self.notice = Some((true, tf("Không lưu được cài đặt: {}", &[&e])));
+            }
+        }
+    }
+
+    /// Lưu nơi chạy AI vào tài khoản: mọi app con, web và app di động theo cùng lựa chọn.
+    fn save_ai_mode(&mut self, local: bool) {
+        self.run(t("Đang lưu lựa chọn AI..."), false, move |s| async move {
+            let mode = if local { "local" } else { "cloud" };
+            let token = s.identity.access_token().await.map_err(|e| e.to_string())?;
+            s.identity
+                .auth
+                .set_ai_mode(&token, mode)
+                .await
+                .map_err(|e| tf("Chưa lưu được lựa chọn AI vào tài khoản: {}", &[&e]))?;
+            Ok(if local {
+                t("Đã chọn chạy AI trên máy này cho mọi app.").into()
+            } else {
+                t("Đã chọn AI đám mây của V-Eco cho mọi app.").into()
+            })
+        });
     }
 
     fn signed_in(&self) -> bool {
@@ -3353,17 +3394,28 @@ impl LauncherApp {
 
                 card_frame(ui).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.strong(t("AI tại chỗ"));
-                    ui.checkbox(
+                    ui.strong(t("AI cho app"));
+                    ui.radio_value(
                         &mut prefs.local_ai,
-                        t("Ưu tiên chạy AI trên máy này cho app con (không gửi dữ liệu ra ngoài)"),
+                        false,
+                        t("Đám mây (mặc định): máy chủ V-Eco trả lời, dùng được trên mọi thiết bị"),
                     );
+                    ui.radio_value(
+                        &mut prefs.local_ai,
+                        true,
+                        t("Trên máy này: câu hỏi không rời khỏi máy (cần gói VietLauncher AI)"),
+                    );
+                    ui.weak(if self.signed_in() {
+                        t("Lựa chọn lưu vào tài khoản: mọi app con, web và app di động dùng cùng lựa chọn.")
+                    } else {
+                        t("Chưa đăng nhập: chỉ AI trên máy này dùng được. Đăng nhập để dùng AI đám mây.")
+                    });
                     use feco_launcher::local_ai::Status as AiStatus;
                     let hw = self.view.ai_hardware;
                     let line = match &self.view.ai_status {
-                        AiStatus::Off => t("Đang tắt: app dùng AI của máy chủ V-Eco.").to_owned(),
-                        AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"VietLauncher AI\" trong Cửa hàng. Trong lúc đó app dùng AI của máy chủ V-Eco.").to_owned(),
-                        AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: app dùng AI của máy chủ V-Eco.").to_owned(),
+                        AiStatus::Off => t("App dùng AI đám mây của V-Eco.").to_owned(),
+                        AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"VietLauncher AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
+                        AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: hãy chọn Đám mây.").to_owned(),
                         AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
                         AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
                         AiStatus::Running { model } => tf("Đang chạy: {}", &[model]),
@@ -4496,6 +4548,9 @@ async fn startup(s: Arc<Shared>) -> Result<String, String> {
     match s.identity.auth.restore().await {
         Ok(Some(session)) => {
             let name = session.name.clone();
+            if let Some(mode) = &session.ai_mode {
+                s.local_ai.set_enabled(mode == "local");
+            }
             *s.identity.session.lock().await = Some(session);
             s.identity.set(SignIn::SignedIn);
             if name.is_some() {
@@ -4810,15 +4865,23 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
         broker_secret: secret.clone(),
         ai_url: None,
         ai_key: None,
+        ai_mode: None,
     };
-    // AI tại chỗ cho mọi app desktop khi máy dùng được (spec local-ai, design D4, D5).
-    let ai_key = s
-        .local_ai_url
-        .as_ref()
-        .and_then(|_| s.local_ai.register(&plan.app));
+    // Nơi chạy AI theo tài khoản (thay đổi ai-cloud-or-local). Chọn "trên máy này" thì app nhận AI
+    // tại chỗ khi máy dùng được (spec local-ai, design D4, D5); không thì app báo bận, không gửi
+    // câu hỏi lên máy chủ.
+    let local = s.local_ai.is_enabled();
+    let ai_key = if local {
+        s.local_ai_url
+            .as_ref()
+            .and_then(|_| s.local_ai.register(&plan.app))
+    } else {
+        None
+    };
     let env = LaunchEnv {
         ai_url: ai_key.as_ref().and(s.local_ai_url.clone()),
         ai_key: ai_key.clone(),
+        ai_mode: Some(if local { "local" } else { "cloud" }.into()),
         ..env
     };
     let spawned = command(&plan, &env).spawn();

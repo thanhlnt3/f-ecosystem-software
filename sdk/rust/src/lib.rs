@@ -742,12 +742,18 @@ pub fn verify_webhook(secret: &str, header: &str, body: &[u8], now_unix: i64) ->
     mac.verify_slice(&expected).is_ok()
 }
 
-/// AI cho app (spec local-ai): ưu tiên AI tại chỗ mà VietLauncher cấp (`FECO_AI_URL`,
-/// `FECO_AI_KEY`), không thì API AI của máy chủ V-Eco (`/v1/ai`, cần scope `ai`). Cả hai nói
-/// giao thức OpenAI `chat/completions`.
+/// AI cho app (spec local-ai, thay đổi ai-cloud-or-local). Mọi app dùng cùng một mô hình; nơi
+/// chạy theo lựa chọn của tài khoản:
 ///
-/// Nơi chạy được chọn một lần khi tạo: AI tại chỗ bận thì báo lỗi `ai_busy`, không chuyển sang
-/// máy chủ (câu hỏi không rời khỏi máy khi người dùng đã chọn AI tại chỗ).
+/// - **đám mây** (mặc định): API AI của máy chủ V-Eco (`/v1/ai`, cần đăng nhập với scope `ai`);
+/// - **trên máy này**: AI tại chỗ mà VietLauncher cấp (`FECO_AI_URL`, `FECO_AI_KEY`).
+///
+/// Lựa chọn lấy từ `FECO_AI_MODE` (VietLauncher đặt khi mở app), không có thì hỏi máy chủ
+/// (`GET /v1/ai/preference`); chưa đăng nhập thì chỉ AI tại chỗ dùng được. Cả hai nói giao thức
+/// OpenAI `chat/completions`.
+///
+/// Nơi chạy được chọn một lần khi tạo và không bao giờ đổi sang nơi khác: chọn "trên máy này" mà
+/// AI tại chỗ chưa sẵn sàng hay đang bận thì báo lỗi `ai_busy`, không gửi câu hỏi lên máy chủ.
 ///
 /// ```no_run
 /// # async fn chay(session: fsdk::Session) -> Result<(), fsdk::Error> {
@@ -781,22 +787,92 @@ impl std::fmt::Debug for Ai {
 const AI_TIMEOUT: Duration = Duration::from_secs(600);
 const AI_PROBE_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// Chọn AI cho app: AI tại chỗ nếu VietLauncher cấp và đang trả lời, không thì máy chủ V-Eco qua
-/// `session` (lỗi [`Error::Config`] khi không có phiên).
+/// Nơi chạy AI của tài khoản (thay đổi ai-cloud-or-local).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AiMode {
+    /// Máy chủ V-Eco (mặc định).
+    Cloud,
+    /// AI tại chỗ của VietLauncher trên máy người dùng.
+    Local,
+}
+
+impl AiMode {
+    fn parse(s: &str) -> Option<Self> {
+        match s.trim() {
+            "cloud" => Some(AiMode::Cloud),
+            "local" => Some(AiMode::Local),
+            _ => None,
+        }
+    }
+}
+
+/// Chọn AI cho app theo lựa chọn của tài khoản (xem [`Ai`]). Lỗi [`Error::Config`] khi cần AI đám
+/// mây mà không có phiên; lỗi API `ai_busy` khi chọn AI trên máy mà AI tại chỗ chưa sẵn sàng.
 pub async fn ai(session: Option<&Session>) -> Result<Ai> {
     let local = match (std::env::var("FECO_AI_URL"), std::env::var("FECO_AI_KEY")) {
         (Ok(url), Ok(key)) if !url.is_empty() && !key.is_empty() => Some((url, key)),
         _ => None,
     };
-    ai_with(local, session).await
+    let mode = std::env::var("FECO_AI_MODE")
+        .ok()
+        .and_then(|m| AiMode::parse(&m));
+    ai_with(mode, local, session).await
 }
 
-async fn ai_with(local: Option<(String, String)>, session: Option<&Session>) -> Result<Ai> {
+/// Nơi chạy AI mà tài khoản đã chọn (`GET /v1/ai/preference`, cần scope `ai`). Mặc định đám mây.
+pub async fn ai_mode(session: &Session) -> Result<AiMode> {
+    let url = session
+        .server
+        .join("v1/ai/preference")
+        .map_err(|e| Error::Config(e.to_string()))?;
+    let res = session
+        .http
+        .get(url)
+        .bearer_auth(session.access_token().await?)
+        .timeout(AI_PROBE_TIMEOUT)
+        .send()
+        .await
+        .map_err(net)?;
+    if !res.status().is_success() {
+        return Err(api_error(res).await);
+    }
+    let v: Value = res.json().await.map_err(net)?;
+    Ok(v["mode"]
+        .as_str()
+        .and_then(AiMode::parse)
+        .unwrap_or(AiMode::Cloud))
+}
+
+fn local_ai_not_ready() -> Error {
+    Error::Api(ApiError {
+        status: 503,
+        error: "ai_busy".into(),
+        message: "AI on this computer is not ready (install VietLauncher AI, or choose cloud AI in your V-Eco account).".into(),
+        message_vi: "AI trên máy này chưa sẵn sàng (cài VietLauncher AI, hoặc chọn AI đám mây trong tài khoản V-Eco).".into(),
+        request_id: String::new(),
+    })
+}
+
+async fn ai_with(
+    mode: Option<AiMode>,
+    local: Option<(String, String)>,
+    session: Option<&Session>,
+) -> Result<Ai> {
     let http = reqwest::Client::builder()
         .timeout(AI_TIMEOUT)
         .build()
         .map_err(net)?;
-    if let Some((url, key)) = local {
+    let mode = match (mode, session) {
+        (Some(m), _) => m,
+        // Không rõ lựa chọn (app không do VietLauncher mở): hỏi máy chủ; lỗi thì dùng mặc định.
+        (None, Some(s)) => ai_mode(s).await.unwrap_or(AiMode::Cloud),
+        // Chưa đăng nhập: chỉ AI tại chỗ dùng được.
+        (None, None) => AiMode::Local,
+    };
+    if mode == AiMode::Local {
+        let Some((url, key)) = local else {
+            return Err(local_ai_not_ready());
+        };
         let base = parse_url("FECO_AI_URL", &url)?;
         let probe = http
             .get(
@@ -814,10 +890,11 @@ async fn ai_with(local: Option<(String, String)>, session: Option<&Session>) -> 
                 auth: AiAuth::Local(key),
             });
         }
+        return Err(local_ai_not_ready());
     }
     let Some(session) = session else {
         return Err(Error::Config(
-            "không có AI tại chỗ; cần đăng nhập với scope ai để dùng AI của máy chủ".into(),
+            "AI đám mây cần đăng nhập V-Eco với scope ai".into(),
         ));
     };
     let base = session
@@ -1056,6 +1133,7 @@ mod tests {
         ])
         .await;
         let ai = ai_with(
+            Some(AiMode::Local),
             Some((format!("http://{addr}/v1"), "khoa-lan-chay".into())),
             None,
         )
@@ -1081,15 +1159,38 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn ai_without_local_needs_a_session() {
-        // Cổng đóng: AI tại chỗ không trả lời, không có phiên thì báo lỗi cấu hình.
+    async fn local_choice_never_falls_back_to_the_cloud() {
+        // Cổng đóng: AI tại chỗ không trả lời; chọn "trên máy này" thì báo ai_busy.
         let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = closed.local_addr().unwrap();
         drop(closed);
-        let err = ai_with(Some((format!("http://{addr}/v1"), "k".into())), None)
-            .await
-            .unwrap_err();
+        for (mode, local) in [
+            (
+                Some(AiMode::Local),
+                Some((format!("http://{addr}/v1"), "k".to_owned())),
+            ),
+            (Some(AiMode::Local), None),
+            // Chưa đăng nhập, không có lựa chọn: chỉ AI tại chỗ.
+            (None, None),
+        ] {
+            match ai_with(mode, local, None).await {
+                Err(Error::Api(e)) => assert_eq!((e.status, e.error.as_str()), (503, "ai_busy")),
+                other => panic!("{other:?}"),
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn cloud_choice_needs_a_session_and_ignores_local_ai() {
+        let (addr, seen) = fake_ai(vec![]).await;
+        let err = ai_with(
+            Some(AiMode::Cloud),
+            Some((format!("http://{addr}/v1"), "k".into())),
+            None,
+        )
+        .await
+        .unwrap_err();
         assert!(matches!(err, Error::Config(_)), "{err:?}");
-        assert!(matches!(ai_with(None, None).await, Err(Error::Config(_))));
+        assert!(seen.lock().unwrap().is_empty(), "không hỏi AI tại chỗ");
     }
 }

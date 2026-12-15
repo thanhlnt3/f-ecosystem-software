@@ -399,7 +399,9 @@ impl LocalAi {
     }
 
     pub fn set_enabled(&self, on: bool) {
-        self.inner.enabled.store(on, Ordering::SeqCst);
+        if self.inner.enabled.swap(on, Ordering::SeqCst) == on {
+            return;
+        }
         if !on {
             let me = self.clone();
             tokio::spawn(async move { me.stop().await });
@@ -408,6 +410,11 @@ impl LocalAi {
             self.set_status(Status::NotInstalled);
             self.refresh_status();
         }
+    }
+
+    /// Người dùng chọn chạy AI trên máy này (thay đổi ai-cloud-or-local).
+    pub fn is_enabled(&self) -> bool {
+        self.inner.enabled.load(Ordering::SeqCst)
     }
 
     /// AI tại chỗ dùng được (bật, đã cài, máy đủ mạnh).

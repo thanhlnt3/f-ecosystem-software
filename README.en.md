@@ -345,6 +345,10 @@ Open http://127.0.0.1:8080 in a browser. When you are not signed in, the home pa
 11. **Sign in with Google or GitHub**: the buttons appear on the sign-in and sign-up pages once the providers are configured (Configuration section).
     - A new account gets the email verified by the provider. An email the provider has not verified is not used.
     - If the email matches an existing account, V-Eco asks you to sign in with the old password once to link them.
+    - **Gmail everywhere**: VietLauncher (desktop) and the mobile app sign in through this same web page (in the system browser), so the "Sign in with Google" button appears on the web, desktop and mobile at once. To turn it on for the dev machine:
+      1. In Google Cloud Console (APIs & Services > Credentials), create an OAuth client of type **Web application** and add the authorized redirect URI `http://127.0.0.1:4433/self-service/methods/oidc/callback/google` (production: `https://<Kratos public address>/self-service/methods/oidc/callback/google`).
+      2. Save the client ID in `.dev/google-oidc-client-id` and the secret in `.dev/google-oidc-client-secret` (never committed), or set `FECO_GOOGLE_CLIENT_ID` and `FECO_GOOGLE_CLIENT_SECRET`.
+      3. Restart Kratos (`scripts/dev-local.sh kratos`): the script writes `infra/.data/kratos.google.local.yml` (`scripts/kratos-google-config.py`) and prints "Đăng nhập bằng Google: đã bật".
 12. **Refresh token reuse alert**: when an old refresh token of VietLauncher or a child app is used again, that session is signed out and you get the email "Your … session may have been copied" with the device and IP.
 
 ### 5. Try single sign-on with the sample app
@@ -515,6 +519,23 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
 
     Click **Sync**, then in the Store choose VietPDF → **Install** → **Open**. Security scan and licenses: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). On Windows, if the user folder name contains `'` or a space, set `FECO_EXT_DIR=D:/...` (see [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
 19. **Messages**: the sidebar has a "Messages" item with the unread count (refreshed every 60 seconds). The Messages page lists conversations and shows the thread; type and click **Send** or press Ctrl+Enter. While a conversation is open, the launcher checks for new messages every 5 seconds. Attachments are sent on the web only; scanned, clean files open in the browser. The mobile VietLauncher has a "Messages" tab (six tabs).
+20. **Other VietSoft apps** (Windows x64, QACI Institute): V-Eco builds them from source at the commit pinned in `integrations/<app>/README.md`; shared helpers live in `integrations/lib.sh`:
+
+    | App | What it does | License | V-Eco sign-in |
+    |---|---|---|---|
+    | VietCalendar | Work calendar, Vietnamese lunar calendar, meeting invitations | MIT | yes (own server) |
+    | VietSlide | Write and present .pptx slide decks | MIT OR Apache-2.0 | not yet |
+    | VietMail | Desktop email: Gmail, IMAP/SMTP, JMAP | Proprietary | yes |
+    | VietMeet | Online meetings (PoC, needs a LiveKit server) | none yet | not yet |
+    | VietNotion | Notes and knowledge workspace (opens the web app, needs WebView2) | MIT | not yet |
+    | VietCell | Spreadsheet compatible with Excel | MIT OR Apache-2.0 | not yet |
+    | VietWord | .docx word processor | none yet | not yet |
+
+    ```bash
+    integrations/vietslide/build.sh && scripts/dev-apps.sh vietslide    # likewise: vietmail, vietnotion, vietword, vietcalendar
+    ```
+
+    VietCell needs Rust 1.100 and VietMeet needs a prebuilt libwebrtc library: neither is built on the dev machine yet, pending the owner's permission to download them (QUESTIONS.md 189, 190). VietBrowser has no public source code, so it is not integrated.
 
 Launcher variables: `FECO_LAUNCHER_SERVER` (default `http://127.0.0.1:8080/` in debug builds only; required in release builds unless `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, same rule), `FECO_LAUNCHER_DATA_DIR` (data directory), `FECO_LAUNCHER_TRUSTED_ROOT`
@@ -667,30 +688,37 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app or client ID> <email
 
 #### AI for sub-apps
 
-Sub-apps ask an open-weight AI model through V-SDK (`fsdk::ai`, `fsdk.ai`, `ai`, `fsdk_ai_new`)
-using the OpenAI `chat/completions` protocol; questions are never sent to an outside AI service
-(integration guide, section 6.1):
+Every sub-app asks the same open-weight AI model (Qwen3.5 9B) through V-SDK (`fsdk::ai`, `fsdk.ai`,
+`ai`, `fsdk_ai_new`), using the OpenAI `chat/completions` protocol; questions never go to an outside
+AI service (integration guide, section 6.1). Users choose where the model runs; the choice is saved
+in their account and applies on the web, in VietLauncher and in the mobile app:
 
-- **Local AI**: install "VietLauncher AI" from the Store (package `veco-local-ai`: llama.cpp's
-  `llama-server` built from source, the Qwen3.5 9B model, needs 12 GB of RAM). VietLauncher runs
-  the model when an app needs it, stops it after 10 idle minutes, and gives each app launch its own
-  `FECO_AI_URL` and `FECO_AI_KEY`. Turn it on or off and see its status in Settings > Local AI.
-- **Server AI** for the web, mobile and weaker computers: `POST /v1/ai/chat/completions` (scope
-  `ai`), forwarded to the inference server at `FECO_AI_UPSTREAM`. System administrators turn it on or
-  off and see request counts per app at `/admin/ai`.
+- **Cloud (default once signed in)**: V-Eco's `POST /v1/ai/chat/completions` (scope `ai`), forwarded
+  to the inference server at `FECO_AI_UPSTREAM`. System admins turn it on or off and see usage per app
+  at `/admin/ai`.
+- **On this computer**: install "VietLauncher AI" from the Store (package `veco-local-ai`: llama.cpp's
+  `llama-server` built from source plus the model, needs 12 GB of RAM). VietLauncher runs the model
+  when an app needs it, stops it after 10 idle minutes, and gives each app launch its own
+  `FECO_AI_URL` and `FECO_AI_KEY`. Questions never leave the computer; the server does not answer
+  instead (`409 ai_local_only`), so apps on the web and on phones cannot use AI with this choice.
 
-Build and sign the local AI package into the dev store (see `integrations/local-ai/README.md`):
+Choose at `/account/ai` on the web, in VietLauncher under Settings > AI for apps, or on the Account tab
+of the mobile app. VietLauncher tells desktop apps the choice through `FECO_AI_MODE` (`cloud` or
+`local`).
+
+The runtime, the model and the build scripts live in a separate **VietAI** repository at
+`E:\F-Eco\VietAI` (like VietShield), so the 5.3 GB model is not on the system drive. Build, package and
+sign into the dev store:
 
 ```bash
-integrations/local-ai/build.sh ~/.feco-dev-ext/local-ai/runtime
-integrations/local-ai/package.sh ~/.feco-dev-ext/local-ai/pkg ~/.feco-dev-ext/local-ai/runtime \
-    Qwen3.5-9B-Q4_K_M.gguf LICENSE-Qwen3.5-9B.txt
-scripts/dev-apps.sh local-ai
+cd /e/F-Eco/VietAI && scripts/build.sh && scripts/package.sh     # runtime/ and dist/0.1.0/
+cd - && scripts/dev-apps.sh local-ai                               # reads E:/F-Eco/VietAI/dist/0.1.0 (VIETAI_DIR)
 FSDK_LIBRARY=target/debug/fsdk_c.dll python sdk/python/examples/ask_ai.py "What is the capital of Vietnam?"
 ```
 
-To let the server share that `llama-server`: run it with `--api-key-file`, then set
-`FECO_AI_UPSTREAM=http://127.0.0.1:<port>/v1` and `FECO_AI_UPSTREAM_KEY` for `veco-server`.
+Cloud AI uses the same runtime and the same model: run `scripts/serve-cloud.sh` in VietAI (port 8181,
+key in `.secrets/upstream-key`), then set `FECO_AI_UPSTREAM=http://127.0.0.1:8181/v1/`,
+`FECO_AI_UPSTREAM_KEY` to the key file's content and `FECO_AI_MODEL=qwen3.5-9b` for `veco-server`.
 
 ### 9. Try build-to-order requests
 

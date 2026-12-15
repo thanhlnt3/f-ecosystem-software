@@ -90,8 +90,18 @@ class FsdkTest(unittest.TestCase):
         finally:
             server.shutdown()
             del os.environ["FECO_AI_URL"], os.environ["FECO_AI_KEY"]
-        with self.assertRaises(fsdk.FsdkError):
+        # Chưa đăng nhập, không có AI tại chỗ: báo bận, không có đường lên máy chủ.
+        with self.assertRaises(fsdk.FsdkError) as ctx:
             fsdk.ai()
+        self.assertEqual(ctx.exception.error, "ai_busy")
+        # Chọn đám mây mà chưa đăng nhập: lỗi cấu hình, không hỏi AI tại chỗ.
+        os.environ["FECO_AI_MODE"] = "cloud"
+        try:
+            with self.assertRaises(fsdk.FsdkError) as ctx:
+                fsdk.ai()
+            self.assertEqual(ctx.exception.error, "sdk_error")
+        finally:
+            del os.environ["FECO_AI_MODE"]
 
 
 if __name__ == "__main__":

@@ -7,6 +7,9 @@
 //!   `Retry-After`, không chuyển yêu cầu đi nơi khác.
 //! - Giới hạn số yêu cầu mỗi phút và số yêu cầu đồng thời theo người dùng.
 //! - Chỉ ghi số token vào `ai_usage`; không lưu câu hỏi hay câu trả lời.
+//! - Nơi chạy AI theo tài khoản (thay đổi ai-cloud-or-local): `GET/PUT /v1/ai/preference` và trang
+//!   `/account/ai`. Mặc định đám mây; người dùng chọn "trên máy này" thì máy chủ trả `409
+//!   ai_local_only`, không trả lời thay.
 
 use std::{
     collections::HashMap,
@@ -134,9 +137,26 @@ fn invalid(en: &str, vi: &str) -> Response {
 struct Caller {
     user: Uuid,
     client_id: String,
+    /// Token có scope `ai`.
+    ai_scope: bool,
 }
 
+/// Token hợp lệ và có scope `ai`.
 async fn authorize(state: &AppState, headers: &HeaderMap) -> Result<Caller, Box<Response>> {
+    let caller = identify(state, headers).await?;
+    if !caller.ai_scope {
+        return Err(Box::new(api_error(
+            StatusCode::FORBIDDEN,
+            "insufficient_scope",
+            "The AI API requires the `ai` scope.",
+            "API AI cần scope `ai`.",
+        )));
+    }
+    Ok(caller)
+}
+
+/// Người gọi theo access token (chưa kiểm tra scope).
+async fn identify(state: &AppState, headers: &HeaderMap) -> Result<Caller, Box<Response>> {
     let Some(token) = bearer(headers) else {
         return Err(Box::new(invalid_token()));
     };
@@ -159,23 +179,243 @@ async fn authorize(state: &AppState, headers: &HeaderMap) -> Result<Caller, Box<
     ) else {
         return Err(Box::new(invalid_token()));
     };
-    let granted = info["scope"]
+    let ai_scope = info["scope"]
         .as_str()
         .unwrap_or_default()
         .split(' ')
         .any(|s| s == SCOPE);
-    if !granted {
-        return Err(Box::new(api_error(
-            StatusCode::FORBIDDEN,
-            "insufficient_scope",
-            "The AI API requires the `ai` scope.",
-            "API AI cần scope `ai`.",
-        )));
-    }
     Ok(Caller {
         user,
         client_id: client_id.to_owned(),
+        ai_scope,
     })
+}
+
+// ---------- Nơi chạy AI của tài khoản (thay đổi ai-cloud-or-local) ----------
+
+/// Nơi chạy AI cho mọi app con của một tài khoản. Mặc định đám mây.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Mode {
+    /// Máy chủ V-Eco chuyển yêu cầu tới máy suy luận `FECO_AI_UPSTREAM`.
+    #[default]
+    Cloud,
+    /// VietLauncher chạy mô hình trên máy người dùng; máy chủ không trả lời thay.
+    Local,
+}
+
+impl Mode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Mode::Cloud => "cloud",
+            Mode::Local => "local",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "cloud" => Some(Mode::Cloud),
+            "local" => Some(Mode::Local),
+            _ => None,
+        }
+    }
+}
+
+/// Nơi chạy AI của người dùng; chưa chọn thì đám mây.
+pub async fn mode_of(db: &Db, user: Uuid) -> sqlx::Result<Mode> {
+    let m: Option<String> =
+        sqlx::query_scalar("SELECT mode FROM ai_preferences WHERE user_id = $1")
+            .bind(user)
+            .fetch_optional(db)
+            .await?;
+    Ok(m.as_deref().and_then(Mode::parse).unwrap_or_default())
+}
+
+pub async fn set_mode(db: &Db, user: Uuid, mode: Mode) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO ai_preferences (user_id, mode) VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET mode = EXCLUDED.mode, updated_at = now()",
+    )
+    .bind(user)
+    .bind(mode.as_str())
+    .execute(db)
+    .await
+    .map(|_| ())
+}
+
+/// Người dùng chọn AI trên máy: máy chủ không trả lời thay (không tự chuyển lên đám mây).
+pub fn local_only() -> Response {
+    api_error(
+        StatusCode::CONFLICT,
+        "ai_local_only",
+        "This account runs AI on the user's computer only. Use the local AI that VietLauncher provides, or change the choice at /account/ai.",
+        "Tài khoản này chỉ chạy AI trên máy người dùng. Hãy dùng AI tại chỗ của VietLauncher, hoặc đổi lựa chọn ở /account/ai.",
+    )
+}
+
+fn unavailable() -> Response {
+    api_error(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "temporarily_unavailable",
+        "The service is temporarily unavailable.",
+        "Dịch vụ đang tạm gián đoạn.",
+    )
+}
+
+/// GET /v1/ai/preference: nơi chạy AI và mô hình dùng chung. App có scope `ai` và VietLauncher
+/// (desktop, di động) đọc được.
+pub async fn preference(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    let caller = match identify(&state, &headers).await {
+        Ok(c) => c,
+        Err(r) => return *r,
+    };
+    if !caller.ai_scope && !state.is_launcher_client(&caller.client_id) {
+        return api_error(
+            StatusCode::FORBIDDEN,
+            "insufficient_scope",
+            "Reading the AI choice requires the `ai` scope.",
+            "Đọc lựa chọn AI cần scope `ai`.",
+        );
+    }
+    match mode_of(&state.db, caller.user).await {
+        Ok(m) => Json(json!({"mode": m.as_str(), "model": state.ai.config.model})).into_response(),
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được lựa chọn AI");
+            unavailable()
+        }
+    }
+}
+
+/// PUT /v1/ai/preference `{"mode": "cloud"|"local"}`: chỉ VietLauncher (desktop, di động) đổi được;
+/// app con chỉ đọc.
+pub async fn set_preference(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let caller = match identify(&state, &headers).await {
+        Ok(c) => c,
+        Err(r) => return *r,
+    };
+    if !state.is_launcher_client(&caller.client_id) {
+        return api_error(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Only VietLauncher and the V-Eco website can change the AI choice.",
+            "Chỉ VietLauncher và trang web V-Eco đổi được lựa chọn AI.",
+        );
+    }
+    let mode = serde_json::from_slice::<Value>(&body)
+        .ok()
+        .and_then(|v| v["mode"].as_str().and_then(Mode::parse));
+    let Some(mode) = mode else {
+        return invalid(
+            "`mode` must be \"cloud\" or \"local\".",
+            "`mode` phải là \"cloud\" hoặc \"local\".",
+        );
+    };
+    if let Err(e) = set_mode(&state.db, caller.user, mode).await {
+        tracing::error!(error = %e, "không lưu được lựa chọn AI");
+        return unavailable();
+    }
+    record_mode_change(&state, caller.user, mode, &caller.client_id).await;
+    Json(json!({"mode": mode.as_str(), "model": state.ai.config.model})).into_response()
+}
+
+async fn record_mode_change(state: &AppState, user: Uuid, mode: Mode, via: &str) {
+    crate::audit::record(
+        &state.db,
+        crate::audit::Actor::User(user),
+        "ai.mode_changed",
+        None,
+        None,
+        json!({"mode": mode.as_str(), "via": via}),
+    )
+    .await;
+}
+
+#[derive(askama::Template)]
+#[template(path = "account_ai.html")]
+struct AccountAiPage {
+    i18n: crate::i18n::Lang,
+    messages: Vec<crate::views::Msg>,
+    csrf: String,
+    local: bool,
+    model: String,
+}
+
+async fn account_page(
+    state: &AppState,
+    lang: crate::i18n::Lang,
+    headers: &HeaderMap,
+    messages: Vec<crate::views::Msg>,
+    status: StatusCode,
+) -> Response {
+    let user = match crate::connected::current_subject(state, lang, headers, "/account/ai").await {
+        Ok(s) => s,
+        Err(r) => return *r,
+    };
+    let mode = match mode_of(&state.db, user).await {
+        Ok(m) => m,
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được lựa chọn AI");
+            return (StatusCode::SERVICE_UNAVAILABLE, lang.t("error.unavailable")).into_response();
+        }
+    };
+    let (token, set) = crate::csrf::issue(headers, state.public_url.scheme() == "https");
+    crate::wallet_web::render(
+        AccountAiPage {
+            i18n: lang,
+            messages,
+            csrf: token,
+            local: mode == Mode::Local,
+            model: state.ai.config.model.clone(),
+        },
+        lang,
+        status,
+        set,
+    )
+}
+
+/// GET /account/ai
+pub async fn account_show(
+    State(state): State<Arc<AppState>>,
+    lang: crate::i18n::Lang,
+    headers: HeaderMap,
+) -> Response {
+    account_page(&state, lang, &headers, Vec::new(), StatusCode::OK).await
+}
+
+/// POST /account/ai
+pub async fn account_save(
+    State(state): State<Arc<AppState>>,
+    lang: crate::i18n::Lang,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let f = crate::wallet_web::form(&body);
+    if !crate::csrf::verify(
+        &headers,
+        Some(crate::wallet_web::get(&f, crate::csrf::FIELD)),
+    ) {
+        let msg = vec![crate::views::Msg::error(lang.t("error.csrf"))];
+        return account_page(&state, lang, &headers, msg, StatusCode::FORBIDDEN).await;
+    }
+    let user = match crate::connected::current_subject(&state, lang, &headers, "/account/ai").await
+    {
+        Ok(s) => s,
+        Err(r) => return *r,
+    };
+    let Some(mode) = Mode::parse(crate::wallet_web::get(&f, "mode")) else {
+        let msg = vec![crate::views::Msg::error(lang.t("aipref.invalid"))];
+        return account_page(&state, lang, &headers, msg, StatusCode::BAD_REQUEST).await;
+    };
+    if let Err(e) = set_mode(&state.db, user, mode).await {
+        tracing::error!(error = %e, "không lưu được lựa chọn AI");
+        return (StatusCode::SERVICE_UNAVAILABLE, lang.t("error.unavailable")).into_response();
+    }
+    record_mode_change(&state, user, mode, "web").await;
+    let msg = vec![crate::views::Msg::success(lang.t("aipref.saved"))];
+    account_page(&state, lang, &headers, msg, StatusCode::OK).await
 }
 
 /// GET /v1/ai/models
@@ -256,6 +496,14 @@ pub async fn chat_completions(
         Ok(c) => c,
         Err(r) => return *r,
     };
+    match mode_of(&state.db, caller.user).await {
+        Ok(Mode::Cloud) => {}
+        Ok(Mode::Local) => return local_only(),
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được lựa chọn AI");
+            return busy();
+        }
+    }
     let Some(upstream) = state.ai.config.upstream.clone() else {
         return busy();
     };

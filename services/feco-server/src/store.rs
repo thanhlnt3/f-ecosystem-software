@@ -165,6 +165,7 @@ pub async fn delete_subject_data(db: &Db, subject: Uuid) -> sqlx::Result<()> {
         "DELETE FROM entitlements WHERE subject = $1",
         "DELETE FROM oauth_token_families WHERE subject = $1",
         "DELETE FROM ai_usage WHERE user_id = $1",
+        "DELETE FROM ai_preferences WHERE user_id = $1",
     ] {
         sqlx::query(q).bind(subject).execute(&mut *tx).await?;
     }

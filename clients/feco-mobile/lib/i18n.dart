@@ -345,6 +345,27 @@ const Map<String, List<String>> strings = {
   ],
   'role': ['Vai trò', 'Role', 'Rôle', 'ロール'],
   'language': ['Ngôn ngữ', 'Language', 'Langue', '言語'],
+  'ai.title': ['AI cho app', 'AI for apps', 'IA des applis', 'アプリの AI'],
+  'ai.cloud': ['Đám mây', 'Cloud', 'Cloud', 'クラウド'],
+  'ai.local': ['Trên máy tính', 'On my computer', 'Sur mon ordinateur', '自分のパソコン'],
+  'ai.cloud_hint': [
+    'Mọi app con dùng AI của máy chủ V-Eco, trên điện thoại, web và máy tính.',
+    'Every app uses V-Eco’s server AI, on phones, the web and computers.',
+    'Toutes les applis utilisent l’IA du serveur V-Eco, sur téléphone, sur le web et sur ordinateur.',
+    'すべてのアプリが V-Eco サーバーの AI を使います (スマートフォン、Web、パソコン)。',
+  ],
+  'ai.local_hint': [
+    'AI chạy trên máy tính có VietLauncher; câu hỏi không rời khỏi máy. App trên điện thoại không dùng AI khi chọn mục này.',
+    'AI runs on your computer with VietLauncher; questions never leave it. Apps on this phone cannot use AI with this choice.',
+    'L’IA s’exécute sur votre ordinateur avec VietLauncher ; les questions n’en sortent pas. Avec ce choix, les applis du téléphone ne peuvent pas utiliser l’IA.',
+    'AI は VietLauncher のあるパソコンで動き、質問は外に出ません。この選択では、スマートフォンのアプリは AI を使えません。',
+  ],
+  'ai.save_failed': [
+    'Chưa lưu được lựa chọn AI. Hãy thử lại.',
+    'Could not save the AI choice. Try again.',
+    'Impossible d’enregistrer le choix d’IA. Réessayez.',
+    'AI の選択を保存できませんでした。もう一度お試しください。',
+  ],
   'on_web': [
     'V-Eco trên web',
     'V-Eco on the web',

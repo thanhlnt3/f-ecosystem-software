@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ i18n.t("aipref.title") }}{% endblock %}
+{% block content %}
+<h1>{{ i18n.t("aipref.title") }}</h1>
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+<p>{{ i18n.t("aipref.intro") }}</p>
+<form method="post" action="/account/ai" id="ai-mode" class="prefs">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <fieldset>
+    <legend>{{ i18n.t("aipref.where") }}</legend>
+    <label class="opt"><input type="radio" name="mode" value="cloud"{% if !local %} checked{% endif %}> <strong>{{ i18n.t("aipref.cloud") }}</strong><br><span class="muted">{{ i18n.t("aipref.cloud_note") }}</span></label>
+    <label class="opt"><input type="radio" name="mode" value="local"{% if local %} checked{% endif %}> <strong>{{ i18n.t("aipref.local") }}</strong><br><span class="muted">{{ i18n.t("aipref.local_note") }}</span></label>
+  </fieldset>
+  <p class="muted" id="ai-model">{{ i18n.t("aipref.model") }}: {{ model }}</p>
+  <div class="actions"><button type="submit" id="ai-mode-save">{{ i18n.t("aipref.save") }}</button></div>
+</form>
+<div class="links"><a href="/">{{ i18n.t("link.back_home") }}</a></div>
+{% endblock %}

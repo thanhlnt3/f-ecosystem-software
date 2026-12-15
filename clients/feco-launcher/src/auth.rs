@@ -206,6 +206,9 @@ impl Default for Pkce {
 pub struct Session {
     pub access_token: String,
     pub name: Option<String>,
+    /// Nơi chạy AI của tài khoản (`cloud` hoặc `local`, `GET /v1/ai/preference`); `None` khi
+    /// máy chủ chưa trả lời.
+    pub ai_mode: Option<String>,
     pub expires_at: Timestamp,
 }
 
@@ -336,9 +339,11 @@ impl Auth {
         }
         let expires_in = tokens["expires_in"].as_i64().unwrap_or(3600);
         let name = self.me(&access).await.unwrap_or(None);
+        let ai_mode = self.ai_mode(&access).await.ok();
         Ok(Session {
             access_token: access,
             name,
+            ai_mode,
             expires_at: Timestamp::now() + SignedDuration::from_secs(expires_in),
         })
     }
@@ -389,6 +394,54 @@ impl Auth {
             .await
             .map_err(|e| AuthError::Failed(e.to_string()))?;
         Ok(body["name"].as_str().map(str::to_owned))
+    }
+
+    /// Nơi chạy AI của tài khoản: `cloud` (mặc định) hoặc `local` (thay đổi ai-cloud-or-local).
+    pub async fn ai_mode(&self, access: &str) -> Result<String, AuthError> {
+        let url = self
+            .server
+            .join("v1/ai/preference")
+            .expect("URL máy chủ hợp lệ");
+        let res = self
+            .http
+            .get(url)
+            .bearer_auth(access)
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        Self::mode_from(res).await
+    }
+
+    /// Đổi nơi chạy AI của tài khoản; mọi app con và mọi thiết bị theo lựa chọn này.
+    pub async fn set_ai_mode(&self, access: &str, mode: &str) -> Result<String, AuthError> {
+        let url = self
+            .server
+            .join("v1/ai/preference")
+            .expect("URL máy chủ hợp lệ");
+        let res = self
+            .http
+            .put(url)
+            .bearer_auth(access)
+            .json(&serde_json::json!({ "mode": mode }))
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        Self::mode_from(res).await
+    }
+
+    async fn mode_from(res: reqwest::Response) -> Result<String, AuthError> {
+        let status = res.status();
+        if !status.is_success() {
+            return Err(AuthError::Failed(format!("/v1/ai/preference trả {status}")));
+        }
+        let body: Value = res
+            .json()
+            .await
+            .map_err(|e| AuthError::Failed(e.to_string()))?;
+        match body["mode"].as_str() {
+            Some(m @ ("cloud" | "local")) => Ok(m.to_owned()),
+            _ => Err(AuthError::Failed(format!("lựa chọn AI lạ: {body}"))),
+        }
     }
 
     /// Phiên bản máy chủ cho phép thiết bị này nhận (phát hành dần; spec developer-portal).

@@ -331,6 +331,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(account::delete_form).post(account::delete_submit),
         )
         .route("/account/export", get(export::show).post(export::request))
+        .route("/account/ai", get(ai::account_show).post(ai::account_save))
         .route("/account/export/{token}", get(export::download))
         .route("/oauth/login", get(oauth::login))
         .route(
@@ -344,6 +345,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/me", get(api::me))
         .route("/v1/ai/models", get(ai::models))
         .route("/v1/ai/chat/completions", post(ai::chat_completions))
+        .route(
+            "/v1/ai/preference",
+            get(ai::preference).put(ai::set_preference),
+        )
         .route("/v1/entitlements", get(entitlements::api_list))
         .route("/v1/catalog", get(store_web::api_list))
         .route("/v1/catalog/installs", post(store_web::api_install))

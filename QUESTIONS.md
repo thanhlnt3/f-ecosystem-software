@@ -720,3 +720,42 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 180. **Bản dựng GPU.** Máy dev có GPU 12 GB nhưng CUDA 11.2 quá cũ cho trình biên dịch hiện tại, nên runtime chỉ
      chạy CPU (khoảng 5 token/giây với Qwen3.5 9B). Có muốn cài CUDA mới hoặc Vulkan SDK để dựng bản GPU không
      (cần tải bộ công cụ, xin phép riêng)?
+
+## Thay đổi ai-cloud-or-local (16/12/2026)
+
+181. **Client OAuth Google.** Đăng nhập bằng Gmail cần một OAuth client (loại Web application) trong Google Cloud
+     Console của V-Eco, redirect `http://127.0.0.1:4433/self-service/methods/oidc/callback/google` cho máy dev và địa
+     chỉ Kratos thật cho máy chủ. Tôi không tạo tài khoản hay client thay chủ dự án: anh/chị tạo rồi lưu vào
+     `.dev/google-oidc-client-id` và `.dev/google-oidc-client-secret`. Màn hình đồng ý của Google có cần xác minh
+     (tên app, logo, chính sách) trước khi mở cho mọi người không?
+182. **Chọn "trên máy" thì web và điện thoại không có AI.** Máy chủ không trả lời thay (`409 ai_local_only`). Có muốn
+     thêm lựa chọn thứ ba "trên máy khi có, đám mây khi ở web/điện thoại" không?
+183. **Remote cho repo VietAI.** `E:\F-Eco\VietAI` là git cục bộ, chưa có remote. Đặt ở đâu (ví dụ
+     `Qaci-Vietsoft/VietAI`, riêng tư)? Mô hình và runtime không đưa vào git.
+184. **Gói AI đã ký vẫn ở ổ C.** Tệp 5,7 GB `veco-local-ai-0.1.0` trong kho TUF dev (`.dev/tuf/repo/targets`) vẫn ở
+     ổ C vì kho phục vụ mọi app. Có muốn chuyển cả kho TUF dev sang ổ E (đặt lại `FECO_TUF_REPO`) không?
+
+## Tích hợp app VietSoft vào Cửa hàng (16/12/2026)
+
+185. **VietBrowser chưa có mã nguồn.** Nhánh `main` của Qaci-Vietsoft/VietBrowser chỉ có README; bản phát hành thử chỉ
+     có tệp chạy. V-Eco chỉ dựng app từ mã nguồn đã quét, nên chưa tích hợp. Khi nào nhóm VietBrowser đẩy mã nguồn?
+186. **Giấy phép VietWord, VietMeet, VietMail.** VietWord và VietMeet chưa có giấy phép (VietWord ghi "chưa quyết định,
+     Q4"); VietMail ghi `Proprietary` trong `f-app.toml`. Theo QUESTIONS.md 157, mã của công ty được đưa vào đề xuất
+     tích hợp, nên ba app này chỉ ở kho dev. Trước khi phát hành thật, chọn giấy phép nào cho từng app?
+187. **VietCell và VietSlide chưa có tệp LICENSE.** Cả hai chỉ ghi `MIT OR Apache-2.0` trong `Cargo.toml`
+     (VietSlide có LICENSE-MIT, LICENSE-APACHE trong `deckcraft-base/`). Có cần nhóm VietCell thêm LICENSE-MIT và
+     LICENSE-APACHE ở gốc repo không?
+188. **aws-lc-sys trong VietSlide.** Cây phụ thuộc của VietSlide có `aws-lc-sys` (qua rustls, sigstore), giấy phép
+     gồm điều khoản OpenSSL, chưa có trong danh sách cho phép. Có đồng ý thêm ngoại lệ, hay đề nghị VietSlide dùng
+     rustls với `ring`?
+189. **Rust 1.100.1 cho VietCell.** VietCell khai `rust-version = "1.100"`; máy dev có Rust 1.99.1. Có cho phép tải
+     bộ công cụ Rust 1.100.1 (rustup, bản chính thức) để dựng VietCell không? VietSlide và VietMail cũng ghim 1.100.1
+     trong `rust-toolchain.toml` nhưng dựng được bằng stable.
+190. **libwebrtc cho VietMeet.** Crate `livekit` tải thư viện libwebrtc dựng sẵn (của LiveKit, trên GitHub) khi dựng.
+     Có cho phép tải bản dựng sẵn đó, hay cần tự dựng libwebrtc từ mã nguồn (rất lâu, cần depot_tools)? VietMeet còn
+     cần máy chủ riêng (api-rs, PostgreSQL, LiveKit): có dựng máy chủ dev cho VietMeet không?
+191. **Đăng nhập V-Eco cho các app.** Chỉ VietMail và VietCalendar đã đăng nhập bằng tài khoản V-Eco (`fsdk`).
+     VietSlide, VietCell, VietWord, VietMeet, VietNotion chưa có; VietNotion đăng nhập bằng Google hoặc email trên
+     bản web của nó. Có yêu cầu các nhóm thêm `fsdk` (đăng nhập, `fsdk::ai` cho AI) trước khi phát hành không?
+192. **VietMail và VietCalendar cùng cổng 47280.** Cả hai dùng redirect `http://127.0.0.1:47280/callback`. Mở cùng lúc
+     hai app khi chưa đăng nhập thì app thứ hai không nhận được callback. Có đề nghị VietMail đổi cổng không?

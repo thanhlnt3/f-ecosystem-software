@@ -599,4 +599,29 @@ void main() {
     expect(list.map((s) => s.key), ['reviews', 'chat-reports']);
     expect(AdminSection.listFromJson(null), isEmpty);
   });
+
+  test('ai_mode_reads_and_saves_the_account_choice', () async {
+    final client = FakeTokenClient();
+    final auth = OidcAuth(client, MemoryTokenStore());
+    await auth.signIn();
+    final seen = <String>[];
+    final http.Client mock = MockClient((req) async {
+      seen.add('${req.method} ${req.url.path} ${req.body}');
+      final mode = req.method == 'PUT'
+          ? (jsonDecode(req.body) as Map)['mode']
+          : 'cloud';
+      return http.Response('{"mode":"$mode","model":"qwen3.5-9b"}', 200);
+    });
+    final api = HttpBackend(cfg(), auth, client: mock);
+    expect(await api.aiMode(), 'cloud');
+    expect(await api.setAiMode('local'), 'local');
+    expect(seen, [
+      'GET /v1/ai/preference ',
+      'PUT /v1/ai/preference {"mode":"local"}',
+    ]);
+    final demo = DemoBackend();
+    expect(await demo.aiMode(), 'cloud');
+    expect(await demo.setAiMode('local'), 'local');
+    await expectLater(demo.setAiMode('gpu'), throwsA(isA<ApiException>()));
+  });
 }

@@ -11,8 +11,8 @@
 
 ## 2. Runtime và mô hình
 
-- [ ] 2.1 `integrations/local-ai/`: dựng `llama-server` từ llama.cpp ở commit ghim (CPU, CUDA, Vulkan), quét mã nguồn và giấy phép; job CI; xác minh bằng dựng trên máy dev
-  - Đang làm 15/12/2026: `integrations/local-ai/build.sh` dựng bản CPU từ tag v1.1.1 (SHA-256 tarball ghim), chép giấy phép; đã dựng trên máy dev. Còn: bản CUDA/Vulkan (QUESTIONS.md 180), job CI, ngoại lệ giấy phép Unlicense/MIT-0/public domain (QUESTIONS.md 179).
+- [ ] 2.1 `integrations/local-ai/` (nay ở repo VietAI, `E:/F-Eco/VietAI/scripts/build.sh`): dựng `llama-server` từ llama.cpp ở commit ghim (CPU, CUDA, Vulkan), quét mã nguồn và giấy phép; job CI; xác minh bằng dựng trên máy dev
+  - Đang làm 15/12/2026: `build.sh` (nay `E:/F-Eco/VietAI/scripts/build.sh`) dựng bản CPU từ tag v1.1.1 (SHA-256 tarball ghim), chép giấy phép; đã dựng trên máy dev. Còn: bản CUDA/Vulkan (QUESTIONS.md 180), job CI, ngoại lệ giấy phép Unlicense/MIT-0/public domain (QUESTIONS.md 179).
 - [ ] 2.2 Gói mô hình GGUF (mô hình nhỏ cho dev, Muse Glimmer) ký vào kho TUF dev bằng `scripts/dev-apps.sh local-ai`; kiểm giấy phép trên thẻ mô hình; xác minh bằng ký và tải lại
   - Đang làm 15/12/2026: `package.sh` kiểm SHA-256 mô hình và giấy phép Apache-2.0 lấy từ `Qwen/Qwen3.5-9B`; `scripts/dev-apps.sh local-ai` đã ký `veco-local-ai` 0.1.0 (5,7 GB, zip64 theo luồng) vào kho dev. Còn: Muse Glimmer (cần máy GPU 24 GB, QUESTIONS.md 175).
 

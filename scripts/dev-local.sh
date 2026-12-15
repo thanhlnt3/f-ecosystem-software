@@ -59,6 +59,15 @@ case "${1:-}" in
     if [ "${FECO_KRATOS_E2E_OIDC:-}" = 1 ]; then
       "$py" "$native_root/scripts/inline-kratos-config.py" "$native_root/infra/kratos"         "$native_root/infra/.data/kratos.e2e-oidc.local.yml" kratos.e2e-oidc.yml
       extra=(--config "$native_root/infra/.data/kratos.e2e-oidc.local.yml")
+    else
+      # Đăng nhập bằng Google (Gmail) khi có client OAuth của Google: FECO_GOOGLE_CLIENT_ID,
+      # FECO_GOOGLE_CLIENT_SECRET hoặc tệp bí mật .dev/google-oidc-client-id,
+      # .dev/google-oidc-client-secret (README, mục "Đăng nhập bằng Google").
+      google_cfg="$native_root/infra/.data/kratos.google.local.yml"
+      rm -f "$google_cfg"
+      if "$py" -I "$native_root/scripts/kratos-google-config.py" "$native_root" "$google_cfg"; then
+        extra=(--config "$google_cfg")
+      fi
     fi
     exec "${KRATOS_BIN:-kratos}" serve --config "$local_cfg" "${extra[@]}" --dev --watch-courier
     ;;

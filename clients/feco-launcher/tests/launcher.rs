@@ -713,6 +713,7 @@ async fn launch_command_passes_only_app_specific_values() {
             broker_secret: Some("bi-mat".into()),
             ai_url: Some("http://127.0.0.1:5001/v1".into()),
             ai_key: Some("khoa-ai".into()),
+            ai_mode: Some("local".into()),
         },
     );
     let envs: std::collections::HashMap<String, Option<String>> = cmd
@@ -732,6 +733,7 @@ async fn launch_command_passes_only_app_specific_values() {
         Some("http://127.0.0.1:5001/v1")
     );
     assert_eq!(envs["FECO_AI_KEY"].as_deref(), Some("khoa-ai"));
+    assert_eq!(envs["FECO_AI_MODE"].as_deref(), Some("local"));
     assert_eq!(cmd.get_program(), plan.program.as_os_str());
 }
 

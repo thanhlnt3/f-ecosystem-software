@@ -265,24 +265,31 @@ chạy sai hoặc quá 60 giây), `rate_limited` (429, chờ theo `Retry-After`)
 
 ### 6.1 AI cho app
 
-V-Eco có AI mở trọng số cho app con, chạy trên máy người dùng hoặc máy chủ V-Eco; câu hỏi không
-gửi tới dịch vụ AI bên ngoài. Cả hai nói giao thức OpenAI `chat/completions` (không cần khóa API
-của nhà cung cấp nào).
+V-Eco có một mô hình AI mở trọng số dùng chung cho mọi app con; câu hỏi không gửi tới dịch vụ AI bên
+ngoài. Người dùng chọn nơi mô hình chạy trong tài khoản V-Eco (web `/account/ai`, Cài đặt của
+VietLauncher, app di động), và mọi app theo cùng lựa chọn:
 
-- **AI tại chỗ**: máy người dùng cài gói "VietLauncher AI" và đủ mạnh (mô hình nhỏ nhất cần 12 GB
-  RAM) thì VietLauncher đặt `FECO_AI_URL` (gốc API, chỉ nghe trên `127.0.0.1`) và `FECO_AI_KEY`
-  (khóa riêng của lần mở này, hết hiệu lực khi app đóng) cho mọi app desktop nó mở. Người dùng tắt
-  được trong Cài đặt của VietLauncher.
-- **AI của máy chủ**: app web, di động, hoặc máy không có AI tại chỗ gọi `POST /v1/ai/chat/completions`
-  và `GET /v1/ai/models` với access token có scope `ai` (khai trong `f-app.toml`). Mặc định mỗi
-  người dùng 20 yêu cầu/phút, 2 yêu cầu cùng lúc, tối đa 4.096 token trả lời.
-- Hết chỗ hoặc máy suy luận chưa sẵn sàng: `503 ai_busy` kèm `Retry-After`. AI tại chỗ bận thì
-  V-SDK báo `ai_busy`, không tự chuyển câu hỏi lên máy chủ.
+- **Đám mây** (mặc định khi đã đăng nhập): app gọi `POST /v1/ai/chat/completions` và
+  `GET /v1/ai/models` của máy chủ với access token có scope `ai` (khai trong `f-app.toml`). Mặc định
+  mỗi người dùng 20 yêu cầu/phút, 2 yêu cầu cùng lúc, tối đa 4.096 token trả lời.
+- **Trên máy này**: VietLauncher chạy mô hình trên máy người dùng (gói "VietLauncher AI", cần 12 GB
+  RAM) và đặt `FECO_AI_URL` (gốc API, chỉ nghe trên `127.0.0.1`) cùng `FECO_AI_KEY` (khóa riêng của
+  lần mở này, hết hiệu lực khi app đóng) cho app desktop. Máy chủ không trả lời thay: API trả
+  `409 ai_local_only`, nên app web và di động không có AI khi người dùng chọn mục này.
+
+VietLauncher báo lựa chọn cho app desktop qua `FECO_AI_MODE` (`cloud` hoặc `local`). App khác đọc
+`GET /v1/ai/preference` (scope `ai`), trả `{"mode": "cloud", "model": "qwen3.5-9b"}`; app không đổi
+được lựa chọn của người dùng. Cả hai nơi chạy nói giao thức OpenAI `chat/completions` và dùng cùng
+mô hình.
+
+- Hết chỗ hoặc máy suy luận chưa sẵn sàng: `503 ai_busy` kèm `Retry-After`.
+- Chọn "trên máy này" mà AI tại chỗ chưa cài hay đang bận: V-SDK báo `ai_busy`, không tự chuyển câu
+  hỏi lên máy chủ.
 
 V-SDK chọn giúp app (Rust `fsdk::ai`, Python `fsdk.ai`, TypeScript `ai`, C `fsdk_ai_new`):
 
 ```python
-ai = fsdk.ai(session)          # AI tại chỗ nếu có, không thì máy chủ (cần scope ai)
+ai = fsdk.ai(session)          # theo lựa chọn của tài khoản; chưa đăng nhập thì chỉ AI tại chỗ
 print(ai.ask("Tóm tắt văn bản sau: ..."))
 ```
 

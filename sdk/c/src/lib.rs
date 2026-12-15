@@ -467,13 +467,14 @@ mod tests {
 
     #[test]
     fn ai_without_local_or_session_is_an_error() {
-        if std::env::var("FECO_AI_URL").is_ok() {
+        if std::env::var("FECO_AI_URL").is_ok() || std::env::var("FECO_AI_MODE").is_ok() {
             return;
         }
         // SAFETY: NULL được chấp nhận.
         unsafe {
             assert!(fsdk_ai_new(std::ptr::null()).is_null());
-            assert_eq!(last_error()["error"], "sdk_error");
+            // Chưa đăng nhập, không có AI tại chỗ: báo bận, không có đường lên máy chủ.
+            assert_eq!(last_error()["error"], "ai_busy");
             assert_eq!(fsdk_ai_is_local(std::ptr::null()), -1);
             assert!(fsdk_ai_chat_json(std::ptr::null(), c"{}".as_ptr()).is_null());
             fsdk_ai_free(std::ptr::null_mut());

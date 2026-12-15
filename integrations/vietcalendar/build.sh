@@ -88,7 +88,10 @@ if [[ "$plat" == "windows-x64" || "$plat" == "macos-arm64" || "$plat" == "macos-
   trap 'rm -rf "$pack_stage"' EXIT
   mkdir -p "$pack_stage/$plat"
   cp -a "$out/." "$pack_stage/$plat/"
-  "$vdev" pack --manifest "$src/apps/desktop/f-app.toml" --package "$pack_stage" --out "$dist"
+  # f-app.toml khai cả windows và macos; một máy chỉ dựng được gói của nền tảng mình nên v-dev pack
+  # báo thiếu nền tảng kia. Gói dev cho scripts/dev-apps.sh đã ở $out, nên lỗi pack chỉ là cảnh báo.
+  "$vdev" pack --manifest "$src/apps/desktop/f-app.toml" --package "$pack_stage" --out "$dist" \
+    || echo "cảnh báo: v-dev pack cần gói của mọi nền tảng trong f-app.toml; gói dev ở $out" >&2
 else
   echo "Đã dựng gói dev $plat vào $out (bỏ qua v-dev pack vì f-app.toml chỉ khai báo windows/macos)." >&2
 fi

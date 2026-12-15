@@ -359,9 +359,9 @@ export class Session {
 }
 
 /**
- * AI cho app (spec local-ai): AI tại chỗ mà VietLauncher cấp (`FECO_AI_URL`, `FECO_AI_KEY`), không
- * thì API AI của máy chủ V-Eco (`/v1/ai`, cần scope `ai`). Nơi chạy được chọn một lần; AI tại chỗ
- * bận thì báo `ai_busy`, không chuyển sang máy chủ.
+ * AI cho app (spec local-ai, thay đổi ai-cloud-or-local): API AI của máy chủ V-Eco (`/v1/ai`, cần
+ * scope `ai`) hoặc AI tại chỗ mà VietLauncher cấp (`FECO_AI_URL`, `FECO_AI_KEY`), theo lựa chọn của
+ * tài khoản. Nơi chạy được chọn một lần; AI tại chỗ bận thì báo `ai_busy`, không chuyển sang máy chủ.
  */
 export class Ai {
   readonly baseUrl: string;
@@ -397,11 +397,45 @@ export class Ai {
   }
 }
 
-/** Chọn AI cho app: AI tại chỗ của VietLauncher nếu đang trả lời, không thì máy chủ qua `session`. */
+export type AiMode = "cloud" | "local";
+
+function parseMode(v: unknown): AiMode | undefined {
+  return v === "cloud" || v === "local" ? v : undefined;
+}
+
+/** Nơi chạy AI mà tài khoản đã chọn (`GET /v1/ai/preference`, cần scope `ai`). Mặc định đám mây. */
+export async function aiMode(session: Session): Promise<AiMode> {
+  const res = await fetch(new URL("v1/ai/preference", session.server), {
+    headers: { authorization: `Bearer ${await session.accessToken()}` },
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!res.ok) throw await apiError(res);
+  return parseMode(((await res.json()) as { mode?: unknown }).mode) ?? "cloud";
+}
+
+function localNotReady(): FsdkError {
+  return new FsdkError(
+    "ai_busy",
+    "AI on this computer is not ready (install VietLauncher AI, or choose cloud AI in your V-Eco account).",
+    "AI trên máy này chưa sẵn sàng (cài VietLauncher AI, hoặc chọn AI đám mây trong tài khoản V-Eco).",
+    "",
+    503,
+  );
+}
+
+/**
+ * Chọn AI cho app theo lựa chọn của tài khoản (thay đổi ai-cloud-or-local): đám mây (mặc định,
+ * máy chủ V-Eco qua `session`) hoặc trên máy này (AI tại chỗ của VietLauncher). Lựa chọn lấy từ
+ * `FECO_AI_MODE`, không có thì hỏi máy chủ; chưa đăng nhập thì chỉ AI tại chỗ. Chọn "trên máy này"
+ * mà AI tại chỗ chưa sẵn sàng thì báo `ai_busy`, không gửi câu hỏi lên máy chủ.
+ */
 export async function ai(session?: Session, env: Env = processEnv()): Promise<Ai> {
-  const url = env.FECO_AI_URL;
-  const key = env.FECO_AI_KEY;
-  if (url && key) {
+  let mode = parseMode(env.FECO_AI_MODE);
+  if (!mode) mode = session ? await aiMode(session).catch(() => "cloud" as const) : "local";
+  if (mode === "local") {
+    const url = env.FECO_AI_URL;
+    const key = env.FECO_AI_KEY;
+    if (!url || !key) throw localNotReady();
     try {
       const res = await fetch(new URL("models", slash(url)), {
         headers: { authorization: `Bearer ${key}` },
@@ -409,11 +443,12 @@ export async function ai(session?: Session, env: Env = processEnv()): Promise<Ai
       });
       if (res.ok) return new Ai(url, true, async () => key);
     } catch {
-      // AI tại chỗ không trả lời: dùng máy chủ.
+      // AI tại chỗ không trả lời: báo bận, không chuyển lên máy chủ.
     }
+    throw localNotReady();
   }
   if (!session) {
-    throw new FsdkError("sdk_error", "no local AI; sign in with scope ai to use the server AI", "không có AI tại chỗ; cần đăng nhập với scope ai để dùng AI của máy chủ");
+    throw new FsdkError("sdk_error", "cloud AI needs a V-Eco sign-in with scope ai", "AI đám mây cần đăng nhập V-Eco với scope ai");
   }
   return new Ai(new URL("v1/ai/", session.server).toString(), false, () => session.accessToken());
 }

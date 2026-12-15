@@ -278,26 +278,33 @@ support.
 
 ### 6.1 AI for apps
 
-V-Eco provides an open-weight AI model for sub-apps, running on the user's computer or on a V-Eco
-server; questions are never sent to an outside AI service. Both speak the OpenAI
-`chat/completions` protocol (no provider API key needed).
+V-Eco provides one open-weight AI model shared by every sub-app; questions are never sent to an
+outside AI service. Users choose where the model runs in their V-Eco account (`/account/ai` on the
+web, VietLauncher Settings, the mobile app), and every app follows the same choice:
 
-- **Local AI**: when the user's computer has the "VietLauncher AI" package and is powerful enough
-  (the smallest model needs 12 GB of RAM), VietLauncher sets `FECO_AI_URL` (API base, listening on
-  `127.0.0.1` only) and `FECO_AI_KEY` (a key for this launch only, revoked when the app closes) for
-  every desktop app it opens. Users can turn it off in VietLauncher Settings.
-- **Server AI**: web and mobile apps, or computers without local AI, call
-  `POST /v1/ai/chat/completions` and `GET /v1/ai/models` with an access token that has scope `ai`
-  (declared in `f-app.toml`). Defaults per user: 20 requests/minute, 2 at a time, at most 4,096
-  answer tokens.
+- **Cloud** (default once signed in): apps call the server's `POST /v1/ai/chat/completions` and
+  `GET /v1/ai/models` with an access token that has scope `ai` (declared in `f-app.toml`). Defaults
+  per user: 20 requests/minute, 2 at a time, at most 4,096 answer tokens.
+- **On this computer**: VietLauncher runs the model on the user's computer (the "VietLauncher AI"
+  package, needs 12 GB of RAM) and sets `FECO_AI_URL` (API base, listening on `127.0.0.1` only) and
+  `FECO_AI_KEY` (a key for this launch only, revoked when the app closes) for desktop apps. The
+  server does not answer instead: the API returns `409 ai_local_only`, so web and mobile apps have
+  no AI when users pick this.
+
+VietLauncher tells desktop apps the choice through `FECO_AI_MODE` (`cloud` or `local`). Other apps
+read `GET /v1/ai/preference` (scope `ai`), which returns `{"mode": "cloud", "model": "qwen3.5-9b"}`;
+apps cannot change the user's choice. Both places speak the OpenAI `chat/completions` protocol and use
+the same model.
+
 - When there is no free slot or the inference server is not ready: `503 ai_busy` with
-  `Retry-After`. If local AI is busy, V-SDK reports `ai_busy` and does not move the question to
-  the server.
+  `Retry-After`.
+- If the user picked "on this computer" and local AI is not installed or busy, V-SDK reports
+  `ai_busy` and does not move the question to the server.
 
 V-SDK picks for the app (Rust `fsdk::ai`, Python `fsdk.ai`, TypeScript `ai`, C `fsdk_ai_new`):
 
 ```python
-ai = fsdk.ai(session)          # local AI if available, else the server (needs scope ai)
+ai = fsdk.ai(session)          # follows the account's choice; without a session, local AI only
 print(ai.ask("Summarize the following text: ..."))
 ```
 

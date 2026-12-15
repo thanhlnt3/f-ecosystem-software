@@ -25,6 +25,10 @@ pub struct LaunchEnv {
     /// AI tại chỗ (`FECO_AI_URL`, gốc API dạng OpenAI) và khóa của lần chạy (`FECO_AI_KEY`).
     pub ai_url: Option<String>,
     pub ai_key: Option<String>,
+    /// Nơi chạy AI theo tài khoản (`FECO_AI_MODE`: `cloud` hoặc `local`; thay đổi
+    /// ai-cloud-or-local). `local` mà không có `ai_url` nghĩa là AI tại chỗ chưa sẵn sàng: app báo
+    /// bận, không gửi câu hỏi lên máy chủ.
+    pub ai_mode: Option<String>,
 }
 
 /// Chương trình và tham số để mở `program` trong một cửa sổ terminal riêng trên hệ điều hành
@@ -102,6 +106,9 @@ pub fn command(plan: &LaunchPlan, env: &LaunchEnv) -> Command {
     if let (Some(url), Some(key)) = (&env.ai_url, &env.ai_key) {
         cmd.env("FECO_AI_URL", url);
         cmd.env("FECO_AI_KEY", key);
+    }
+    if let Some(mode) = &env.ai_mode {
+        cmd.env("FECO_AI_MODE", mode);
     }
     cmd
 }

@@ -193,9 +193,12 @@ class Session:
 
 
 class Ai:
-    """AI cho app (spec local-ai): AI tại chỗ của VietLauncher nếu có, không thì máy chủ V-Eco.
+    """AI cho app (spec local-ai, thay đổi ai-cloud-or-local), theo lựa chọn của tài khoản.
 
-    Nơi chạy được chọn một lần; AI tại chỗ bận thì báo ``ai_busy``, không chuyển sang máy chủ.
+    Đám mây (mặc định): máy chủ V-Eco qua ``session``. Trên máy này: AI tại chỗ của VietLauncher.
+    Lựa chọn lấy từ ``FECO_AI_MODE``, không có thì hỏi máy chủ; chưa đăng nhập thì chỉ AI tại chỗ.
+    Nơi chạy được chọn một lần; AI tại chỗ chưa sẵn sàng hay bận thì báo ``ai_busy``, không chuyển
+    sang máy chủ.
     """
 
     def __init__(self, session: Optional[Session] = None):
@@ -235,7 +238,7 @@ class Ai:
 
 
 def ai(session: Optional[Session] = None) -> Ai:
-    """Chọn AI cho app: AI tại chỗ của VietLauncher, không thì máy chủ V-Eco qua ``session``."""
+    """Chọn AI cho app theo lựa chọn của tài khoản (xem :class:`Ai`)."""
     return Ai(session)
 
 

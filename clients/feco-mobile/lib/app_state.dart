@@ -47,6 +47,10 @@ class AppState extends ChangeNotifier {
   List<NotificationItem> notifications = const [];
   Account? account;
 
+  /// Nơi chạy AI của tài khoản (`cloud` mặc định, hoặc `local`). Trên điện thoại chỉ AI đám mây
+  /// chạy được; chọn `local` thì app con trên điện thoại không dùng AI (thay đổi ai-cloud-or-local).
+  String aiMode = 'cloud';
+
   /// Lúc mở app: khôi phục phiên, tải danh mục và dữ liệu tài khoản.
   Future<void> start() async {
     try {
@@ -89,6 +93,16 @@ class AppState extends ChangeNotifier {
     } finally {
       busy = false;
       notifyListeners();
+    }
+    // Lựa chọn AI tải riêng: máy chủ cũ chưa có API này thì giữ mặc định.
+    if (auth.signedIn) {
+      try {
+        aiMode = await backend.aiMode();
+      } on Exception {
+        aiMode = 'cloud';
+      }
+    } else {
+      aiMode = 'cloud';
     }
     // Tin nhắn tải riêng: lỗi của chat không che các tab khác.
     if (auth.signedIn) {
@@ -133,6 +147,20 @@ class AppState extends ChangeNotifier {
       error = t('sign_in_failed');
       notifyListeners();
     }
+  }
+
+  /// Đổi nơi chạy AI cho mọi app con, mọi thiết bị.
+  Future<void> setAiMode(String mode) async {
+    final old = aiMode;
+    aiMode = mode;
+    notifyListeners();
+    try {
+      aiMode = await backend.setAiMode(mode);
+    } on Exception {
+      aiMode = old;
+      error = t('ai.save_failed');
+    }
+    notifyListeners();
   }
 
   Future<void> signOut() async {

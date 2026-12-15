@@ -6879,6 +6879,7 @@ purpose = "Kiểm tra bản quyền"
             broker_secret: None,
             ai_url: None,
             ai_key: None,
+            ai_mode: None,
         },
     );
     let env: HashMap<String, String> = cmd
@@ -11947,6 +11948,91 @@ async fn local_ai_api_end_to_end() {
     assert!(res.headers().contains_key("retry-after"));
     assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_busy");
     fake.fail.store(false, std::sync::atomic::Ordering::SeqCst);
+
+    // Nơi chạy AI theo tài khoản (thay đổi ai-cloud-or-local): mặc định đám mây.
+    let pref = |token: String| {
+        let url = format!("{ai_base}/v1/ai/preference");
+        async move {
+            reqwest::Client::new()
+                .get(url)
+                .bearer_auth(token)
+                .send()
+                .await
+                .unwrap()
+        }
+    };
+    let res = pref(ai_token.clone()).await;
+    assert_eq!(res.status(), 200);
+    let v: Value = res.json().await.unwrap();
+    assert_eq!(
+        (v["mode"].as_str(), v["model"].as_str()),
+        (Some("cloud"), Some("muse-glimmer-30b"))
+    );
+    assert_eq!(
+        pref(plain_token.clone()).await.status(),
+        403,
+        "cần scope ai"
+    );
+    // App con không đổi được lựa chọn của tài khoản (chỉ VietLauncher và trang web).
+    let res = reqwest::Client::new()
+        .put(format!("{ai_base}/v1/ai/preference"))
+        .bearer_auth(&ai_token)
+        .json(&serde_json::json!({"mode": "local"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 403);
+    // Trang /account/ai: chọn "Trên máy này"; máy chủ không trả lời thay (409 ai_local_only).
+    let page = user
+        .get(format!("{ai_base}/account/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(page.contains(r#"value="cloud" checked"#), "{page}");
+    let res = user
+        .post(format!("{ai_base}/account/ai"))
+        .form(&[("feco_csrf", csrf_of(&page).as_str()), ("mode", "local")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+    assert!(res
+        .text()
+        .await
+        .unwrap()
+        .contains(r#"value="local" checked"#));
+    assert_eq!(
+        pref(ai_token.clone()).await.json::<Value>().await.unwrap()["mode"],
+        "local"
+    );
+    let before = fake.seen.lock().unwrap().len();
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 409);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_local_only");
+    assert_eq!(
+        fake.seen.lock().unwrap().len(),
+        before,
+        "không gửi tới máy suy luận"
+    );
+    let page = user
+        .get(format!("{ai_base}/account/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let res = user
+        .post(format!("{ai_base}/account/ai"))
+        .form(&[("feco_csrf", csrf_of(&page).as_str()), ("mode", "cloud")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+    assert_eq!(ai_chat(&ai_base, &ai_token, hi.clone()).await.status(), 200);
 
     // Trang quản trị /admin/ai: chỉ Quản trị hệ thống; số lượt theo app; tắt rồi bật lại AI.
     let (support_email, support_pw) = unique("ai-ho-tro");

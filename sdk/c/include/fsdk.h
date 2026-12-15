@@ -41,7 +41,8 @@ char *fsdk_me_json(const fsdk_session *session);
 char *fsdk_entitlements_json(const fsdk_session *session);
 int fsdk_report_crash(const fsdk_session *session, const char *version);
 
-/* session có thể NULL (chỉ dùng được AI tại chỗ). */
+/* AI cho app theo lựa chọn của tài khoản (đám mây mặc định, hoặc AI tại chỗ của VietLauncher;
+   FECO_AI_MODE). session có thể NULL: khi đó chỉ dùng được AI tại chỗ. */
 fsdk_ai *fsdk_ai_new(const fsdk_session *session);
 /* 1: chạy trên máy này; 0: máy chủ V-Eco; -1: ai NULL. */
 int fsdk_ai_is_local(const fsdk_ai *ai);

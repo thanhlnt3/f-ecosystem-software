@@ -345,6 +345,10 @@ Mở http://127.0.0.1:8080 trong trình duyệt. Khi chưa đăng nhập, trang 
 11. **Đăng nhập bằng Google hoặc GitHub**: nút hiện ở trang đăng nhập và đăng ký khi nhà cung cấp đã được khai báo (mục Cấu hình).
     - Tài khoản mới nhận email đã xác minh từ nhà cung cấp. Email chưa được nhà cung cấp xác minh thì không được dùng.
     - Email trùng một tài khoản có sẵn: V-Eco yêu cầu đăng nhập bằng mật khẩu cũ một lần để liên kết.
+    - **Gmail trên mọi bản**: VietLauncher (desktop) và app di động đăng nhập qua chính trang web này (trình duyệt hệ thống), nên nút "Đăng nhập bằng Google" có trên web, desktop và di động cùng lúc. Bật trên máy dev:
+      1. Trong Google Cloud Console (APIs & Services > Credentials), tạo OAuth client loại **Web application**, thêm Authorized redirect URI `http://127.0.0.1:4433/self-service/methods/oidc/callback/google` (máy thật: `https://<địa chỉ public của Kratos>/self-service/methods/oidc/callback/google`).
+      2. Lưu client ID vào `.dev/google-oidc-client-id` và secret vào `.dev/google-oidc-client-secret` (không commit), hoặc đặt `FECO_GOOGLE_CLIENT_ID`, `FECO_GOOGLE_CLIENT_SECRET`.
+      3. Khởi động lại Kratos (`scripts/dev-local.sh kratos`): script sinh `infra/.data/kratos.google.local.yml` (`scripts/kratos-google-config.py`) và báo "Đăng nhập bằng Google: đã bật".
 12. **Cảnh báo refresh token bị dùng lại**: khi một refresh token cũ của VietLauncher hay app con được dùng lại, phiên đó bị đăng xuất và bạn nhận email "Phiên đăng nhập … có dấu hiệu bị sao chép" kèm thiết bị và IP.
 
 ### 5. Dùng thử đăng nhập một lần với app mẫu
@@ -514,6 +518,23 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn VietPDF → **Cài** → **Mở**. Quét bảo mật và giấy phép: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). Trên Windows, nếu tên thư mục người dùng có `'` hoặc dấu cách, đặt `FECO_EXT_DIR=D:/...` (xem [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
 19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. VietLauncher di động có tab "Tin nhắn" (sáu tab).
+20. **App VietSoft khác** (Windows x64, Viện QACI): V-Eco dựng từ mã nguồn tại commit ghim trong `integrations/<app>/README.md`, hàm dùng chung ở `integrations/lib.sh`:
+
+    | App | Việc chính | Giấy phép | Đăng nhập V-Eco |
+    |---|---|---|---|
+    | VietCalendar | Lịch làm việc, lịch âm Việt Nam, mời họp | MIT | có (máy chủ riêng) |
+    | VietSlide | Soạn và trình chiếu bài thuyết trình .pptx | MIT OR Apache-2.0 | chưa |
+    | VietMail | Email desktop: Gmail, IMAP/SMTP, JMAP | Proprietary | có |
+    | VietMeet | Họp trực tuyến (PoC, cần máy chủ LiveKit) | chưa có | chưa |
+    | VietNotion | Ghi chú, không gian tri thức (mở bản web, cần WebView2) | MIT | chưa |
+    | VietCell | Bảng tính tương thích Excel | MIT OR Apache-2.0 | chưa |
+    | VietWord | Soạn thảo văn bản .docx | chưa có | chưa |
+
+    ```bash
+    integrations/vietslide/build.sh && scripts/dev-apps.sh vietslide    # tương tự: vietmail, vietnotion, vietword, vietcalendar
+    ```
+
+    VietCell cần Rust 1.100 và VietMeet cần thư viện libwebrtc dựng sẵn: chưa dựng trên máy dev, chờ chủ dự án cho phép tải (QUESTIONS.md 189, 190). VietBrowser chưa có mã nguồn công khai nên chưa tích hợp.
 
 Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8080/` chỉ ở bản debug; bản release bắt buộc đặt, trừ khi `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, cùng quy tắc), `FECO_LAUNCHER_DATA_DIR` (thư mục dữ liệu), `FECO_LAUNCHER_TRUSTED_ROOT`
@@ -666,29 +687,35 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app hoặc client ID> <e
 
 #### AI cho app con
 
-App con hỏi AI mở trọng số qua V-SDK (`fsdk::ai`, `fsdk.ai`, `ai`, `fsdk_ai_new`), giao thức OpenAI
-`chat/completions`; câu hỏi không gửi tới dịch vụ AI bên ngoài (hướng dẫn tích hợp, mục 6.1):
+Mọi app con hỏi cùng một mô hình AI mở trọng số (Qwen3.5 9B) qua V-SDK (`fsdk::ai`, `fsdk.ai`, `ai`,
+`fsdk_ai_new`), giao thức OpenAI `chat/completions`; câu hỏi không gửi tới dịch vụ AI bên ngoài
+(hướng dẫn tích hợp, mục 6.1). Người dùng chọn nơi mô hình chạy, lựa chọn lưu trong tài khoản và áp
+dụng cho web, VietLauncher và app di động:
 
-- **AI tại chỗ**: cài "VietLauncher AI" trong Cửa hàng (gói `veco-local-ai`: `llama-server` của
-  llama.cpp dựng từ mã nguồn, mô hình Qwen3.5 9B, cần 12 GB RAM). VietLauncher chạy mô hình khi app
-  cần, tắt sau 10 phút rảnh, và cấp cho mỗi lần mở app `FECO_AI_URL`, `FECO_AI_KEY` riêng. Bật/tắt
-  và xem trạng thái ở Cài đặt > AI tại chỗ.
-- **AI của máy chủ** cho web, di động và máy yếu: `POST /v1/ai/chat/completions` (scope `ai`), chuyển
-  tới máy suy luận ở `FECO_AI_UPSTREAM`. Quản trị viên hệ thống bật/tắt và xem số lượt theo app ở
-  `/admin/ai`.
+- **Đám mây (mặc định khi đã đăng nhập)**: `POST /v1/ai/chat/completions` (scope `ai`) của máy chủ
+  V-Eco, chuyển tới máy suy luận ở `FECO_AI_UPSTREAM`. Quản trị viên hệ thống bật/tắt và xem số lượt
+  theo app ở `/admin/ai`.
+- **Trên máy này**: cài "VietLauncher AI" trong Cửa hàng (gói `veco-local-ai`: `llama-server` của
+  llama.cpp dựng từ mã nguồn và mô hình, cần 12 GB RAM). VietLauncher chạy mô hình khi app cần, tắt
+  sau 10 phút rảnh, và cấp cho mỗi lần mở app `FECO_AI_URL`, `FECO_AI_KEY` riêng. Câu hỏi không rời
+  khỏi máy; máy chủ không trả lời thay (`409 ai_local_only`), nên app trên web và điện thoại không
+  dùng AI khi chọn mục này.
 
-Dựng và ký gói AI tại chỗ vào kho dev (xem `integrations/local-ai/README.md`):
+Chọn ở `/account/ai` trên web, Cài đặt > AI cho app trong VietLauncher hoặc tab Tài khoản của app di
+động. VietLauncher báo lựa chọn cho app desktop qua `FECO_AI_MODE` (`cloud` hoặc `local`).
+
+Runtime, mô hình và script dựng nằm trong repo riêng **VietAI** ở `E:\F-Eco\VietAI` (như VietShield),
+để mô hình 5,3 GB không nằm trên ổ hệ thống. Dựng, sắp gói và ký vào kho dev:
 
 ```bash
-integrations/local-ai/build.sh ~/.feco-dev-ext/local-ai/runtime
-integrations/local-ai/package.sh ~/.feco-dev-ext/local-ai/pkg ~/.feco-dev-ext/local-ai/runtime \
-    Qwen3.5-9B-Q4_K_M.gguf LICENSE-Qwen3.5-9B.txt
-scripts/dev-apps.sh local-ai
+cd /e/F-Eco/VietAI && scripts/build.sh && scripts/package.sh     # runtime/ và dist/0.1.0/
+cd - && scripts/dev-apps.sh local-ai                               # đọc E:/F-Eco/VietAI/dist/0.1.0 (VIETAI_DIR)
 FSDK_LIBRARY=target/debug/fsdk_c.dll python sdk/python/examples/ask_ai.py "Thủ đô của Việt Nam?"
 ```
 
-Cho máy chủ dùng chung `llama-server` đó: chạy nó với `--api-key-file`, rồi đặt
-`FECO_AI_UPSTREAM=http://127.0.0.1:<cổng>/v1` và `FECO_AI_UPSTREAM_KEY` cho `veco-server`.
+AI đám mây dùng cùng runtime và cùng mô hình: chạy `scripts/serve-cloud.sh` trong VietAI (cổng 8181,
+khóa ở `.secrets/upstream-key`), rồi đặt cho `veco-server` `FECO_AI_UPSTREAM=http://127.0.0.1:8181/v1/`,
+`FECO_AI_UPSTREAM_KEY` bằng nội dung tệp khóa và `FECO_AI_MODEL=qwen3.5-9b`.
 
 ### 9. Dùng thử đơn xây app
 
