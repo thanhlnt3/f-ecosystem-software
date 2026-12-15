@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.25.2 (15/12/2026)
 
 Thay đổi OpenSpec `hide-fcoin-admin` (chủ dự án yêu cầu ngày 15/12/2026, trả lời QUESTIONS.md 145):
 
