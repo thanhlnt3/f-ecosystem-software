@@ -1,4 +1,4 @@
-//! Analyzers that turn parsed targets into evidence for V-Builder.
+//! Analyzers that turn parsed targets into evidence for VietBuilder.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 pub mod function_match;

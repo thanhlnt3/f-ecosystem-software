@@ -22,24 +22,24 @@ Bảng `app_orders` gồm mã `MUA-000001`, app, người mua, email, giá ₫, 
 
 ## D3. Mã máy
 
-V-Launcher đọc mã của hệ điều hành:
+VietLauncher đọc mã của hệ điều hành:
 
 - Windows: `MachineGuid` trong `HKLM\SOFTWARE\Microsoft\Cryptography`, qua `reg query`;
 - Linux: `/etc/machine-id`, rồi `/var/lib/dbus/machine-id`;
 - macOS: `IOPlatformUUID` từ `ioreg -rd1 -c IOPlatformExpertDevice`.
 
-Mã máy là 32 ký tự hex đầu của `SHA-256("feco-device-v1:" + mã gốc)`. Không đọc được mã gốc thì không cài được, và V-Launcher báo lỗi rõ ràng: không dùng mã ngẫu nhiên, vì mã ngẫu nhiên chép theo được cùng `state.json`.
+Mã máy là 32 ký tự hex đầu của `SHA-256("feco-device-v1:" + mã gốc)`. Không đọc được mã gốc thì không cài được, và VietLauncher báo lỗi rõ ràng: không dùng mã ngẫu nhiên, vì mã ngẫu nhiên chép theo được cùng `state.json`.
 
 ## D4. Giấy phép
 
-- **Khóa ký:** Ed25519 (`ring`). Hạt giống là `HMAC-SHA256(FECO_DATA_KEY, "feco-install-license-v1")`, nên không cần thêm biến cấu hình; đổi khóa dữ liệu thì V-Launcher xin lại giấy phép ở lần đồng bộ sau.
+- **Khóa ký:** Ed25519 (`ring`). Hạt giống là `HMAC-SHA256(FECO_DATA_KEY, "feco-install-license-v1")`, nên không cần thêm biến cấu hình; đổi khóa dữ liệu thì VietLauncher xin lại giấy phép ở lần đồng bộ sau.
 - **Nội dung:** JSON `{"v":1,"sub","app","device","issued_at"}`, gửi kèm chữ ký base64. `GET /v1/licenses/key` trả khóa công khai.
 - **`POST /v1/licenses {app_id, device, device_name}`:**
-  - token phải của V-Launcher;
+  - token phải của VietLauncher;
   - app phải có trong danh mục; app có giá thì người dùng phải đã mua;
   - ghi hoặc cập nhật `install_licenses (subject, app_id, device)` (bỏ thu hồi nếu có), rồi trả giấy phép.
-- **`GET /v1/licenses?device=`:** các app có giấy phép còn hiệu lực của máy này. V-Launcher dùng để biết máy đã bị gỡ trên web.
-- **Kiểm tra trong V-Launcher:** giấy phép lưu trong `state.json`. Trước khi mở hay cập nhật, V-Launcher kiểm tra: có giấy phép; `device` trùng mã máy hiện tại; chữ ký đúng với khóa công khai đã lưu (khi đã biết khóa); máy chủ không báo đã thu hồi.
+- **`GET /v1/licenses?device=`:** các app có giấy phép còn hiệu lực của máy này. VietLauncher dùng để biết máy đã bị gỡ trên web.
+- **Kiểm tra trong VietLauncher:** giấy phép lưu trong `state.json`. Trước khi mở hay cập nhật, VietLauncher kiểm tra: có giấy phép; `device` trùng mã máy hiện tại; chữ ký đúng với khóa công khai đã lưu (khi đã biết khóa); máy chủ không báo đã thu hồi.
 - **Mã khởi chạy:** `POST /v1/launch-codes` nhận thêm `device`. App có `client_id` trùng một app desktop trong danh mục thì cần giấy phép còn hiệu lực cho `(sub, app, device)`; thiếu thì trả `403 license_required`.
 
 ## D5. Gỡ máy trên web

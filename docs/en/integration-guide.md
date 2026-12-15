@@ -3,13 +3,13 @@
 > English translation of [the Vietnamese original](../integration-guide.md). If they differ, the Vietnamese version is authoritative.
 
 This document is for teams that want to bring a desktop application (Windows, macOS) into the V-Eco
-ecosystem: users find the app on V-Store, install and open it with V-Launcher, sign in once with
+ecosystem: users find the app on V-Store, install and open it with VietLauncher, sign in once with
 their V-Eco account, and the app receives exactly the data the user agreed to share.
 
 Applies to V-Eco 1.1. Compared with 1.0:
 - the manifest adds `source`, `terminal`, `website`, `features`, `release_notes`;
 - there is an `v-dev pack` command;
-- V-Launcher shows apps as a grid or a list, and has a detail page for each app.
+- VietLauncher shows apps as a grid or a list, and has a detail page for each app.
 
 The full list of error codes and the server address are on the `/developer/docs` page of the V-Eco
 server you use.
@@ -31,7 +31,7 @@ If you want to bring an existing open-source app (for example one on GitHub) int
 10. [Integrating without V-SDK (standard OIDC)](#10-integrating-without-v-sdk-standard-oidc)
 11. [Try it on your machine](#11-try-it-on-your-machine)
 12. [Pre-submission checklist](#12-pre-submission-checklist)
-13. [How apps appear in V-Launcher](#13-how-apps-appear-in-v-launcher)
+13. [How apps appear in VietLauncher](#13-how-apps-appear-in-vietlauncher)
 
 ## 1. How a sub-app runs in V-Eco
 
@@ -41,7 +41,7 @@ Developer               V-Eco (server)                     User's machine
 f-app.toml + package ──v-dev──▶ Developer portal
                             │ automated checks, review
                             ▼
-                         Release ── sign TUF target ──▶ V-Launcher syncs, verifies signature,
+                         Release ── sign TUF target ──▶ VietLauncher syncs, verifies signature,
                          V-Store (catalog)                installs into the user's folder
                                                           │ user clicks "Open"
                          /v1/launch-codes ◀── request code ┤ (launcher already signed in to V-Eco)
@@ -51,10 +51,10 @@ f-app.toml + package ──v-dev──▶ Developer portal
                          webhook (signed) ─────────▶ the app's server (if any)
 ```
 
-- **Secure installation:** the app package is signed as a TUF target at release time; V-Launcher
+- **Secure installation:** the app package is signed as a TUF target at release time; VietLauncher
   only installs packages with a valid signature and the correct SHA-256, and blocks revoked
   versions.
-- **Single sign-on:** the user signs in to V-Launcher once. When opening an app, the launcher
+- **Single sign-on:** the user signs in to VietLauncher once. When opening an app, the launcher
   requests a single-use **launch code** (valid for 60 seconds) for the app's own client ID and
   passes it through an environment variable. The app exchanges the code for its own access token
   and refresh token. The launcher never hands its own tokens to the app.
@@ -167,13 +167,13 @@ All errors are listed at once, and each one names the faulty field (for example
 V-SDK is available for Rust (`fsdk`), C (`fsdk-c`, stable ABI), Python (`fsdk`, via the C ABI) and
 TypeScript/Node.js (`@f-eco/sdk`, Node ≥ 22.6). Every version does the same thing:
 
-1. If the app was opened by V-Launcher (`FECO_LAUNCH_CODE` is in the environment): exchange the
+1. If the app was opened by VietLauncher (`FECO_LAUNCH_CODE` is in the environment): exchange the
    launch code for tokens.
 2. Otherwise (run directly, or the user has not yet consented to the scopes): open the browser to
    sign in (OAuth 2.0 PKCE) and receive the callback on `127.0.0.1`.
 3. Automatically refresh the access token (15 minutes) using the refresh token.
 
-**Environment variables V-Launcher sets when opening the app** (every other `FECO_*` variable of
+**Environment variables VietLauncher sets when opening the app** (every other `FECO_*` variable of
 the launcher is removed):
 
 | Variable | Content |
@@ -348,7 +348,7 @@ You can also upload the package and submit for review on the app page in the Dev
    Each rejection can be appealed once.
 4. **Release** (Admin or Owner role): choose the `stable` or `beta` channel and the staged rollout
    percentage; increase gradually up to 100% or pause. Releasing signs a TUF target; users'
-   V-Launcher receives the new version at its next sync (within 1 hour at most), and users who have
+   VietLauncher receives the new version at its next sync (within 1 hour at most), and users who have
    installed the app receive an update notification (if they enabled it).
 5. Every version is rescanned periodically every 7 days. If a serious violation is found, that
    version is urgently revoked: removed from V-Store, blocked from opening by the launcher, and you
@@ -385,7 +385,7 @@ sets up a dev launcher; see the README section "Hướng dẫn chạy hệ thố
    `scripts/dev-launcher.sh
    publish` signs your package into the dev repository so the dev launcher can install it (README
    step 6).
-4. Open the app from the dev V-Launcher: the app receives the variables in section 5. Or run the
+4. Open the app from the dev VietLauncher: the app receives the variables in section 5. Or run the
    app directly with `FECO_CLIENT_ID`, `FECO_ISSUER_URL=http://127.0.0.1:4444/`,
    `FECO_SERVER_URL=http://127.0.0.1:8080/` to try browser sign-in.
 5. Sample apps: `tools/feco-demo-app` (Rust) and `sdk/*/examples`. `scripts/dev-apps.sh github ...`
@@ -411,9 +411,9 @@ sets up a dev launcher; see the README section "Hướng dẫn chạy hệ thố
 - [ ] Apps that run in a terminal have `terminal = true`. Apps built from external source code have
       `source`, and the package includes the original license.
 
-## 13. How apps appear in V-Launcher
+## 13. How apps appear in VietLauncher
 
-V-Launcher shows apps in the Library (installed apps) and the Store, as a **grid** or a **list**.
+VietLauncher shows apps in the Library (installed apps) and the Store, as a **grid** or a **list**.
 Users search (accent-insensitive), filter by category, and sort by name, last opened, install date,
 category or size.
 

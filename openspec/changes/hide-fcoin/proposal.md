@@ -2,7 +2,7 @@
 
 ## Why
 
-Chủ dự án yêu cầu (10/12/2026) tạm ẩn tính năng V-Coin trên toàn hệ thống: web, V-Launcher (máy tính) và V-Launcher di động, rồi dựng lại. Dữ liệu ví, lịch sử và app đã mua giữ nguyên để bật lại sau.
+Chủ dự án yêu cầu (10/12/2026) tạm ẩn tính năng V-Coin trên toàn hệ thống: web, VietLauncher (máy tính) và VietLauncher di động, rồi dựng lại. Dữ liệu ví, lịch sử và app đã mua giữ nguyên để bật lại sau.
 
 ## What Changes
 
@@ -16,7 +16,7 @@ Chủ dự án yêu cầu (10/12/2026) tạm ẩn tính năng V-Coin trên toàn
 - **Khi ẩn, API**:
   - `GET /v1/catalog` và `GET /v1/wallet` có thêm trường `"fcoin": false`; `/v1/wallet` vẫn trả danh sách app đã mua;
   - `POST /v1/wallet/purchases` trả `404 fcoin_hidden`.
-- **V-Launcher (máy tính) và di động**: đọc trường `fcoin` của `/v1/catalog`. Khi ẩn thì bỏ nút ví, tab Ví, số dư; app có giá chưa mua hiện "Chưa mở bán" thay cho nút Mua. Máy chủ cũ không có trường này thì coi như V-Coin bật.
+- **VietLauncher (máy tính) và di động**: đọc trường `fcoin` của `/v1/catalog`. Khi ẩn thì bỏ nút ví, tab Ví, số dư; app có giá chưa mua hiện "Chưa mở bán" thay cho nút Mua. Máy chủ cũ không có trường này thì coi như V-Coin bật.
 - **Không đổi**:
   - callback và IPN của cổng thanh toán, việc hết hạn lệnh nạp, lệnh rút đang chờ, bản ghi app đã mua;
   - trang quản trị Ví V-Coin cho admin Tài chính, để xử lý nốt lệnh rút và lệnh hoàn đang treo (QUESTIONS.md).

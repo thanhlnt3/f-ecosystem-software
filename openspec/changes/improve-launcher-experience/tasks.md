@@ -60,7 +60,7 @@
 - [x] 3.3 `docs/github-apps.md` và mục mới trong `docs/integration-guide.md`; README cập nhật
   - Đã xác minh:
     - `docs/github-apps.md` có 11 mục, theo đúng các bước đã làm với ba app;
-    - `integration-guide.md` có thêm `source`, `terminal`, `v-dev pack`, mục 13 "App hiển thị thế nào trong V-Launcher";
+    - `integration-guide.md` có thêm `source`, `terminal`, `v-dev pack`, mục 13 "App hiển thị thế nào trong VietLauncher";
     - README bước 6 có thêm mục 9 và 10; CHANGELOG có mục "Chưa phát hành".
 
 ## 4. Trang chi tiết app (`launcher`, `developer-portal`)

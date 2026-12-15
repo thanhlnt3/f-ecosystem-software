@@ -7,11 +7,11 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>V-Builder</string>
+  <string>VietBuilder</string>
   <key>CFBundleName</key>
-  <string>V-Builder</string>
+  <string>VietBuilder</string>
   <key>CFBundleExecutable</key>
-  <string>v-builder</string>
+  <string>vietbuilder</string>
   <key>CFBundleIdentifier</key>
   <string>io.github.thanhlnt3.f-builder</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -43,7 +43,7 @@
   <key>NSRequiresAquaSystemAppearance</key>
   <false/>
   <key>NSHumanReadableCopyright</key>
-  <string>Copyright (c) 2026 V-Eco contributors. Based on V-Builder by the ArtCraft team. MIT OR Apache-2.0.</string>
+  <string>Copyright (c) 2026 V-Eco contributors. Based on VietBuilder by the ArtCraft team. MIT OR Apache-2.0.</string>
 
 </dict>
 </plist>

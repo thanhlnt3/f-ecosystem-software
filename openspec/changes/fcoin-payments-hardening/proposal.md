@@ -53,5 +53,5 @@ Không đổi: giới hạn đổi tỷ giá 20% mỗi lần (quyết định c�
 ## Impact
 
 - `services/feco-server`: `payments.rs`, `payments_web.rs`, `wallet.rs`, `wallet_web.rs`, `store_web.rs`, `entitlements.rs`, `admin.rs`, `i18n*.rs`, `templates/` (lịch sử thanh toán, trang hoàn tiền, trang app), `errors.rs`.
-- API: `POST /v1/wallet/purchases` bắt buộc `expected_price` (V-Launcher và app di động đã gửi từ 1.6.0); `402` có thêm hai trường. Tài liệu `/developer/docs` và `design.md` R10 cập nhật.
+- API: `POST /v1/wallet/purchases` bắt buộc `expected_price` (VietLauncher và app di động đã gửi từ 1.6.0); `402` có thêm hai trường. Tài liệu `/developer/docs` và `design.md` R10 cập nhật.
 - Không có migration mới, không thêm thư viện.

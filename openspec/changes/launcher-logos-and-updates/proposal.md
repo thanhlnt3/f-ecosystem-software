@@ -2,9 +2,9 @@
 
 ## Why
 
-Chủ dự án muốn bốn việc cho V-Launcher và web:
+Chủ dự án muốn bốn việc cho VietLauncher và web:
 
-1. **Logo.** App nào cũng có logo, nhận ra ngay ở launcher và V-Store. Logo lấy từ repo của app nếu có, nếu không thì tự thiết kế. V-Launcher có logo riêng, cách điệu theo nhận diện của Tập đoàn FPT.
+1. **Logo.** App nào cũng có logo, nhận ra ngay ở launcher và V-Store. Logo lấy từ repo của app nếu có, nếu không thì tự thiết kế. VietLauncher có logo riêng, cách điệu theo nhận diện của Tập đoàn FPT.
 2. **Cửa sổ.** Cửa sổ con của launcher (Cài đặt, chi tiết app) hiện ở giữa màn hình và là cửa sổ chặn. Launcher khi mở cũng nằm giữa màn hình.
 3. **Đồng bộ tính năng.** Launcher và web có cùng tính năng.
 4. **Gợi ý cập nhật.** Launcher phát hiện phiên bản mới của các app con nó quản lý và gợi ý người dùng cập nhật.
@@ -25,7 +25,7 @@ Hiện trạng:
 - **Logo trong môi trường dev**:
   - bottom, kibi, eframe template: lấy từ repo gốc (đã được chủ dự án cho phép tải);
   - Ghi chú, Bấm giờ: V-Eco tự thiết kế.
-- **Logo V-Launcher**: chữ F nghiêng ghép từ ba thanh cam, xanh lá, xanh dương. Logo dùng làm:
+- **Logo VietLauncher**: chữ F nghiêng ghép từ ba thanh cam, xanh lá, xanh dương. Logo dùng làm:
   - biểu tượng cửa sổ;
   - logo thanh bên;
   - biểu tượng trang web (`/favicon.svg`) và logo thanh trên cùng của web.
@@ -61,5 +61,5 @@ Không có.
   - `catalog::icon`, `catalog::library`;
   - các route `/store/{id}/icon.png`, `/library`, `/favicon.svg`;
   - `veco-catalog add-app` hiểu trường `icon_file`.
-- V-Launcher: logo, cửa sổ, gợi ý cập nhật, menu web; thêm crate `png` (đã có trong cây phụ thuộc của eframe).
+- VietLauncher: logo, cửa sổ, gợi ý cập nhật, menu web; thêm crate `png` (đã có trong cây phụ thuộc của eframe).
 - `assets/logos/`: logo và nguồn gốc. `scripts/dev-apps.sh icons`.

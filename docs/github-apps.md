@@ -1,7 +1,7 @@
 # Đưa app mã nguồn mở từ GitHub vào V-Eco
 
 Hướng dẫn này dành cho người muốn đưa một app mã nguồn mở có sẵn (thường là trên GitHub) vào
-V-Store, để người dùng cài và mở bằng V-Launcher. App đi qua đúng quy trình như mọi app con khác:
+V-Store, để người dùng cài và mở bằng VietLauncher. App đi qua đúng quy trình như mọi app con khác:
 manifest, nộp gói, kiểm duyệt, ký TUF. Phần khác biệt nằm ở ba chỗ:
 - dựng từ mã nguồn của người khác;
 - giữ giấy phép gốc;
@@ -26,7 +26,7 @@ Ví dụ xuyên suốt là ba app mã nguồn mở từng có trong danh mục d
 4. [Đóng gói kèm giấy phép gốc](#4-đóng-gói-kèm-giấy-phép-gốc)
 5. [Viết manifest](#5-viết-manifest)
 6. [Ký mã, kiểm tra và nộp](#6-ký-mã-kiểm-tra-và-nộp)
-7. [Kiểm duyệt và hiển thị trong V-Launcher](#7-kiểm-duyệt-và-hiển-thị-trong-v-launcher)
+7. [Kiểm duyệt và hiển thị trong VietLauncher](#7-kiểm-duyệt-và-hiển-thị-trong-vietlauncher)
 8. [Cập nhật khi dự án gốc ra bản mới](#8-cập-nhật-khi-dự-án-gốc-ra-bản-mới)
 9. [Thêm đăng nhập V-Eco vào app (tùy chọn)](#9-thêm-đăng-nhập-v-eco-vào-app-tùy-chọn)
 10. [Thử trên máy dev bằng một lệnh](#10-thử-trên-máy-dev-bằng-một-lệnh)
@@ -140,7 +140,7 @@ App cửa sổ (eframe template): bỏ `terminal`, các trường còn lại tư
 
 Giải thích các trường:
 - **`source`**:
-  - hiện thành nút "Mã nguồn" trong V-Launcher và V-Store;
+  - hiện thành nút "Mã nguồn" trong VietLauncher và V-Store;
   - bật kiểm tra giấy phép gốc trong gói;
   - là nơi người duyệt đối chiếu giấy phép.
 - **`terminal = true`**:
@@ -150,7 +150,7 @@ Giải thích các trường:
   - người dùng không thấy màn hình đồng ý;
   - target TUF không có `client_id`;
   - launcher mở app mà không xin mã khởi chạy.
-- **`category`**: nên dùng một mã sau để V-Launcher gom nhóm và hiện tên tiếng Việt:
+- **`category`**: nên dùng một mã sau để VietLauncher gom nhóm và hiện tên tiếng Việt:
 
   | Mã | Tên hiển thị |
   |---|---|
@@ -183,7 +183,7 @@ v-dev pack     --manifest f-app.toml --package build/ --out dist/
 v-dev publish  --manifest f-app.toml --package dist/
 ```
 
-## 7. Kiểm duyệt và hiển thị trong V-Launcher
+## 7. Kiểm duyệt và hiển thị trong VietLauncher
 
 Ngoài các bước kiểm duyệt thường (quét mã độc, chữ ký mã, quyền), người duyệt:
 - mở liên kết `source`;
@@ -194,7 +194,7 @@ Sau khi phát hành, máy chủ ký vào metadata TUF của phiên bản các th
 - mô tả ngắn, nhóm, `source`, `terminal`: lấy từ manifest;
 - tên nhà phát triển: lấy từ danh mục.
 
-V-Launcher chỉ hiện thông tin từ metadata đã ký này. Ngoài ra, máy chủ còn ký giới thiệu,
+VietLauncher chỉ hiện thông tin từ metadata đã ký này. Ngoài ra, máy chủ còn ký giới thiệu,
 `features`, `website`, `release_notes`, giấy phép và thời điểm phát hành, để launcher dựng trang
 chi tiết của app:
 - **Thư viện và Cửa hàng**, ở bố cục lưới hoặc danh sách: biểu tượng chữ cái đầu, tên, nhà phát triển, nhóm, mô tả ngắn;
@@ -243,7 +243,7 @@ Script làm lần lượt các việc sau:
 4. ký vào kho TUF dev;
 5. ghi app vào danh mục V-Store dev.
 
-Mở lại V-Launcher dev (hoặc bấm Đồng bộ) để thấy app trong Cửa hàng. Script chỉ dành cho dev. Bản phát hành thật luôn đi qua `v-dev`, kiểm duyệt, và máy chủ ký.
+Mở lại VietLauncher dev (hoặc bấm Đồng bộ) để thấy app trong Cửa hàng. Script chỉ dành cho dev. Bản phát hành thật luôn đi qua `v-dev`, kiểm duyệt, và máy chủ ký.
 
 ## 11. Danh sách kiểm tra
 

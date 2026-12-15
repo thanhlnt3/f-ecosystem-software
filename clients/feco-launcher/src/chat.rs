@@ -1,5 +1,5 @@
-//! Tin nhắn trong V-Launcher (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong
-//! V-Launcher", design C3 và C4).
+//! Tin nhắn trong VietLauncher (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong
+//! VietLauncher", design C3 và C4).
 //!
 //! Mô-đun này chỉ có phần không cần giao diện, để kiểm thử được không cần mạng:
 //!

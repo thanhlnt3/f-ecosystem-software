@@ -75,7 +75,7 @@ Callback của OIDC đi thẳng tới Kratos, không qua bước gửi biểu m�
 - không ghi thân yêu cầu hay phản hồi vào log, vì trong đó có client secret và token;
 - không cần CSRF (không dùng cookie); vẫn qua giới hạn yêu cầu theo IP.
 
-Hydra trỏ `token_endpoint` của tài liệu discovery về đây: `webfinger.oidc_discovery.token_url`, triển khai thật đặt bằng `WEBFINGER_OIDC_DISCOVERY_TOKEN_URL`. Ai dùng thư viện OIDC chuẩn (V-Launcher di động qua AppAuth, V-SDK, Mentor, app bên thứ ba) tự đi qua V-Eco. V-Launcher máy tính tự ghép đường dẫn, nên đổi sang `{máy chủ V-Eco}/oauth2/token`. Gọi thẳng Hydra vẫn chạy; xem T3 cho trường hợp này.
+Hydra trỏ `token_endpoint` của tài liệu discovery về đây: `webfinger.oidc_discovery.token_url`, triển khai thật đặt bằng `WEBFINGER_OIDC_DISCOVERY_TOKEN_URL`. Ai dùng thư viện OIDC chuẩn (VietLauncher di động qua AppAuth, V-SDK, Mentor, app bên thứ ba) tự đi qua V-Eco. VietLauncher máy tính tự ghép đường dẫn, nên đổi sang `{máy chủ V-Eco}/oauth2/token`. Gọi thẳng Hydra vẫn chạy; xem T3 cho trường hợp này.
 
 Ghi chú: đây chỉ là chuyển tiếp. Mọi xử lý OAuth (kiểm client, PKCE, xoay vòng, thu hồi chuỗi) vẫn do Hydra làm.
 

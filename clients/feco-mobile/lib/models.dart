@@ -127,7 +127,7 @@ class LibraryItem {
   final String? webUrl;
   final bool updateAvailable;
 
-  /// App máy tính có bản mới (cập nhật bằng V-Launcher trên máy tính). App web luôn mở bản mới
+  /// App máy tính có bản mới (cập nhật bằng VietLauncher trên máy tính). App web luôn mở bản mới
   /// nhất nên không tính (thay đổi app-update-notices, design U5).
   bool get desktopUpdate => updateAvailable && webUrl == null;
 

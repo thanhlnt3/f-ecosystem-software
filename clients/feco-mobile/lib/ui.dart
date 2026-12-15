@@ -22,7 +22,7 @@ class FecoApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: state,
     builder: (context, _) => MaterialApp(
-      title: 'V-Launcher',
+      title: 'VietLauncher',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: brandTeal),
@@ -754,7 +754,7 @@ class AccountPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    a?.name ?? 'V-Launcher',
+                    a?.name ?? 'VietLauncher',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   if (a != null)

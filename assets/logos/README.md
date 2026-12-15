@@ -1,8 +1,8 @@
 # Logo
 
-Logo của V-Launcher và các app trong danh mục dev. Logo của ThesisAI, Ghi chú, Bấm giờ, kibi, bottom và eframe template đã gỡ cùng các app đó (thay đổi remove-store-apps).
+Logo của VietLauncher và các app trong danh mục dev. Logo của ThesisAI, Ghi chú, Bấm giờ, kibi, bottom và eframe template đã gỡ cùng các app đó (thay đổi remove-store-apps).
 
-- V-Launcher hiện logo app trong Thư viện, Cửa hàng và cửa sổ chi tiết.
+- VietLauncher hiện logo app trong Thư viện, Cửa hàng và cửa sổ chi tiết.
 - V-Store trên web hiện logo ở `/store/{id}/icon.png`.
 
 Logo được nhúng (PNG 128 px, mã hóa base64) vào metadata TUF đã ký và vào danh mục.
@@ -15,7 +15,7 @@ Các tệp `*-256.png` và `*-128.png` được vẽ lại từ tệp gốc:
 - SVG: dùng Chrome headless;
 - PNG: thu nhỏ bằng System.Drawing của .NET (lần vẽ lại cho tên V-Eco), trước đó bằng Pillow.
 
-## Logo V-Launcher
+## Logo VietLauncher
 
 Chữ V ghép từ ba thanh màu: xanh dương, cam, xanh lá (trước khi đổi tên thành V-Eco là chữ F). Logo chỉ lấy cảm hứng từ bộ ba màu của Tập đoàn FPT, không dùng lại hình hay chữ trong logo FPT.
 

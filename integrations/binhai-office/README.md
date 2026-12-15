@@ -24,7 +24,7 @@ Bản này chạy hoàn toàn trong trình duyệt:
 
 Trong V-Eco, BinhAI Office là **app web**:
 - V-Store có trang BinhAI Office với nút "Mở ứng dụng web";
-- V-Launcher máy tính và điện thoại mở app bằng trình duyệt.
+- VietLauncher máy tính và điện thoại mở app bằng trình duyệt.
 
 ## Dựng từ mã nguồn
 
@@ -54,7 +54,7 @@ integrations/binhai-office/build.sh ~/.feco-dev-ext/binhai-office/site --verify-
    scripts/dev-apps.sh binhai
    ```
 
-3. Trong V-Launcher, mở Cửa hàng, chọn BinhAI Office, bấm "Thêm" rồi "Mở".
+3. Trong VietLauncher, mở Cửa hàng, chọn BinhAI Office, bấm "Thêm" rồi "Mở".
 
 ## Quét bảo mật và giấy phép
 

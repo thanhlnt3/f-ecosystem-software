@@ -22,9 +22,9 @@ Web:
 
 Launcher:
 - Giải mã PNG bằng crate `png` (RGBA 8 bit) thành texture egui, mỗi app một lần.
-- Logo V-Launcher nhúng trong tệp chạy.
+- Logo VietLauncher nhúng trong tệp chạy.
 
-## G2. Logo V-Launcher
+## G2. Logo VietLauncher
 
 Chữ F nghiêng ghép từ ba hình bình hành màu cam (`#f37021`), xanh lá (`#2fb34b`), xanh dương (`#1e88e5`) trên nền xanh đậm bo góc. Thêm một tia nhỏ gợi việc "khởi chạy".
 
@@ -59,4 +59,4 @@ Logo chỉ lấy cảm hứng từ bộ ba màu, không chép hình khối hay c
 | Hồ sơ, vai trò, dự án, đơn xây app | menu "V-Eco trên web" | trang tương ứng |
 | Cổng nhà phát triển, bảng quản trị | lối tắt theo vai trò | trang tương ứng |
 
-Cài, mở, gỡ app chỉ làm được trên máy có launcher. Web báo "Mở V-Launcher để cập nhật".
+Cài, mở, gỡ app chỉ làm được trên máy có launcher. Web báo "Mở VietLauncher để cập nhật".

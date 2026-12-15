@@ -23,7 +23,7 @@ esac
 rm -rf "$out" "$out.zip"
 mkdir -p "$out/bin" "$out/sdk/c/include" "$out/sdk/c/lib" "$out/docs" "$out/notices" "$out/sbom"
 
-for bin in v-launcher veco-server veco-catalog v-dev veco-tuf; do
+for bin in vietlauncher veco-server veco-catalog v-dev veco-tuf; do
   cp "$build/$bin$exe" "$out/bin/"
 done
 

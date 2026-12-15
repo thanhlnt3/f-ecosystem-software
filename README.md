@@ -1,22 +1,24 @@
 # V-EcoSystem-Software (V-Eco)
 
-Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**V-Builder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
+Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**VietBuilder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.25.1** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
+> **Phiên bản 1.25.3** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
+> - **Tên mới VietLauncher, VietBuilder (1.25.3)**: V-Launcher đổi thành VietLauncher (máy tính, web, điện thoại), V-Builder đổi thành VietBuilder; tệp chương trình `vietlauncher`, `vietbuilder`, `vietbuilder-cli`. Đăng nhập, app đã cài, dự án và cấu hình MCP giữ nguyên.
+> - **VietPDF thay VPdf, ẩn hết V-Coin (1.25.2)**: kho ứng dụng có VietPDF (Viện QACI, xem, sửa, ký PDF tiếng Việt trên Windows, chạy offline), đã quét bảo mật trước khi gộp; VPdf rời kho. Khi V-Coin tạm ẩn, bảng quản trị cũng không còn mục Ví V-Coin.
 > - **Thanh toán an toàn hơn (1.25.1)**: hoàn đủ tiền đơn mua app thì thu lại app và giấy phép; không tách nhỏ lệnh hoàn để né người duyệt thứ hai; không mất tiền cọc khi hủy đơn đúng lúc đang ghi nhận thanh toán; khoản đã thu mà ghi nhận dừng giữa chừng (ví dụ MoMo) được tự làm nốt; đơn mua app theo giá cũ không trả được sau khi đổi giá.
 > - **Đề xuất tích hợp app (1.25.0)**: lập trình viên, công ty gửi đề xuất tích hợp app qua repo công khai GitHub/GitLab.com hoặc tệp zip; máy chủ quét bảo mật (bí mật lộ, lỗ hổng thư viện, mã đáng ngờ), kiểm tra giấy phép, mã app và tên; người có vai trò **Duyệt tích hợp** duyệt ở `/admin/integrations` và app được tạo trong Developer Portal.
-> - **Tên mới V-Eco (1.24.1)**: hệ sinh thái đổi tên từ F-Eco thành V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK thành V-Launcher, V-Builder, V-Store, V-Coin, V-SDK, logo mới chữ V. Tệp chương trình đổi tên: `veco-server`, `veco-catalog`, `veco-tuf`, `v-launcher`, `v-dev`, `v-builder`, `v-builder-cli`. Biến môi trường `FECO_*`, tên gói Cargo (`cargo run -p feco-server`), đăng nhập đã lưu, app đã cài và dự án V-Builder giữ nguyên.
-> - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong V-Launcher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
-> - **V-Coin đang tạm ẩn** trên web, V-Launcher và điện thoại (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
+> - **Tên mới V-Eco (1.24.1)**: hệ sinh thái đổi tên từ F-Eco thành V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK thành VietLauncher, VietBuilder, V-Store, V-Coin, V-SDK, logo mới chữ V. Tệp chương trình đổi tên: `veco-server`, `veco-catalog`, `veco-tuf`, `vietlauncher`, `v-dev`, `vietbuilder`, `vietbuilder-cli`. Biến môi trường `FECO_*`, tên gói Cargo (`cargo run -p feco-server`), đăng nhập đã lưu, app đã cài và dự án VietBuilder giữ nguyên.
+> - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong VietLauncher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
+> - **V-Coin đang tạm ẩn** trên web, VietLauncher, điện thoại và bảng quản trị (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
 > - Tài khoản: đăng ký, xác minh email, đăng nhập, chống dò mật khẩu, xác thực hai lớp (TOTP, mã khôi phục), thiết bị đang đăng nhập, khôi phục mật khẩu, xóa tài khoản sau 30 ngày chờ.
 > - Đăng nhập một lần cho app con qua OAuth 2.0/OIDC, màn hình đồng ý theo scope, API `/v1/me`, trang ứng dụng đã kết nối, thu hồi quyền, webhook, xuất dữ liệu cá nhân.
-> - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như V-Launcher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
+> - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như VietLauncher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
 > - Trang trạng thái công khai (`/status`, `/status.json`), diễn tập sao lưu và khôi phục (`scripts/backup-drill.sh`), kiểm thử tải `/v1/me` ([biên bản](docs/reports/2026-11-15-performance.md)).
 > - Bảo mật: HSTS và header bảo vệ, mã hóa dữ liệu nhạy cảm khi lưu (AES-256-GCM), giới hạn tần suất, nhật ký kiểm toán chỉ ghi thêm, cảnh báo đăng nhập từ thiết bị mới. Quy trình xử lý sự cố: [`docs/security/incident-response.md`](docs/security/incident-response.md).
 > - Chuỗi tin cậy cho gói cài đặt theo TUF (dùng `tough`): ký phiên bản đã duyệt, thu hồi tới launcher trong 1 giờ, chặn gói hoặc metadata bị sửa, rollback, đóng băng; xoay khóa targets và root (ngưỡng 2/3). Công cụ `veco-tuf`, quy trình giữ khóa: [`docs/security/tuf-keys.md`](docs/security/tuf-keys.md).
-> - V-Launcher (Rust + egui):
+> - VietLauncher (Rust + egui):
 >   - đăng nhập qua trình duyệt, nhớ đăng nhập qua khởi động lại máy;
 >   - cài, cập nhật, quay lại, gỡ app con có xác minh TUF; chạy được khi ngoại tuyến; chặn phiên bản bị thu hồi;
 >   - mở app con bằng mã khởi chạy dùng một lần; mở app chạy trong terminal ở cửa sổ riêng;
@@ -34,23 +36,23 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > - Kiểm duyệt: hàng đợi kiểm tra tự động (quét mã độc bằng engine chữ ký của V-Eco và ClamAV, chữ ký mã, kiến trúc, packer), quy tắc duyệt thủ công hay tự động, chính sách nội dung (`/policy/content`), từ chối kèm điều khoản và cách sửa, kháng nghị, gỡ khẩn cấp, quét lại 7 ngày (cả gói lẫn lỗ hổng thư viện trong mã nguồn đã nộp; lỗ hổng mới được báo cho nhà phát triển và hiện ở mục "Cảnh báo kiểm duyệt" của trang Hàng chờ duyệt).
 > - V-SDK cho Rust, C (ABI ổn định), Python và TypeScript/Node.js: đăng nhập bằng mã khởi chạy của launcher hoặc qua trình duyệt (PKCE), tự làm mới token, `/v1/me`, kiểm tra quyền sử dụng (`/v1/entitlements`), báo lỗi khi chạy, kiểm chữ ký webhook. App dùng thư viện OIDC chuẩn không cần V-SDK. Mã lỗi thống nhất, liệt kê ở `/developer/docs`.
 >
-> - Đơn xây app theo yêu cầu (`/orders`): gửi yêu cầu kèm tệp (tối đa 200 MB) và chấp nhận Điều khoản dịch vụ xây app (bản nháp), báo giá theo mốc (đặt cọc ≤ 30%, hạn 7 ngày, đề nghị điều chỉnh), bàn giao từng mốc dưới dạng app riêng tư trong V-Launcher, nghiệm thu, lượt sửa miễn phí, tự nghiệm thu sau 14 ngày, tin nhắn kèm tệp, hủy đơn, tranh chấp, tải bàn giao cuối khi đã trả đủ.
+> - Đơn xây app theo yêu cầu (`/orders`): gửi yêu cầu kèm tệp (tối đa 200 MB) và chấp nhận Điều khoản dịch vụ xây app (bản nháp), báo giá theo mốc (đặt cọc ≤ 30%, hạn 7 ngày, đề nghị điều chỉnh), bàn giao từng mốc dưới dạng app riêng tư trong VietLauncher, nghiệm thu, lượt sửa miễn phí, tự nghiệm thu sau 14 ngày, tin nhắn kèm tệp, hủy đơn, tranh chấp, tải bàn giao cuối khi đã trả đủ.
 >
 > - Thanh toán qua ZaloPay (sandbox): chọn VietQR, thẻ ATM, ví ZaloPay hoặc thẻ quốc tế trên trang của cổng (V-Eco không nhận số thẻ), callback có chữ ký, truy vấn chủ động khi quá 15 phút, không thu hai lần, hoàn tiền (một phần, từ 10 triệu cần hai người duyệt), hóa đơn (bản nháp, chờ nhà cung cấp hóa đơn điện tử), lịch sử thanh toán, đối soát hằng ngày.
 >
 > - Thanh toán còn qua VNPAY (QR, thẻ ATM, thẻ quốc tế) và MoMo (ví); hóa đơn điện tử qua MISA meInvoice khi cấu hình (chưa có tài khoản thử).
-> - Bảng quản trị (`/admin`) với 5 vai trò, bắt buộc passkey hoặc khóa bảo mật; thông báo qua email và trung tâm thông báo trên web và trong V-Launcher, tắt được loại tùy chọn, hủy đăng ký không cần đăng nhập.
+> - Bảng quản trị (`/admin`) với 5 vai trò, bắt buộc passkey hoặc khóa bảo mật; thông báo qua email và trung tâm thông báo trên web và trong VietLauncher, tắt được loại tùy chọn, hủy đăng ký không cần đăng nhập.
 >
-> - Ví V-Coin (nạp, rút, mua app, thống kê), vai trò người dùng có duyệt, dự án phần mềm (hồ sơ nhận việc, hợp đồng, ký quỹ), tin nhắn giữa khách hàng và nhà phát triển (web, V-Launcher, điện thoại).
-> - Bảng quản trị: tài khoản quản trị viên mặc định luôn có sẵn; mọi danh sách quản trị có tìm kiếm, lọc trạng thái và khoảng ngày, sắp xếp theo thời gian hoặc người gửi, dùng chung trên web, V-Launcher và điện thoại.
-> - Thông báo có bản cập nhật app trên web, V-Launcher và điện thoại; V-Launcher tự cập nhật chính nó qua TUF.
+> - Ví V-Coin (nạp, rút, mua app, thống kê), vai trò người dùng có duyệt, dự án phần mềm (hồ sơ nhận việc, hợp đồng, ký quỹ), tin nhắn giữa khách hàng và nhà phát triển (web, VietLauncher, điện thoại).
+> - Bảng quản trị: tài khoản quản trị viên mặc định luôn có sẵn; mọi danh sách quản trị có tìm kiếm, lọc trạng thái và khoảng ngày, sắp xếp theo thời gian hoặc người gửi, dùng chung trên web, VietLauncher và điện thoại.
+> - Thông báo có bản cập nhật app trên web, VietLauncher và điện thoại; VietLauncher tự cập nhật chính nó qua TUF.
 > - Quét mã nguồn app con khi nộp và quét lại mỗi 7 ngày (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev); app bên ngoài được quét tường minh trước khi tích hợp và quét lại mỗi tuần.
 > - App tích hợp sẵn trong kho dev: BinhAI Office (app web), Mentor (web và desktop), VietPDF (desktop Windows).
-> - V-Launcher di động (Flutter, Android và iOS) đồng hành với bản desktop.
-> - V-Launcher desktop chạy trên Windows, macOS và Linux; trên Linux, đăng nhập được lưu trong Secret Service (GNOME Keyring, KWallet, KeePassXC) từ 1.21.0.
+> - VietLauncher di động (Flutter, Android và iOS) đồng hành với bản desktop.
+> - VietLauncher desktop chạy trên Windows, macOS và Linux; trên Linux, đăng nhập được lưu trong Secret Service (GNOME Keyring, KWallet, KeePassXC) từ 1.21.0.
 > - Gửi email xác minh và thông báo tới hòm thư thật qua SMTP (ví dụ Gmail) ở máy dev.
-> - Giao diện mới (1.20.0): trang chào cho người chưa đăng nhập trên web; V-Launcher mặc định phong cách Trang nhã, chủ đề sáng, ô lưới lớn, có phần "Không gian của bạn" với số app đã cài và số bản cập nhật; bảng màu xanh lục lam chung cho web, desktop và điện thoại.
-> - V-Builder theo giao diện V-Launcher (1.22.0): mặc định chủ đề sáng, cùng bảng màu, bo góc Trang nhã, nút chính màu V-Eco. V-Builder dùng phông hệ thống như V-Launcher (Segoe UI trên Windows), nên chữ tiếng Việt có dấu hiện đủ và đều nét; đặt `F_BUILDER_UI_FONT=<đường dẫn .ttf>` để chọn phông khác.
+> - Giao diện mới (1.20.0): trang chào cho người chưa đăng nhập trên web; VietLauncher mặc định phong cách Trang nhã, chủ đề sáng, ô lưới lớn, có phần "Không gian của bạn" với số app đã cài và số bản cập nhật; bảng màu xanh lục lam chung cho web, desktop và điện thoại.
+> - VietBuilder theo giao diện VietLauncher (1.22.0): mặc định chủ đề sáng, cùng bảng màu, bo góc Trang nhã, nút chính màu V-Eco. VietBuilder dùng phông hệ thống như VietLauncher (Segoe UI trên Windows), nên chữ tiếng Việt có dấu hiện đủ và đều nét; đặt `F_BUILDER_UI_FONT=<đường dẫn .ttf>` để chọn phông khác.
 > - Thanh toán và V-Coin chắc chắn hơn (1.23.0): lịch sử thanh toán có lệnh nạp V-Coin; Tài chính ghi kết quả đối chiếu cho lệnh hoàn chưa rõ kết quả; lệnh nạp quá 30 phút tự hủy; mua app trừ V-Coin và cấp quyền trong cùng một giao dịch, thiếu V-Coin thì báo số còn thiếu kèm liên kết nạp.
 >
 > Chưa có: máy ảo chạy thử app, môi trường sandbox, tên miền email (SPF, DKIM, DMARC), tài khoản thử của VNPAY, MoMo, MISA. Chưa dùng được cho người dùng cuối.
@@ -66,7 +68,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
   - [3. Chạy veco-server](#3-chạy-feco-server)
   - [4. Dùng thử tài khoản](#4-dùng-thử-tài-khoản)
   - [5. Dùng thử đăng nhập một lần với app mẫu](#5-dùng-thử-đăng-nhập-một-lần-với-app-mẫu)
-  - [6. Dùng thử V-Launcher](#6-dùng-thử-v-launcher)
+  - [6. Dùng thử VietLauncher](#6-dùng-thử-vietlauncher)
   - [7. Dùng thử cổng nhà phát triển](#7-dùng-thử-cổng-nhà-phát-triển)
   - [8. Viết app con bằng V-SDK](#8-viết-app-con-bằng-v-sdk)
   - [9. Dùng thử đơn xây app](#9-dùng-thử-đơn-xây-app)
@@ -88,19 +90,19 @@ Mỗi bản phát hành trên [GitHub Releases](https://github.com/thanhlnt3/f-e
 
 | Tệp | Hệ điều hành | Nội dung |
 |---|---|---|
-| `feco-<phiên bản>-x86_64-pc-windows-msvc.zip` | Windows 10/11, x64 | V-Launcher, máy chủ và công cụ (`bin/*.exe`), V-SDK, cấu hình hạ tầng mẫu, tài liệu |
+| `feco-<phiên bản>-x86_64-pc-windows-msvc.zip` | Windows 10/11, x64 | VietLauncher, máy chủ và công cụ (`bin/*.exe`), V-SDK, cấu hình hạ tầng mẫu, tài liệu |
 | `feco-<phiên bản>-aarch64-apple-darwin.zip` | macOS trên chip Apple (M1 trở lên) | Như trên, bản macOS. Chưa có bản cho Mac chip Intel |
-| `feco-<phiên bản>-x86_64-unknown-linux-gnu.zip` | Linux x64 (glibc) | Như trên, bản Linux. V-Launcher cần Secret Service để lưu đăng nhập (xem mục [Linux](#linux)) |
-| `feco-mobile-<phiên bản>.apk` | Android 10+ | V-Launcher di động, bản thử (xem mục [Điện thoại](#điện-thoại)) |
-| `feco-mobile-<phiên bản>-ios-simulator.zip` | iOS Simulator trên macOS | V-Launcher di động cho trình giả lập iOS |
-| `mentor-<phiên bản>-windows-x64.zip` | Windows x64 | App desktop Mentor, cài qua V-Launcher |
+| `feco-<phiên bản>-x86_64-unknown-linux-gnu.zip` | Linux x64 (glibc) | Như trên, bản Linux. VietLauncher cần Secret Service để lưu đăng nhập (xem mục [Linux](#linux)) |
+| `feco-mobile-<phiên bản>.apk` | Android 10+ | VietLauncher di động, bản thử (xem mục [Điện thoại](#điện-thoại)) |
+| `feco-mobile-<phiên bản>-ios-simulator.zip` | iOS Simulator trên macOS | VietLauncher di động cho trình giả lập iOS |
+| `mentor-<phiên bản>-windows-x64.zip` | Windows x64 | App desktop Mentor, cài qua VietLauncher |
 | `SHA256SUMS.txt` | | Mã băm SHA-256 của mọi tệp |
 
 Trong mỗi gói desktop:
 
 | Thư mục | Nội dung |
 |---|---|
-| `bin/` | `feco-launcher` (V-Launcher), `veco-server` (máy chủ), `veco-catalog` (quản trị danh mục), `v-dev` (CLI cho nhà phát triển), `veco-tuf` (kho TUF) |
+| `bin/` | `feco-launcher` (VietLauncher), `veco-server` (máy chủ), `veco-catalog` (quản trị danh mục), `v-dev` (CLI cho nhà phát triển), `veco-tuf` (kho TUF) |
 | `sdk/` | V-SDK: C (header và thư viện dựng sẵn), Python, TypeScript, mã nguồn Rust |
 | `infra/` | `docker-compose.yml` và cấu hình Kratos, Hydra để chạy hạ tầng |
 | `docs/`, `notices/`, `sbom/` | Hướng dẫn tích hợp, giấy phép bên thứ ba, SBOM (CycloneDX) |
@@ -129,15 +131,15 @@ Get-FileHash .\feco-1.20.0-x86_64-pc-windows-msvc.zip -Algorithm SHA256
 
 Mỗi tệp phải báo `OK` (Linux, macOS) hoặc mã trùng khớp (Windows). Nếu không khớp, đừng chạy gói đó.
 
-### Kết nối V-Launcher với máy chủ V-Eco
+### Kết nối VietLauncher với máy chủ V-Eco
 
-V-Launcher cần biết máy chủ V-Eco mà nó kết nối. Quản trị viên máy chủ cung cấp các giá trị sau:
+VietLauncher cần biết máy chủ V-Eco mà nó kết nối. Quản trị viên máy chủ cung cấp các giá trị sau:
 
 | Biến | Ý nghĩa |
 |---|---|
 | `FECO_LAUNCHER_SERVER` | Địa chỉ `veco-server`, ví dụ `https://f-eco.example.vn/` |
 | `FECO_LAUNCHER_HYDRA` | Địa chỉ đăng nhập (Hydra) |
-| `FECO_LAUNCHER_CLIENT_ID` | Client ID của V-Launcher |
+| `FECO_LAUNCHER_CLIENT_ID` | Client ID của VietLauncher |
 | `FECO_LAUNCHER_TUF` | Địa chỉ kho TUF chứa các gói app |
 | `FECO_LAUNCHER_TRUSTED_ROOT` | Tệp `root.json` tin cậy của kho TUF |
 
@@ -146,7 +148,7 @@ Mọi địa chỉ phải là HTTPS, trừ khi máy chủ chạy ngay trên máy
 ### Windows
 
 1. Giải nén gói, ví dụ vào `C:\V-Eco`.
-2. Mở PowerShell, đặt các biến ở mục trên, rồi chạy V-Launcher:
+2. Mở PowerShell, đặt các biến ở mục trên, rồi chạy VietLauncher:
 
    ```powershell
    cd C:\V-Eco\feco-1.20.0-x86_64-pc-windows-msvc
@@ -155,7 +157,7 @@ Mọi địa chỉ phải là HTTPS, trừ khi máy chủ chạy ngay trên máy
    $env:FECO_LAUNCHER_CLIENT_ID = "<client-id>"
    $env:FECO_LAUNCHER_TUF = "https://<veco-tuf>/"
    $env:FECO_LAUNCHER_TRUSTED_ROOT = "C:\V-Eco\root.json"
-   .\bin\v-launcher.exe
+   .\bin\vietlauncher.exe
    ```
 
 3. Nếu Windows hiện "Windows protected your PC" (SmartScreen), bấm **More info** rồi **Run anyway**. Chỉ làm vậy sau khi mã băm đã khớp.
@@ -176,11 +178,11 @@ export FECO_LAUNCHER_HYDRA=https://<feco-hydra>/
 export FECO_LAUNCHER_CLIENT_ID=<client-id>
 export FECO_LAUNCHER_TUF=https://<veco-tuf>/
 export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/V-Eco/root.json
-./bin/v-launcher
+./bin/vietlauncher
 ```
 
 - Lệnh `xattr` gỡ dấu "tải từ Internet". Thiếu bước này, macOS báo không mở được vì không xác minh được nhà phát triển (chương trình chưa có Apple Developer ID).
-- Lần đầu đăng nhập, macOS có thể hỏi có cho V-Launcher dùng Keychain không: chọn **Allow** hoặc **Always Allow**. App cài vào `~/Library/Application Support/F-Eco/Launcher`.
+- Lần đầu đăng nhập, macOS có thể hỏi có cho VietLauncher dùng Keychain không: chọn **Allow** hoặc **Always Allow**. App cài vào `~/Library/Application Support/F-Eco/Launcher`.
 
 ### Linux
 
@@ -196,8 +198,8 @@ Trên Linux, gói dùng được cho các phần sau:
 - **Máy chủ và công cụ** (`veco-server`, `veco-catalog`, `veco-tuf`, `v-dev`) chạy đầy đủ. Xem mục [Chạy máy chủ V-Eco từ gói](#chạy-máy-chủ-v-eco-từ-gói).
 - **V-SDK** dùng được cho app con trên Linux (`sdk/c/lib/libfsdk_c.so`, Python, TypeScript).
 - **Web V-Eco và V-Store** dùng được bằng trình duyệt.
-- **V-Launcher** (từ bản 1.21.0) lưu đăng nhập vào **Secret Service**, kho bảo mật chung của Linux. GNOME Keyring (có sẵn trên Ubuntu, Fedora…), KWallet (KDE Plasma 5.97 trở lên) và KeePassXC (bật Secret Service) đều cung cấp dịch vụ này. Kho phải đang chạy và đã mở khóa (thường tự mở khi đăng nhập vào máy).
-  - Máy không có Secret Service (máy chủ không giao diện, trình quản lý cửa sổ tối giản): V-Launcher báo cần cài một trong các ứng dụng trên, và không lưu phiên đăng nhập ra tệp. Cài xong thì bấm **Đăng nhập** lại, không cần mở lại V-Launcher.
+- **VietLauncher** (từ bản 1.21.0) lưu đăng nhập vào **Secret Service**, kho bảo mật chung của Linux. GNOME Keyring (có sẵn trên Ubuntu, Fedora…), KWallet (KDE Plasma 5.97 trở lên) và KeePassXC (bật Secret Service) đều cung cấp dịch vụ này. Kho phải đang chạy và đã mở khóa (thường tự mở khi đăng nhập vào máy).
+  - Máy không có Secret Service (máy chủ không giao diện, trình quản lý cửa sổ tối giản): VietLauncher báo cần cài một trong các ứng dụng trên, và không lưu phiên đăng nhập ra tệp. Cài xong thì bấm **Đăng nhập** lại, không cần mở lại VietLauncher.
   - Thiếu phông chữ có dấu tiếng Việt: cài DejaVu hoặc Noto (`fonts-dejavu-core`, `fonts-noto-core`), hoặc đặt `FECO_LAUNCHER_FONT` tới một tệp `.ttf`.
 
   ```bash
@@ -206,7 +208,7 @@ Trên Linux, gói dùng được cho các phần sau:
   export FECO_LAUNCHER_CLIENT_ID=<client-id>
   export FECO_LAUNCHER_TUF=https://<veco-tuf>/
   export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/V-Eco/root.json
-  ./bin/v-launcher
+  ./bin/vietlauncher
   ```
 
   App con cài vào `~/.local/share/F-Eco/Launcher`. App desktop trong kho hiện chủ yếu có bản Windows; app web (Mentor, BinhAI Office) mở được bằng trình duyệt.
@@ -315,7 +317,7 @@ Lần đầu biên dịch mất vài phút. Khi thấy dòng `veco-server đang 
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.1"}
+# {"status":"ok","environment":"dev","version":"1.25.3"}
 ```
 
 Ở môi trường `dev`, mọi địa chỉ đã có giá trị mặc định trỏ tới hạ tầng ở bước 2, và lược đồ cơ sở dữ liệu được tạo tự động khi khởi động. Xem thêm phần [Cấu hình](#cấu-hình).
@@ -343,7 +345,7 @@ Mở http://127.0.0.1:8080 trong trình duyệt. Khi chưa đăng nhập, trang 
 11. **Đăng nhập bằng Google hoặc GitHub**: nút hiện ở trang đăng nhập và đăng ký khi nhà cung cấp đã được khai báo (mục Cấu hình).
     - Tài khoản mới nhận email đã xác minh từ nhà cung cấp. Email chưa được nhà cung cấp xác minh thì không được dùng.
     - Email trùng một tài khoản có sẵn: V-Eco yêu cầu đăng nhập bằng mật khẩu cũ một lần để liên kết.
-12. **Cảnh báo refresh token bị dùng lại**: khi một refresh token cũ của V-Launcher hay app con được dùng lại, phiên đó bị đăng xuất và bạn nhận email "Phiên đăng nhập … có dấu hiệu bị sao chép" kèm thiết bị và IP.
+12. **Cảnh báo refresh token bị dùng lại**: khi một refresh token cũ của VietLauncher hay app con được dùng lại, phiên đó bị đăng xuất và bạn nhận email "Phiên đăng nhập … có dấu hiệu bị sao chép" kèm thiết bị và IP.
 
 ### 5. Dùng thử đăng nhập một lần với app mẫu
 
@@ -378,9 +380,9 @@ cargo run -p feco-demo-app -- --client-id <client_id đã in ra lần trước>
 cargo run -p feco-demo-app -- --client-id <client_id> --scope "openid profile phone"   # xin thêm scope
 ```
 
-### 6. Dùng thử V-Launcher
+### 6. Dùng thử VietLauncher
 
-V-Launcher (`clients/feco-launcher`) là ứng dụng desktop. Bản dev đọc danh mục từ một kho TUF cục
+VietLauncher (`clients/feco-launcher`) là ứng dụng desktop. Bản dev đọc danh mục từ một kho TUF cục
 bộ mà script dưới đây dựng sẵn. App trong kho được thêm bằng `scripts/dev-apps.sh`: Mentor,
 BinhAI Office, VietPDF (bước 16–18) hoặc app mã nguồn mở từ GitHub (bước 9). Demo App không còn nằm
 trong kho ứng dụng; nó chỉ dùng để thử đăng nhập một lần ở bước 5.
@@ -422,7 +424,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
    scripts/dev-launcher.sh refresh   # timestamp TUF hết hạn sau 1 giờ: chạy lại khi launcher báo metadata hết hạn
    ```
 
-   Thử V-Launcher tự cập nhật: dựng bản release mang số phiên bản mới hơn bản đang chạy, rồi ký nó vào kho dev. V-Launcher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
+   Thử VietLauncher tự cập nhật: dựng bản release mang số phiên bản mới hơn bản đang chạy, rồi ký nó vào kho dev. VietLauncher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
 
    ```bash
    cargo build --release -p feco-launcher
@@ -461,7 +463,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 14. **Thanh bên thu gọn**: bấm nút cạnh logo (hoặc Ctrl+B) để thanh bên chỉ còn icon. Rê chuột lên
     icon để xem tên; số thông báo chưa đọc và số bản cập nhật hiện thành huy hiệu. Launcher nhớ lựa
     chọn này; cửa sổ hẹp hơn 840 px thì thanh bên tự thu gọn.
-15. **V-Launcher di động** (`clients/feco-mobile`, Flutter): ứng dụng đồng hành trên Android 10+ và iOS 18+.
+15. **VietLauncher di động** (`clients/feco-mobile`, Flutter): ứng dụng đồng hành trên Android 10+ và iOS 18+.
     - Năm tab: Ứng dụng của tôi, Cửa hàng (mở app web, xem app desktop), Ví (mua app), Thông báo, Tài khoản.
     - Đăng nhập bằng tài khoản V-Eco qua trình duyệt hệ thống.
     - `scripts/dev-launcher.sh setup` tạo client OAuth di động. Chạy `veco-server` với `FECO_MOBILE_CLIENT_ID` mà script in ra, rồi chạy app trên Android emulator:
@@ -511,7 +513,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
     ```
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn VietPDF → **Cài** → **Mở**. Quét bảo mật và giấy phép: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). Trên Windows, nếu tên thư mục người dùng có `'` hoặc dấu cách, đặt `FECO_EXT_DIR=D:/...` (xem [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
-19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. V-Launcher di động có tab "Tin nhắn" (sáu tab).
+19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. VietLauncher di động có tab "Tin nhắn" (sáu tab).
 
 Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8080/` chỉ ở bản debug; bản release bắt buộc đặt, trừ khi `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, cùng quy tắc), `FECO_LAUNCHER_DATA_DIR` (thư mục dữ liệu), `FECO_LAUNCHER_TRUSTED_ROOT`
@@ -608,7 +610,7 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>" 
 
 ### 8. Viết app con bằng V-SDK
 
-V-SDK (`sdk/`, license MIT OR Apache-2.0) gói gọn đăng nhập và API cho app con. Khi V-Launcher mở
+V-SDK (`sdk/`, license MIT OR Apache-2.0) gói gọn đăng nhập và API cho app con. Khi VietLauncher mở
 app, nó truyền `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL` và `FECO_SERVER_URL`; V-SDK
 đổi mã khởi chạy lấy token. Khi người dùng mở app trực tiếp, V-SDK mở trình duyệt đăng nhập bằng
 PKCE và nhận kết quả ở địa chỉ loopback (mặc định `http://127.0.0.1:47280/callback`, đổi bằng
@@ -679,7 +681,7 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app hoặc client ID> <e
    cargo run -p feco-server --bin veco-catalog -- order-paid <payment-request-id>
    ```
 
-4. Bàn giao một mốc: bản build là một app trong danh mục, đặt riêng tư cho khách **trước** khi phát hành (bước 6 và 7), rồi bàn giao kèm kết quả kiểm tra. App chỉ hiện trong V-Launcher của khách hàng đó.
+4. Bàn giao một mốc: bản build là một app trong danh mục, đặt riêng tư cho khách **trước** khi phát hành (bước 6 và 7), rồi bàn giao kèm kết quả kiểm tra. App chỉ hiện trong VietLauncher của khách hàng đó.
 
    ```bash
    cargo run -p feco-server --bin veco-catalog -- private <app> <email khách>
@@ -712,7 +714,7 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app hoặc client ID> <e
    cargo run -p feco-server --bin veco-catalog -- reconcile                                # đối soát ngày hôm qua
    ```
 
-**Mua app có giá.** Nhà phát triển đặt giá bằng ₫ ở Cổng nhà phát triển (ô "Giá (₫, 0 là miễn phí)"). Trên trang app trong V-Store, người đã đăng nhập bấm **Mua · 49.000 ₫**: máy chủ tạo đơn mua app (`MUA-000001`) rồi chuyển sang cùng trang chọn phương thức như trên. Khi cổng xác nhận đã thu, người mua có app (nhận thông báo và email), mở V-Launcher để cài. Chưa cấu hình cổng nào thì app có giá hiện "Chưa mở bán". Trả hai lần cho cùng app (hai đơn) thì khoản sau được hoàn tự động.
+**Mua app có giá.** Nhà phát triển đặt giá bằng ₫ ở Cổng nhà phát triển (ô "Giá (₫, 0 là miễn phí)"). Trên trang app trong V-Store, người đã đăng nhập bấm **Mua · 49.000 ₫**: máy chủ tạo đơn mua app (`MUA-000001`) rồi chuyển sang cùng trang chọn phương thức như trên. Khi cổng xác nhận đã thu, người mua có app (nhận thông báo và email), mở VietLauncher để cài. Chưa cấu hình cổng nào thì app có giá hiện "Chưa mở bán". Trả hai lần cho cùng app (hai đơn) thì khoản sau được hoàn tự động.
 
 Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; ở dev có thể ghi nhận tay bằng `veco-catalog order-paid <payment-request-id>` (dùng được cho cả đơn xây app và đơn mua app). Thử riêng chữ ký với sandbox thật: đặt `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2` rồi chạy `cargo test -p feco-server --test zalopay_sandbox`.
 
@@ -739,10 +741,10 @@ Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; �
 
    Điều kiện nằm trên địa chỉ trang, ví dụ http://127.0.0.1:8080/admin/orders?q=an&status=all&sort=sender. Danh sách đơn mặc định chỉ hiện đơn đang mở; chọn "Tất cả" để xem cả đơn đã xong hoặc đã hủy.
 
-   Trên V-Launcher, nút **Bảng quản trị** mở menu các mục bạn được vào. Trên điện thoại, tab **Tài khoản** có thẻ **Bảng quản trị**. Cả hai mở trang web tương ứng.
+   Trên VietLauncher, nút **Bảng quản trị** mở menu các mục bạn được vào. Trên điện thoại, tab **Tài khoản** có thẻ **Bảng quản trị**. Cả hai mở trang web tương ứng.
 
    Trình duyệt thường không cho tạo passkey trên địa chỉ `127.0.0.1`. Ở máy dev, đặt `FECO_ADMIN_PASSKEY_OPTIONAL=true` (cùng `FECO_ENV=dev`) để vào bảng quản trị chỉ bằng mật khẩu; mọi trang quản trị sẽ hiện cảnh báo. Biến này làm staging và production từ chối khởi động.
-3. Trung tâm thông báo: http://127.0.0.1:8080/notifications (và tab **Thông báo** trong V-Launcher). Tắt hoặc bật thông báo cập nhật app, gợi ý app, bản tin; email bản tin có liên kết hủy đăng ký không cần đăng nhập.
+3. Trung tâm thông báo: http://127.0.0.1:8080/notifications (và tab **Thông báo** trong VietLauncher). Tắt hoặc bật thông báo cập nhật app, gợi ý app, bản tin; email bản tin có liên kết hủy đăng ký không cần đăng nhập.
 4. Thêm cổng VNPAY, MoMo và hóa đơn điện tử MISA bằng biến môi trường (khóa sandbox của chính bạn, không ghi vào repo): `FECO_VNPAY_TMN_CODE`, `FECO_VNPAY_HASH_SECRET`, `FECO_VNPAY_PAYMENT_URL`; `FECO_MOMO_PARTNER_CODE`, `FECO_MOMO_ACCESS_KEY`, `FECO_MOMO_SECRET_KEY`, `FECO_MOMO_ENDPOINT`; `FECO_MISA_CLIENT_ID`, `FECO_MISA_CLIENT_SECRET`, `FECO_MISA_TAX_CODE`, `FECO_MISA_USERNAME`, `FECO_MISA_PASSWORD`, `FECO_MISA_INV_SERIES`, `FECO_MISA_VAT_RATE`. Cổng gọi callback về `FECO_PAYMENT_CALLBACK_BASE` (địa chỉ công khai, ví dụ tunnel).
 5. Kiểm tên miền gửi email: `cargo run -p feco-server --bin veco-catalog -- mail-dns <tên miền> <selector DKIM>`. Production chỉ nhận `FECO_SMTP_URL` dạng `smtps://` hoặc `smtp://...?tls=starttls`.
 
@@ -750,7 +752,7 @@ Không có khóa ZaloPay thì trang thanh toán báo chưa cấu hình cổng; �
 
 V-Coin là đơn vị thanh toán chỉ dùng trong V-Eco. Tỷ giá ban đầu là 1 V-Coin = 1.000 ₫; quản trị viên Tài chính đổi được tỷ giá.
 
-> V-Coin đang tạm ẩn. Để dùng thử ví, mua app bằng V-Coin và ký quỹ dự án ở mục này, chạy `veco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá chỉ bán bằng ₫ qua cổng thanh toán (bước 10), trang dự án ghi "Ký quỹ đang tạm đóng"; trang quản trị Ví V-Coin vẫn mở cho Tài chính để xử lý lệnh rút, lệnh hoàn đang chờ.
+> V-Coin đang tạm ẩn. Để dùng thử ví, mua app bằng V-Coin và ký quỹ dự án ở mục này, chạy `veco-server` với `FECO_FCOIN=true`. Khi ẩn, `/wallet` trả 404, app có giá chỉ bán bằng ₫ qua cổng thanh toán (bước 10), trang dự án ghi "Ký quỹ đang tạm đóng"; bảng quản trị không có mục Ví V-Coin và `/admin/wallet` trả 404. Lệnh rút, lệnh cấp V-Coin đang chờ được giữ nguyên; bật lại `FECO_FCOIN=true` để xử lý.
 
 1. **Ví**: mở http://127.0.0.1:8080/wallet.
    - Nạp: nhập số V-Coin (10–50.000), chọn cổng thanh toán (cần cấu hình ZaloPay, VNPAY hoặc MoMo sandbox ở bước 10 và 11). Cổng xác nhận đã thu thì V-Coin vào ví.
@@ -758,7 +760,7 @@ V-Coin là đơn vị thanh toán chỉ dùng trong V-Eco. Tỷ giá ban đầu 
    - Rút: hoàn về một lần nạp (qua cổng) hoặc chuyển khoản ngân hàng. V-Coin bị giữ ngay và chờ Tài chính duyệt. Biến `FECO_WALLET_WITHDRAWALS=false` tắt việc tạo lệnh rút mới.
    - Lệnh nạp chưa trả tiền sau 30 phút tự chuyển sang "Đã hủy"; lệnh nạp và lệnh hoàn của lệnh rút cũng hiện ở http://127.0.0.1:8080/payments.
    - Xem lịch sử giao dịch (lọc theo loại) và thống kê thu chi theo tháng ở http://127.0.0.1:8080/wallet/stats. V-Coin nhận từ quản trị viên tính vào nhóm "Chuyển khoản".
-2. **Mua app**: app có giá trên V-Store và trong V-Launcher có nút **Mua · N V-Coin**. Nhà phát triển đặt giá ở trang app trong Cổng nhà phát triển.
+2. **Mua app**: app có giá trên V-Store và trong VietLauncher có nút **Mua · N V-Coin**. Nhà phát triển đặt giá ở trang app trong Cổng nhà phát triển.
    - Ví không đủ: trang app ghi "Còn thiếu N V-Coin" kèm liên kết **Nạp V-Coin**; API `POST /v1/wallet/purchases` trả `402` có `shortfall` và `topup_url`.
 3. **Vai trò**: http://127.0.0.1:8080/account/role để xin vai trò Khách hàng cá nhân, Khách hàng doanh nghiệp, Lập trình viên cá nhân hoặc Công ty phát triển phần mềm. Quản trị hệ thống duyệt ở `/admin/members`, hoặc gán thẳng:
 
@@ -783,11 +785,11 @@ V-Coin là đơn vị thanh toán chỉ dùng trong V-Eco. Tỷ giá ban đầu 
    cargo run -p feco-server --bin veco-catalog -- wallet-check
    ```
 
-6. **Ứng dụng của tôi**: http://127.0.0.1:8080/library hiện app đã cài qua V-Launcher và app đã mua, kèm nhãn "Có bản mới". V-Launcher tự gợi ý cập nhật sau mỗi lần đồng bộ.
+6. **Ứng dụng của tôi**: http://127.0.0.1:8080/library hiện app đã cài qua VietLauncher và app đã mua, kèm nhãn "Có bản mới". VietLauncher tự gợi ý cập nhật sau mỗi lần đồng bộ.
    - "Có bản mới" chỉ tính bản phát hành trên kênh ổn định cho mọi thiết bị. Bản đang phát hành dần, bản beta và bản tạm dừng không tính.
-   - V-Launcher báo máy chủ sau khi cập nhật, quay lại bản trước hoặc gỡ app. Nhờ vậy, web và điện thoại thôi hiện "Có bản mới" sau khi bạn cập nhật trên máy tính.
+   - VietLauncher báo máy chủ sau khi cập nhật, quay lại bản trước hoặc gỡ app. Nhờ vậy, web và điện thoại thôi hiện "Có bản mới" sau khi bạn cập nhật trên máy tính.
    - Thông báo "có bản cập nhật" gửi một lần cho mỗi phiên bản, khi bản đó tới tay mọi người, và chỉ gửi cho người đang cài bản cũ hơn. Bản phát hành bằng `veco-catalog release` được báo trong vòng 10 phút.
-   - Trên điện thoại: tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Mở V-Launcher trên máy tính để cập nhật". App tải lại danh sách khi bạn quay lại từ nền.
+   - Trên điện thoại: tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Mở VietLauncher trên máy tính để cập nhật". App tải lại danh sách khi bạn quay lại từ nền.
 
 7. **Tin nhắn**: http://127.0.0.1:8080/messages.
    - Khách hàng bấm **Nhắn nhà phát triển** ở trang app trong V-Store hoặc ở danh sách nhà phát triển trong Dự án.
@@ -824,11 +826,11 @@ Các API chính của `veco-server`:
 | `/oauth/login`, `/oauth/consent`, `/oauth/logout` | Login & consent provider của Hydra |
 | `POST /oauth2/token` | Điểm nhận token: chuyển tiếp tới Hydra, ghi băm refresh token để phát hiện dùng lại. Tài liệu discovery của Hydra trỏ `token_endpoint` về đây |
 | `GET /auth/after-login?next=` | Đích sau đăng nhập và đăng ký: ghi nhật ký và báo thiết bị mới cho đăng nhập Google/GitHub, rồi chuyển tới `next` (chỉ trong V-Eco) |
-| `POST /v1/launch-codes` | Chỉ token của V-Launcher: `{"client_id"}` → mã khởi chạy dùng một lần, sống 60 giây |
+| `POST /v1/launch-codes` | Chỉ token của VietLauncher: `{"client_id"}` → mã khởi chạy dùng một lần, sống 60 giây |
 | `/store`, `/store/{id}` | V-Store: danh mục, tìm kiếm (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), trang chi tiết; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
 | `GET /v1/catalog`, `GET /v1/catalog/{id}` | Danh mục dạng JSON (cùng tham số tìm kiếm); chi tiết kèm scope, mục đích, phiên bản, nhận xét |
-| `POST /v1/catalog/installs` | Chỉ token của V-Launcher: `{"app_id", "version"}` ghi nhận đã cài, cập nhật hoặc quay lại một bản (điều kiện để đánh giá) |
-| `DELETE /v1/catalog/installs/{app}` | Chỉ token của V-Launcher: đã gỡ app; app rời "Ứng dụng của tôi" (trừ app đã mua) và không còn nhận thông báo cập nhật |
+| `POST /v1/catalog/installs` | Chỉ token của VietLauncher: `{"app_id", "version"}` ghi nhận đã cài, cập nhật hoặc quay lại một bản (điều kiện để đánh giá) |
+| `DELETE /v1/catalog/installs/{app}` | Chỉ token của VietLauncher: đã gỡ app; app rời "Ứng dụng của tôi" (trừ app đã mua) và không còn nhận thông báo cập nhật |
 | `GET /v1/catalog/{id}/update?platform=&device=&channel=` | Phiên bản một launcher nên dùng, theo kênh và phần trăm phát hành dần |
 | `/developer`, `/developer/apps/{id}`, `/developer/docs` | Cổng nhà phát triển và tài liệu |
 | `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API cho CLI `v-dev` (token `fdev_...`): nộp `f-app.toml`, tải gói (header `X-Feco-Sha256`, tối đa 2 GB), gửi duyệt |
@@ -836,16 +838,16 @@ Các API chính của `veco-server`:
 | `POST /v1/apps/crashes` | App báo một lần lỗi khi chạy (`{"version"}`, access token của app); chỉ dùng cho số liệu tổng hợp |
 | `POST /v1/launch-codes/exchange` | App con: `{"code", "client_id", "redirect_uri", "code_challenge", "scope"}` → `authorization_code` để đổi lấy token tại Hydra bằng PKCE. Chỉ cấp lại scope người dùng đã đồng ý; chưa đồng ý thì trả `consent_required` |
 | `/wallet`, `/wallet/stats`, `POST /wallet/topup`, `POST /wallet/withdraw` | Ví V-Coin: số dư, nạp, rút, lịch sử, thống kê |
-| `GET /v1/library` | Chỉ token của V-Launcher (máy tính hoặc di động): "Ứng dụng của tôi" dạng JSON |
-| `GET /v1/chat/unread` | Token của V-Launcher: tổng số tin chưa đọc |
-| `GET`, `POST /v1/chat/conversations` | Token của V-Launcher: danh sách hội thoại; bắt đầu hội thoại với `{"developer"}` hoặc `{"app_id"}` |
-| `GET`, `POST /v1/chat/conversations/{id}/messages` | Token của V-Launcher: tin sau `?after=<id>`; gửi `{"body"}` |
-| `POST /v1/chat/conversations/{id}/read` | Token của V-Launcher: `{"up_to"}`, đánh dấu đã đọc |
+| `GET /v1/library` | Chỉ token của VietLauncher (máy tính hoặc di động): "Ứng dụng của tôi" dạng JSON |
+| `GET /v1/chat/unread` | Token của VietLauncher: tổng số tin chưa đọc |
+| `GET`, `POST /v1/chat/conversations` | Token của VietLauncher: danh sách hội thoại; bắt đầu hội thoại với `{"developer"}` hoặc `{"app_id"}` |
+| `GET`, `POST /v1/chat/conversations/{id}/messages` | Token của VietLauncher: tin sau `?after=<id>`; gửi `{"body"}` |
+| `POST /v1/chat/conversations/{id}/read` | Token của VietLauncher: `{"up_to"}`, đánh dấu đã đọc |
 | `PUT /v1/dev/versions/{id}/source` | Token `fdev_`: mã nguồn dạng zip (header `X-Feco-Sha256`) |
-| `GET /v1/wallet`, `POST /v1/wallet/purchases` | Chỉ token của V-Launcher: số dư, app đã mua, giá; mua app `{"app_id", "expected_price"}` |
+| `GET /v1/wallet`, `POST /v1/wallet/purchases` | Chỉ token của VietLauncher: số dư, app đã mua, giá; mua app `{"app_id", "expected_price"}` |
 | `/account/role`, `/projects`, `/projects/{id}`, `/library` | Xin vai trò, dự án phần mềm, ứng dụng của tôi |
 | `/admin/wallet`, `/admin/projects` | Quản trị ví V-Coin (Tài chính) và dự án (Quản lý dự án) |
-| `GET /store/{id}/icon.png`, `GET /favicon.svg` | Logo app và logo V-Launcher |
+| `GET /store/{id}/icon.png`, `GET /favicon.svg` | Logo app và logo VietLauncher |
 | `GET /v1/me` | Dữ liệu người dùng theo scope của access token (`Authorization: Bearer …`); `?fields=email,phone_number` để chọn trường. Lỗi trả JSON `{error, message, message_vi, request_id}` |
 
 ## Cấu hình
@@ -876,16 +878,16 @@ Các API chính của `veco-server`:
 | `FECO_ADMIN_EMAILS` | không đặt | Email nhận cảnh báo kiểm duyệt (mã độc, phát hiện muộn), ngăn bởi dấu phẩy. Bắt buộc ở production |
 | `FECO_TUF_REPO` / `FECO_TUF_SIGN_KEYS` | không đặt | Kho TUF và các file khóa targets, snapshot, timestamp để ký gói khi phát hành. Có đặt thì máy chủ cũng tự ký lại metadata trước khi hết hạn (lúc khởi động và mỗi 5 phút). Không đặt thì bỏ qua bước ký |
 | `FECO_ADMIN_PASSKEY_OPTIONAL` | `false` | `true`: bảng quản trị không bắt buộc passkey. Chỉ được đặt khi `FECO_ENV=dev`; môi trường khác từ chối khởi động |
-| `FECO_LAUNCHER_CLIENT_ID` | không đặt | Client ID của V-Launcher trong Hydra. Có thì bật mã khởi chạy app con (`/v1/launch-codes`) và launcher không phải qua màn hình đồng ý |
+| `FECO_LAUNCHER_CLIENT_ID` | không đặt | Client ID của VietLauncher trong Hydra. Có thì bật mã khởi chạy app con (`/v1/launch-codes`) và launcher không phải qua màn hình đồng ý |
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | không đặt | Dev/staging chỉ được trỏ tới sandbox của cổng thanh toán |
-| `FECO_MOBILE_CLIENT_ID` | | Client OAuth của V-Launcher di động (bên thứ nhất: không hỏi đồng ý, gọi được API dành cho launcher) |
+| `FECO_MOBILE_CLIENT_ID` | | Client OAuth của VietLauncher di động (bên thứ nhất: không hỏi đồng ý, gọi được API dành cho launcher) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Dịch vụ tra lỗ hổng thư viện khi quét mã nguồn. Chỉ gửi hệ sinh thái, tên và phiên bản thư viện |
 | `FECO_OSV` | bật | `off` thì không tra lỗ hổng (phiên bản có mã nguồn chuyển duyệt tay) |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Nơi tải mã nguồn khai bằng repo GitHub và commit |
 | `FECO_GITLAB_URL` | `https://gitlab.com` | Nơi tải mã nguồn của đề xuất tích hợp khai bằng repo GitLab và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (tự sinh) | Tệp bí mật chứa mật khẩu ban đầu (≥ 12 ký tự), chỉ dùng khi tạo tài khoản; bắt buộc ngoài dev |
-| `FECO_FCOIN` | `false` | `true`: hiện V-Coin (ví, giá app, nút Mua, ký quỹ dự án) trên web, V-Launcher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
+| `FECO_FCOIN` | `false` | `true`: hiện V-Coin (ví, giá app, nút Mua, ký quỹ dự án, trang quản trị Ví V-Coin) trên web, VietLauncher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: tạm ngừng nhận lệnh rút V-Coin mới (lệnh đang chờ vẫn xử lý) |
 | `RUST_LOG` | `info` | Mức nhật ký, ví dụ `debug` |
 
@@ -953,8 +955,8 @@ cargo run -p feco-tuf -- help                   # các lệnh: keygen, init, pub
 ```bash
 # Kiểm thử tải /v1/me: 1.000 yêu cầu/giây trong 30 giây, đạt khi p95 < 300 ms và không lỗi
 FECO_E2E=1 cargo test --release -p feco-server --test e2e_auth -- --ignored load_v1_me --nocapture
-# Thời gian khởi động V-Launcher (dưới 3 giây), Windows
-powershell -File scripts\measure-launcher-startup.ps1 -Exe target\release\v-launcher.exe
+# Thời gian khởi động VietLauncher (dưới 3 giây), Windows
+powershell -File scripts\measure-launcher-startup.ps1 -Exe target\release\vietlauncher.exe
 # Diễn tập sao lưu liên tục và khôi phục (cụm Postgres tạm, không đụng dữ liệu đang dùng)
 PG_BIN=/duong/dan/pgsql/bin scripts/backup-drill.sh docs/ops/drills/<ngày>-backup-drill.md
 # Mọi tài liệu có bản tiếng Anh đủ phần
@@ -1004,7 +1006,7 @@ Giới hạn:
 | "Không cập nhật được lược đồ cơ sở dữ liệu" | PostgreSQL chưa chạy hoặc sai `FECO_DATABASE_URL` |
 | Trang báo "Dịch vụ tài khoản đang tạm gián đoạn" | Kratos chưa chạy; kiểm tra `curl http://127.0.0.1:4433/health/ready` |
 | Không nhận được email | Mặc định mọi email dev nằm ở Mailpit http://127.0.0.1:8025. Muốn gửi tới hòm thư thật, xem [Gửi email tới hòm thư thật](#gửi-email-tới-hòm-thư-thật) |
-| V-Launcher báo "Dữ liệu phân phối của máy chủ đã hết hạn" | Metadata `timestamp` của kho TUF chỉ có hạn 1 giờ. Chạy máy chủ với `FECO_TUF_REPO` và `FECO_TUF_SIGN_KEYS` để máy chủ tự ký lại (lúc khởi động và mỗi 5 phút). Không có máy chủ thì chạy tay `cargo run -p feco-tuf -- refresh --repo .dev/tuf/repo --sign .dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8`. Nếu giờ trên máy tính sai, chỉnh lại giờ |
+| VietLauncher báo "Dữ liệu phân phối của máy chủ đã hết hạn" | Metadata `timestamp` của kho TUF chỉ có hạn 1 giờ. Chạy máy chủ với `FECO_TUF_REPO` và `FECO_TUF_SIGN_KEYS` để máy chủ tự ký lại (lúc khởi động và mỗi 5 phút). Không có máy chủ thì chạy tay `cargo run -p feco-tuf -- refresh --repo .dev/tuf/repo --sign .dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8`. Nếu giờ trên máy tính sai, chỉnh lại giờ |
 | App mẫu báo "cổng 9999 đang bận" | Một lần chạy app mẫu khác vẫn đang chờ; dừng nó bằng `Ctrl+C` |
 | Kiểm thử đầu-cuối báo "cổng 8080 phải trống" | Dừng `veco-server` đang chạy trước khi chạy kiểm thử |
 | Kratos báo `database table is locked` | Kratos dev dùng SQLite trong bộ nhớ, không chịu được ghi đồng thời nhiều; các kiểm thử đã chạy lần lượt. Staging và production phải dùng PostgreSQL cho Kratos |
@@ -1020,7 +1022,7 @@ Toàn bộ yêu cầu viết theo [OpenSpec](https://github.com/Fission-AI/OpenS
 [`openspec/changes/add-f-ecosystem-platform/`](openspec/changes/add-f-ecosystem-platform/):
 
 - `proposal.md`: lý do, phạm vi
-- `specs/*/spec.md`: 15 capability (tài khoản, đồng ý dữ liệu, launcher, danh mục, cổng nhà phát triển, kiểm duyệt, SDK, V-Builder, đơn xây app, thanh toán, quản trị…)
+- `specs/*/spec.md`: 15 capability (tài khoản, đồng ý dữ liệu, launcher, danh mục, cổng nhà phát triển, kiểm duyệt, SDK, VietBuilder, đơn xây app, thanh toán, quản trị…)
 - `design.md`: quyết định kỹ thuật (Rust toàn bộ, Ory Kratos/Hydra, TUF, VNPAY/MoMo…)
 - `tasks.md`: kế hoạch theo nhóm, đánh dấu tiến độ và cách đã xác minh
 
@@ -1036,9 +1038,9 @@ Câu hỏi còn chờ quyết định nằm ở [`QUESTIONS.md`](QUESTIONS.md).
 | `crates/feco-tuf` | Kho TUF (dựng, ký, thu hồi, xoay khóa) và client xác minh cho launcher; công cụ `veco-tuf` |
 | `crates/feco-codescan` | Quét mã nguồn (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev, giấy phép); lệnh `veco-codescan` |
 | `services/feco-server` | Dịch vụ HTTP (axum): trang tài khoản, OAuth login/consent, `/v1/me`, webhook, xuất dữ liệu, V-Store, đơn xây app (`/orders`); công cụ `veco-catalog`; `migrations/` là lược đồ PostgreSQL; `templates/` là giao diện |
-| `clients/f-builder` | V-Builder: công cụ tự xây app bằng coding agent, phát triển từ Craft Anything 0.6.0 (Cargo workspace riêng; xem `clients/f-builder/README.md` và `NOTICE`) |
-| `clients/feco-mobile` | V-Launcher di động (Flutter, Android 10+, iOS 18+) |
-| `clients/feco-launcher` | V-Launcher: thư viện (đăng nhập, cài/cập nhật/gỡ qua TUF, mã khởi chạy, API cục bộ) và giao diện egui |
+| `clients/f-builder` | VietBuilder: công cụ tự xây app bằng coding agent, phát triển từ Craft Anything 0.6.0 (Cargo workspace riêng; xem `clients/f-builder/README.md` và `NOTICE`) |
+| `clients/feco-mobile` | VietLauncher di động (Flutter, Android 10+, iOS 18+) |
+| `clients/feco-launcher` | VietLauncher: thư viện (đăng nhập, cài/cập nhật/gỡ qua TUF, mã khởi chạy, API cục bộ) và giao diện egui |
 | `tools/feco-demo-app` | App con mẫu: đăng nhập một lần và gọi `/v1/me`; khi được launcher mở thì đăng nhập bằng mã khởi chạy |
 | `sdk/` | V-SDK: `rust` (crate `fsdk`), `c` (C ABI `fsdk_c` và header), `python` (binding `ctypes`), `typescript` (gói `@f-eco/sdk`) |
 | `examples/standard-oidc` | App tích hợp bằng thư viện OIDC chuẩn (Authlib), không dùng V-SDK |

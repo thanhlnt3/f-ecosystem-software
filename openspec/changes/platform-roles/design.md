@@ -4,7 +4,7 @@
 
 - Bảng quản trị (`admin.rs`, migration 0012) cho phép thành viên trong `admin_members` vào, với 5 vai trò con: Người duyệt app, Hỗ trợ, Quản lý dự án, Tài chính, Quản trị hệ thống. Phiên phải có passkey.
 - Cổng nhà phát triển (`dev_web.rs`, migration 0005) cho mọi người dùng đã xác minh email và bật hai lớp tự đăng ký tài khoản nhà phát triển. Token `v-dev` gắn với thành viên của tài khoản đó.
-- V-Launcher đăng nhập bằng client OAuth của nền tảng. Máy chủ đã nhận diện token của launcher (dùng cho mã khởi chạy).
+- VietLauncher đăng nhập bằng client OAuth của nền tảng. Máy chủ đã nhận diện token của launcher (dùng cho mã khởi chạy).
 
 ## Goals / Non-Goals
 
@@ -53,9 +53,9 @@ Chỉ thực hiện qua `roles::set_role`. Hàm này được gọi từ trang P
 - **API `v-dev`** (`token_member`): kiểm `can_develop` của chủ token ở mỗi lần gọi. Token của người bị thu hồi quyền trả `403 developer_role_required`.
 - **Migration** cấp `developer` cho mọi `subject` đang là thành viên của một tài khoản nhà phát triển.
 
-### R5. V-Launcher
+### R5. VietLauncher
 
-- **`GET /v1/account/role`**: chỉ nhận access token của chính V-Launcher (cùng cách kiểm như `POST /v1/launch-codes`). Trả `{"role": "user"|"developer"|"admin", "admin_roles": […]}`.
+- **`GET /v1/account/role`**: chỉ nhận access token của chính VietLauncher (cùng cách kiểm như `POST /v1/launch-codes`). Trả `{"role": "user"|"developer"|"admin", "admin_roles": […]}`.
 - Launcher hỏi vai trò khi đồng bộ, rồi hiện nhãn vai trò dưới tên người dùng ở thanh bên:
   - Lập trình viên có nút "Cổng nhà phát triển";
   - Quản trị viên có thêm nút "Bảng quản trị".

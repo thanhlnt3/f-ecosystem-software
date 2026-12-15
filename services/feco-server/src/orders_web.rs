@@ -1241,15 +1241,15 @@ pub const TERMS: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "Bàn giao, nghiệm thu và sửa lỗi",
-        "Mỗi mốc được bàn giao qua V-Launcher dưới dạng app riêng tư chỉ bạn thấy, kèm ghi chú thay đổi và kết quả kiểm tra. Bạn nghiệm thu hoặc yêu cầu sửa trong 7 ngày; không phản hồi thì nền tảng nhắc, và mốc tự nghiệm thu sau 14 ngày. Mỗi mốc có số lượt sửa miễn phí ghi trong báo giá (mặc định 2); sửa thêm cần báo giá bổ sung.",
+        "Mỗi mốc được bàn giao qua VietLauncher dưới dạng app riêng tư chỉ bạn thấy, kèm ghi chú thay đổi và kết quả kiểm tra. Bạn nghiệm thu hoặc yêu cầu sửa trong 7 ngày; không phản hồi thì nền tảng nhắc, và mốc tự nghiệm thu sau 14 ngày. Mỗi mốc có số lượt sửa miễn phí ghi trong báo giá (mặc định 2); sửa thêm cần báo giá bổ sung.",
         "Delivery, acceptance and fixes",
-        "Each milestone is delivered through V-Launcher as a private app only you can see, with change notes and test results. You accept it or ask for changes within 7 days; without an answer the platform reminds you, and the milestone is accepted automatically after 14 days. Each milestone has the free revisions the quote states (2 by default); more changes need an additional quote.",
+        "Each milestone is delivered through VietLauncher as a private app only you can see, with change notes and test results. You accept it or ask for changes within 7 days; without an answer the platform reminds you, and the milestone is accepted automatically after 14 days. Each milestone has the free revisions the quote states (2 by default); more changes need an additional quote.",
     ),
     (
         "Quyền sở hữu mã nguồn",
-        "Quyền sở hữu hoặc quyền sử dụng mã nguồn theo đúng nội dung ghi trong báo giá bạn đã chấp nhận. Mã nguồn, spec, tài liệu và bản build chỉ được tải về khi đơn hoàn tất và đã thanh toán đủ; trước đó bạn chỉ chạy thử bản build qua V-Launcher. Thư viện bên thứ ba giữ giấy phép của chúng.",
+        "Quyền sở hữu hoặc quyền sử dụng mã nguồn theo đúng nội dung ghi trong báo giá bạn đã chấp nhận. Mã nguồn, spec, tài liệu và bản build chỉ được tải về khi đơn hoàn tất và đã thanh toán đủ; trước đó bạn chỉ chạy thử bản build qua VietLauncher. Thư viện bên thứ ba giữ giấy phép của chúng.",
         "Source code ownership",
-        "Ownership of, or the right to use, the source code is exactly as stated in the quote you accepted. The source, spec, documents and builds can be downloaded only once the order is completed and fully paid; before that you can only run the builds through V-Launcher. Third-party libraries keep their own licenses.",
+        "Ownership of, or the right to use, the source code is exactly as stated in the quote you accepted. The source, spec, documents and builds can be downloaded only once the order is completed and fully paid; before that you can only run the builds through VietLauncher. Third-party libraries keep their own licenses.",
     ),
     (
         "Hủy đơn và hoàn tiền",

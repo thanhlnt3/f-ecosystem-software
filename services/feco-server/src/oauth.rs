@@ -355,7 +355,7 @@ pub async fn consent(
     let app = AppInfo::from_client(&request["client"]);
     let subject = request["subject"].as_str().unwrap_or_default().to_owned();
     let requested = requested_scopes(&request);
-    // V-Launcher (desktop và di động) là app bên thứ nhất của nền tảng: không hỏi đồng ý.
+    // VietLauncher (desktop và di động) là app bên thứ nhất của nền tảng: không hỏi đồng ý.
     if state.is_launcher_client(&app.client_id) {
         return match accept_and_record(
             &state,

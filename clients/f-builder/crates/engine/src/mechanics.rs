@@ -72,7 +72,7 @@ pub enum SheetProblem {
     TooLarge,
     /// Not JSON, or not this shape: the parser's reason.
     Unreadable(String),
-    /// Written for a newer V-Builder.
+    /// Written for a newer VietBuilder.
     Newer(u32),
     /// No values.
     Empty,

@@ -4,7 +4,7 @@
 
 Chủ dự án muốn hai việc:
 
-1. **Thanh bên gọn hơn.** Thanh bên bên trái của V-Launcher ẩn hiện được. Các mục có chữ (Thư viện, Cửa hàng, Thông báo, Cài đặt...) thay được bằng icon nhỏ gọn.
+1. **Thanh bên gọn hơn.** Thanh bên bên trái của VietLauncher ẩn hiện được. Các mục có chữ (Thư viện, Cửa hàng, Thông báo, Cài đặt...) thay được bằng icon nhỏ gọn.
 2. **Tích hợp ThesisAI.** ThesisAI là ứng dụng luyện bảo vệ đồ án tốt nghiệp với hội đồng AI, gồm hai repo:
    - frontend: https://github.com/justAchillGuy8386/thesisai-fe (Next.js);
    - backend: https://github.com/justAchillGuy8386/thesisai-be (FastAPI, PostgreSQL pgvector, Ollama).
@@ -47,6 +47,6 @@ Không có.
 
 - `crates/feco-tuf`: `TargetMeta::web_url`, kiểm địa chỉ, `publish --web-url`.
 - Máy chủ: migration `0017_web_apps.sql`, `Listing::web_url`, trang app và trang "Ứng dụng của tôi", bộ lọc nền tảng.
-- V-Launcher: `Prefs::sidebar_collapsed`, thanh bên hai chế độ, icon mới `Menu`; catalog nhận nền tảng `web`; mở app web bằng trình duyệt.
+- VietLauncher: `Prefs::sidebar_collapsed`, thanh bên hai chế độ, icon mới `Menu`; catalog nhận nền tảng `web`; mở app web bằng trình duyệt.
 - `scripts/dev-apps.sh thesisai`, `assets/logos/thesisai*`, `integrations/thesisai/`.
 - Không thêm thư viện nào vào V-Eco. Bản vá ThesisAI thêm `authlib` và `itsdangerous` (BSD-3-Clause) vào backend ThesisAI.

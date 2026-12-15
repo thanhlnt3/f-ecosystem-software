@@ -6,7 +6,7 @@
 
 - `Launcher::self_update(current)` trả bản `feco-launcher` mới nhất cho đúng nền tảng, khi bản đó mới hơn `current` (`CARGO_PKG_VERSION`).
 - `catalog_latest` loại `SELF_APP`, nên gói không hiện trong Cửa hàng.
-- Thu hồi một bản V-Launcher dùng chung cơ chế thu hồi của app con: bản đã thu hồi không được tải.
+- Thu hồi một bản VietLauncher dùng chung cơ chế thu hồi của app con: bản đã thu hồi không được tải.
 
 ## S2. Tải và chờ cài (`stage_self_update`)
 

@@ -24,7 +24,7 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
-      - name: V-Launcher lưu đăng nhập qua Secret Service trên Linux (launcher-linux-keyring)
+      - name: VietLauncher lưu đăng nhập qua Secret Service trên Linux (launcher-linux-keyring)
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -128,7 +128,7 @@ jobs:
         run: node --test test/fsdk.test.ts
 
   f-builder:
-    # tasks.md 11: V-Builder là Cargo workspace riêng trong clients/f-builder (edition 2024).
+    # tasks.md 11: VietBuilder là Cargo workspace riêng trong clients/f-builder (edition 2024).
     runs-on: ubuntu-latest
     env:
       CARGO_INCREMENTAL: "0"
@@ -153,9 +153,9 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: clients/f-builder
-      - name: Kiểm tra của V-Builder (fmt, clippy, test, lớp, khóa, bí mật, bản dịch, wasm)
+      - name: Kiểm tra của VietBuilder (fmt, clippy, test, lớp, khóa, bí mật, bản dịch, wasm)
         run: cargo xtask ci
-      - name: License và lỗ hổng phụ thuộc của V-Builder
+      - name: License và lỗ hổng phụ thuộc của VietBuilder
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: clients/f-builder/Cargo.toml
@@ -212,7 +212,7 @@ jobs:
         run: docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml logs --no-color --tail 200
 
   mobile-android:
-    # mobile-launcher: V-Launcher di động trên Android 10 (API 29) và Android 16 (API 36).
+    # mobile-launcher: VietLauncher di động trên Android 10 (API 29) và Android 16 (API 36).
     strategy:
       fail-fast: false
       matrix:

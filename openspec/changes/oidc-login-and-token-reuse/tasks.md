@@ -11,7 +11,7 @@
 
 - [x] 2.1 Migration `0021_refresh_tokens.sql`, `POST /oauth2/token` chuyển tiếp tới Hydra, ghi băm token, phát hiện dùng lại, cảnh báo, thu hồi chủ động, dọn dữ liệu; Hydra `webfinger.oidc_discovery.token_url`; xác minh bằng E2E scenario "Dùng lại token đã xoay vòng", "Gửi lại lần nữa", "Gỡ quyền app không gây cảnh báo"
   - Xác minh: E2E `refresh_token_reuse_alert` với Hydra thật: discovery trỏ `token_endpoint` về V-Eco; A→B→C rồi gửi lại A bị từ chối, C cũng hết hiệu lực, một email "có dấu hiệu bị sao chép" (thiết bị, `/sessions`, không chứa token) và một thông báo `security`, nhật ký `auth.refresh_token_reused`; bảng chỉ có băm; gửi lại lần nữa không có email thứ hai; token dùng thẳng với Hydra rồi gửi lên V-Eco vẫn cảnh báo; gỡ quyền app (`connected::revoke_app`) không cảnh báo. Unit test `token_proxy::tests`.
-- [x] 2.2 V-Launcher máy tính đổi token qua V-Eco; xác minh bằng test `tests/auth.rs`
+- [x] 2.2 VietLauncher máy tính đổi token qua V-Eco; xác minh bằng test `tests/auth.rs`
   - Xác minh: `clients/feco-launcher/tests/auth.rs::token_requests_go_through_feco_server` (Hydra không nghe, làm mới vẫn được qua máy chủ V-Eco); `token_inactive` cũng được coi là hết phiên.
 
 ## 3. Tài liệu và phát hành

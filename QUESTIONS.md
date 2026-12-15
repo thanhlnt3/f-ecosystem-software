@@ -32,7 +32,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 8. **Đăng ký webhook và scope của app** hiện được tạo trực tiếp qua API quản trị Hydra và bảng
    `app_webhooks` (dùng trong test). Cổng nhà phát triển (nhóm 8) sẽ ghi các thông tin này từ
    `f-app.toml`.
-9. **File xuất dữ liệu lưu trong PostgreSQL** (cột `bytea`). Khi dữ liệu lớn (dự án V-Builder),
+9. **File xuất dữ liệu lưu trong PostgreSQL** (cột `bytea`). Khi dữ liệu lớn (dự án VietBuilder),
    nên chuyển sang kho đối tượng (design D11).
 
 ## Nhóm 4: bảo mật
@@ -59,7 +59,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     hơn khoảng đó, launcher sẽ báo metadata hết hạn. Cần quyết định có nới lên (ví dụ 4 giờ) và
     chấp nhận cửa sổ đóng băng dài hơn không.
 
-## Nhóm 6: V-Launcher
+## Nhóm 6: VietLauncher
 
 17. **Chứng thư ký mã cho launcher tự cập nhật**: spec yêu cầu bản cập nhật launcher ký Authenticode
     (Windows) và Developer ID + notarize (macOS). Cần mua chứng thư (EV code signing) và tài khoản
@@ -153,9 +153,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     có phiên bản nào bị ngừng nên header `Deprecation`/`Sunset` chưa được gắn. Ai quyết định và
     thông báo ngừng hỗ trợ (email cho nhà phát triển có app đang gọi phiên bản đó)?
 
-## Nhóm 11: V-Builder
+## Nhóm 11: VietBuilder
 
-46. **V-Builder là Cargo workspace riêng** trong `clients/f-builder` (repo vẫn là một, nhưng có hai
+46. **VietBuilder là Cargo workspace riêng** trong `clients/f-builder` (repo vẫn là một, nhưng có hai
     `Cargo.lock`): giữ nguyên edition 2024, `[patch]` wgpu-hal, profile và `xtask` của bản gốc để còn
     lấy bản sửa từ Craft Anything (`git subtree pull`). Có chấp nhận hai lockfile không?
 47. **Định danh ứng dụng** `io.github.thanhlnt3.f-builder` (bundle id macOS, mã Windows, thư mục dữ
@@ -163,15 +163,15 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     lần phát hành đầu (đổi sau sẽ mất cài đặt cũ của người dùng).
 48. **Cửa sổ DMG trên macOS**: `packaging/macos/dmg/DS_Store` của bản gốc mang tên ổ đĩa cũ nên đã
     gỡ; cần dựng lại bằng `generate.py` (cần resvg, `ds_store`, `mac_alias`) khi làm đóng gói macOS.
-49. **"Chạy mã do agent tạo"** (spec app-builder, "Chạy lệnh có kiểm soát"): V-Builder hỏi trước khi
+49. **"Chạy mã do agent tạo"** (spec app-builder, "Chạy lệnh có kiểm soát"): VietBuilder hỏi trước khi
     chạy app (`cargo run`, `node app.js`, `python main.py`…), nhưng vẫn cho chạy bản dựng và test, và
     lần chạy app để chụp màn hình hay tự kiểm tra (`--screenshot`, `--self-test`) vì đó là bước Kiểm
-    tra của chính V-Builder. Cách hiểu này có đúng ý spec không?
+    tra của chính VietBuilder. Cách hiểu này có đúng ý spec không?
 50. **Một xác nhận cho hai việc**: xác nhận "phần mềm của tôi / tôi có quyền phân tích" khi đọc sâu
     cũng cho phép dùng tên sản phẩm tham khảo trong app mới. Có cần tách thành hai xác nhận không?
-51. **Nộp từ V-Builder** dùng token nhà phát triển (tạo ở cổng, lưu trong kho bảo mật) thay vì đăng nhập
+51. **Nộp từ VietBuilder** dùng token nhà phát triển (tạo ở cổng, lưu trong kho bảo mật) thay vì đăng nhập
     V-Eco bằng V-SDK như design D8 nói, vì API nộp của cổng dùng token nhà phát triển. Có cần cổng nhận
-    access token OAuth (scope nhà phát triển) để V-Builder đăng nhập một lần không?
+    access token OAuth (scope nhà phát triển) để VietBuilder đăng nhập một lần không?
 52. **Gói nộp** hiện chỉ có tệp chạy chính của app (đủ cho app Rust một tệp). App có tài nguyên, thư
     viện kèm (Electron, Godot, Python) cần quy ước thư mục đóng gói trong `f-app.toml` hoặc `dist/`.
 53. **Đơn "Nhờ V-Eco xây hộ"** được tạo nháp trong thư mục dự án; gửi đơn chờ API đơn hàng của nhóm 12
@@ -181,9 +181,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 
 54. **Việc của đội V-Eco** (báo giá, bàn giao, trả lời, giải quyết tranh chấp, đánh dấu thanh toán)
     tạm làm bằng `veco-catalog order-*` cho tới khi có bảng quản trị (nhóm 14). Kết quả thanh toán
-    (`order-paid`) sẽ do cổng thanh toán của nhóm 13 gọi. Gửi đơn từ V-Builder (task 11.6) cần một
+    (`order-paid`) sẽ do cổng thanh toán của nhóm 13 gọi. Gửi đơn từ VietBuilder (task 11.6) cần một
     API đơn hàng dùng token (hiện chỉ có biểu mẫu web với phiên đăng nhập); cần chốt cách xác thực.
-55. **App riêng tư chỉ ẩn, chưa khóa**: V-Store và V-Launcher chỉ hiện bản build bàn giao cho khách
+55. **App riêng tư chỉ ẩn, chưa khóa**: V-Store và VietLauncher chỉ hiện bản build bàn giao cho khách
     hàng của đơn, nhưng metadata TUF và gói trên máy chủ phân phối vẫn công khai (ai biết tên target
     thì tải được). Nếu mã nguồn hay bản build cần bí mật trước khi trả đủ, cần tải gói có xác thực
     hoặc mã hóa gói theo khách hàng. Cần quyết định. Ngoài ra app phải được đặt riêng tư
@@ -259,7 +259,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 ## Thay đổi improve-launcher-experience (giao diện launcher, app từ GitHub)
 
 71. **Renderer của launcher đổi từ glow (OpenGL) sang wgpu.** Trên máy thử (Windows 10, NVIDIA RTX
-    3060), eframe 0.37 với glow vẽ cửa sổ trắng hoàn toàn, kể cả bản V-Launcher 1.0.0 đã phát hành
+    3060), eframe 0.37 với glow vẽ cửa sổ trắng hoàn toàn, kể cả bản VietLauncher 1.0.0 đã phát hành
     và một app eframe tối giản. wgpu (DirectX 12, Vulkan hoặc Metal) vẽ đúng. Cái giá là tệp chạy
     lớn hơn và nhiều thư viện phụ thuộc hơn (đều MIT hoặc Apache-2.0). Chủ dự án đồng ý phát hành
     bản vá: 1.0.1 (nhánh `release/1.0`) chỉ gồm bản sửa renderer và giờ địa phương.
@@ -287,12 +287,12 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     Cần chủ dự án đăng ký M4B, khai địa chỉ IP máy chủ thử, rồi chạy
     `veco-catalog payments-check` và `cargo test -p feco-server --test momo_sandbox`
     (docs/payments-setup.md mục 4).
-78. **Rà soát bản dịch tiếng Nhật** (web-ui-and-japanese). Chuỗi tiếng Nhật của V-Launcher
+78. **Rà soát bản dịch tiếng Nhật** (web-ui-and-japanese). Chuỗi tiếng Nhật của VietLauncher
     (`clients/feco-launcher/src/i18n_ja.rs`) và trang web (`services/feco-server/src/i18n_ja.rs`)
     do nhóm phát triển dịch từ bản tiếng Anh, chưa có người bản ngữ đọc lại. Thông báo của Kratos
     và email vẫn tiếng Anh với người dùng chọn tiếng Nhật. Cần người bản ngữ rà soát trước khi mở
     cho người dùng Nhật, và quyết định có dịch email không.
-79. **Tiếng Pháp trên web** (đã xử lý 15/11/2026: thêm tiếng Pháp cho web theo yêu cầu chủ dự án, thay đổi launcher-windows-and-web-profile; bản dịch chờ người bản ngữ rà soát như mục 78). V-Launcher có tiếng Pháp nhưng trang web chỉ có tiếng Việt, tiếng Anh
+79. **Tiếng Pháp trên web** (đã xử lý 15/11/2026: thêm tiếng Pháp cho web theo yêu cầu chủ dự án, thay đổi launcher-windows-and-web-profile; bản dịch chờ người bản ngữ rà soát như mục 78). VietLauncher có tiếng Pháp nhưng trang web chỉ có tiếng Việt, tiếng Anh
     và tiếng Nhật (theo yêu cầu thay đổi web-ui-and-japanese). Có cần thêm tiếng Pháp cho web để
     hai bên đồng nhất không?
 80. **Đếm người dùng trên dashboard** (đã xử lý 15/11/2026: giữ số đếm 10 phút trong bộ nhớ của máy chủ, thay đổi launcher-windows-and-web-profile; khi chạy nhiều máy chủ, mỗi máy đếm riêng, chấp nhận được với con số tổng quan) gọi API danh sách danh tính của Kratos mỗi lần mở trang Tổng
@@ -307,7 +307,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
     AI, hạ tầng chưa chọn). Cần luật sư xác nhận văn bản áp dụng, lập hồ sơ đánh giá tác động và
     hồ sơ chuyển dữ liệu ra nước ngoài trước khi ra mắt. Task 15.4 chưa đánh dấu xong.
 83. **Kiểm thử xâm nhập độc lập** (tasks.md 15.6) cần một đơn vị bên ngoài. Phạm vi đề xuất:
-    trang web và API của veco-server, luồng OAuth/OIDC, V-Launcher (cập nhật TUF, mã khởi chạy,
+    trang web và API của veco-server, luồng OAuth/OIDC, VietLauncher (cập nhật TUF, mã khởi chạy,
     API cục bộ), cổng nhà phát triển (tải gói), webhook thanh toán. Chủ dự án chọn đơn vị và thời
     điểm nào?
 84. **Kiểm thử tải trên máy chủ thật.** Biên bản ngày 15/11/2026 đo trên một máy dev (máy tạo tải
@@ -339,7 +339,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 88. **Ví của tổ chức.** Ví V-Coin gắn với từng tài khoản người dùng. Tiền bán app của một công ty vào
     ví của chủ (owner) tài khoản nhà phát triển. Có cần ví riêng cho tổ chức, nhiều người cùng quản lý
     và phân quyền chi tiêu không?
-89. **Logo V-Launcher dựa trên nhận diện FPT.** Theo yêu cầu, logo V-Launcher là chữ F nghiêng ghép
+89. **Logo VietLauncher dựa trên nhận diện FPT.** Theo yêu cầu, logo VietLauncher là chữ F nghiêng ghép
     từ ba thanh cam, xanh lá, xanh dương, lấy cảm hứng từ bộ ba màu của Tập đoàn FPT. Logo không
     chép hình hay chữ của logo FPT. Dùng yếu tố nhận diện của FPT trong sản phẩm cần bộ phận thương
     hiệu của FPT đồng ý trước khi phát hành thương mại. Ai sẽ xin ý kiến này?
@@ -415,7 +415,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      ẩn nút mua trên iOS, hoặc chỉ mở trang web.
 103. **App di động thật trong danh mục.** Hiện V-Store chỉ có app desktop và app web. Có cần thêm nền
      tảng `android`, `ios` để nhà phát triển đăng app di động (mở trang Google Play hoặc App Store
-     từ V-Launcher di động) không?
+     từ VietLauncher di động) không?
 
 ## Thay đổi mentor-integration (bản 1.11.0)
 
@@ -465,7 +465,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      xem vào cơ sở dữ liệu không?
 117. **Thu hồi rồi dùng lại refresh token.** App tự gọi `/oauth2/revoke` của Hydra rồi lại gửi chính
      refresh token đó tới V-Eco sẽ làm người dùng nhận cảnh báo "có dấu hiệu bị sao chép" nhầm. App
-     chuẩn không làm vậy, và V-Launcher chỉ thu hồi khi đăng xuất. Có cần chuyển cả `/oauth2/revoke`
+     chuẩn không làm vậy, và VietLauncher chỉ thu hồi khi đăng xuất. Có cần chuyển cả `/oauth2/revoke`
      qua V-Eco để tránh trường hợp này không?
 118. **Chặn gọi thẳng điểm nhận token của Hydra.** Khi triển khai thật, có nên để proxy phía trước chỉ
      mở `/oauth2/token` của V-Eco, không mở `/oauth2/token` của Hydra ra Internet không? Hiện gọi thẳng
@@ -477,25 +477,25 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 120. **Kratos trong CI dùng cơ sở dữ liệu bộ nhớ.** Hai lần CI gặp lỗi 500 "Could not update flow" của
      Kratos (`DSN=memory`) khi nhiều test chạy cùng lúc; chạy lại thì qua. Có nên chuyển Kratos của CI
      sang SQLite trên đĩa hoặc PostgreSQL không?
-121. **Thông báo của hệ điều hành và thông báo đẩy.** V-Launcher máy tính báo bản mới bằng hộp thoại,
+121. **Thông báo của hệ điều hành và thông báo đẩy.** VietLauncher máy tính báo bản mới bằng hộp thoại,
      huy hiệu và trung tâm thông báo, chưa có thông báo của Windows/macOS. Điện thoại chỉ biết khi
      mở app hoặc quay lại từ nền, chưa có thông báo đẩy. Cả hai cần thư viện mới (ví dụ `notify-rust`;
      Firebase Cloud Messaging/APNs với khóa dịch vụ). Có cần không, và dùng dịch vụ đẩy nào?
 122. **Một tài khoản, nhiều máy.** Máy chủ ghi "đã cài" theo tài khoản, không theo máy. Gỡ app ở một
      máy thì app rời "Ứng dụng của tôi" dù máy kia vẫn cài; máy kia báo lại khi cập nhật lần tới. Có
      cần ghi theo từng thiết bị không?
-123. **Kênh beta.** V-Launcher chưa có lựa chọn nhận bản beta, nên bản beta không có thông báo và không
+123. **Kênh beta.** VietLauncher chưa có lựa chọn nhận bản beta, nên bản beta không có thông báo và không
      hiện "Có bản mới". Có cần lựa chọn này (và thông báo cho người chọn beta) không?
 124. **Phiên bản theo nền tảng.** Thông báo cập nhật gửi theo phiên bản, không theo nền tảng: bản 1.2.0
      chỉ có gói Windows vẫn báo cho người cài trên macOS. Máy chủ chưa biết người dùng cài trên nền
-     tảng nào. Có cần ghi nền tảng khi V-Launcher báo đã cài không?
+     tảng nào. Có cần ghi nền tảng khi VietLauncher báo đã cài không?
 125. **Danh sách quản trị rất dài.** Bộ lọc chạy trên các dòng đã đọc: đơn 500 mới nhất, dự án 200,
      báo cáo tin nhắn 500. Khi vượt mức này, cần phân trang và lọc ngay trong cơ sở dữ liệu. Khi nào
      cần (ước lượng số đơn và dự án mỗi tháng)?
 126. **Tìm người dùng theo một phần email.** Trang "Hỗ trợ người dùng" chỉ tìm theo đúng email hoặc
      mã đơn và che email, để nhân viên hỗ trợ không duyệt được danh sách người dùng. Có cần tìm theo
      một phần email hay tên (kèm ghi nhật ký) không?
-127. **Bảng quản trị gốc trên máy tính và điện thoại.** Theo lựa chọn ngày 21/11/2026, V-Launcher và
+127. **Bảng quản trị gốc trên máy tính và điện thoại.** Theo lựa chọn ngày 21/11/2026, VietLauncher và
      app di động mở trang web quản trị. Nếu sau này cần màn hình gốc (xem danh sách không cần trình
      duyệt), phải thêm API quản trị riêng có passkey. Có kế hoạch không?
 128. **Tên miền gửi email khi ra mắt.** Máy dev dùng được Gmail với mật khẩu ứng dụng (khoảng 500
@@ -513,7 +513,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      (`.dev/smtp-url`), chạy E2E sẽ gửi thư thật tới địa chỉ thử `@example.com` (đã xảy ra một lần
      ngày 23/11/2026). README nhắc khởi động lại Kratos với Mailpit trước khi test. Có cần chặn hẳn
      (E2E kiểm Kratos đang gửi tới Mailpit, không thì dừng) không?
-132. **Phát hành V-Launcher qua kho phân phối.** `release.yml` dựng gói V-Launcher nhưng chưa ký vào kho
+132. **Phát hành VietLauncher qua kho phân phối.** `release.yml` dựng gói VietLauncher nhưng chưa ký vào kho
      TUF production (chưa có kho production, task 1.4 và 5.1). Khi có, bước ký gói `feco-launcher`
      nên chạy tự động trong `release.yml` hay do người giữ khóa targets làm tay?
 133. **Giấy phép BinhAI Office.** Repo https://github.com/binhtran89/Demo_CraftAnything chưa có tệp
@@ -526,7 +526,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      - Điền `reviewer` và `date` cho tám ngoại lệ trong `third_party/license-exceptions.toml`, theo
        lần duyệt ngày 23/11/2026, để `vpdf-license-check` qua.
      - Nâng `url` lên 2.5.9 (RUSTSEC-2026-0592).
-     - Có làm bản macOS (đang tạm hoãn) để V-Launcher trên macOS cài được không?
+     - Có làm bản macOS (đang tạm hoãn) để VietLauncher trên macOS cài được không?
 136. **VPdf thoát ngay khi mở tệp (chưa tái hiện).** Lúc thử gói VPdf trên máy dev (23/11/2026),
      vài lần đầu `vpdf-app.exe` có tệp PDF đi kèm thì thoát với mã 0, không có thông báo, kể cả
      chế độ `--self-test`. Sau đó không tái hiện được với cùng tệp và cùng gói: bản release, bản
@@ -545,17 +545,17 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
        trong `mentor-app.patch` (1.22.0).
      - Gói tải khóa học từ Google Drive của chủ dự án Mentor và gọi nhà cung cấp AI bằng khóa người
        dùng nhập: cần chính sách quyền riêng tư thật (`privacy_policy` đang là chỗ giữ chỗ).
-138. **V-Launcher trên Linux chưa thử với phiên đăng nhập thật.** CI kiểm lưu, đọc, xóa token qua
+138. **VietLauncher trên Linux chưa thử với phiên đăng nhập thật.** CI kiểm lưu, đọc, xóa token qua
      GNOME Keyring không giao diện và thông báo khi không có D-Bus. Chưa thử đăng nhập trọn luồng
      trên máy Linux có màn hình (KDE KWallet, KeePassXC), vì máy dev là Windows.
-139. **V-Builder có theo cài đặt cá nhân của V-Launcher không?** Từ 1.22.0, V-Builder dùng bảng màu
-     sáng/tối, bo góc Trang nhã và phông hệ thống như V-Launcher (thay đổi `f-builder-feco-look`),
+139. **VietBuilder có theo cài đặt cá nhân của VietLauncher không?** Từ 1.22.0, VietBuilder dùng bảng màu
+     sáng/tối, bo góc Trang nhã và phông hệ thống như VietLauncher (thay đổi `f-builder-feco-look`),
      với màu nhấn cố định là màu V-Eco `#0f6b5c`.
-     - V-Launcher cho chọn chủ đề "Theo hệ thống", màu nhấn (Xanh dương, Xanh lục lam…) và tám
-       phong cách họa sĩ. V-Builder có nên đọc các lựa chọn này (ví dụ khi được mở từ launcher), hay
+     - VietLauncher cho chọn chủ đề "Theo hệ thống", màu nhấn (Xanh dương, Xanh lục lam…) và tám
+       phong cách họa sĩ. VietBuilder có nên đọc các lựa chọn này (ví dụ khi được mở từ launcher), hay
        giữ cài đặt riêng như hiện nay?
      - Màu nhấn Xanh lục lam của launcher (`#0d9488`) với chữ trắng chỉ đạt tương phản 3,7:1, dưới
-       mức AA 4,5:1, nên V-Builder giữ `#0f6b5c` cho nút có chữ.
+       mức AA 4,5:1, nên VietBuilder giữ `#0f6b5c` cho nút có chữ.
 140. **Một quản trị viên Tài chính tự kết thúc lệnh hoàn chưa rõ kết quả.** Từ 1.23.0, khi cổng không
      trả lời lúc gửi lệnh hoàn, một quản trị viên Tài chính ghi "Cổng đã hoàn" hoặc "Cổng không hoàn"
      (thay đổi `fcoin-payments-hardening`, D3). "Cổng không hoàn" trả V-Coin về ví người dùng.
@@ -592,6 +592,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 145. **Trang quản trị Ví V-Coin khi ẩn.** V-Coin bị ẩn với người dùng, nhưng trang `/admin/wallet` vẫn mở
      cho quản trị viên Tài chính để xử lý nốt lệnh rút, lệnh hoàn và cấp V-Coin đang chờ. Có cần ẩn cả
      trang này (và mục Ví V-Coin trong bảng quản trị) không?
+     **Đã trả lời (15/12/2026):** chủ dự án yêu cầu ẩn; thay đổi `hide-fcoin-admin`.
 146. **Giá trong thương lượng dự án.** Khi ẩn V-Coin, đề nghị giá và giá thống nhất của dự án vẫn ghi theo
      V-Coin, vì đó là giá trị hợp đồng. Có cần đổi sang ghi theo đồng (₫) hoặc ẩn đơn vị không?
 147. **Dự án đang làm dở.** Dự án đã ký quỹ trước khi ẩn vẫn bàn giao, nghiệm thu và trả V-Coin cho người
@@ -606,12 +607,12 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      phần trăm, và trả cho nhà phát triển theo kỳ nào, bằng cách nào (chuyển khoản, đối soát hàng tháng)?
 150. **Hoàn tiền đơn mua app.** Khi quản trị viên hoàn một đơn mua app, người mua có mất app (thu hồi
      quyền `license` và giấy phép cài) không? Hiện hoàn tiền không thu hồi gì, trừ trường hợp trả hai lần.
-151. **Giới hạn của giấy phép theo máy.** Giấy phép ngăn bản cài chép sang máy khác mở bằng V-Launcher, và
+151. **Giới hạn của giấy phép theo máy.** Giấy phép ngăn bản cài chép sang máy khác mở bằng VietLauncher, và
      máy chủ không cấp mã đăng nhập V-Eco cho máy không có giấy phép, nên app con dùng V-SDK không chạy
      được. App không dùng đăng nhập V-Eco vẫn chạy được nếu mở thẳng tệp chương trình, và gói trong kho
      TUF vẫn tải được công khai. Có cần mã hóa gói hay bắt app con tự kiểm tra giấy phép (qua V-SDK) không?
      Người cố ý sửa `state.json` cũng có thể thay khóa kiểm tra; chỉ phần kiểm tra ở máy chủ là chắc chắn.
-152. **Trạng thái cũ chép sang máy khác.** Thư mục dữ liệu của V-Launcher bản trước (chưa ghi mã máy) nếu
+152. **Trạng thái cũ chép sang máy khác.** Thư mục dữ liệu của VietLauncher bản trước (chưa ghi mã máy) nếu
      bị chép sang máy khác thì ở lần đăng nhập đầu tiên được kích hoạt như bản cài của máy đó. Người dùng
      vẫn phải đăng nhập và có quyền dùng app, nên chấp nhận được; có cần chặn chặt hơn không?
 
@@ -623,20 +624,20 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 154. **Biến môi trường và tên crate.** Theo phạm vi đã chọn, `FECO_*`, `F_BUILDER_*` và tên crate
      (`feco-server`, `f-builder-*`) giữ nguyên. Sau này có muốn đổi sang `VECO_*` không? Nếu đổi thì nên đọc
      cả tên cũ một thời gian để máy chủ đang chạy không hỏng cấu hình.
-155. **Thư mục dữ liệu và kho khóa.** V-Launcher vẫn lưu ở `%LOCALAPPDATA%\F-Eco\Launcher` và kho khóa
-     "F-Eco Launcher"; V-Builder vẫn tạo dự án trong `Documents\F-Builder`. Có cần chuyển sang tên V- (chép
+155. **Thư mục dữ liệu và kho khóa.** VietLauncher vẫn lưu ở `%LOCALAPPDATA%\F-Eco\Launcher` và kho khóa
+     "F-Eco Launcher"; VietBuilder vẫn tạo dự án trong `Documents\F-Builder`. Có cần chuyển sang tên V- (chép
      dữ liệu cũ sang ở lần mở đầu tiên) không?
 156. **Tên máy chủ MCP `f-builder`.** Tên này nằm trong cấu hình của các coding agent và trong tên công cụ
-     (`mcp__f-builder__...`). Đổi sang `v-builder` sẽ cần dọn mục cũ trong cấu hình người dùng; có muốn đổi không?
+     (`mcp__f-builder__...`). Đổi sang `vietbuilder` sẽ cần dọn mục cũ trong cấu hình người dùng; có muốn đổi không?
 
 ## Thay đổi integration-proposals (12/12/2026)
 
 157. **Chính sách giấy phép của đề xuất.** Đang chặn mã có GPL, AGPL, SSPL (theo danh sách giấy phép được
      phép của dự án) và cho phép giấy phép "Proprietary" (mã đóng của công ty). Có muốn cho phép LGPL (liên
      kết động) hoặc chặn cả mã đóng không?
-158. **Chỉ có giao diện web.** Đề xuất gửi và duyệt trên web; chưa có API JSON, màn hình trong V-Launcher
+158. **Chỉ có giao diện web.** Đề xuất gửi và duyệt trên web; chưa có API JSON, màn hình trong VietLauncher
      hay app di động. Có cần không?
-159. **Quy tắc thương hiệu.** Tên app chứa V-Eco, V-Store, V-Launcher, V-Builder, V-Coin (kể cả viết liền,
+159. **Quy tắc thương hiệu.** Tên app chứa V-Eco, V-Store, VietLauncher, VietBuilder, V-Coin (kể cả viết liền,
      có dấu cách) bị chặn với mọi tài khoản, kể cả tài khoản của chính V-Eco. Có cần danh sách tài khoản
      được miễn không?
 160. **Lưu mã nguồn của đề xuất.** Zip tải lên được giữ ở `FECO_PACKAGE_DIR/integrations/<id>/` (mã tải từ GitHub, GitLab bị xóa ngay sau khi quét)
@@ -653,7 +654,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      ngưỡng. Có cần hạn mức theo ngày cho mỗi người (như lệnh rút V-Coin) không? Nếu có thì mức bao nhiêu?
 163. **Hoàn một phần đơn mua app.** Chỉ hoàn đủ tiền mới thu lại app; hoàn một phần (ví dụ bồi thường) thì người
      mua giữ app. Đúng ý không?
-164. **Giới hạn số máy cài một app đã mua.** Mã máy do V-Launcher gửi, không giới hạn số máy; gỡ máy trên web thì
+164. **Giới hạn số máy cài một app đã mua.** Mã máy do VietLauncher gửi, không giới hạn số máy; gỡ máy trên web thì
      cùng token launcher cài lại được ngay (design D4). Có cần giới hạn số máy, hoặc khóa máy đã gỡ trong một thời
      gian không?
 165. **MoMo.** (a) `resultCode` 9000 (đã cấp quyền, chưa trừ tiền) đang được coi là đã thu; với `captureWallet`
@@ -671,7 +672,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      từ chối. V-Eco có chứng thư dùng chung cho app tích hợp không, hay Viện QACI tự lo? Ai tạo tài
      khoản nhà phát triển và app `vietpdf` trên máy chủ thật?
 169. **Bản macOS của VietPDF.** Mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử; gói hiện chỉ
-     có Windows x64. Có cần bản macOS cho V-Launcher trên macOS ở đợt này không?
+     có Windows x64. Có cần bản macOS cho VietLauncher trên macOS ở đợt này không?
 
 ## Rà soát bảo mật VietPDF (14/12/2026)
 
@@ -686,3 +687,17 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 172. **Dữ liệu ngoài `FECO_APP_DATA_DIR` và chữ "PdfCraft".** Nhật ký, từ điển, clipboard vẫn ghi vào
      `%LOCALAPPDATA%\PdfCraft`; giao diện tiếng Anh còn "PdfCraft" và nhắc "ArtCraft Launcher". Đề nghị
      Viện QACI sửa ở repo VietPDF rồi ghim commit mới.
+
+## Thay đổi hide-fcoin-admin (15/12/2026)
+
+173. **Lệnh rút, lệnh cấp V-Coin đang chờ.** Khi ẩn V-Coin, trang quản trị Ví V-Coin cũng ẩn, nên
+     lệnh rút và lệnh cấp V-Coin còn chờ (V-Coin đang bị giữ) không được duyệt hay từ chối cho đến khi
+     bật lại `FECO_FCOIN=true`. Có cần bật lại tạm thời để xử lý hết, hoặc báo cho người dùng có lệnh
+     đang chờ không?
+
+## Thay đổi rename-to-vietlauncher-vietbuilder (15/12/2026)
+
+174. **Tên còn sót ở máy đã cài và client OAuth.** Máy đã cài launcher bản cũ tự cập nhật lên bản mới vẫn giữ tên
+     tệp `v-launcher.exe` (lối tắt trỏ vào đó); client OAuth đã đăng ký trong Hydra vẫn mang tên "V-Launcher"
+     cho đến khi tạo lại. Có cần bản cập nhật tự đổi tên tệp và lối tắt, và cập nhật tên client trên máy chủ thật
+     không?

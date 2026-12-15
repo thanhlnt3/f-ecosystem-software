@@ -1,12 +1,12 @@
-# V-Launcher di động
+# VietLauncher di động
 
 Ứng dụng đồng hành của V-Eco trên điện thoại (thay đổi OpenSpec `mobile-launcher`):
 - Android 10 (API 29) trở lên, nhắm Android 16 (API 36);
 - iOS 18 trở lên.
 
 Ứng dụng gồm năm tab:
-- **Ứng dụng của tôi**: app đã thêm hoặc đã mua, đồng bộ với web và V-Launcher trên máy tính;
-- **Cửa hàng**: V-Store; app web mở bằng trình duyệt, app desktop ghi "Dùng trên máy tính qua V-Launcher";
+- **Ứng dụng của tôi**: app đã thêm hoặc đã mua, đồng bộ với web và VietLauncher trên máy tính;
+- **Cửa hàng**: V-Store; app web mở bằng trình duyệt, app desktop ghi "Dùng trên máy tính qua VietLauncher";
 - **Ví**: số dư V-Coin, mua app, mở trang nạp và rút trên web;
 - **Thông báo**;
 - **Tài khoản**: tên, vai trò, ngôn ngữ (vi, en, fr, ja), đăng xuất.

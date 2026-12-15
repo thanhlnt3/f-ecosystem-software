@@ -1,22 +1,24 @@
 # V-EcoSystem-Software (V-Eco)
 
-An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**V-Builder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
+An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**VietBuilder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
 
-> **Version 1.25.1** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
+> **Version 1.25.3** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
+> - **New names VietLauncher, VietBuilder (1.25.3)**: V-Launcher is now VietLauncher (desktop, web, mobile) and V-Builder is now VietBuilder; the programs are `vietlauncher`, `vietbuilder`, `vietbuilder-cli`. Sign-ins, installed apps, projects and MCP configurations are kept.
+> - **VietPDF replaces VPdf, V-Coin fully hidden (1.25.2)**: the store has VietPDF (QACI Institute; view, edit and sign Vietnamese PDFs on Windows, offline), security-scanned before the merge; VPdf leaves the store. While V-Coin is hidden, the admin console no longer has the V-Coin wallet section either.
 > - **Safer payments (1.25.1)**: a fully refunded app purchase takes the app and its licences back; refunds can no longer be split to avoid the second approver; cancelling an order while a payment is being recorded no longer loses the deposit; payments left half-recorded (for example by MoMo) are finished automatically; an app order at an old price can no longer be paid after the price changes.
 > - **Integration proposals (1.25.0)**: developers and companies propose an app integration from a public GitHub/GitLab.com repo or a zip file; the server scans it (leaked secrets, vulnerable libraries, suspicious code) and checks the licence, app ID and name; admins with the **Integration reviewer** role approve it at `/admin/integrations` and the app is created in the Developer Portal.
-> - **New name V-Eco (1.24.1)**: the ecosystem is renamed from F-Eco to V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK become V-Launcher, V-Builder, V-Store, V-Coin, V-SDK, with a new V logo. The programs are renamed: `veco-server`, `veco-catalog`, `veco-tuf`, `v-launcher`, `v-dev`, `v-builder`, `v-builder-cli`. The `FECO_*` environment variables, the Cargo package names (`cargo run -p feco-server`), saved sign-ins, installed apps and V-Builder projects are kept.
-> - **App prices in Vietnamese dong, installs bound to a computer**: paid apps are priced in VND and paid with ZaloPay, VNPAY or MoMo right on the app page (app order `MUA-000001`, listed in Payment history). Downloading and installing apps in V-Launcher needs sign-in; each install has a license signed by the server (Ed25519) and bound to the computer's ID, so a copy on another computer won't open or update and the server issues no sign-in code for it. There is no limit on computers; the My apps page lists the computers with installs and can remove each one.
-> - **V-Coin is temporarily hidden** on the web, V-Launcher and mobile (`FECO_FCOIN=false`, the default): no wallet or project escrow; paid apps can still be bought in VND through a payment gateway. Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
+> - **New name V-Eco (1.24.1)**: the ecosystem is renamed from F-Eco to V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK become VietLauncher, VietBuilder, V-Store, V-Coin, V-SDK, with a new V logo. The programs are renamed: `veco-server`, `veco-catalog`, `veco-tuf`, `vietlauncher`, `v-dev`, `vietbuilder`, `vietbuilder-cli`. The `FECO_*` environment variables, the Cargo package names (`cargo run -p feco-server`), saved sign-ins, installed apps and VietBuilder projects are kept.
+> - **App prices in Vietnamese dong, installs bound to a computer**: paid apps are priced in VND and paid with ZaloPay, VNPAY or MoMo right on the app page (app order `MUA-000001`, listed in Payment history). Downloading and installing apps in VietLauncher needs sign-in; each install has a license signed by the server (Ed25519) and bound to the computer's ID, so a copy on another computer won't open or update and the server issues no sign-in code for it. There is no limit on computers; the My apps page lists the computers with installs and can remove each one.
+> - **V-Coin is temporarily hidden** on the web, VietLauncher, mobile and the admin console (`FECO_FCOIN=false`, the default): no wallet or project escrow; paid apps can still be bought in VND through a payment gateway. Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
 > - Accounts: sign-up, email verification, sign-in, password-guessing protection, two-factor authentication (TOTP, recovery codes), signed-in devices, password recovery, account deletion after a 30-day waiting period.
 > - Single sign-on for sub-apps via OAuth 2.0/OIDC, a scope-based consent screen, the `/v1/me` API, a connected-apps page, permission revocation, webhooks, personal data export.
-> - Web UI in Vietnamese, English, French and Japanese; the Appearance (Giao diện) page (`/preferences`) lets you choose language, theme, accent color, the same 10 styles as V-Launcher, density and font size. A profile page for signed-in users (role, stat cards, security, privacy). Documentation has English versions in `docs/en/`.
+> - Web UI in Vietnamese, English, French and Japanese; the Appearance (Giao diện) page (`/preferences`) lets you choose language, theme, accent color, the same 10 styles as VietLauncher, density and font size. A profile page for signed-in users (role, stat cards, security, privacy). Documentation has English versions in `docs/en/`.
 > - Public status page (`/status`, `/status.json`), backup and restore drill (`scripts/backup-drill.sh`), `/v1/me` load test ([report](docs/reports/2026-11-15-performance.md)).
 > - Security: HSTS and protective headers, encryption of sensitive data at rest (AES-256-GCM), rate limiting, an append-only audit log, alerts for sign-ins from new devices. Incident response procedure: [`docs/en/security/incident-response.md`](docs/en/security/incident-response.md).
 > - Chain of trust for installation packages based on TUF (using `tough`): signing approved versions, revocation reaching the launcher within 1 hour, blocking tampered packages or metadata, rollback, freeze; rotation of the targets and root keys (2-of-3 threshold). The `veco-tuf` tool and the key custody procedure: [`docs/en/security/tuf-keys.md`](docs/en/security/tuf-keys.md).
-> - V-Launcher (Rust + egui):
+> - VietLauncher (Rust + egui):
 >   - browser-based sign-in, staying signed in across restarts;
 >   - install, update, roll back and uninstall sub-apps with TUF verification; works offline; blocks revoked versions;
 >   - opens sub-apps with a one-time launch code; opens apps that run in a terminal in a separate window;
@@ -34,23 +36,23 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > - Moderation: automated check queue (malware scanning with the V-Eco signature engine and ClamAV, code signature, architecture, packer), manual or automatic review rules, content policy (`/policy/content`), rejections that cite the clause and how to fix it, appeals, emergency takedown, 7-day rescan (both packages and library vulnerabilities in the submitted source; new vulnerabilities are reported to the developer and listed under "Review alerts" on the review queue page).
 > - V-SDK for Rust, C (stable ABI), Python and TypeScript/Node.js: sign-in with the launcher's launch code or through the browser (PKCE), automatic token refresh, `/v1/me`, entitlement checks (`/v1/entitlements`), runtime error reporting, webhook signature verification. Apps that use a standard OIDC library do not need V-SDK. Unified error codes, listed at `/developer/docs`.
 >
-> - Build-to-order app requests (`/orders`): submit a request with files (up to 200 MB) and accept the app-building Terms of Service (draft), milestone-based quotes (deposit ≤ 30%, 7-day validity, counter-offers), each milestone delivered as a private app in V-Launcher, acceptance, free revisions, automatic acceptance after 14 days, messages with attachments, order cancellation, disputes, final delivery download once paid in full.
+> - Build-to-order app requests (`/orders`): submit a request with files (up to 200 MB) and accept the app-building Terms of Service (draft), milestone-based quotes (deposit ≤ 30%, 7-day validity, counter-offers), each milestone delivered as a private app in VietLauncher, acceptance, free revisions, automatic acceptance after 14 days, messages with attachments, order cancellation, disputes, final delivery download once paid in full.
 >
 > - Payments through ZaloPay (sandbox): choose VietQR, ATM card, ZaloPay wallet or international card on the gateway's own page (V-Eco never receives card numbers), signed callbacks, active status queries after 15 minutes, no double charging, refunds (partial; from 10 million VND they need two approvers), invoices (draft, awaiting an e-invoicing provider), payment history, daily reconciliation.
 >
 > - Payments also through VNPAY (QR, ATM card, international card) and MoMo (wallet); e-invoicing through MISA meInvoice when configured (no test account yet).
-> - Admin Console (`/admin`) with 5 roles, requiring a passkey or security key; notifications by email and through the notification center on the web and in V-Launcher, optional categories can be turned off, unsubscribing without signing in.
+> - Admin Console (`/admin`) with 5 roles, requiring a passkey or security key; notifications by email and through the notification center on the web and in VietLauncher, optional categories can be turned off, unsubscribing without signing in.
 >
-> - V-Coin wallet (top-up, withdrawal, buying apps, statistics), user roles with approval, software projects (work profiles, contracts, escrow), messaging between customers and developers (web, V-Launcher, phone).
-> - Admin Console: a default administrator account is always present; every admin list has search, status and date-range filters, and sorting by time or sender, shared by the web, V-Launcher and the phone app.
-> - App update notifications on the web, in V-Launcher and on the phone; V-Launcher updates itself through TUF.
+> - V-Coin wallet (top-up, withdrawal, buying apps, statistics), user roles with approval, software projects (work profiles, contracts, escrow), messaging between customers and developers (web, VietLauncher, phone).
+> - Admin Console: a default administrator account is always present; every admin list has search, status and date-range filters, and sorting by time or sender, shared by the web, VietLauncher and the phone app.
+> - App update notifications on the web, in VietLauncher and on the phone; VietLauncher updates itself through TUF.
 > - Source scanning of sub-apps on submission and every 7 days (leaked secrets, suspicious code, library vulnerabilities via OSV.dev); outside apps are scanned explicitly before integration and rescanned weekly.
 > - Apps integrated into the dev repository: BinhAI Office (web app), Mentor (web and desktop), VietPDF (Windows desktop).
-> - V-Launcher for mobile (Flutter, Android and iOS) as a companion to the desktop version.
-> - Desktop V-Launcher runs on Windows, macOS and Linux; on Linux, the sign-in is stored in Secret Service (GNOME Keyring, KWallet, KeePassXC) since 1.21.0.
+> - VietLauncher for mobile (Flutter, Android and iOS) as a companion to the desktop version.
+> - Desktop VietLauncher runs on Windows, macOS and Linux; on Linux, the sign-in is stored in Secret Service (GNOME Keyring, KWallet, KeePassXC) since 1.21.0.
 > - Verification and notification emails can go to real inboxes over SMTP (for example Gmail) on a dev machine.
-> - New look (1.20.0): a landing page on the web for visitors who are not signed in; V-Launcher defaults to the Elegant style, light theme and large grid tiles, with a "Your workspace" header showing installed apps and available updates; a shared teal palette across web, desktop and phone.
-> - V-Builder matches V-Launcher (1.22.0): light theme by default, the same palette, Elegant corners and V-Eco-coloured main buttons. V-Builder uses the system font as V-Launcher does (Segoe UI on Windows), so Vietnamese letters with diacritics show in full, in one face; set `F_BUILDER_UI_FONT=<path to a .ttf>` to pick another font.
+> - New look (1.20.0): a landing page on the web for visitors who are not signed in; VietLauncher defaults to the Elegant style, light theme and large grid tiles, with a "Your workspace" header showing installed apps and available updates; a shared teal palette across web, desktop and phone.
+> - VietBuilder matches VietLauncher (1.22.0): light theme by default, the same palette, Elegant corners and V-Eco-coloured main buttons. VietBuilder uses the system font as VietLauncher does (Segoe UI on Windows), so Vietnamese letters with diacritics show in full, in one face; set `F_BUILDER_UI_FONT=<path to a .ttf>` to pick another font.
 > - Sturdier payments and V-Coin (1.23.0): the payment history lists V-Coin top-ups; Finance records the outcome of refunds whose result is unknown; top-ups unpaid after 30 minutes are cancelled; buying an app takes the V-Coin and grants the licence in one transaction, and a short wallet reports how much is missing with a top-up link.
 >
 > Not yet available: a virtual machine for trial runs of apps, a sandbox environment, an email domain (SPF, DKIM, DMARC), test accounts for VNPAY, MoMo and MISA. Not yet usable by end users.
@@ -66,7 +68,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
   - [3. Run veco-server](#3-run-feco-server)
   - [4. Try the account features](#4-try-the-account-features)
   - [5. Try single sign-on with the sample app](#5-try-single-sign-on-with-the-sample-app)
-  - [6. Try V-Launcher](#6-try-v-launcher)
+  - [6. Try VietLauncher](#6-try-vietlauncher)
   - [7. Try the Developer Portal](#7-try-the-developer-portal)
   - [8. Write a sub-app with V-SDK](#8-write-a-sub-app-with-v-sdk)
   - [9. Try build-to-order requests](#9-try-build-to-order-requests)
@@ -88,19 +90,19 @@ Every release on [GitHub Releases](https://github.com/thanhlnt3/f-ecosystem-soft
 
 | File | Operating system | Contents |
 |---|---|---|
-| `feco-<version>-x86_64-pc-windows-msvc.zip` | Windows 10/11, x64 | V-Launcher, the server and tools (`bin/*.exe`), V-SDK, sample infrastructure configuration, documentation |
+| `feco-<version>-x86_64-pc-windows-msvc.zip` | Windows 10/11, x64 | VietLauncher, the server and tools (`bin/*.exe`), V-SDK, sample infrastructure configuration, documentation |
 | `feco-<version>-aarch64-apple-darwin.zip` | macOS on Apple silicon (M1 or later) | Same as above, macOS build. There is no build for Intel Macs yet |
-| `feco-<version>-x86_64-unknown-linux-gnu.zip` | Linux x64 (glibc) | Same as above, Linux build. V-Launcher needs Secret Service to store your sign-in (see [Linux](#linux)) |
-| `feco-mobile-<version>.apk` | Android 10+ | V-Launcher for mobile, test build (see [Phone](#phone)) |
-| `feco-mobile-<version>-ios-simulator.zip` | iOS Simulator on macOS | V-Launcher for mobile, for the iOS simulator |
-| `mentor-<version>-windows-x64.zip` | Windows x64 | The Mentor desktop app, installed through V-Launcher |
+| `feco-<version>-x86_64-unknown-linux-gnu.zip` | Linux x64 (glibc) | Same as above, Linux build. VietLauncher needs Secret Service to store your sign-in (see [Linux](#linux)) |
+| `feco-mobile-<version>.apk` | Android 10+ | VietLauncher for mobile, test build (see [Phone](#phone)) |
+| `feco-mobile-<version>-ios-simulator.zip` | iOS Simulator on macOS | VietLauncher for mobile, for the iOS simulator |
+| `mentor-<version>-windows-x64.zip` | Windows x64 | The Mentor desktop app, installed through VietLauncher |
 | `SHA256SUMS.txt` | | SHA-256 checksums of every file |
 
 Inside each desktop package:
 
 | Folder | Contents |
 |---|---|
-| `bin/` | `feco-launcher` (V-Launcher), `veco-server` (the server), `veco-catalog` (catalog administration), `v-dev` (developer CLI), `veco-tuf` (TUF repository) |
+| `bin/` | `feco-launcher` (VietLauncher), `veco-server` (the server), `veco-catalog` (catalog administration), `v-dev` (developer CLI), `veco-tuf` (TUF repository) |
 | `sdk/` | V-SDK: C (header and prebuilt library), Python, TypeScript, Rust source |
 | `infra/` | `docker-compose.yml` and the Kratos and Hydra configuration for running the infrastructure |
 | `docs/`, `notices/`, `sbom/` | Integration guide, third-party licenses, SBOM (CycloneDX) |
@@ -129,15 +131,15 @@ Get-FileHash .\feco-1.20.0-x86_64-pc-windows-msvc.zip -Algorithm SHA256
 
 Every file must report `OK` (Linux, macOS) or a matching hash (Windows). If it does not match, do not run that package.
 
-### Connecting V-Launcher to an V-Eco server
+### Connecting VietLauncher to an V-Eco server
 
-V-Launcher needs to know which V-Eco server to connect to. The server administrator provides these values:
+VietLauncher needs to know which V-Eco server to connect to. The server administrator provides these values:
 
 | Variable | Meaning |
 |---|---|
 | `FECO_LAUNCHER_SERVER` | Address of `veco-server`, for example `https://f-eco.example.com/` |
 | `FECO_LAUNCHER_HYDRA` | Sign-in address (Hydra) |
-| `FECO_LAUNCHER_CLIENT_ID` | V-Launcher's client ID |
+| `FECO_LAUNCHER_CLIENT_ID` | VietLauncher's client ID |
 | `FECO_LAUNCHER_TUF` | Address of the TUF repository holding the app packages |
 | `FECO_LAUNCHER_TRUSTED_ROOT` | The trusted `root.json` of the TUF repository |
 
@@ -146,7 +148,7 @@ Every address must use HTTPS unless the server runs on this machine (`127.0.0.1`
 ### Windows
 
 1. Extract the package, for example to `C:\V-Eco`.
-2. Open PowerShell, set the variables from the section above, then run V-Launcher:
+2. Open PowerShell, set the variables from the section above, then run VietLauncher:
 
    ```powershell
    cd C:\V-Eco\feco-1.20.0-x86_64-pc-windows-msvc
@@ -155,7 +157,7 @@ Every address must use HTTPS unless the server runs on this machine (`127.0.0.1`
    $env:FECO_LAUNCHER_CLIENT_ID = "<client-id>"
    $env:FECO_LAUNCHER_TUF = "https://<veco-tuf>/"
    $env:FECO_LAUNCHER_TRUSTED_ROOT = "C:\V-Eco\root.json"
-   .\bin\v-launcher.exe
+   .\bin\vietlauncher.exe
    ```
 
 3. If Windows shows "Windows protected your PC" (SmartScreen), click **More info**, then **Run anyway**. Only do this after the checksum matched.
@@ -176,11 +178,11 @@ export FECO_LAUNCHER_HYDRA=https://<feco-hydra>/
 export FECO_LAUNCHER_CLIENT_ID=<client-id>
 export FECO_LAUNCHER_TUF=https://<veco-tuf>/
 export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/V-Eco/root.json
-./bin/v-launcher
+./bin/vietlauncher
 ```
 
 - The `xattr` command removes the "downloaded from the Internet" mark. Without it, macOS refuses to open the program because the developer cannot be verified (the programs have no Apple Developer ID yet).
-- On first sign-in, macOS may ask whether V-Launcher may use the Keychain: choose **Allow** or **Always Allow**. Apps install into `~/Library/Application Support/F-Eco/Launcher`.
+- On first sign-in, macOS may ask whether VietLauncher may use the Keychain: choose **Allow** or **Always Allow**. Apps install into `~/Library/Application Support/F-Eco/Launcher`.
 
 ### Linux
 
@@ -196,8 +198,8 @@ On Linux, the package covers the following:
 - **Server and tools** (`veco-server`, `veco-catalog`, `veco-tuf`, `v-dev`) work fully. See [Running the V-Eco server from the package](#running-the-v-eco-server-from-the-package).
 - **V-SDK** works for sub-apps on Linux (`sdk/c/lib/libfsdk_c.so`, Python, TypeScript).
 - **The V-Eco website and V-Store** work in a browser.
-- **V-Launcher** (from 1.21.0) stores your sign-in in **Secret Service**, the common Linux secure store. GNOME Keyring (preinstalled on Ubuntu, Fedora…), KWallet (KDE Plasma 5.97 or later) and KeePassXC (with Secret Service enabled) all provide it. The store must be running and unlocked (it usually unlocks when you log in).
-  - Machines without Secret Service (headless servers, minimal window managers): V-Launcher says to install one of the apps above, and never writes your sign-in to a plain file. Once installed, click **Sign in** again; no need to restart V-Launcher.
+- **VietLauncher** (from 1.21.0) stores your sign-in in **Secret Service**, the common Linux secure store. GNOME Keyring (preinstalled on Ubuntu, Fedora…), KWallet (KDE Plasma 5.97 or later) and KeePassXC (with Secret Service enabled) all provide it. The store must be running and unlocked (it usually unlocks when you log in).
+  - Machines without Secret Service (headless servers, minimal window managers): VietLauncher says to install one of the apps above, and never writes your sign-in to a plain file. Once installed, click **Sign in** again; no need to restart VietLauncher.
   - Missing fonts with Vietnamese diacritics: install DejaVu or Noto (`fonts-dejavu-core`, `fonts-noto-core`), or set `FECO_LAUNCHER_FONT` to a `.ttf` file.
 
   ```bash
@@ -206,7 +208,7 @@ On Linux, the package covers the following:
   export FECO_LAUNCHER_CLIENT_ID=<client-id>
   export FECO_LAUNCHER_TUF=https://<veco-tuf>/
   export FECO_LAUNCHER_TRUSTED_ROOT=$HOME/V-Eco/root.json
-  ./bin/v-launcher
+  ./bin/vietlauncher
   ```
 
   Sub-apps install into `~/.local/share/F-Eco/Launcher`. Desktop apps in the store mostly ship Windows builds today; web apps (Mentor, BinhAI Office) open in the browser.
@@ -315,7 +317,7 @@ The first build takes a few minutes. When you see the line `veco-server đang ch
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.1"}
+# {"status":"ok","environment":"dev","version":"1.25.3"}
 ```
 
 In the `dev` environment, every address has a default value pointing to the infrastructure from step 2, and the database schema is created automatically at startup. See also the [Configuration](#configuration) section.
@@ -343,7 +345,7 @@ Open http://127.0.0.1:8080 in a browser. When you are not signed in, the home pa
 11. **Sign in with Google or GitHub**: the buttons appear on the sign-in and sign-up pages once the providers are configured (Configuration section).
     - A new account gets the email verified by the provider. An email the provider has not verified is not used.
     - If the email matches an existing account, V-Eco asks you to sign in with the old password once to link them.
-12. **Refresh token reuse alert**: when an old refresh token of V-Launcher or a child app is used again, that session is signed out and you get the email "Your … session may have been copied" with the device and IP.
+12. **Refresh token reuse alert**: when an old refresh token of VietLauncher or a child app is used again, that session is signed out and you get the email "Your … session may have been copied" with the device and IP.
 
 ### 5. Try single sign-on with the sample app
 
@@ -378,9 +380,9 @@ cargo run -p feco-demo-app -- --client-id <client_id printed last time>
 cargo run -p feco-demo-app -- --client-id <client_id> --scope "openid profile phone"   # request an additional scope
 ```
 
-### 6. Try V-Launcher
+### 6. Try VietLauncher
 
-V-Launcher (`clients/feco-launcher`) is a desktop application. The dev build reads its catalog from a local
+VietLauncher (`clients/feco-launcher`) is a desktop application. The dev build reads its catalog from a local
 TUF repository that the script below sets up. Apps are added to the repository with `scripts/dev-apps.sh`: Mentor,
 BinhAI Office, VietPDF (steps 16–18) or open-source apps from GitHub (step 9). Demo App is no longer in the
 app repository; it is used only to try single sign-on in step 5.
@@ -422,7 +424,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
    scripts/dev-launcher.sh refresh   # the TUF timestamp expires after 1 hour: run again when the launcher reports expired metadata
    ```
 
-   Try V-Launcher self-update: build a release with a version newer than the running one, then sign it into the dev repository. The older V-Launcher downloads it after the next sync, shows a **Restart to update** button, and installs the new version on restart.
+   Try VietLauncher self-update: build a release with a version newer than the running one, then sign it into the dev repository. The older VietLauncher downloads it after the next sync, shows a **Restart to update** button, and installs the new version on restart.
 
    ```bash
    cargo build --release -p feco-launcher
@@ -462,7 +464,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
     in the sidebar. Hover an icon to see its name; unread notifications and available updates show
     as badges. The launcher remembers your choice; windows narrower than 840 px collapse the
     sidebar automatically.
-15. **Mobile V-Launcher** (`clients/feco-mobile`, Flutter): a companion app for Android 10+ and iOS 18+.
+15. **Mobile VietLauncher** (`clients/feco-mobile`, Flutter): a companion app for Android 10+ and iOS 18+.
     - Five tabs: My apps, Store (open web apps, browse desktop apps), Wallet (buy apps), Notifications, Account.
     - Sign in with your V-Eco account through the system browser.
     - `scripts/dev-launcher.sh setup` creates the mobile OAuth client. Run `veco-server` with the `FECO_MOBILE_CLIENT_ID` the script prints, then run the app on an Android emulator:
@@ -512,7 +514,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
     ```
 
     Click **Sync**, then in the Store choose VietPDF → **Install** → **Open**. Security scan and licenses: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). On Windows, if the user folder name contains `'` or a space, set `FECO_EXT_DIR=D:/...` (see [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
-19. **Messages**: the sidebar has a "Messages" item with the unread count (refreshed every 60 seconds). The Messages page lists conversations and shows the thread; type and click **Send** or press Ctrl+Enter. While a conversation is open, the launcher checks for new messages every 5 seconds. Attachments are sent on the web only; scanned, clean files open in the browser. The mobile V-Launcher has a "Messages" tab (six tabs).
+19. **Messages**: the sidebar has a "Messages" item with the unread count (refreshed every 60 seconds). The Messages page lists conversations and shows the thread; type and click **Send** or press Ctrl+Enter. While a conversation is open, the launcher checks for new messages every 5 seconds. Attachments are sent on the web only; scanned, clean files open in the browser. The mobile VietLauncher has a "Messages" tab (six tabs).
 
 Launcher variables: `FECO_LAUNCHER_SERVER` (default `http://127.0.0.1:8080/` in debug builds only; required in release builds unless `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, same rule), `FECO_LAUNCHER_DATA_DIR` (data directory), `FECO_LAUNCHER_TRUSTED_ROOT`
@@ -609,7 +611,7 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # r
 
 ### 8. Write a sub-app with V-SDK
 
-V-SDK (`sdk/`, licensed MIT OR Apache-2.0) wraps sign-in and the API for sub-apps. When V-Launcher opens an
+V-SDK (`sdk/`, licensed MIT OR Apache-2.0) wraps sign-in and the API for sub-apps. When VietLauncher opens an
 app, it passes `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL` and `FECO_SERVER_URL`; V-SDK
 exchanges the launch code for a token. When the user opens the app directly, V-SDK opens the browser to sign in with
 PKCE and receives the result at a loopback address (by default `http://127.0.0.1:47280/callback`, changed with
@@ -680,7 +682,7 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app or client ID> <email
    cargo run -p feco-server --bin veco-catalog -- order-paid <payment-request-id>
    ```
 
-4. Deliver a milestone: the build is an app in the catalog, set to private for the customer **before** release (steps 6 and 7), then delivered together with the check results. The app appears only in that customer's V-Launcher.
+4. Deliver a milestone: the build is an app in the catalog, set to private for the customer **before** release (steps 6 and 7), then delivered together with the check results. The app appears only in that customer's VietLauncher.
 
    ```bash
    cargo run -p feco-server --bin veco-catalog -- private <app> <customer email>
@@ -713,7 +715,7 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app or client ID> <email
    cargo run -p feco-server --bin veco-catalog -- reconcile                                # reconcile yesterday
    ```
 
-**Buying a paid app.** Developers set a VND price in the developer portal ("Price (VND, 0 = free)" field). On the app page in V-Store, a signed-in user clicks **Buy · 49.000 ₫**: the server creates an app order (`MUA-000001`) and goes to the same payment-method page as above. When the gateway confirms the payment, the buyer owns the app (with a notification and an email) and opens V-Launcher to install it. With no gateway configured, paid apps show "Not on sale yet". Paying twice for the same app (two orders) refunds the later payment automatically.
+**Buying a paid app.** Developers set a VND price in the developer portal ("Price (VND, 0 = free)" field). On the app page in V-Store, a signed-in user clicks **Buy · 49.000 ₫**: the server creates an app order (`MUA-000001`) and goes to the same payment-method page as above. When the gateway confirms the payment, the buyer owns the app (with a notification and an email) and opens VietLauncher to install it. With no gateway configured, paid apps show "Not on sale yet". Paying twice for the same app (two orders) refunds the later payment automatically.
 
 Without ZaloPay keys the payment page reports that the gateway is not configured; in dev you can record a payment by hand with `veco-catalog order-paid <payment-request-id>` (works for both build orders and app orders). To test signatures against the real sandbox on their own: set `FECO_ZALOPAY_SANDBOX_APP_ID`, `_KEY1`, `_KEY2`, then run `cargo test -p feco-server --test zalopay_sandbox`.
 
@@ -740,10 +742,10 @@ Without ZaloPay keys the payment page reports that the gateway is not configured
 
    The filters live in the page address, for example http://127.0.0.1:8080/admin/orders?q=an&status=all&sort=sender. The order list shows open orders by default; choose "All" to include completed or cancelled orders.
 
-   In V-Launcher, the **Admin console** button opens a menu of the sections you can enter. On the phone, the **Account** tab has an **Admin console** card. Both open the matching web page.
+   In VietLauncher, the **Admin console** button opens a menu of the sections you can enter. On the phone, the **Account** tab has an **Admin console** card. Both open the matching web page.
 
    Browsers usually do not allow creating a passkey on the `127.0.0.1` address. On a dev machine, set `FECO_ADMIN_PASSKEY_OPTIONAL=true` (together with `FECO_ENV=dev`) to enter the Admin Console with a password only; every admin page then shows a warning. This variable makes staging and production refuse to start.
-3. Notification center: http://127.0.0.1:8080/notifications (and the **Notifications** tab in V-Launcher). Turn app update notifications, app suggestions and the newsletter on or off; newsletter emails have an unsubscribe link that works without signing in.
+3. Notification center: http://127.0.0.1:8080/notifications (and the **Notifications** tab in VietLauncher). Turn app update notifications, app suggestions and the newsletter on or off; newsletter emails have an unsubscribe link that works without signing in.
 4. Add the VNPAY and MoMo gateways and MISA e-invoicing through environment variables (your own sandbox keys, never written into the repo): `FECO_VNPAY_TMN_CODE`, `FECO_VNPAY_HASH_SECRET`, `FECO_VNPAY_PAYMENT_URL`; `FECO_MOMO_PARTNER_CODE`, `FECO_MOMO_ACCESS_KEY`, `FECO_MOMO_SECRET_KEY`, `FECO_MOMO_ENDPOINT`; `FECO_MISA_CLIENT_ID`, `FECO_MISA_CLIENT_SECRET`, `FECO_MISA_TAX_CODE`, `FECO_MISA_USERNAME`, `FECO_MISA_PASSWORD`, `FECO_MISA_INV_SERIES`, `FECO_MISA_VAT_RATE`. The gateways call back to `FECO_PAYMENT_CALLBACK_BASE` (a public address, for example a tunnel).
 5. Check the email-sending domain: `cargo run -p feco-server --bin veco-catalog -- mail-dns <domain> <DKIM selector>`. Production accepts only an `FECO_SMTP_URL` of the form `smtps://` or `smtp://...?tls=starttls`.
 
@@ -751,7 +753,7 @@ Without ZaloPay keys the payment page reports that the gateway is not configured
 
 V-Coin is a payment unit used only inside V-Eco. The initial rate is 1 V-Coin = 1,000 VND; a Finance administrator can change it.
 
-> V-Coin is temporarily hidden. To try the wallet, buying apps with V-Coin and project escrow in this section, run `veco-server` with `FECO_FCOIN=true`. While hidden, `/wallet` returns 404, paid apps are only sold in VND through a payment gateway (step 10) and project pages say "Escrow is paused"; the V-Coin wallet admin page stays open to Finance to settle pending withdrawals and refunds.
+> V-Coin is temporarily hidden. To try the wallet, buying apps with V-Coin and project escrow in this section, run `veco-server` with `FECO_FCOIN=true`. While hidden, `/wallet` returns 404, paid apps are only sold in VND through a payment gateway (step 10) and project pages say "Escrow is paused"; the admin console has no V-Coin wallet section and `/admin/wallet` returns 404. Pending withdrawals and V-Coin grant requests are kept; set `FECO_FCOIN=true` to handle them.
 
 1. **Wallet**: open http://127.0.0.1:8080/wallet.
    - Top up: enter an amount of V-Coin (10–50,000) and choose a payment gateway (configure the ZaloPay, VNPAY or MoMo sandbox from steps 10 and 11). The V-Coin is added when the gateway confirms the payment.
@@ -759,7 +761,7 @@ V-Coin is a payment unit used only inside V-Eco. The initial rate is 1 V-Coin = 
    - Withdraw: refund to an earlier top-up (through the gateway) or bank transfer. The V-Coin is held at once and waits for Finance to approve. `FECO_WALLET_WITHDRAWALS=false` stops new withdrawal requests.
    - A top-up still unpaid after 30 minutes becomes "Cancelled"; top-ups and withdrawal refunds also show at http://127.0.0.1:8080/payments.
    - See the transaction history (filter by type) and monthly income and spending at http://127.0.0.1:8080/wallet/stats. V-Coin received from an administrator counts under "Transfers".
-2. **Buy apps**: paid apps on V-Store and in V-Launcher show **Buy · N V-Coin**. Developers set the price on the app page of the Developer Portal.
+2. **Buy apps**: paid apps on V-Store and in VietLauncher show **Buy · N V-Coin**. Developers set the price on the app page of the Developer Portal.
    - Not enough V-Coin: the app page says "You need N V-Coin" with a **Top up V-Coin** link; the `POST /v1/wallet/purchases` API returns `402` with `shortfall` and `topup_url`.
 3. **Roles**: http://127.0.0.1:8080/account/role to request Individual customer, Business customer, Individual developer or Software company. A System administrator approves at `/admin/members`, or assigns directly:
 
@@ -784,11 +786,11 @@ V-Coin is a payment unit used only inside V-Eco. The initial rate is 1 V-Coin = 
    cargo run -p feco-server --bin veco-catalog -- wallet-check
    ```
 
-6. **My apps**: http://127.0.0.1:8080/library lists apps installed through V-Launcher and apps you bought, with an "Update available" label. V-Launcher suggests updates after every sync.
+6. **My apps**: http://127.0.0.1:8080/library lists apps installed through VietLauncher and apps you bought, with an "Update available" label. VietLauncher suggests updates after every sync.
    - "Update available" only counts versions released on the stable channel to every device. Staged, beta and paused versions do not count.
-   - V-Launcher tells the server after updating, rolling back or uninstalling an app. The web and the phone then stop showing "Update available" once you have updated on the computer.
+   - VietLauncher tells the server after updating, rolling back or uninstalling an app. The web and the phone then stop showing "Update available" once you have updated on the computer.
    - The "update available" notification goes out once per version, when it reaches everyone, and only to people on an older version. Versions released with `veco-catalog release` are announced within 10 minutes.
-   - On the phone, the "My apps" tab shows a badge with the number of apps that have an update, plus a line "Open V-Launcher on your computer to update". The app reloads the list when you come back to it.
+   - On the phone, the "My apps" tab shows a badge with the number of apps that have an update, plus a line "Open VietLauncher on your computer to update". The app reloads the list when you come back to it.
 
 7. **Messages**: http://127.0.0.1:8080/messages.
    - A customer clicks **Message the developer** on an V-Store app page or on the developer list in Projects.
@@ -825,11 +827,11 @@ The main `veco-server` APIs:
 | `/oauth/login`, `/oauth/consent`, `/oauth/logout` | Hydra's login & consent provider |
 | `POST /oauth2/token` | Token endpoint: forwards to Hydra and records refresh token hashes to detect reuse. Hydra's discovery document points `token_endpoint` here |
 | `GET /auth/after-login?next=` | Destination after sign-in and sign-up: records the audit log and new-device check for Google/GitHub sign-ins, then redirects to `next` (inside V-Eco only) |
-| `POST /v1/launch-codes` | V-Launcher tokens only: `{"client_id"}` → a one-time launch code, valid for 60 seconds |
+| `POST /v1/launch-codes` | VietLauncher tokens only: `{"client_id"}` → a one-time launch code, valid for 60 seconds |
 | `/store`, `/store/{id}` | V-Store: catalog, search (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), detail page; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
 | `GET /v1/catalog`, `GET /v1/catalog/{id}` | The catalog as JSON (same search parameters); the detail includes scopes, purposes, versions, reviews |
-| `POST /v1/catalog/installs` | V-Launcher tokens only: `{"app_id", "version"}` records an install, update or rollback (a prerequisite for reviewing) |
-| `DELETE /v1/catalog/installs/{app}` | V-Launcher tokens only: the app was uninstalled; it leaves "My apps" (unless bought) and no longer gets update notifications |
+| `POST /v1/catalog/installs` | VietLauncher tokens only: `{"app_id", "version"}` records an install, update or rollback (a prerequisite for reviewing) |
+| `DELETE /v1/catalog/installs/{app}` | VietLauncher tokens only: the app was uninstalled; it leaves "My apps" (unless bought) and no longer gets update notifications |
 | `GET /v1/catalog/{id}/update?platform=&device=&channel=` | The version a launcher should use, by channel and gradual rollout percentage |
 | `/developer`, `/developer/apps/{id}`, `/developer/docs` | The Developer Portal and its documentation |
 | `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API for the `v-dev` CLI (token `fdev_...`): submit `f-app.toml`, upload a package (header `X-Feco-Sha256`, up to 2 GB), submit for review |
@@ -837,16 +839,16 @@ The main `veco-server` APIs:
 | `POST /v1/apps/crashes` | An app reports a runtime crash (`{"version"}`, the app's access token); used only for aggregate metrics |
 | `POST /v1/launch-codes/exchange` | Sub-app: `{"code", "client_id", "redirect_uri", "code_challenge", "scope"}` → an `authorization_code` to exchange for a token at Hydra with PKCE. Only re-issues scopes the user has already consented to; if not yet consented it returns `consent_required` |
 | `/wallet`, `/wallet/stats`, `POST /wallet/topup`, `POST /wallet/withdraw` | V-Coin wallet: balance, top-up, withdrawal, history, statistics |
-| `GET /v1/library` | V-Launcher token only (desktop or mobile): "My apps" as JSON |
-| `GET /v1/chat/unread` | V-Launcher token: total unread messages |
-| `GET`, `POST /v1/chat/conversations` | V-Launcher token: list conversations; start one with `{"developer"}` or `{"app_id"}` |
-| `GET`, `POST /v1/chat/conversations/{id}/messages` | V-Launcher token: messages after `?after=<id>`; send `{"body"}` |
-| `POST /v1/chat/conversations/{id}/read` | V-Launcher token: `{"up_to"}`, mark as read |
+| `GET /v1/library` | VietLauncher token only (desktop or mobile): "My apps" as JSON |
+| `GET /v1/chat/unread` | VietLauncher token: total unread messages |
+| `GET`, `POST /v1/chat/conversations` | VietLauncher token: list conversations; start one with `{"developer"}` or `{"app_id"}` |
+| `GET`, `POST /v1/chat/conversations/{id}/messages` | VietLauncher token: messages after `?after=<id>`; send `{"body"}` |
+| `POST /v1/chat/conversations/{id}/read` | VietLauncher token: `{"up_to"}`, mark as read |
 | `PUT /v1/dev/versions/{id}/source` | `fdev_` token: source code as a zip (header `X-Feco-Sha256`) |
-| `GET /v1/wallet`, `POST /v1/wallet/purchases` | V-Launcher token only: balance, owned apps, prices; buy an app `{"app_id", "expected_price"}` |
+| `GET /v1/wallet`, `POST /v1/wallet/purchases` | VietLauncher token only: balance, owned apps, prices; buy an app `{"app_id", "expected_price"}` |
 | `/account/role`, `/projects`, `/projects/{id}`, `/library` | Role requests, software projects, my apps |
 | `/admin/wallet`, `/admin/projects` | V-Coin wallet admin (Finance) and projects (Project manager) |
-| `GET /store/{id}/icon.png`, `GET /favicon.svg` | App logos and the V-Launcher logo |
+| `GET /store/{id}/icon.png`, `GET /favicon.svg` | App logos and the VietLauncher logo |
 | `GET /v1/me` | User data according to the access token's scopes (`Authorization: Bearer …`); `?fields=email,phone_number` selects fields. Errors return JSON `{error, message, message_vi, request_id}` |
 
 ## Configuration
@@ -877,16 +879,16 @@ The main `veco-server` APIs:
 | `FECO_ADMIN_EMAILS` | not set | Emails that receive moderation alerts (malware, late detections), comma-separated. Required in production |
 | `FECO_TUF_REPO` / `FECO_TUF_SIGN_KEYS` | not set | The TUF repository and the targets, snapshot and timestamp key files used to sign packages on release. When set, the server also re-signs metadata before it expires (at startup and every 5 minutes). If not set, the signing step is skipped |
 | `FECO_ADMIN_PASSKEY_OPTIONAL` | `false` | `true`: the Admin Console does not require a passkey. Can be set only when `FECO_ENV=dev`; other environments refuse to start |
-| `FECO_LAUNCHER_CLIENT_ID` | not set | The V-Launcher client ID in Hydra. If set, it enables sub-app launch codes (`/v1/launch-codes`) and the launcher does not have to go through the consent screen |
+| `FECO_LAUNCHER_CLIENT_ID` | not set | The VietLauncher client ID in Hydra. If set, it enables sub-app launch codes (`/v1/launch-codes`) and the launcher does not have to go through the consent screen |
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | not set | Dev/staging may only point to the payment gateway's sandbox |
-| `FECO_MOBILE_CLIENT_ID` | | OAuth client of the mobile V-Launcher (first party: no consent screen, may call launcher APIs) |
+| `FECO_MOBILE_CLIENT_ID` | | OAuth client of the mobile VietLauncher (first party: no consent screen, may call launcher APIs) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Service used to look up library vulnerabilities when scanning source code. Only the ecosystem, name and version of each library are sent |
 | `FECO_OSV` | on | `off` skips the vulnerability lookup (versions with source code go to manual review) |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Where source code declared as a GitHub repository and commit is downloaded from |
 | `FECO_GITLAB_URL` | `https://gitlab.com` | Where source code of integration proposals declared as a GitLab repository and commit is downloaded |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email of the default administrator account; required outside dev |
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (generated) | Secret file with the initial password (≥ 12 characters), used only when the account is created; required outside dev |
-| `FECO_FCOIN` | `false` | `true`: show V-Coin (wallet, app prices, Buy buttons, project escrow) on the web, V-Launcher and mobile. `false`: temporarily hidden, data is kept |
+| `FECO_FCOIN` | `false` | `true`: show V-Coin (wallet, app prices, Buy buttons, project escrow, the V-Coin wallet admin page) on the web, VietLauncher and mobile. `false`: temporarily hidden, data is kept |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: stop accepting new V-Coin withdrawals (pending ones are still processed) |
 | `RUST_LOG` | `info` | Log level, for example `debug` |
 
@@ -954,8 +956,8 @@ cargo run -p feco-tuf -- help                   # commands: keygen, init, publis
 ```bash
 # /v1/me load test: 1,000 requests/second for 30 seconds, passes when p95 < 300 ms and no errors
 FECO_E2E=1 cargo test --release -p feco-server --test e2e_auth -- --ignored load_v1_me --nocapture
-# V-Launcher startup time (under 3 seconds), Windows
-powershell -File scripts\measure-launcher-startup.ps1 -Exe target\release\v-launcher.exe
+# VietLauncher startup time (under 3 seconds), Windows
+powershell -File scripts\measure-launcher-startup.ps1 -Exe target\release\vietlauncher.exe
 # Continuous backup and restore drill (a temporary Postgres cluster, does not touch live data)
 PG_BIN=/path/to/pgsql/bin scripts/backup-drill.sh docs/ops/drills/<date>-backup-drill.md
 # Every document has a complete English version
@@ -1005,7 +1007,7 @@ Limits:
 | "Không cập nhật được lược đồ cơ sở dữ liệu" (Could not update the database schema) | PostgreSQL is not running or `FECO_DATABASE_URL` is wrong |
 | The page says "Dịch vụ tài khoản đang tạm gián đoạn" (The account service is temporarily unavailable) | Kratos is not running; check `curl http://127.0.0.1:4433/health/ready` |
 | No email arrives | By default every dev email goes to Mailpit at http://127.0.0.1:8025. To deliver to real inboxes, see [Sending email to real inboxes](#sending-email-to-real-inboxes) |
-| V-Launcher says "The server's distribution data has expired" | The TUF `timestamp` metadata is only valid for 1 hour. Run the server with `FECO_TUF_REPO` and `FECO_TUF_SIGN_KEYS` so it re-signs metadata itself (at startup and every 5 minutes). Without the server, run `cargo run -p feco-tuf -- refresh --repo .dev/tuf/repo --sign .dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8`. If your computer's clock is wrong, correct it |
+| VietLauncher says "The server's distribution data has expired" | The TUF `timestamp` metadata is only valid for 1 hour. Run the server with `FECO_TUF_REPO` and `FECO_TUF_SIGN_KEYS` so it re-signs metadata itself (at startup and every 5 minutes). Without the server, run `cargo run -p feco-tuf -- refresh --repo .dev/tuf/repo --sign .dev/tuf/keys/snapshot.pk8,.dev/tuf/keys/timestamp.pk8`. If your computer's clock is wrong, correct it |
 | The sample app reports "cổng 9999 đang bận" (port 9999 is busy) | Another run of the sample app is still waiting; stop it with `Ctrl+C` |
 | The end-to-end tests report "cổng 8080 phải trống" (port 8080 must be free) | Stop the running `veco-server` before running the tests |
 | Kratos reports `database table is locked` | Dev Kratos uses in-memory SQLite, which cannot handle many concurrent writes; the tests already run sequentially. Staging and production must use PostgreSQL for Kratos |
@@ -1021,7 +1023,7 @@ All requirements are written in [OpenSpec](https://github.com/Fission-AI/OpenSpe
 [`openspec/changes/add-f-ecosystem-platform/`](openspec/changes/add-f-ecosystem-platform/):
 
 - `proposal.md`: rationale, scope
-- `specs/*/spec.md`: 15 capabilities (accounts, data consent, launcher, catalog, Developer Portal, moderation, SDK, V-Builder, build-to-order requests, payments, administration…)
+- `specs/*/spec.md`: 15 capabilities (accounts, data consent, launcher, catalog, Developer Portal, moderation, SDK, VietBuilder, build-to-order requests, payments, administration…)
 - `design.md`: technical decisions (all Rust, Ory Kratos/Hydra, TUF, VNPAY/MoMo…)
 - `tasks.md`: the plan by group, with progress marked and how each item was verified
 
@@ -1037,9 +1039,9 @@ Questions awaiting a decision are in [`QUESTIONS.md`](QUESTIONS.md).
 | `crates/feco-tuf` | The TUF repository (build, sign, revoke, rotate keys) and the verifying client for the launcher; the `veco-tuf` tool |
 | `crates/feco-codescan` | Source code scanning (leaked secrets, suspicious code, library vulnerabilities via OSV.dev, licenses); the `veco-codescan` command |
 | `services/feco-server` | The HTTP service (axum): account pages, OAuth login/consent, `/v1/me`, webhooks, data export, V-Store, build-to-order requests (`/orders`); the `veco-catalog` tool; `migrations/` is the PostgreSQL schema; `templates/` is the UI |
-| `clients/f-builder` | V-Builder: a tool for building apps yourself with a coding agent, developed from Craft Anything 0.6.0 (its own Cargo workspace; see `clients/f-builder/README.md` and `NOTICE`) |
-| `clients/feco-mobile` | Mobile V-Launcher (Flutter, Android 10+, iOS 18+) |
-| `clients/feco-launcher` | V-Launcher: the library (sign-in, install/update/uninstall through TUF, launch codes, local API) and the egui UI |
+| `clients/f-builder` | VietBuilder: a tool for building apps yourself with a coding agent, developed from Craft Anything 0.6.0 (its own Cargo workspace; see `clients/f-builder/README.md` and `NOTICE`) |
+| `clients/feco-mobile` | Mobile VietLauncher (Flutter, Android 10+, iOS 18+) |
+| `clients/feco-launcher` | VietLauncher: the library (sign-in, install/update/uninstall through TUF, launch codes, local API) and the egui UI |
 | `tools/feco-demo-app` | Sample sub-app: single sign-on and calling `/v1/me`; when opened by the launcher it signs in with a launch code |
 | `sdk/` | V-SDK: `rust` (crate `fsdk`), `c` (C ABI `fsdk_c` and header), `python` (`ctypes` binding), `typescript` (package `@f-eco/sdk`) |
 | `examples/standard-oidc` | An app integrated with a standard OIDC library (Authlib), not using V-SDK |

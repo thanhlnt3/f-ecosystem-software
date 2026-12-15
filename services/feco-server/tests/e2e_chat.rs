@@ -111,9 +111,9 @@ fn e2e_ready() -> bool {
             let rt = tokio::runtime::Runtime::new().unwrap();
             rt.block_on(async move {
                 ensure_database(DB_NAME).await;
-                let launcher = create_public_client("V-Launcher").await;
+                let launcher = create_public_client("VietLauncher").await;
                 LAUNCHER.set(launcher.clone()).unwrap();
-                let mobile = create_public_client("V-Launcher di động").await;
+                let mobile = create_public_client("VietLauncher di động").await;
                 MOBILE.set(mobile.clone()).unwrap();
                 let work =
                     std::env::temp_dir().join(format!("feco-e2e-chat-{}", std::process::id()));
@@ -457,7 +457,7 @@ fn pkce() -> (String, String) {
     (verifier, challenge)
 }
 
-/// Access token của V-Launcher (máy tính hoặc di động) cho người đang đăng nhập trong `user`.
+/// Access token của VietLauncher (máy tính hoặc di động) cho người đang đăng nhập trong `user`.
 async fn token_for(user: &reqwest::Client, client_id: &str) -> String {
     let (verifier, challenge) = pkce();
     let mut url = url::Url::parse(&format!("{HYDRA_PUBLIC}/oauth2/auth")).unwrap();
@@ -821,7 +821,7 @@ async fn direct_conversations_web_and_launcher_api() {
     assert_eq!(unread(&dev_token).await, before - 2);
     assert!(!get(&dev.c, "/messages").await.contains("nav-unread"));
 
-    // Scenario "Launcher gửi tin" (token của V-Launcher di động cũng được nhận).
+    // Scenario "Launcher gửi tin" (token của VietLauncher di động cũng được nhận).
     let mobile = mobile_token(&cus.c).await;
     let (status, m) = api(
         &mobile,

@@ -7,7 +7,7 @@ Gửi cho người dùng và nhà phát triển những thông báo cần thiế
 ## ADDED Requirements
 
 ### Requirement: Kênh thông báo
-Nền tảng SHALL gửi thông báo qua email và qua trung tâm thông báo trong V-Launcher và cổng web. Mỗi thông báo MUST có tiêu đề, nội dung theo ngôn ngữ người dùng chọn, và liên kết tới đúng màn hình liên quan.
+Nền tảng SHALL gửi thông báo qua email và qua trung tâm thông báo trong VietLauncher và cổng web. Mỗi thông báo MUST có tiêu đề, nội dung theo ngôn ngữ người dùng chọn, và liên kết tới đúng màn hình liên quan.
 
 #### Scenario: Báo giá mới
 - **WHEN** đội V-Eco gửi báo giá cho một đơn

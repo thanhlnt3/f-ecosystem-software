@@ -110,7 +110,7 @@ pub struct PaymentsConfig {
     /// fcoin-wallet-and-marketplace, design R5). Mặc định bật.
     pub withdrawals_disabled: bool,
     /// `FECO_FCOIN=true`: hiện V-Coin (ví, giá app, ký quỹ dự án). Mặc định `false`: tạm ẩn
-    /// trên web, V-Launcher và di động (thay đổi hide-fcoin).
+    /// trên web, VietLauncher và di động (thay đổi hide-fcoin).
     pub fcoin_enabled: bool,
 }
 
@@ -145,10 +145,10 @@ pub struct AuthConfig {
     pub hydra_admin_url: Url,
     /// Khóa tạo định danh người dùng riêng cho từng app (spec user-data-consent).
     pub pairwise_secret: Secret,
-    /// Client ID của V-Launcher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
+    /// Client ID của VietLauncher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
     /// client này được xin mã khởi chạy app con. Không đặt thì tắt tính năng mã khởi chạy.
     pub launcher_client_id: Option<String>,
-    /// Client ID của V-Launcher di động (Android, iOS; thay đổi mobile-launcher): client công
+    /// Client ID của VietLauncher di động (Android, iOS; thay đổi mobile-launcher): client công
     /// khai, bên thứ nhất, gọi được API dành cho launcher nhưng không xin mã khởi chạy.
     pub mobile_client_id: Option<String>,
 }

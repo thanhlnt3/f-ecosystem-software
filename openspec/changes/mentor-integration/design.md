@@ -59,7 +59,7 @@ App Mentor (web hoặc desktop)            Gateway Mentor                       
 - **Dựng app desktop trên CI**, vì crate Rust của Tauri chưa được phép tải về máy dev. Job `mentor-desktop` (Windows):
   1. tải Mentor đúng commit trong `integrations/mentor/MENTOR_COMMIT`, áp bản vá;
   2. chạy pytest của gateway và vitest của app;
-  3. `pnpm tauri build --no-bundle` với `VITE_API_BASE=http://localhost:8100/api`, và tệp cấu hình `tauri.feco.conf.json` bỏ địa chỉ cập nhật của Mentor (V-Launcher lo cập nhật qua TUF);
+  3. `pnpm tauri build --no-bundle` với `VITE_API_BASE=http://localhost:8100/api`, và tệp cấu hình `tauri.feco.conf.json` bỏ địa chỉ cập nhật của Mentor (VietLauncher lo cập nhật qua TUF);
   4. đóng gói `Mentor.exe`, NOTICE, SOURCE.txt thành `mentor-<phiên bản>-windows-x64.zip`.
 - **Cổng dev**: gateway Mentor 8100 (8000 thường bị app khác dùng), app web 5173.
 

@@ -110,9 +110,9 @@ pub struct AppState {
     pub hydra: HydraClient,
     /// API công khai của Hydra (veco-server tự đi luồng ủy quyền khi đổi mã khởi chạy).
     pub hydra_public: Url,
-    /// Client ID của V-Launcher (xem `feco_config::AuthConfig::launcher_client_id`).
+    /// Client ID của VietLauncher (xem `feco_config::AuthConfig::launcher_client_id`).
     pub launcher_client_id: Option<String>,
-    /// Client ID của V-Launcher di động (`feco_config::AuthConfig::mobile_client_id`).
+    /// Client ID của VietLauncher di động (`feco_config::AuthConfig::mobile_client_id`).
     pub mobile_client_id: Option<String>,
     pub pairwise: Pairwise,
     /// HTTP client gửi webhook cho app con.
@@ -192,7 +192,7 @@ pub enum StartError {
 }
 
 impl AppState {
-    /// Client là V-Launcher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
+    /// Client là VietLauncher (desktop hoặc di động): app bên thứ nhất, được gọi API dành cho
     /// launcher (thay đổi mobile-launcher).
     pub fn is_launcher_client(&self, client_id: &str) -> bool {
         [&self.launcher_client_id, &self.mobile_client_id]

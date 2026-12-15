@@ -704,7 +704,7 @@ struct LibraryPage {
     messages: Vec<Msg>,
 }
 
-/// GET /library: "Ứng dụng của tôi" trên web, cùng nội dung với Thư viện của V-Launcher (app đã
+/// GET /library: "Ứng dụng của tôi" trên web, cùng nội dung với Thư viện của VietLauncher (app đã
 /// cài, app đã mua, bản mới).
 pub async fn library(
     State(state): State<Arc<AppState>>,
@@ -845,7 +845,7 @@ pub async fn pay_app(
     (StatusCode::SEE_OTHER, [(header::LOCATION, to)]).into_response()
 }
 
-/// GET /v1/library: "Ứng dụng của tôi" dạng JSON cho V-Launcher desktop và di động (thay đổi
+/// GET /v1/library: "Ứng dụng của tôi" dạng JSON cho VietLauncher desktop và di động (thay đổi
 /// mobile-launcher).
 pub async fn api_library(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
@@ -944,7 +944,7 @@ pub struct InstallRequest {
     pub version: Option<String>,
 }
 
-/// GET /v1/catalog/private (access token của V-Launcher): app riêng tư của người dùng, ví dụ
+/// GET /v1/catalog/private (access token của VietLauncher): app riêng tư của người dùng, ví dụ
 /// bản build bàn giao của đơn xây app (spec custom-build-orders, "Bàn giao mốc và nghiệm thu").
 pub async fn api_private(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
@@ -957,7 +957,7 @@ pub async fn api_private(State(state): State<Arc<AppState>>, headers: HeaderMap)
     }
 }
 
-/// POST /v1/catalog/installs (chỉ token của V-Launcher): đã cài, cập nhật hay quay lại một bản.
+/// POST /v1/catalog/installs (chỉ token của VietLauncher): đã cài, cập nhật hay quay lại một bản.
 pub async fn api_install(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -979,7 +979,7 @@ pub async fn api_install(
     }
 }
 
-/// DELETE /v1/catalog/installs/{app} (chỉ token của V-Launcher): người dùng đã gỡ app (thay đổi
+/// DELETE /v1/catalog/installs/{app} (chỉ token của VietLauncher): người dùng đã gỡ app (thay đổi
 /// app-update-notices design U3). Không có bản ghi nào cũng trả 204.
 pub async fn api_uninstall(
     State(state): State<Arc<AppState>>,

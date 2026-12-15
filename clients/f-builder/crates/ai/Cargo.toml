@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-ai"
-description = "AI backends, the agent loop and crews for V-Builder"
+description = "AI backends, the agent loop and crews for VietBuilder"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

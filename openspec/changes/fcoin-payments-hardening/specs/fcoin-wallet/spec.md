@@ -18,7 +18,7 @@ Bút toán mua app, bản ghi đã mua và quyền `license` MUST được ghi t
 Yêu cầu mua MUST kèm giá người dùng đã thấy (`expected_price`); thiếu thì bị từ chối `400 invalid_request`. Lỗi `402 insufficient_funds` của API MUST có trường `shortfall` (số V-Coin còn thiếu) và `topup_url` (trang ví). Trang app trên web MUST ghi số V-Coin còn thiếu kèm liên kết nạp.
 
 #### Scenario: Thiếu giá đã thấy
-- **WHEN** V-Launcher gửi yêu cầu mua không có `expected_price`
+- **WHEN** VietLauncher gửi yêu cầu mua không có `expected_price`
 - **THEN** trả `400 invalid_request` và không trừ V-Coin
 
 #### Scenario: Số V-Coin còn thiếu

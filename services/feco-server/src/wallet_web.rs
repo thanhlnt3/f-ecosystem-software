@@ -3,7 +3,7 @@
 //! - `POST /wallet/topup`, `POST /wallet/withdraw`, `POST /wallet/withdrawals/{id}/cancel`;
 //! - `GET /wallet/stats`: thống kê chi tiêu và thu nhập;
 //! - `POST /store/{id}/buy`: mua app trên web;
-//! - `GET /v1/wallet`, `POST /v1/wallet/purchases`: API cho V-Launcher;
+//! - `GET /v1/wallet`, `POST /v1/wallet/purchases`: API cho VietLauncher;
 //! - `GET/POST /admin/wallet`: trang Ví V-Coin của bảng quản trị.
 
 use std::{
@@ -635,7 +635,7 @@ pub async fn buy(
     }
 }
 
-// ---------- API cho V-Launcher ----------
+// ---------- API cho VietLauncher ----------
 
 fn api_problem(e: OrderError) -> Response {
     match e {
@@ -657,7 +657,7 @@ fn api_problem(e: OrderError) -> Response {
     }
 }
 
-/// GET /v1/wallet (chỉ token của V-Launcher).
+/// GET /v1/wallet (chỉ token của VietLauncher).
 pub async fn api_wallet(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let subject = match crate::launch::launcher_subject(&state, &headers).await {
         Ok(s) => s,
@@ -689,7 +689,7 @@ pub struct PurchaseRequest {
     pub expected_price: Option<i64>,
 }
 
-/// POST /v1/wallet/purchases (chỉ token của V-Launcher).
+/// POST /v1/wallet/purchases (chỉ token của VietLauncher).
 pub async fn api_purchase(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,

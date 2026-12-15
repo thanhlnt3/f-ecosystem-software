@@ -2,7 +2,7 @@
 //! C6): hội thoại trực tiếp và hội thoại dự án, tin nhắn, đã đọc, chặn, báo cáo, giới hạn, tệp
 //! đính kèm được quét mã độc, báo giữa các máy chủ qua `LISTEN/NOTIFY`, thông báo gộp 15 phút.
 //!
-//! Trang web ở `chat_web.rs`, API cho V-Launcher ở `chat_api.rs`.
+//! Trang web ở `chat_web.rs`, API cho VietLauncher ở `chat_api.rs`.
 
 use std::{
     collections::HashMap,

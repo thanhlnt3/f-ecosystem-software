@@ -2,7 +2,7 @@
 
 ## Context
 
-V-Launcher 1.0 (`clients/feco-launcher`) là app egui:
+VietLauncher 1.0 (`clients/feco-launcher`) là app egui:
 - `main.rs` chỉ vẽ giao diện;
 - thư viện `feco_launcher` giữ mọi logic: TUF, cài đặt, mã khởi chạy, `state.json`.
 

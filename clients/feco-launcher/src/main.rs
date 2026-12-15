@@ -1,4 +1,4 @@
-//! Giao diện V-Launcher (egui). Mọi logic nằm trong thư viện `feco_launcher`; tệp này chỉ vẽ
+//! Giao diện VietLauncher (egui). Mọi logic nằm trong thư viện `feco_launcher`; tệp này chỉ vẽ
 //! giao diện và chạy các thao tác trên một runtime tokio riêng để giao diện không bị treo.
 //!
 //! Bố cục: thanh bên (Thư viện, Cửa hàng, Tin nhắn, Thông báo, Cài đặt, tài khoản) và vùng chính. Thư viện
@@ -39,7 +39,7 @@ const SYNC_OFFLINE: Duration = Duration::from_secs(5 * 60);
 /// Thời điểm tiến trình bắt đầu, để đo thời gian khởi động (tasks.md 15.2).
 static STARTED: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 
-/// Logo của V-Launcher (assets/logos), nhúng trong tệp chạy.
+/// Logo của VietLauncher (assets/logos), nhúng trong tệp chạy.
 const LAUNCHER_LOGO: &[u8] = include_bytes!("../../../assets/logos/f-launcher-256.png");
 
 /// Ảnh PNG giải mã thành RGBA 8 bit: (rộng, cao, điểm ảnh). Ảnh lớn hơn
@@ -77,7 +77,7 @@ fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     ))
 }
 
-/// Biểu tượng cửa sổ (thanh tác vụ, Alt+Tab) từ logo V-Launcher.
+/// Biểu tượng cửa sổ (thanh tác vụ, Alt+Tab) từ logo VietLauncher.
 fn window_icon() -> Option<Arc<egui::IconData>> {
     let (width, height, rgba) = decode_png(LAUNCHER_LOGO)?;
     Some(Arc::new(egui::IconData {
@@ -157,16 +157,16 @@ fn main() -> eframe::Result {
     let config = match Config::from_env() {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("V-Launcher: {e}");
+            eprintln!("VietLauncher: {e}");
             std::process::exit(2);
         }
     };
-    // Cài bản V-Launcher đã tải xong (thay đổi launcher-self-update, design S3) rồi chạy bản mới.
+    // Cài bản VietLauncher đã tải xong (thay đổi launcher-self-update, design S3) rồi chạy bản mới.
     if let Ok(exe) = std::env::current_exe() {
         let dir = Paths::new(&config.data_dir).self_update();
         match feco_launcher::selfupdate::apply_pending(&dir, &exe, env!("CARGO_PKG_VERSION")) {
             Ok(Some(version)) => {
-                eprintln!("đã cài V-Launcher {version}, đang chạy bản mới");
+                eprintln!("đã cài VietLauncher {version}, đang chạy bản mới");
                 match std::process::Command::new(&exe)
                     .args(std::env::args_os().skip(1))
                     .spawn()
@@ -176,11 +176,11 @@ fn main() -> eframe::Result {
                 }
             }
             Ok(None) => {}
-            Err(e) => eprintln!("không cài được bản V-Launcher mới (vẫn dùng bản cũ): {e}"),
+            Err(e) => eprintln!("không cài được bản VietLauncher mới (vẫn dùng bản cũ): {e}"),
         }
     }
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("V-Launcher")
+        .with_title("VietLauncher")
         .with_inner_size([1280.0, 800.0])
         .with_min_inner_size([720.0, 480.0]);
     if let Some(icon) = window_icon() {
@@ -193,7 +193,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "V-Launcher",
+        "VietLauncher",
         options,
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx)?;
@@ -345,7 +345,7 @@ struct View {
     online: bool,
     /// Metadata phân phối bị từ chối dù kết nối được máy chủ (distribution-upkeep-and-real-email).
     distribution_error: Option<&'static str>,
-    /// Bản V-Launcher đã tải, chờ khởi động lại để cài (launcher-self-update).
+    /// Bản VietLauncher đã tải, chờ khởi động lại để cài (launcher-self-update).
     self_update_ready: Option<String>,
     my_apps: Vec<MyApp>,
     catalog: Vec<CatalogEntry>,
@@ -592,7 +592,7 @@ impl ChatState {
 enum Action {
     Login,
     Logout,
-    /// Khởi động lại để cài bản V-Launcher đã tải (launcher-self-update).
+    /// Khởi động lại để cài bản VietLauncher đã tải (launcher-self-update).
     RestartForUpdate,
     Sync,
     AskInstall(Box<CatalogEntry>),
@@ -1533,7 +1533,7 @@ impl LauncherApp {
         }
         let size = egui::vec2(760.0, 700.0);
         let mut builder = egui::ViewportBuilder::default()
-            .with_title(format!("{} · V-Launcher", t("Cài đặt")))
+            .with_title(format!("{} · VietLauncher", t("Cài đặt")))
             .with_inner_size(size)
             .with_min_inner_size([520.0, 420.0]);
         if let Some(pos) = self.child_position(ctx, settings_viewport(), size) {
@@ -1562,7 +1562,7 @@ impl LauncherApp {
             let id = detail.viewport();
             let size = egui::vec2(840.0, 720.0);
             let mut builder = egui::ViewportBuilder::default()
-                .with_title(format!("{} · V-Launcher", self.title_of(&detail.app)))
+                .with_title(format!("{} · VietLauncher", self.title_of(&detail.app)))
                 .with_inner_size(size)
                 .with_min_inner_size([560.0, 420.0]);
             if let Some(pos) = self.child_position(ctx, id, size) {
@@ -2190,10 +2190,10 @@ impl LauncherApp {
         if icons::button(ui, Icon::Sync, &sync_tip, false, idle).clicked() {
             actions.push(Action::Sync);
         }
-        // Bản V-Launcher mới đã tải và kiểm tra xong (launcher-self-update).
+        // Bản VietLauncher mới đã tải và kiểm tra xong (launcher-self-update).
         if let Some(version) = &self.view.self_update_ready {
             let tip = tf(
-                "V-Launcher {} đã tải xong. Khởi động lại để cập nhật.",
+                "VietLauncher {} đã tải xong. Khởi động lại để cập nhật.",
                 &[version],
             );
             if icons::button(ui, Icon::ArrowUp, &tip, true, true).clicked() {
@@ -2279,7 +2279,7 @@ impl LauncherApp {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             app_icon(ui, "f-launcher", "V Launcher", 34.0);
-            ui.label(egui::RichText::new("V-Launcher").size(19.0).strong());
+            ui.label(egui::RichText::new("VietLauncher").size(19.0).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if icons::button(
                     ui,
@@ -2390,7 +2390,7 @@ impl LauncherApp {
         let badge_fill = accent(&self.prefs);
         ui.add_space(8.0);
         ui.vertical_centered(|ui| {
-            app_icon(ui, "f-launcher", "V Launcher", 28.0).on_hover_text("V-Launcher");
+            app_icon(ui, "f-launcher", "V Launcher", 28.0).on_hover_text("VietLauncher");
             ui.add_space(4.0);
             if icons::button(ui, Icon::Menu, t("Mở rộng thanh bên (Ctrl+B)"), false, true).clicked()
             {
@@ -3734,7 +3734,7 @@ impl LauncherApp {
                                 ui,
                                 t("Tài khoản V-Eco"),
                                 if sso {
-                                    t("Đăng nhập một lần qua V-Launcher").into()
+                                    t("Đăng nhập một lần qua VietLauncher").into()
                                 } else {
                                     t("Không dùng").into()
                                 },
@@ -3760,7 +3760,7 @@ impl LauncherApp {
     }
 }
 
-// ---- Tin nhắn (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong V-Launcher").
+// ---- Tin nhắn (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong VietLauncher").
 
 /// Giờ địa phương của thời điểm RFC 3339 máy chủ trả: hôm nay thì chỉ giờ, ngày khác kèm ngày.
 fn chat_time(at: &str) -> String {
@@ -4531,13 +4531,13 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             }
         }
     }
-    // Bản V-Launcher mới trong kho phân phối: tải và kiểm tra nền, cài khi khởi động lại
+    // Bản VietLauncher mới trong kho phân phối: tải và kiểm tra nền, cài khi khởi động lại
     // (launcher-self-update, design S4). Lỗi chỉ ghi nhật ký.
     if let Some(entry) = l.self_update(env!("CARGO_PKG_VERSION")).cloned() {
         if l.pending_self_update().as_deref() != Some(entry.version.as_str()) {
             if let Err(e) = l.stage_self_update(&entry).await {
                 let (version, detail) = (&entry.version, e.detail());
-                eprintln!("không tải được V-Launcher {version}: {detail}");
+                eprintln!("không tải được VietLauncher {version}: {detail}");
             }
         }
     }
@@ -4975,10 +4975,10 @@ mod tests {
         );
     }
 
-    /// Logo V-Launcher và logo app (PNG trong metadata TUF) giải mã được.
+    /// Logo VietLauncher và logo app (PNG trong metadata TUF) giải mã được.
     #[test]
     fn logos_decode() {
-        let (w, h, rgba) = decode_png(LAUNCHER_LOGO).expect("logo V-Launcher");
+        let (w, h, rgba) = decode_png(LAUNCHER_LOGO).expect("logo VietLauncher");
         assert_eq!((w, h, rgba.len()), (256, 256, 256 * 256 * 4));
         assert!(window_icon().is_some());
         use base64::Engine;

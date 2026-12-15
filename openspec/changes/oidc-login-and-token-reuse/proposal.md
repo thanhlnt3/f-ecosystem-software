@@ -22,7 +22,7 @@ Change `add-f-ecosystem-platform` còn 19 task mở. Phần lớn chờ việc b
   - khi một refresh token đã biết, chưa hết hạn và chưa bị thu hồi chủ động lại bị Hydra từ chối (`invalid_grant`), V-Eco coi là dùng lại:
     - email và thông báo bắt buộc (loại "Bảo mật") gửi một lần cho mỗi chuỗi;
     - ghi nhật ký kiểm toán.
-  - V-Launcher máy tính đổi token qua V-Eco; V-Launcher di động và app bên thứ ba đi theo tài liệu discovery.
+  - VietLauncher máy tính đổi token qua V-Eco; VietLauncher di động và app bên thứ ba đi theo tài liệu discovery.
   - Gỡ quyền app ở "Ứng dụng đã kết nối" đánh dấu token đã thu hồi chủ động, nên không gây cảnh báo nhầm.
 - **Dọn dữ liệu**: bản ghi token quá 31 ngày bị xóa; xóa tài khoản xóa bản ghi.
 
@@ -39,7 +39,7 @@ Change `add-f-ecosystem-platform` còn 19 task mở. Phần lớn chờ việc b
 - **Kratos** (`infra/kratos`): `methods.oidc`, Jsonnet `oidc/*.jsonnet`, `scripts/inline-kratos-config.py` nhúng Jsonnet; docker compose thêm `host.docker.internal` để Kratos gọi được nhà cung cấp giả của E2E.
 - **Hydra** (`infra/hydra/hydra.yml`): `webfinger.oidc_discovery.token_url`.
 - **veco-server**: migration `0021_refresh_tokens.sql`, `src/token_proxy.rs`, i18n, `connected.rs`, `store::delete_subject_data`.
-- **V-Launcher máy tính**: `auth.rs` đổi token qua máy chủ V-Eco.
+- **VietLauncher máy tính**: `auth.rs` đổi token qua máy chủ V-Eco.
 - **Test**: E2E `e2e_auth` mới `external_login_with_fake_oidc_provider` và `refresh_token_reuse_alert`; unit test cho proxy và Jsonnet.
 - **Tài liệu**: README (đăng nhập ngoài, cấu hình), CHANGELOG, QUESTIONS.md.
 - **Không đổi**: chưa có client ID Google và GitHub thật. Khi chủ dự án tạo xong (QUESTIONS.md), chỉ cần đặt biến môi trường.

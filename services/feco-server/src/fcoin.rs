@@ -26,6 +26,9 @@ pub fn blocked(method: &Method, path: &str) -> bool {
     let segs: Vec<&str> = path.trim_end_matches('/').split('/').skip(1).collect();
     match segs.as_slice() {
         ["wallet", ..] => true,
+        // Trang quản trị Ví V-Coin cũng ẩn (thay đổi hide-fcoin-admin): bật lại `FECO_FCOIN` để
+        // xử lý lệnh rút, lệnh cấp V-Coin còn treo.
+        ["admin", "wallet", ..] => true,
         // Giá app tính bằng ₫ (vnd-prices-and-device-licenses): đặt giá không còn là của V-Coin.
         ["store", _, "buy"] | ["projects", _, "fund"] => true,
         ["v1", "wallet", "purchases"] => method == Method::POST,
@@ -132,6 +135,10 @@ mod tests {
             "/wallet/withdrawals/3/cancel",
             "/store/so-tay-pro/buy",
             "/projects/7/fund",
+            "/admin/wallet",
+            "/admin/wallet/rate",
+            "/admin/wallet/withdrawals/3/approve",
+            "/admin/wallet/grants/3/reject",
         ] {
             assert!(blocked(&post, p), "{p}");
         }
@@ -143,7 +150,9 @@ mod tests {
             "/store/so-tay-pro",
             "/projects/7",
             "/projects/7/accept",
-            "/admin/wallet",
+            "/admin",
+            "/admin/projects",
+            "/admin/walletx",
             "/developer/apps/so-tay-pro",
             "/developer/apps/so-tay-pro/price",
             "/store/so-tay-pro/pay",

@@ -191,10 +191,10 @@ const Map<String, List<String>> strings = {
   'added': ['Đã thêm', 'Added', 'Ajoutée', '追加済み'],
   'web_app': ['App web', 'Web app', 'App web', 'Web アプリ'],
   'desktop_only': [
-    'Dùng trên máy tính qua V-Launcher',
-    'Use it on a computer with V-Launcher',
-    'À utiliser sur ordinateur avec V-Launcher',
-    'パソコンの V-Launcher で利用',
+    'Dùng trên máy tính qua VietLauncher',
+    'Use it on a computer with VietLauncher',
+    'À utiliser sur ordinateur avec VietLauncher',
+    'パソコンの VietLauncher で利用',
   ],
   'free': ['Miễn phí', 'Free', 'Gratuit', '無料'],
   'buy': [
@@ -270,10 +270,10 @@ const Map<String, List<String>> strings = {
     '新しいバージョンあり',
   ],
   'updates_banner': [
-    'Số app có bản mới: {n}. Mở V-Launcher trên máy tính để cập nhật.',
-    'Apps with an update: {n}. Open V-Launcher on your computer to update.',
-    'Applis avec une mise à jour : {n}. Ouvrez V-Launcher sur votre ordinateur pour les mettre à jour.',
-    '新しいバージョンがあるアプリ: {n}。パソコンの V-Launcher で更新してください。',
+    'Số app có bản mới: {n}. Mở VietLauncher trên máy tính để cập nhật.',
+    'Apps with an update: {n}. Open VietLauncher on your computer to update.',
+    'Applis avec une mise à jour : {n}. Ouvrez VietLauncher sur votre ordinateur pour les mettre à jour.',
+    '新しいバージョンがあるアプリ: {n}。パソコンの VietLauncher で更新してください。',
   ],
   'admin_console': [
     'Bảng quản trị',

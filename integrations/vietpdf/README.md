@@ -19,9 +19,9 @@ VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 - Font chữ Hán, Nhật, Hàn, Thái, Ả Rập lấy từ https://github.com/storytold/craft-fonts tại commit
   `b076417b5880bd4154bd22f00695b1d28c6bea83` (commit upstream pdfcraft ghim).
 - Bản hiện tại chỉ có gói Windows 10/11 x64; mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử.
-- Trong V-Eco, VietPDF là **app desktop**: V-Launcher cài, mở, cập nhật và gỡ như mọi app con.
+- Trong V-Eco, VietPDF là **app desktop**: VietLauncher cài, mở, cập nhật và gỡ như mọi app con.
   VietPDF không tự cập nhật (không hỏi kho phát hành của pdfcraft).
-- Khi V-Launcher mở app, VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR`; nhật ký,
+- Khi VietLauncher mở app, VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR`; nhật ký,
   từ điển và bộ nhớ đệm clipboard vẫn ở `%LOCALAPPDATA%\PdfCraft` (QUESTIONS.md 172).
 - VietPDF không cần tài khoản nên chưa đăng nhập bằng V-Eco (không khai scope).
 
@@ -47,11 +47,11 @@ Chỉ để thử trên máy dev, đặt `VIETPDF_EXE` trỏ tới một `pdfcra
 
 ## Đã thử trên máy dev (14/12/2026)
 
-- Hạ tầng chạy trực tiếp, không Docker (`scripts/dev-local.sh`), `veco-server` 1.25.1, V-Launcher dev.
+- Hạ tầng chạy trực tiếp, không Docker (`scripts/dev-local.sh`), `veco-server` 1.25.1, VietLauncher dev.
 - `build.sh` (với `VIETPDF_EXE`, bản dựng dev) và `scripts/dev-apps.sh vietpdf`: gói 103 MB được ký
-  vào kho TUF dev; VietPDF hiện trong Cửa hàng của V-Launcher với logo, nhà phát triển, nhóm, mô tả,
+  vào kho TUF dev; VietPDF hiện trong Cửa hàng của VietLauncher với logo, nhà phát triển, nhóm, mô tả,
   tính năng, nút Mã nguồn và Website.
-- Chưa thử: cài, mở và gỡ VietPDF bằng V-Launcher; bản dựng `--release`.
+- Chưa thử: cài, mở và gỡ VietPDF bằng VietLauncher; bản dựng `--release`.
 
 Lưu ý trên Windows: nếu tên thư mục người dùng có ký tự như `'` hoặc dấu cách, Python của Windows
 không đọc được đường dẫn mặc định `~/.feco-dev-ext` mà Git Bash truyền sang, và `zip_dir` tạo gói
