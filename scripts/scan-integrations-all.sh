@@ -6,6 +6,7 @@
 # - BinhAI Office: repo và commit trong bảng của integrations/binhai-office/README.md;
 # - VietPDF: repo và commit trong bảng của integrations/vietpdf/README.md;
 # - VietCalendar: repo và commit trong bảng của integrations/vietcalendar/README.md.
+# - VietMail: commit của gói Windows trong integrations/vietmail/DESKTOP_PACKAGE.
 # Thoát mã khác 0 nếu một lần quét có phát hiện critical chưa được cho phép trong
 # integrations/<app>/scan-allow.toml, hoặc quét lỗi. Báo cáo ở .dev/scans/*/scan-report.md.
 # Dùng trong job integration-scan của ci.yml và workflow integration-scan.yml (hằng tuần).
@@ -35,4 +36,6 @@ if [ -z "${commit:-}" ]; then
   exit 1
 fi
 scripts/scan-integration.sh "$repo" "$commit" integrations/vietcalendar/scan-allow.toml || status=1
+scripts/scan-integration.sh Qaci-Vietsoft/VietMail \
+  "$(sed -n 's/^commit=//p' integrations/vietmail/DESKTOP_PACKAGE | tr -d '\r\n')" integrations/vietmail/scan-allow.toml || status=1
 exit "$status"

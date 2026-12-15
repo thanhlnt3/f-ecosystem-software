@@ -11,6 +11,7 @@
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vietpdf     # app desktop VietPDF (gói dựng bằng integrations/vietpdf/build.sh)
+#   scripts/dev-apps.sh vietmail    # VietMail Windows x64, quét nguồn và kiểm tra ZIP đã ghim
 #   scripts/dev-apps.sh local-ai    # gói AI tại chỗ veco-local-ai (integrations/local-ai/README.md)
 #   scripts/dev-apps.sh vietcalendar # app desktop VietCalendar (gói dựng bằng
 #                                   # integrations/vietcalendar/build.sh)
@@ -50,12 +51,12 @@ json_str() { "$PY" -I -c 'import json,sys; print(json.dumps(sys.argv[1], ensure_
 # thì app là app web: target nền tảng `web`, launcher mở địa chỉ này bằng trình duyệt.
 DESCRIPTION="" FEATURES="" WEBSITE="" NOTES="" ICON="" WEB_URL=""
 
-# publish_app ID TÊN VERSION THƯ-MỤC-GÓI FILE-CHẠY CLIENT-ID-TUF SUMMARY CATEGORY DEVELOPER LICENSE \
-#             SOURCE TERMINAL CATALOG-CLIENT-ID
+# publish_app ID TÊN VERSION THƯ-MỤC-HOẶC-ZIP FILE-CHẠY CLIENT-ID-TUF SUMMARY CATEGORY DEVELOPER LICENSE \
+#             SOURCE TERMINAL CATALOG-CLIENT-ID [SHA256-ZIP]
 publish_app() {
   local id="$1" name="$2" version="$3" pkg="$4" entry="$5" tuf_client="$6" summary="$7"
   local category="$8" developer="$9" license="${10}" source_url="${11}" terminal="${12}"
-  local catalog_client="${13}"
+  local catalog_client="${13}" zip_sha="${14:-}"
   local plat zipname zipfile
   plat="$(platform)"
   [[ -n "$WEB_URL" ]] && plat=web
@@ -64,13 +65,22 @@ publish_app() {
   # Mỗi phiên bản chỉ ký một lần: chạy lại script thì không ký lại phiên bản đã có trong kho
   # TUF, nhưng vẫn ghi danh mục (để chạy lại được khi lần trước PostgreSQL chưa chạy).
   if grep -qs "\"$zipname\"" "$REPO"/metadata/*targets.json && [[ -f "$zipfile" ]]; then
+    if [[ -n "$zip_sha" ]]; then
+      verify_zip "$zipfile" "$zip_sha"
+    fi
     echo "$id $version đã có trong kho TUF, chỉ ghi danh mục" >&2
     catalog_entry
     return 0
   fi
   mkdir -p "$DEV/uploads"
   rm -f "$zipfile"
-  zip_dir "$pkg" "$zipfile"
+  if [[ -n "$zip_sha" ]]; then
+    # Giữ nguyên SHA-256 của gói phát hành đã kiểm tra.
+    cp "$pkg" "$zipfile"
+    verify_zip "$zipfile" "$zip_sha"
+  else
+    zip_dir "$pkg" "$zipfile"
+  fi
   local args=(publish --repo "$REPO" --file "$zipfile" --name "$zipname" --app "$id" --version "$version"
     --platform "$plat" --title "$name" --entry "$entry" --summary "$summary" --category "$category"
     --developer "$developer" --license "$license" --sign "$(RELEASE_KEYS)")
@@ -360,9 +370,42 @@ mentor() {
 ENVEOF
 }
 
+verify_zip() {
+  local actual
+  actual="$(sha256sum "$1" | cut -c1-64)"
+  [[ "$actual" == "$2" ]] || { echo "Sai SHA-256: $1" >&2; exit 1; }
+}
+
+vietmail() {
+  [[ "$(platform)" == windows-x64 ]] || { echo "VietMail 0.1.0 chỉ hỗ trợ Windows x64" >&2; exit 1; }
+  need_repo
+  local id=vietmail name="VietMail" version pkg client sha
+  sha="$(sed -n 's/^sha256=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
+  version="$(sed -n 's/^version=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
+  pkg="$EXT/vietmail/vietmail-$version-windows-x64.zip"
+  "$ROOT/integrations/vietmail/fetch-desktop.sh" "$EXT/vietmail"
+  build
+  ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
+    \"response_types\":[\"code\"],\"scope\":\"openid offline_access profile email\",
+    \"redirect_uris\":[\"http://127.0.0.1:47280/callback\"],\"token_endpoint_auth_method\":\"none\",
+    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietsoft.vn/privacy/vietmail\",
+    \"metadata\":{\"developer\":\"Qaci-Vietsoft\",\"scopes\":{
+      \"profile\":{\"required\":true,\"purpose_vi\":\"Hiển thị tên tài khoản VietSoft của bạn trong VietMail\",\"purpose_en\":\"Display your VietSoft account name in VietMail\"},
+      \"email\":{\"required\":false,\"purpose_vi\":\"Gợi ý địa chỉ email VietSoft khi thiết lập hộp thư\",\"purpose_en\":\"Suggest your VietSoft email address when setting up a mailbox\"}}}}"
+  client="$(cat "$DEV/$id-client-id")"
+  WEBSITE="https://github.com/Qaci-Vietsoft/VietMail"
+  DESCRIPTION="VietMail hỗ trợ đọc và soạn thư ngoại tuyến trên Windows. Kết nối Gmail bằng mật khẩu ứng dụng hoặc mở hộp thư mẫu để thử."
+  FEATURES="Đồng bộ IMAP/SMTP|Tự lưu nháp|Hoàn tác gửi trong 5 giây|Tìm tiếng Việt không dấu"
+  NOTES="Bản thử nghiệm Windows x64 chưa ký Authenticode. Tài khoản VietSoft và hộp thư được kết nối riêng."
+  publish_app "$id" "$name" "$version" "$pkg" "vietmail-desktop.exe" "$client" \
+    "Ứng dụng thư điện tử cho Windows, hỗ trợ Gmail và IMAP/SMTP." productivity \
+    "Qaci-Vietsoft" "Proprietary" "$WEBSITE" "false" "$client" "$sha"
+}
+
 case "${1:-}" in
   binhai) binhai ;;
   vietpdf) vietpdf ;;
+  vietmail) vietmail ;;
   local-ai) local_ai ;;
   vietcalendar) vietcalendar ;;
   mentor) mentor ;;
