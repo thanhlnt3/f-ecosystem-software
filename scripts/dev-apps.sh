@@ -11,6 +11,7 @@
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vietpdf     # app desktop VietPDF (gói dựng bằng integrations/vietpdf/build.sh)
+#   scripts/dev-apps.sh local-ai    # gói AI tại chỗ veco-local-ai (integrations/local-ai/README.md)
 #   scripts/dev-apps.sh mentor      # Mentor: client OAuth phía máy chủ, target web; có
 #                                   # MENTOR_DESKTOP_ZIP thì thêm target desktop; logo, danh mục; in biến
 #                                   # môi trường cho gateway Mentor (integrations/mentor/README.md).
@@ -220,6 +221,25 @@ vietpdf() {
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
 
+# Gói AI tại chỗ (spec local-ai): runtime llama-server và mô hình, sắp bằng
+# integrations/local-ai/package.sh (đặt LOCAL_AI_PKG nếu gói nằm chỗ khác). VietLauncher không mở
+# gói này như app: runtime chạy khi app con cần AI.
+local_ai() {
+  need_repo
+  build
+  local id=veco-local-ai name="VietLauncher AI" version="${LOCAL_AI_VERSION:-0.1.0}"
+  local pkg="${LOCAL_AI_PKG:-$EXT/local-ai/pkg}" exe=llama-server
+  [[ -f "$pkg/llama-server.exe" ]] && exe=llama-server.exe
+  [[ -f "$pkg/local-ai.json" && -f "$pkg/$exe" ]] || { echo "chưa có gói: chạy integrations/local-ai/package.sh $pkg ..." >&2; exit 1; }
+  ICON=""
+  DESCRIPTION="AI mở trọng số chạy ngay trên máy bạn cho mọi app con của V-Eco: VietLauncher chọn mô hình theo phần cứng, chạy khi app cần và tắt khi rảnh. Câu hỏi không rời khỏi máy. Máy chưa đủ mạnh thì app dùng AI của máy chủ V-Eco."
+  FEATURES="Chạy trên máy bạn, không gửi dữ liệu ra ngoài|Qwen3.5 9B (Apache-2.0), cần 12 GB RAM|Tự chạy khi app cần, tắt sau 10 phút rảnh|Tắt được trong Cài đặt của VietLauncher"
+  NOTES="Bản đầu: llama.cpp v1.1.1 dựng từ mã nguồn (chỉ CPU), mô hình Qwen3.5-9B Q4_K_M."
+  publish_app "$id" "$name" "$version" "$pkg" "$exe" "" \
+    "AI chạy trên máy bạn cho các app V-Eco." productivity "V-Eco" \
+    "MIT AND Apache-2.0" "https://github.com/ggml-org/llama.cpp" "false" "veco-local-ai"
+}
+
 # Mentor (thay đổi mentor-integration): một app, hai target. Target `web` mở thẳng đăng nhập V-Eco
 # của gateway Mentor; target desktop (Windows) lấy từ gói `mentor-<phiên bản>-windows-x64.zip` do CI
 # của V-Eco dựng (đặt MENTOR_DESKTOP_ZIP). Mã Mentor không nằm trong gói web.
@@ -298,6 +318,7 @@ ENVEOF
 case "${1:-}" in
   binhai) binhai ;;
   vietpdf) vietpdf ;;
+  local-ai) local_ai ;;
   mentor) mentor ;;
   github) shift; github "$@" ;;
   *) sed -n '2,22p' "$0"; exit 2 ;;

@@ -9,6 +9,7 @@ pub const CODES: &[(&str, u16, &str, &str)] = &[
     ("invalid_request", 400, "Tham số sai hoặc thiếu; đọc message để biết trường nào.", "A parameter is missing or invalid; message names it."),
     ("not_found", 404, "Không có tài nguyên này (hoặc bạn không có quyền xem).", "The resource does not exist (or you cannot see it)."),
     ("rate_limited", 429, "Vượt giới hạn tần suất. Chờ theo header Retry-After rồi thử lại.", "Rate limit exceeded. Wait for Retry-After, then retry."),
+    ("ai_busy", 503, "AI của V-Eco đang bận, chưa cấu hình hoặc bị quản trị viên tắt. Chờ theo header Retry-After rồi thử lại; V-Eco không chuyển yêu cầu sang dịch vụ AI khác.", "V-Eco AI is busy, not configured or switched off by an administrator. Wait for Retry-After, then retry; V-Eco never sends the request to another AI service."),
     ("temporarily_unavailable", 503, "Dịch vụ tạm gián đoạn. Thử lại sau, giãn dần thời gian chờ.", "The service is temporarily unavailable. Retry later with backoff."),
     ("invalid_grant", 400, "Mã khởi chạy sai, đã dùng hoặc quá 60 giây. Xin mã mới từ launcher (API cục bộ) hoặc đăng nhập qua trình duyệt.", "The launch code is wrong, used or older than 60 seconds. Ask the launcher for a new one or sign in through the browser."),
     ("consent_required", 403, "Người dùng chưa đồng ý các scope này cho app. Mở luồng đăng nhập qua trình duyệt (V-SDK tự làm).", "The user has not granted these scopes. Start the browser sign-in (V-SDK does this)."),

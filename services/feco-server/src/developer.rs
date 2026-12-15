@@ -29,7 +29,7 @@ pub const AGREEMENT_VERSION: &str = "2026-11-01";
 pub const MAX_PACKAGE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// Tệp chạy lớn nhất được đọc để kiểm tra chữ ký.
 const MAX_ENTRY_BYTES: u64 = 1024 * 1024 * 1024;
-const ALL_SCOPES: &str = "openid offline_access profile email locale phone billing purchases";
+const ALL_SCOPES: &str = "openid offline_access profile email locale phone billing purchases ai";
 
 /// Lỗi có thông báo cho người dùng (hai ngôn ngữ) và mã HTTP.
 #[derive(Debug, Clone)]

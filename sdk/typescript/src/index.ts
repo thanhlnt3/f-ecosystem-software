@@ -9,6 +9,7 @@
  * import { Session, configFromEnv } from "@f-eco/sdk";
  * const session = await Session.auto(configFromEnv());
  * const me = await session.me();
+ * const answer = await (await ai(session)).ask("Xin chào");
  * ```
  */
 
@@ -297,6 +298,11 @@ export class Session {
   }
 
   /** Đánh dấu access token đã hết hạn (dùng trong test làm mới token). */
+  /** Địa chỉ API V-Eco của phiên. */
+  get server(): string {
+    return this.#config.server;
+  }
+
   expireNow(): void {
     this.#expiresAt = 0;
   }
@@ -350,6 +356,66 @@ export class Session {
     });
     if (!res.ok) throw await apiError(res);
   }
+}
+
+/**
+ * AI cho app (spec local-ai): AI tại chỗ mà VietLauncher cấp (`FECO_AI_URL`, `FECO_AI_KEY`), không
+ * thì API AI của máy chủ V-Eco (`/v1/ai`, cần scope `ai`). Nơi chạy được chọn một lần; AI tại chỗ
+ * bận thì báo `ai_busy`, không chuyển sang máy chủ.
+ */
+export class Ai {
+  readonly baseUrl: string;
+  readonly isLocal: boolean;
+  #token: () => Promise<string>;
+
+  constructor(baseUrl: string, isLocal: boolean, token: () => Promise<string>) {
+    this.baseUrl = slash(baseUrl);
+    this.isLocal = isLocal;
+    this.#token = token;
+  }
+
+  /** `POST chat/completions` với thân dạng OpenAI (không stream). */
+  async chatCompletions(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const res = await fetch(new URL("chat/completions", this.baseUrl), {
+      method: "POST",
+      headers: { authorization: `Bearer ${await this.#token()}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...body, stream: false }),
+    });
+    if (!res.ok) throw await apiError(res);
+    return (await res.json()) as Record<string, unknown>;
+  }
+
+  async chat(messages: { role: string; content: string }[]): Promise<string> {
+    const res = (await this.chatCompletions({ messages })) as { choices?: { message?: { content?: string } }[] };
+    const content = res.choices?.[0]?.message?.content;
+    if (typeof content !== "string") throw new FsdkError("sdk_error", "AI response has no content", "phản hồi AI không có nội dung");
+    return content;
+  }
+
+  async ask(prompt: string): Promise<string> {
+    return this.chat([{ role: "user", content: prompt }]);
+  }
+}
+
+/** Chọn AI cho app: AI tại chỗ của VietLauncher nếu đang trả lời, không thì máy chủ qua `session`. */
+export async function ai(session?: Session, env: Env = processEnv()): Promise<Ai> {
+  const url = env.FECO_AI_URL;
+  const key = env.FECO_AI_KEY;
+  if (url && key) {
+    try {
+      const res = await fetch(new URL("models", slash(url)), {
+        headers: { authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) return new Ai(url, true, async () => key);
+    } catch {
+      // AI tại chỗ không trả lời: dùng máy chủ.
+    }
+  }
+  if (!session) {
+    throw new FsdkError("sdk_error", "no local AI; sign in with scope ai to use the server AI", "không có AI tại chỗ; cần đăng nhập với scope ai để dùng AI của máy chủ");
+  }
+  return new Ai(new URL("v1/ai/", session.server).toString(), false, () => session.accessToken());
 }
 
 async function openBrowser(url: string): Promise<void> {

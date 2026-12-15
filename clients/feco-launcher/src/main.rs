@@ -335,6 +335,9 @@ struct Shared {
     identity: Arc<Identity>,
     broker: Broker,
     broker_url: String,
+    /// AI tại chỗ cho app con (spec local-ai) và địa chỉ proxy của nó (`None` khi không mở được).
+    local_ai: feco_launcher::local_ai::LocalAi,
+    local_ai_url: Option<String>,
     /// Phiên bản người dùng đã "Bỏ qua bản này" (bản sao của `prefs.skipped_updates` cho việc chạy
     /// nền: cập nhật tất cả, tự cập nhật; thay đổi app-update-notices design U4).
     skipped: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
@@ -366,10 +369,21 @@ struct View {
     unlicensed: std::collections::BTreeSet<String>,
     /// Trạng thái có từ trước giấy phép theo máy (chưa ghi mã máy): đăng nhập để kích hoạt.
     legacy: bool,
+    /// AI tại chỗ: trạng thái, phần cứng, số lượt theo app (spec local-ai).
+    ai_status: feco_launcher::local_ai::Status,
+    ai_hardware: feco_launcher::local_ai::Hardware,
+    ai_usage: Vec<(String, u64)>,
 }
 
 async fn snapshot(shared: &Shared) -> View {
     let l = shared.launcher.lock().await;
+    // Gói AI tại chỗ đã cài (và chưa bị thu hồi) là bản hiện tại của app `veco-local-ai`.
+    shared.local_ai.set_bundle(
+        l.prepare_launch(feco_launcher::local_ai::APP_ID)
+            .ok()
+            .filter(|p| p.web_url.is_none())
+            .map(|p| p.working_dir),
+    );
     View {
         online: l.is_online(),
         distribution_error: l.distribution_error(),
@@ -391,6 +405,9 @@ async fn snapshot(shared: &Shared) -> View {
             None => l.installed().into_iter().map(|(a, _)| a).collect(),
         },
         legacy: l.machine().is_none(),
+        ai_status: shared.local_ai.status(),
+        ai_hardware: shared.local_ai.hardware(),
+        ai_usage: shared.local_ai.usage(),
     }
 }
 
@@ -746,6 +763,29 @@ impl LauncherApp {
                     .map_err(|e| e.to_string())
             })
         });
+        let local_ai = feco_launcher::local_ai::LocalAi::new(
+            Paths::new(&config.data_dir).root().join("local-ai"),
+            feco_launcher::local_ai::Hardware::default(),
+            prefs.local_ai,
+            events.clone(),
+        );
+        let local_ai_url = match rt.block_on(local_ai.serve()) {
+            Ok(a) => Some(format!("http://{a}/v1")),
+            Err(e) => {
+                eprintln!("không mở được proxy AI tại chỗ: {e}");
+                None
+            }
+        };
+        {
+            // Đọc RAM, VRAM ngoài luồng giao diện (không làm chậm lúc mở launcher).
+            let ai = local_ai.clone();
+            rt.spawn(async move {
+                let hw = tokio::task::spawn_blocking(feco_launcher::local_ai::detect_hardware)
+                    .await
+                    .unwrap_or_default();
+                ai.set_hardware(hw);
+            });
+        }
         let broker = Broker::new(issuer, events);
         let addr = rt
             .block_on(broker.serve())
@@ -762,6 +802,8 @@ impl LauncherApp {
             identity,
             broker,
             broker_url: format!("http://{addr}/"),
+            local_ai,
+            local_ai_url,
             skipped: std::sync::Mutex::new(prefs.skipped_updates.clone()),
         });
         let view = rt.block_on(snapshot(&shared));
@@ -2133,6 +2175,10 @@ impl LauncherApp {
         if prefs == self.prefs {
             return;
         }
+        if prefs.local_ai != self.prefs.local_ai {
+            let _rt = self.rt.enter();
+            self.shared.local_ai.set_enabled(prefs.local_ai);
+        }
         self.prefs = prefs;
         apply_prefs(&self.ctx, &self.prefs);
         if let Err(e) = self.prefs.save(&self.prefs_path) {
@@ -3301,6 +3347,32 @@ impl LauncherApp {
                     ui.add_space(6.0);
                     if ui.button(t("Khôi phục mặc định")).clicked() {
                         prefs = Prefs::default();
+                    }
+                });
+                ui.add_space(8.0);
+
+                card_frame(ui).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.strong(t("AI tại chỗ"));
+                    ui.checkbox(
+                        &mut prefs.local_ai,
+                        t("Ưu tiên chạy AI trên máy này cho app con (không gửi dữ liệu ra ngoài)"),
+                    );
+                    use feco_launcher::local_ai::Status as AiStatus;
+                    let hw = self.view.ai_hardware;
+                    let line = match &self.view.ai_status {
+                        AiStatus::Off => t("Đang tắt: app dùng AI của máy chủ V-Eco.").to_owned(),
+                        AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"VietLauncher AI\" trong Cửa hàng. Trong lúc đó app dùng AI của máy chủ V-Eco.").to_owned(),
+                        AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: app dùng AI của máy chủ V-Eco.").to_owned(),
+                        AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
+                        AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
+                        AiStatus::Running { model } => tf("Đang chạy: {}", &[model]),
+                        AiStatus::Failed(e) => tf("Lỗi: {}", &[e]),
+                    };
+                    ui.label(line);
+                    ui.weak(tf("Máy này: RAM {} GB, GPU {} GB", &[&hw.ram_gb, &hw.vram_gb]));
+                    for (app, n) in &self.view.ai_usage {
+                        ui.weak(tf("{}: {} lượt", &[app, n]));
                     }
                 });
                 ui.add_space(8.0);
@@ -4701,6 +4773,10 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
         }
         return Ok(tf("Đã mở {} trong trình duyệt", &[&plan.title]));
     }
+    if app == feco_launcher::local_ai::APP_ID {
+        // Gói AI tại chỗ không phải app mở được: runtime chạy khi app con cần AI.
+        return Ok(t("AI tại chỗ chạy tự động khi app cần; xem trạng thái trong Cài đặt.").into());
+    }
     // Giấy phép cài theo máy: bản cài chép từ máy khác không mở được.
     check_license(s, &*s.launcher.lock().await, app)?;
     let mut note = String::new();
@@ -4732,6 +4808,18 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
         issuer_url: s.config.hydra.to_string(),
         broker_url: secret.as_ref().map(|_| s.broker_url.clone()),
         broker_secret: secret.clone(),
+        ai_url: None,
+        ai_key: None,
+    };
+    // AI tại chỗ cho mọi app desktop khi máy dùng được (spec local-ai, design D4, D5).
+    let ai_key = s
+        .local_ai_url
+        .as_ref()
+        .and_then(|_| s.local_ai.register(&plan.app));
+    let env = LaunchEnv {
+        ai_url: ai_key.as_ref().and(s.local_ai_url.clone()),
+        ai_key: ai_key.clone(),
+        ..env
     };
     let spawned = command(&plan, &env).spawn();
     let mut child = match spawned {
@@ -4740,16 +4828,25 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
             if let Some(secret) = &secret {
                 s.broker.unregister(secret);
             }
+            if let Some(key) = &ai_key {
+                s.local_ai.unregister(key);
+            }
             return Err(tf("không mở được {}: {}", &[&plan.title, &e]));
         }
     };
     // Hủy bí mật của lần chạy khi app thoát. App terminal được mở qua `cmd /C start` hay
     // `open -a Terminal` (thoát ngay sau khi mở cửa sổ), nên giữ bí mật tới khi launcher đóng.
-    if let Some(secret) = secret.filter(|_| !plan.terminal) {
+    if !plan.terminal && (secret.is_some() || ai_key.is_some()) {
         let broker = s.broker.clone();
+        let local_ai = s.local_ai.clone();
         std::thread::spawn(move || {
             let _ = child.wait();
-            broker.unregister(&secret);
+            if let Some(secret) = secret {
+                broker.unregister(&secret);
+            }
+            if let Some(key) = ai_key {
+                local_ai.unregister(&key);
+            }
         });
     }
     if let Err(e) = s.launcher.lock().await.mark_opened(app, Timestamp::now()) {

@@ -711,6 +711,8 @@ async fn launch_command_passes_only_app_specific_values() {
             issuer_url: "http://127.0.0.1:4444/".into(),
             broker_url: Some("http://127.0.0.1:5000/".into()),
             broker_secret: Some("bi-mat".into()),
+            ai_url: Some("http://127.0.0.1:5001/v1".into()),
+            ai_key: Some("khoa-ai".into()),
         },
     );
     let envs: std::collections::HashMap<String, Option<String>> = cmd
@@ -725,6 +727,11 @@ async fn launch_command_passes_only_app_specific_values() {
     assert_eq!(envs["FECO_LAUNCH_CODE"].as_deref(), Some("ma-mot-lan"));
     assert_eq!(envs["FECO_CLIENT_ID"].as_deref(), Some("client-soundlab"));
     assert_eq!(envs["FECO_LAUNCHER_SECRET"].as_deref(), Some("bi-mat"));
+    assert_eq!(
+        envs["FECO_AI_URL"].as_deref(),
+        Some("http://127.0.0.1:5001/v1")
+    );
+    assert_eq!(envs["FECO_AI_KEY"].as_deref(), Some("khoa-ai"));
     assert_eq!(cmd.get_program(), plan.program.as_os_str());
 }
 
@@ -1001,4 +1008,65 @@ async fn install_license_binds_to_machine() {
         .unwrap();
     l.uninstall("soundlab", false).unwrap();
     assert!(!l.license_ok("soundlab", a));
+}
+
+/// Spec local-ai, scenario "Gói mô hình bị sửa": gói AI tại chỗ đi qua TUF như app khác; gói bị
+/// sửa bị từ chối và xóa, launcher không cấp `FECO_AI_*` (app dùng AI của máy chủ). Gói đúng
+/// thì AI tại chỗ dùng được và mỗi lần mở app có khóa riêng.
+#[tokio::test]
+async fn local_ai_bundle_goes_through_tuf_and_tampering_is_refused() {
+    use feco_launcher::local_ai::{Hardware, LocalAi, Status, APP_ID};
+    let bundle =
+        br#"{"runtime":"llama-server.exe","models":[{"id":"qwen3.5-9b","name":"Qwen3.5 9B",
+        "file":"models/qwen.gguf","license":"Apache-2.0","min_ram_gb":12}]}"#;
+    let files: [(&str, &[u8]); 4] = [
+        ("bin/veco-local-ai.cmd", b"@echo khong mo truc tiep"),
+        ("local-ai.json", bundle),
+        ("llama-server.exe", b"runtime"),
+        ("models/qwen.gguf", b"GGUF mo hinh"),
+    ];
+    let f = Fixture::new().await;
+    let name = f.publish(APP_ID, "1.0.0", &files).await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    let e = entry(&l, APP_ID, "1.0.0");
+    let stored = f.stored_target(&name, &e.sha256);
+    let mut bytes = std::fs::read(&stored).unwrap();
+    let mid = bytes.len() / 2;
+    bytes[mid] ^= 0xff;
+    std::fs::write(&stored, &bytes).unwrap();
+
+    let ai = LocalAi::new(
+        f.tmp.path().join("local-ai"),
+        Hardware {
+            ram_gb: 32,
+            vram_gb: 0,
+        },
+        true,
+        l.events().clone(),
+    );
+    let err = l.install(&e, Timestamp::now()).await.unwrap_err();
+    assert!(matches!(err, LauncherError::InvalidPackage(_)), "{err:?}");
+    assert!(!f.paths().version(APP_ID, "1.0.0").exists(), "gói bị xóa");
+    ai.set_bundle(l.prepare_launch(APP_ID).ok().map(|p| p.working_dir));
+    assert_eq!(ai.status(), Status::NotInstalled);
+    assert!(
+        ai.register("notes").is_none(),
+        "không có AI tại chỗ: app dùng máy chủ"
+    );
+
+    f.publish(APP_ID, "1.0.1", &files).await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.install(&entry(&l, APP_ID, "1.0.1"), Timestamp::now())
+        .await
+        .unwrap();
+    ai.set_bundle(l.prepare_launch(APP_ID).ok().map(|p| p.working_dir));
+    assert_eq!(
+        ai.status(),
+        Status::Ready {
+            model: "Qwen3.5 9B".into()
+        }
+    );
+    let (a, b) = (ai.register("notes").unwrap(), ai.register("paint").unwrap());
+    assert_ne!(a, b, "mỗi lần mở app có khóa riêng");
 }

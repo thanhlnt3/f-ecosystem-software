@@ -4,6 +4,7 @@
 
 pub mod account;
 pub mod admin;
+pub mod ai;
 pub mod alerts;
 pub mod api;
 pub mod apps;
@@ -161,6 +162,8 @@ pub struct AppState {
     pub trusted_proxies: Vec<std::net::IpAddr>,
     /// Chat: sự kiện tin mới (từ `LISTEN feco_chat`) và người đang mở hội thoại.
     pub chat: chat::Hub,
+    /// AI tự host cho app con (spec `local-ai`).
+    pub ai: ai::Ai,
 }
 
 /// Ngưỡng giới hạn tần suất (yêu cầu mỗi phút).
@@ -267,6 +270,7 @@ impl AppState {
             fcoin_enabled: config.payments.fcoin_enabled,
             trusted_proxies: config.security.trusted_proxies.clone(),
             chat: chat::Hub::default(),
+            ai: ai::Ai::new(config.ai.clone()),
         })
     }
 }
@@ -338,6 +342,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/apps/{client_id}", get(connected::detail))
         .route("/apps/{client_id}/revoke", post(connected::revoke))
         .route("/v1/me", get(api::me))
+        .route("/v1/ai/models", get(ai::models))
+        .route("/v1/ai/chat/completions", post(ai::chat_completions))
         .route("/v1/entitlements", get(entitlements::api_list))
         .route("/v1/catalog", get(store_web::api_list))
         .route("/v1/catalog/installs", post(store_web::api_install))
@@ -551,6 +557,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/messages/{id}/files/{att}", get(chat_web::download))
         .route("/messages/{id}/{action}", post(chat_web::action))
         .route("/admin/chat-reports", get(chat_web::admin_reports))
+        .route("/admin/ai", get(ai::admin_page))
+        .route("/admin/ai/{action}", post(ai::admin_action))
         .route("/admin/chat-reports/{id}", get(chat_web::admin_report))
         .route(
             "/admin/chat-reports/{id}/handled",
@@ -657,6 +665,14 @@ mod tests {
             fcoin_enabled: true,
             trusted_proxies: Vec::new(),
             chat: chat::Hub::default(),
+            ai: ai::Ai::new(feco_config::AiConfig {
+                upstream: None,
+                upstream_key: None,
+                model: feco_config::DEFAULT_AI_MODEL.into(),
+                user_per_min: 20,
+                max_concurrent: 2,
+                max_tokens: 4096,
+            }),
         }
     }
 

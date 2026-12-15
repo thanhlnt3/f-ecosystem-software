@@ -26,6 +26,7 @@ pub mod install;
 pub mod launch;
 pub mod library;
 pub mod license;
+pub mod local_ai;
 pub mod paths;
 pub mod prefs;
 pub mod selfupdate;

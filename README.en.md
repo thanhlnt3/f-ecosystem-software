@@ -665,6 +665,33 @@ cargo run -p feco-server --bin veco-catalog -- grant <app or client ID> <email> 
 cargo run -p feco-server --bin veco-catalog -- ungrant <app or client ID> <email> owner
 ```
 
+#### AI for sub-apps
+
+Sub-apps ask an open-weight AI model through V-SDK (`fsdk::ai`, `fsdk.ai`, `ai`, `fsdk_ai_new`)
+using the OpenAI `chat/completions` protocol; questions are never sent to an outside AI service
+(integration guide, section 6.1):
+
+- **Local AI**: install "VietLauncher AI" from the Store (package `veco-local-ai`: llama.cpp's
+  `llama-server` built from source, the Qwen3.5 9B model, needs 12 GB of RAM). VietLauncher runs
+  the model when an app needs it, stops it after 10 idle minutes, and gives each app launch its own
+  `FECO_AI_URL` and `FECO_AI_KEY`. Turn it on or off and see its status in Settings > Local AI.
+- **Server AI** for the web, mobile and weaker computers: `POST /v1/ai/chat/completions` (scope
+  `ai`), forwarded to the inference server at `FECO_AI_UPSTREAM`. System administrators turn it on or
+  off and see request counts per app at `/admin/ai`.
+
+Build and sign the local AI package into the dev store (see `integrations/local-ai/README.md`):
+
+```bash
+integrations/local-ai/build.sh ~/.feco-dev-ext/local-ai/runtime
+integrations/local-ai/package.sh ~/.feco-dev-ext/local-ai/pkg ~/.feco-dev-ext/local-ai/runtime \
+    Qwen3.5-9B-Q4_K_M.gguf LICENSE-Qwen3.5-9B.txt
+scripts/dev-apps.sh local-ai
+FSDK_LIBRARY=target/debug/fsdk_c.dll python sdk/python/examples/ask_ai.py "What is the capital of Vietnam?"
+```
+
+To let the server share that `llama-server`: run it with `--api-key-file`, then set
+`FECO_AI_UPSTREAM=http://127.0.0.1:<port>/v1` and `FECO_AI_UPSTREAM_KEY` for `veco-server`.
+
 ### 9. Try build-to-order requests
 
 1. Sign in with an account whose email is verified, and open http://127.0.0.1:8080/orders (or the "App build orders" link on the home page). Fill in the request, attach the spec (up to 200 MB in total), read and accept the app-building Terms of Service (http://127.0.0.1:8080/policy/custom-build), and click **Submit request**. Mailpit receives a confirmation email with the order ID (`DH-000001`), and the recipients in `FECO_ADMIN_EMAILS` receive the quoting task.
@@ -890,6 +917,10 @@ The main `veco-server` APIs:
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (generated) | Secret file with the initial password (≥ 12 characters), used only when the account is created; required outside dev |
 | `FECO_FCOIN` | `false` | `true`: show V-Coin (wallet, app prices, Buy buttons, project escrow, the V-Coin wallet admin page) on the web, VietLauncher and mobile. `false`: temporarily hidden, data is kept |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: stop accepting new V-Coin withdrawals (pending ones are still processed) |
+| `FECO_AI_UPSTREAM` | (empty: the AI API returns `ai_busy`) | OpenAI-compatible inference server for `/v1/ai`: `https`, or `http` only for loopback and private networks |
+| `FECO_AI_UPSTREAM_KEY` | (empty) | Key sent to the inference server (the app's token is never forwarded) |
+| `FECO_AI_MODEL` | `muse-glimmer-30b` | Model name returned to apps |
+| `FECO_AI_USER_RPM` / `FECO_AI_MAX_CONCURRENT` / `FECO_AI_MAX_TOKENS` | `20` / `2` / `4096` | Per-user limits: requests per minute, concurrent requests, answer tokens |
 | `RUST_LOG` | `info` | Log level, for example `debug` |
 
 **Kratos and Hydra in deployment** (not `veco-server` variables):

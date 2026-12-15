@@ -168,6 +168,13 @@ pub struct Prefs {
     /// Thanh bên thu gọn, chỉ còn icon (launcher-sidebar-and-web-apps).
     #[serde(default)]
     pub sidebar_collapsed: bool,
+    /// Dùng AI tại chỗ cho app con khi máy đủ mạnh (spec local-ai); tắt thì app dùng AI của máy chủ.
+    #[serde(default = "yes")]
+    pub local_ai: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Prefs {
@@ -187,6 +194,7 @@ impl Default for Prefs {
             style: UiStyle::Elegant,
             skipped_updates: Default::default(),
             sidebar_collapsed: false,
+            local_ai: true,
         }
     }
 }
@@ -227,6 +235,7 @@ impl Prefs {
             style: field(map, "style", d.style),
             skipped_updates: field(map, "skipped_updates", d.skipped_updates),
             sidebar_collapsed: field(map, "sidebar_collapsed", d.sidebar_collapsed),
+            local_ai: field(map, "local_ai", d.local_ai),
         };
         prefs.sanitized()
     }

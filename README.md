@@ -664,6 +664,32 @@ cargo run -p feco-server --bin veco-catalog -- grant <app hoặc client ID> <ema
 cargo run -p feco-server --bin veco-catalog -- ungrant <app hoặc client ID> <email> owner
 ```
 
+#### AI cho app con
+
+App con hỏi AI mở trọng số qua V-SDK (`fsdk::ai`, `fsdk.ai`, `ai`, `fsdk_ai_new`), giao thức OpenAI
+`chat/completions`; câu hỏi không gửi tới dịch vụ AI bên ngoài (hướng dẫn tích hợp, mục 6.1):
+
+- **AI tại chỗ**: cài "VietLauncher AI" trong Cửa hàng (gói `veco-local-ai`: `llama-server` của
+  llama.cpp dựng từ mã nguồn, mô hình Qwen3.5 9B, cần 12 GB RAM). VietLauncher chạy mô hình khi app
+  cần, tắt sau 10 phút rảnh, và cấp cho mỗi lần mở app `FECO_AI_URL`, `FECO_AI_KEY` riêng. Bật/tắt
+  và xem trạng thái ở Cài đặt > AI tại chỗ.
+- **AI của máy chủ** cho web, di động và máy yếu: `POST /v1/ai/chat/completions` (scope `ai`), chuyển
+  tới máy suy luận ở `FECO_AI_UPSTREAM`. Quản trị viên hệ thống bật/tắt và xem số lượt theo app ở
+  `/admin/ai`.
+
+Dựng và ký gói AI tại chỗ vào kho dev (xem `integrations/local-ai/README.md`):
+
+```bash
+integrations/local-ai/build.sh ~/.feco-dev-ext/local-ai/runtime
+integrations/local-ai/package.sh ~/.feco-dev-ext/local-ai/pkg ~/.feco-dev-ext/local-ai/runtime \
+    Qwen3.5-9B-Q4_K_M.gguf LICENSE-Qwen3.5-9B.txt
+scripts/dev-apps.sh local-ai
+FSDK_LIBRARY=target/debug/fsdk_c.dll python sdk/python/examples/ask_ai.py "Thủ đô của Việt Nam?"
+```
+
+Cho máy chủ dùng chung `llama-server` đó: chạy nó với `--api-key-file`, rồi đặt
+`FECO_AI_UPSTREAM=http://127.0.0.1:<cổng>/v1` và `FECO_AI_UPSTREAM_KEY` cho `veco-server`.
+
 ### 9. Dùng thử đơn xây app
 
 1. Đăng nhập bằng tài khoản đã xác minh email, mở http://127.0.0.1:8080/orders (hoặc liên kết "Đơn xây app" ở trang chủ). Điền yêu cầu, đính kèm spec (tổng tối đa 200 MB), đọc và chấp nhận Điều khoản dịch vụ xây app (http://127.0.0.1:8080/policy/custom-build), bấm **Gửi yêu cầu**. Mailpit nhận email xác nhận kèm mã đơn (`DH-000001`), người nhận trong `FECO_ADMIN_EMAILS` nhận việc báo giá.
@@ -889,6 +915,10 @@ Các API chính của `veco-server`:
 | `FECO_ADMIN_PASSWORD_FILE` | dev: `.dev/admin-password` (tự sinh) | Tệp bí mật chứa mật khẩu ban đầu (≥ 12 ký tự), chỉ dùng khi tạo tài khoản; bắt buộc ngoài dev |
 | `FECO_FCOIN` | `false` | `true`: hiện V-Coin (ví, giá app, nút Mua, ký quỹ dự án, trang quản trị Ví V-Coin) trên web, VietLauncher và điện thoại. `false`: tạm ẩn, dữ liệu giữ nguyên |
 | `FECO_WALLET_WITHDRAWALS` | `true` | `false`: tạm ngừng nhận lệnh rút V-Coin mới (lệnh đang chờ vẫn xử lý) |
+| `FECO_AI_UPSTREAM` | (trống: API AI trả `ai_busy`) | Máy suy luận dạng OpenAI cho `/v1/ai`: `https`, hoặc `http` chỉ với loopback, mạng nội bộ |
+| `FECO_AI_UPSTREAM_KEY` | (trống) | Khóa gửi tới máy suy luận (không bao giờ gửi token của app) |
+| `FECO_AI_MODEL` | `muse-glimmer-30b` | Tên mô hình trả về cho app |
+| `FECO_AI_USER_RPM` / `FECO_AI_MAX_CONCURRENT` / `FECO_AI_MAX_TOKENS` | `20` / `2` / `4096` | Giới hạn mỗi người dùng: yêu cầu mỗi phút, yêu cầu cùng lúc, token trả lời |
 | `RUST_LOG` | `info` | Mức nhật ký, ví dụ `debug` |
 
 **Kratos và Hydra khi triển khai** (không phải biến của `veco-server`):

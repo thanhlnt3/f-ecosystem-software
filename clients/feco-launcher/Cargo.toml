@@ -38,6 +38,7 @@ semver = "1.0.28"
 dirs = "7.0.0"
 open = "5.4.5"
 keyring-core = "1.0.1"
+futures-util = "0.3"
 eframe = { version = "0.37.0", default-features = false, features = ["wgpu", "wayland", "x11"] }
 
 # Kho bảo mật của hệ điều hành: Windows Credential Manager, macOS Keychain, Secret Service (Linux).

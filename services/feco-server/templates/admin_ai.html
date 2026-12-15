@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ i18n.t("admin.nav.ai") }}{% endblock %}
+{% block page %}
+<div class="admin-shell">
+  <aside class="admin-side">
+    <div class="admin-who">
+      <strong>{{ i18n.t("admin.title") }}</strong>
+      <span class="muted" id="admin-me">{{ me }} · {{ roles }}</span>
+    </div>
+    <nav id="admin-nav" aria-label="{{ i18n.t("admin.title") }}">
+      <a href="/admin">{{ i18n.t("admin.nav.home") }}</a>
+      {% for n in nav %}<a href="{{ n.href }}"{% if n.current %} aria-current="page"{% endif %}>{{ n.label }}</a>{% endfor %}
+    </nav>
+  </aside>
+  <main class="admin-main">
+{% if dev_no_passkey %}<div class="msg warn" role="alert">{{ i18n.t("admin.dev_no_passkey") }}</div>{% endif %}
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+<h1>{{ i18n.t("admin.nav.ai") }}</h1>
+<section class="card" id="ai-status" data-enabled="{{ enabled }}" data-configured="{{ upstream.is_some() }}">
+  <h2>{{ i18n.t("ai.admin.status") }}</h2>
+  {% match upstream %}
+  {% when Some with (u) %}<p><strong>{{ i18n.t("ai.admin.upstream") }}:</strong> <code id="ai-upstream">{{ u }}</code></p>
+  {% when None %}<p class="msg warn" id="ai-not-configured">{{ i18n.t("ai.admin.not_configured") }}</p>
+  {% endmatch %}
+  <p><strong>{{ i18n.t("ai.admin.model") }}:</strong> <code id="ai-model">{{ model }}</code></p>
+  <p><strong>{{ i18n.t("ai.admin.limits") }}:</strong> {{ i18n.t("ai.admin.rpm") }} {{ rpm }} · {{ i18n.t("ai.admin.concurrent") }} {{ concurrent }} · {{ i18n.t("ai.admin.max_tokens") }} {{ max_tokens }}</p>
+  {% if enabled %}<p><span class="badge ok">{{ i18n.t("ai.admin.enabled") }}</span></p>
+  {% else %}<p><span class="badge warn">{{ i18n.t("ai.admin.disabled") }}</span></p>{% endif %}
+  <form method="post" action="/admin/ai/{% if enabled %}off{% else %}on{% endif %}" id="ai-toggle">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <button type="submit">{% if enabled %}{{ i18n.t("ai.admin.turn_off") }}{% else %}{{ i18n.t("ai.admin.turn_on") }}{% endif %}</button>
+  </form>
+</section>
+<section class="card">
+  <h2>{{ i18n.t("ai.admin.usage") }}</h2>
+  {% if usage.is_empty() %}<p class="muted" id="ai-no-usage">{{ i18n.t("ai.admin.no_usage") }}</p>
+  {% else %}
+  <table id="ai-usage">
+    <tr><th>{{ i18n.t("ai.admin.app") }}</th><th>{{ i18n.t("ai.admin.requests") }}</th><th>{{ i18n.t("ai.admin.prompt_tokens") }}</th><th>{{ i18n.t("ai.admin.completion_tokens") }}</th></tr>
+    {% for u in usage %}<tr class="ai-usage-row" data-client="{{ u.0 }}"><td><code>{{ u.0 }}</code></td><td>{{ u.1 }}</td><td>{{ u.2 }}</td><td>{{ u.3 }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</section>
+  </main>
+</div>
+{% endblock %}

@@ -223,6 +223,9 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             if let Err(e) = store::purge_expired_exports(&state.db).await {
                 tracing::error!(error = %e, "không dọn được file xuất hết hạn");
             }
+            if let Err(e) = feco_server::ai::purge_old_usage(&state.db).await {
+                tracing::error!(error = %e, "không dọn được số lượt AI cũ");
+            }
             if let Err(e) = feco_server::token_proxy::purge_old(&state.db).await {
                 tracing::error!(error = %e, "không dọn được băm refresh token cũ");
             }

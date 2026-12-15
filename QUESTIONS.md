@@ -701,3 +701,22 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      tệp `v-launcher.exe` (lối tắt trỏ vào đó); client OAuth đã đăng ký trong Hydra vẫn mang tên "V-Launcher"
      cho đến khi tạo lại. Có cần bản cập nhật tự đổi tên tệp và lối tắt, và cập nhật tên client trên máy chủ thật
      không?
+
+## Thay đổi local-ai (15/12/2026)
+
+175. **Máy chủ suy luận.** Muse Glimmer 30B cần GPU ≥ 24 GB. Máy chủ suy luận dự phòng cho web, di động và máy yếu
+     đặt ở đâu (máy nào, GPU gì), và ai vận hành? Trước khi có, `FECO_AI_UPSTREAM` để trống thì API trả `ai_busy`.
+176. **Muse Spark Open.** Mô hình 816B cần ≥ 700 GB VRAM và dùng Muse Model License (ghi "Built with Muse Spark
+     Open", ngưỡng doanh thu 20 triệu USD, chính sách sử dụng). Có muốn duyệt giấy phép này và chuẩn bị phần cứng để
+     dùng sau không?
+177. **Hạn mức và chi phí.** AI miễn phí cho mọi người dùng đã đăng nhập hay có hạn mức theo gói? Mặc định đề xuất:
+     20 yêu cầu mỗi phút, 2 yêu cầu đồng thời mỗi người dùng trên máy chủ; AI tại chỗ không giới hạn.
+178. **Mô hình nhỏ.** Chọn mô hình nhỏ nào cho máy yếu và máy dev (Qwen3.5-9B hay Gemma 4 12B)? Sẽ kiểm giấy phép
+     trên thẻ mô hình ở Hugging Face trước khi tải.
+179. **Giấy phép trong runtime AI tại chỗ.** `llama-server` luôn liên kết miniaudio (Unlicense hoặc MIT-0),
+     sheredom/subprocess.h (Unlicense), sha1 và sha256 (public domain), chưa có trong danh sách cho phép. Có đồng ý
+     thêm ngoại lệ vào `third_party/license-exceptions.toml` để phát hành gói `veco-local-ai` không? Trước khi có,
+     gói chỉ ở kho dev.
+180. **Bản dựng GPU.** Máy dev có GPU 12 GB nhưng CUDA 11.2 quá cũ cho trình biên dịch hiện tại, nên runtime chỉ
+     chạy CPU (khoảng 5 token/giây với Qwen3.5 9B). Có muốn cài CUDA mới hoặc Vulkan SDK để dựng bản GPU không
+     (cần tải bộ công cụ, xin phép riêng)?

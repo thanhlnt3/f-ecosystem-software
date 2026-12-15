@@ -21,6 +21,8 @@ extern "C" {
 #define FSDK_ABI_VERSION 1
 
 typedef struct FsdkSession fsdk_session;
+/* AI cho app (spec local-ai): AI tại chỗ của VietLauncher, không thì máy chủ V-Eco. */
+typedef struct FsdkAi fsdk_ai;
 
 uint32_t fsdk_abi_version(void);
 const char *fsdk_last_error(void);
@@ -38,6 +40,14 @@ char *fsdk_refresh_token(const fsdk_session *session);
 char *fsdk_me_json(const fsdk_session *session);
 char *fsdk_entitlements_json(const fsdk_session *session);
 int fsdk_report_crash(const fsdk_session *session, const char *version);
+
+/* session có thể NULL (chỉ dùng được AI tại chỗ). */
+fsdk_ai *fsdk_ai_new(const fsdk_session *session);
+/* 1: chạy trên máy này; 0: máy chủ V-Eco; -1: ai NULL. */
+int fsdk_ai_is_local(const fsdk_ai *ai);
+/* Thân và phản hồi JSON dạng OpenAI chat/completions (không stream). */
+char *fsdk_ai_chat_json(const fsdk_ai *ai, const char *request_json);
+void fsdk_ai_free(fsdk_ai *ai);
 
 void fsdk_string_free(char *s);
 void fsdk_session_free(fsdk_session *session);

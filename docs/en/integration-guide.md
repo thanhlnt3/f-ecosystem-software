@@ -275,6 +275,35 @@ according to `Retry-After`). Default limits: 120 requests/minute per user, 1,200
 per app and per IP. The full list is at `/developer/docs`. Record the `request_id` when contacting
 support.
 
+
+### 6.1 AI for apps
+
+V-Eco provides an open-weight AI model for sub-apps, running on the user's computer or on a V-Eco
+server; questions are never sent to an outside AI service. Both speak the OpenAI
+`chat/completions` protocol (no provider API key needed).
+
+- **Local AI**: when the user's computer has the "VietLauncher AI" package and is powerful enough
+  (the smallest model needs 12 GB of RAM), VietLauncher sets `FECO_AI_URL` (API base, listening on
+  `127.0.0.1` only) and `FECO_AI_KEY` (a key for this launch only, revoked when the app closes) for
+  every desktop app it opens. Users can turn it off in VietLauncher Settings.
+- **Server AI**: web and mobile apps, or computers without local AI, call
+  `POST /v1/ai/chat/completions` and `GET /v1/ai/models` with an access token that has scope `ai`
+  (declared in `f-app.toml`). Defaults per user: 20 requests/minute, 2 at a time, at most 4,096
+  answer tokens.
+- When there is no free slot or the inference server is not ready: `503 ai_busy` with
+  `Retry-After`. If local AI is busy, V-SDK reports `ai_busy` and does not move the question to
+  the server.
+
+V-SDK picks for the app (Rust `fsdk::ai`, Python `fsdk.ai`, TypeScript `ai`, C `fsdk_ai_new`):
+
+```python
+ai = fsdk.ai(session)          # local AI if available, else the server (needs scope ai)
+print(ai.ask("Summarize the following text: ..."))
+```
+
+Sample app: `sdk/python/examples/ask_ai.py`. Any OpenAI library also works: set the base URL to
+`FECO_AI_URL` (or `<server>/v1/ai`) and the API key to `FECO_AI_KEY` (or the access token).
+
 ## 7. Receive events via webhook
 
 Set the webhook address (HTTPS) on the app page in the Developer Portal; store the signing key,

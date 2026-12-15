@@ -17,6 +17,7 @@
 //! - [`Session`]: tự làm mới access token; gọi `GET /v1/me`, `GET /v1/entitlements`, báo lỗi
 //!   khi chạy (`POST /v1/apps/crashes`).
 //! - [`verify_webhook`]: kiểm chữ ký `V-Eco-Signature` của webhook (app có máy chủ riêng).
+//! - [`ai()`]: AI cho app, ưu tiên AI tại chỗ của VietLauncher, không thì AI của máy chủ V-Eco.
 //!
 //! V-SDK chỉ gói gọn các chuẩn OAuth 2.0 và OpenID Connect; app vẫn tích hợp được bằng thư viện
 //! OIDC chuẩn bất kỳ.
@@ -741,6 +742,153 @@ pub fn verify_webhook(secret: &str, header: &str, body: &[u8], now_unix: i64) ->
     mac.verify_slice(&expected).is_ok()
 }
 
+/// AI cho app (spec local-ai): ưu tiên AI tại chỗ mà VietLauncher cấp (`FECO_AI_URL`,
+/// `FECO_AI_KEY`), không thì API AI của máy chủ V-Eco (`/v1/ai`, cần scope `ai`). Cả hai nói
+/// giao thức OpenAI `chat/completions`.
+///
+/// Nơi chạy được chọn một lần khi tạo: AI tại chỗ bận thì báo lỗi `ai_busy`, không chuyển sang
+/// máy chủ (câu hỏi không rời khỏi máy khi người dùng đã chọn AI tại chỗ).
+///
+/// ```no_run
+/// # async fn chay(session: fsdk::Session) -> Result<(), fsdk::Error> {
+/// let ai = fsdk::ai(Some(&session)).await?;
+/// let answer = ai.ask("Tóm tắt đoạn văn sau: ...").await?;
+/// # Ok(()) }
+/// ```
+#[derive(Clone)]
+pub struct Ai {
+    http: reqwest::Client,
+    base: Url,
+    auth: AiAuth,
+}
+
+#[derive(Clone)]
+enum AiAuth {
+    Local(String),
+    Server(Session),
+}
+
+impl std::fmt::Debug for Ai {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Ai")
+            .field("base", &self.base.as_str())
+            .field("local", &self.is_local())
+            .finish_non_exhaustive()
+    }
+}
+
+/// Thời gian chờ một câu trả lời (mô hình chạy CPU có thể chậm).
+const AI_TIMEOUT: Duration = Duration::from_secs(600);
+const AI_PROBE_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// Chọn AI cho app: AI tại chỗ nếu VietLauncher cấp và đang trả lời, không thì máy chủ V-Eco qua
+/// `session` (lỗi [`Error::Config`] khi không có phiên).
+pub async fn ai(session: Option<&Session>) -> Result<Ai> {
+    let local = match (std::env::var("FECO_AI_URL"), std::env::var("FECO_AI_KEY")) {
+        (Ok(url), Ok(key)) if !url.is_empty() && !key.is_empty() => Some((url, key)),
+        _ => None,
+    };
+    ai_with(local, session).await
+}
+
+async fn ai_with(local: Option<(String, String)>, session: Option<&Session>) -> Result<Ai> {
+    let http = reqwest::Client::builder()
+        .timeout(AI_TIMEOUT)
+        .build()
+        .map_err(net)?;
+    if let Some((url, key)) = local {
+        let base = parse_url("FECO_AI_URL", &url)?;
+        let probe = http
+            .get(
+                base.join("models")
+                    .map_err(|e| Error::Config(e.to_string()))?,
+            )
+            .bearer_auth(&key)
+            .timeout(AI_PROBE_TIMEOUT)
+            .send()
+            .await;
+        if probe.is_ok_and(|r| r.status().is_success()) {
+            return Ok(Ai {
+                http,
+                base,
+                auth: AiAuth::Local(key),
+            });
+        }
+    }
+    let Some(session) = session else {
+        return Err(Error::Config(
+            "không có AI tại chỗ; cần đăng nhập với scope ai để dùng AI của máy chủ".into(),
+        ));
+    };
+    let base = session
+        .server
+        .join("v1/ai/")
+        .map_err(|e| Error::Config(e.to_string()))?;
+    Ok(Ai {
+        http,
+        base,
+        auth: AiAuth::Server(session.clone()),
+    })
+}
+
+impl Ai {
+    /// `true` khi chạy trên máy này (AI tại chỗ của VietLauncher).
+    pub fn is_local(&self) -> bool {
+        matches!(self.auth, AiAuth::Local(_))
+    }
+
+    /// Gốc API dạng OpenAI đang dùng (để cấu hình thư viện OpenAI khác).
+    pub fn base_url(&self) -> &Url {
+        &self.base
+    }
+
+    async fn token(&self) -> Result<String> {
+        match &self.auth {
+            AiAuth::Local(key) => Ok(key.clone()),
+            AiAuth::Server(session) => session.access_token().await,
+        }
+    }
+
+    /// `POST chat/completions` với thân OpenAI tùy ý (không stream); trả nguyên phản hồi.
+    pub async fn chat_completions(&self, body: &Value) -> Result<Value> {
+        let mut body = body.clone();
+        body["stream"] = Value::Bool(false);
+        let url = self
+            .base
+            .join("chat/completions")
+            .map_err(|e| Error::Config(e.to_string()))?;
+        let res = self
+            .http
+            .post(url)
+            .bearer_auth(self.token().await?)
+            .json(&body)
+            .send()
+            .await
+            .map_err(net)?;
+        if !res.status().is_success() {
+            return Err(api_error(res).await);
+        }
+        res.json().await.map_err(net)
+    }
+
+    /// Gửi danh sách tin nhắn `[{"role": ..., "content": ...}]`, trả lời của trợ lý.
+    pub async fn chat(&self, messages: &Value) -> Result<String> {
+        let res = self
+            .chat_completions(&serde_json::json!({ "messages": messages }))
+            .await?;
+        res["choices"][0]["message"]["content"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| Error::Network("phản hồi AI không có nội dung".into()))
+    }
+
+    /// Hỏi một câu, trả lời của trợ lý.
+    pub async fn ask(&self, prompt: &str) -> Result<String> {
+        self.chat(&serde_json::json!([{ "role": "user", "content": prompt }]))
+            .await
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -857,5 +1005,91 @@ mod tests {
             .await
             .unwrap();
         assert!(matches!(api_error(res).await, Error::ConsentRequired));
+    }
+
+    /// Máy chủ giả dạng OpenAI: ghi lại dòng yêu cầu và header Authorization, trả lời theo thứ tự.
+    async fn fake_ai(
+        replies: Vec<(&'static str, &'static str)>,
+    ) -> (std::net::SocketAddr, Arc<std::sync::Mutex<Vec<String>>>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let log = seen.clone();
+        tokio::spawn(async move {
+            for (status, body) in replies {
+                let (mut s, _) = listener.accept().await.unwrap();
+                let mut buf = vec![0u8; 16384];
+                let n = s.read(&mut buf).await.unwrap_or(0);
+                let req = String::from_utf8_lossy(&buf[..n]).to_string();
+                let line = req.lines().next().unwrap_or_default().to_owned();
+                let auth = req
+                    .lines()
+                    .find(|l| l.to_ascii_lowercase().starts_with("authorization:"))
+                    .unwrap_or_default()
+                    .to_owned();
+                log.lock().unwrap().push(format!("{line} | {auth}"));
+                let res = format!(
+                    "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                s.write_all(res.as_bytes()).await.unwrap();
+            }
+        });
+        (addr, seen)
+    }
+
+    #[tokio::test]
+    async fn ai_prefers_local_and_reports_busy_without_falling_back() {
+        let (addr, seen) = fake_ai(vec![
+            (
+                "200 OK",
+                r#"{"object":"list","data":[{"id":"qwen3.5-9b"}]}"#,
+            ),
+            (
+                "200 OK",
+                r#"{"choices":[{"message":{"role":"assistant","content":"Xin chào"}}]}"#,
+            ),
+            (
+                "503 Service Unavailable",
+                r#"{"error":"ai_busy","message":"busy","message_vi":"bận","request_id":"r"}"#,
+            ),
+        ])
+        .await;
+        let ai = ai_with(
+            Some((format!("http://{addr}/v1"), "khoa-lan-chay".into())),
+            None,
+        )
+        .await
+        .unwrap();
+        assert!(ai.is_local());
+        assert_eq!(ai.base_url().as_str(), format!("http://{addr}/v1/"));
+        assert_eq!(ai.ask("chào").await.unwrap(), "Xin chào");
+        match ai.ask("lần nữa").await {
+            Err(Error::Api(e)) => assert_eq!((e.status, e.error.as_str()), (503, "ai_busy")),
+            other => panic!("{other:?}"),
+        }
+        let seen = seen.lock().unwrap().clone();
+        assert!(seen[0].starts_with("GET /v1/models "), "{seen:?}");
+        assert!(
+            seen[1].starts_with("POST /v1/chat/completions "),
+            "{seen:?}"
+        );
+        assert!(
+            seen.iter().all(|l| l.ends_with("Bearer khoa-lan-chay")),
+            "{seen:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn ai_without_local_needs_a_session() {
+        // Cổng đóng: AI tại chỗ không trả lời, không có phiên thì báo lỗi cấu hình.
+        let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = closed.local_addr().unwrap();
+        drop(closed);
+        let err = ai_with(Some((format!("http://{addr}/v1"), "k".into())), None)
+            .await
+            .unwrap_err();
+        assert!(matches!(err, Error::Config(_)), "{err:?}");
+        assert!(matches!(ai_with(None, None).await, Err(Error::Config(_))));
     }
 }

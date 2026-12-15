@@ -6877,6 +6877,8 @@ purpose = "Kiểm tra bản quyền"
             issuer_url: format!("{HYDRA_PUBLIC}/"),
             broker_url: None,
             broker_secret: None,
+            ai_url: None,
+            ai_key: None,
         },
     );
     let env: HashMap<String, String> = cmd
@@ -11698,4 +11700,349 @@ async fn finish_refunds(state: &AppState, transactions: &[uuid::Uuid]) {
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
     panic!("lệnh hoàn vẫn đang xử lý");
+}
+
+// ---------- AI tự host (spec local-ai, "API AI của máy chủ") ----------
+
+/// Yêu cầu máy suy luận giả nhận được: header Authorization và nội dung.
+type Seen = std::sync::Arc<std::sync::Mutex<Vec<(Option<String>, Value)>>>;
+
+/// Máy suy luận giả dạng OpenAI: ghi lại yêu cầu và khóa nhận được; `fail` làm nó trả 503.
+#[derive(Clone, Default)]
+struct FakeInference {
+    seen: Seen,
+    fail: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+async fn fake_inference() -> (String, FakeInference) {
+    use axum::{http::HeaderMap, response::IntoResponse};
+    let fake = FakeInference::default();
+    let f = fake.clone();
+    let app = axum::Router::new().route(
+        "/v1/chat/completions",
+        axum::routing::post(move |headers: HeaderMap, body: axum::Json<Value>| {
+            let f = f.clone();
+            async move {
+                let auth = headers
+                    .get("authorization")
+                    .and_then(|v| v.to_str().ok())
+                    .map(str::to_owned);
+                f.seen.lock().unwrap().push((auth, body.0.clone()));
+                if f.fail.load(std::sync::atomic::Ordering::SeqCst) {
+                    return (axum::http::StatusCode::SERVICE_UNAVAILABLE, "busy").into_response();
+                }
+                if body.0["stream"] == true {
+                    let sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Xin \"}}]}\n\n\
+                               data: {\"choices\":[{\"delta\":{\"content\":\"chào\"}}]}\n\n\
+                               data: {\"choices\":[],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":2}}\n\n\
+                               data: [DONE]\n\n";
+                    return ([("content-type", "text/event-stream")], sse).into_response();
+                }
+                axum::Json(serde_json::json!({
+                    "object": "chat.completion",
+                    "model": "qwen-file.gguf",
+                    "choices": [{"index": 0, "finish_reason": "stop",
+                                 "message": {"role": "assistant", "content": "Hà Nội."}}],
+                    "usage": {"prompt_tokens": 25, "completion_tokens": 4},
+                }))
+                .into_response()
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}/v1", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (base, fake)
+}
+
+async fn create_app_with_scope(name: &str, scope: &str, declared: Value) -> String {
+    let body = serde_json::json!({
+        "client_name": name,
+        "grant_types": ["authorization_code", "refresh_token"],
+        "response_types": ["code"],
+        "scope": scope,
+        "redirect_uris": [APP_CALLBACK],
+        "token_endpoint_auth_method": "none",
+        "subject_type": "pairwise",
+        "policy_uri": "https://app.example/privacy",
+        "metadata": {"developer": "Acme", "scopes": declared},
+    });
+    let res: Value = reqwest::Client::new()
+        .post(format!("{HYDRA_ADMIN}/admin/clients"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    res["client_id"].as_str().expect("client_id").to_owned()
+}
+
+async fn ai_chat(base: &str, token: &str, body: Value) -> reqwest::Response {
+    reqwest::Client::new()
+        .post(format!("{base}/v1/ai/chat/completions"))
+        .bearer_auth(token)
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn local_ai_api_end_to_end() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let (upstream, fake) = fake_inference().await;
+    let mut vars = SERVER_VARS.get().cloned().unwrap();
+    vars.insert("FECO_AI_UPSTREAM".into(), upstream);
+    vars.insert("FECO_AI_UPSTREAM_KEY".into(), "khoa-may-suy-luan".into());
+    vars.insert("FECO_AI_MAX_TOKENS".into(), "256".into());
+    // Quản trị viên trong test chỉ có mật khẩu (như dev_admin_without_passkey).
+    vars.insert("FECO_ADMIN_PASSKEY_OPTIONAL".into(), "true".into());
+    let state =
+        std::sync::Arc::new(AppState::from_config(&Config::from_vars(&vars).unwrap()).unwrap());
+    let ai_state = state.clone();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ai_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap()
+    });
+
+    let (email, password) = unique("ai");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Người dùng AI").await;
+    let ai_app = create_app_with_scope(
+        "AiApp",
+        "openid offline_access profile ai",
+        serde_json::json!({
+            "profile": {"required": true},
+            "ai": {"required": true, "purpose_vi": "Tóm tắt ghi chú", "purpose_en": "Summarise notes"},
+        }),
+    )
+    .await;
+    let plain_app = create_app_with_scope(
+        "PlainApp",
+        "openid offline_access profile",
+        serde_json::json!({"profile": {"required": true}}),
+    )
+    .await;
+
+    // Màn hình đồng ý hiện scope `ai` kèm mô tả và mục đích.
+    let a = authorize(&user, &ai_app, "openid profile ai").await;
+    let page = a.consent_page.clone().expect("màn hình đồng ý");
+    assert!(page.contains("Dùng AI của V-Eco"), "{page}");
+    assert!(page.contains("Tóm tắt ghi chú"), "{page}");
+    let a = answer_consent(&user, a, "accept", &[]).await;
+    let ai_token = exchange(&ai_app, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let a = authorize(&user, &plain_app, "openid profile").await;
+    let a = answer_consent(&user, a, "accept", &[]).await;
+    let plain_token = exchange(&plain_app, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let hi = serde_json::json!({"model": "gpt-4o", "messages": [{"role": "user", "content": "Thủ đô?"}],
+                                "max_tokens": 100000});
+
+    // Scenario "Thiếu scope".
+    let res = ai_chat(&ai_base, &plain_token, hi.clone()).await;
+    assert_eq!(res.status(), 403);
+    assert_eq!(
+        res.json::<Value>().await.unwrap()["error"],
+        "insufficient_scope"
+    );
+    let res = ai_chat(&ai_base, "token-sai", hi.clone()).await;
+    assert_eq!(res.status(), 401);
+
+    // Danh sách mô hình.
+    let models: Value = reqwest::Client::new()
+        .get(format!("{ai_base}/v1/ai/models"))
+        .bearer_auth(&ai_token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(models["data"][0]["id"], "muse-glimmer-30b");
+
+    // Scenario "App web hoặc di động": trả lời từ máy suy luận tự host.
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 200);
+    let answer: Value = res.json().await.unwrap();
+    assert_eq!(answer["choices"][0]["message"]["content"], "Hà Nội.");
+    assert_eq!(answer["model"], "muse-glimmer-30b");
+    {
+        let seen = fake.seen.lock().unwrap();
+        let (auth, body) = seen.last().unwrap();
+        assert_eq!(auth.as_deref(), Some("Bearer khoa-may-suy-luan"));
+        assert_eq!(
+            body["model"], "muse-glimmer-30b",
+            "app không chọn được mô hình khác"
+        );
+        assert_eq!(body["max_tokens"], 256, "trần FECO_AI_MAX_TOKENS");
+        assert!(
+            !body.to_string().contains(&ai_token),
+            "token của app không đi tới máy suy luận"
+        );
+    }
+
+    // Stream: chuyển nguyên SSE, máy chủ xin gói usage.
+    let mut streamed = hi.clone();
+    streamed["stream"] = Value::Bool(true);
+    let res = ai_chat(&ai_base, &ai_token, streamed).await;
+    assert_eq!(res.status(), 200);
+    assert_eq!(res.headers()["content-type"], "text/event-stream");
+    let text = res.text().await.unwrap();
+    assert!(text.contains("chào") && text.contains("[DONE]"), "{text}");
+    assert_eq!(
+        fake.seen.lock().unwrap().last().unwrap().1["stream_options"]["include_usage"],
+        true
+    );
+
+    // Số lượt: chỉ số token, không có nội dung.
+    let db = local_state().db;
+    let mut rows: Vec<(i64, i64)> = Vec::new();
+    for _ in 0..40 {
+        rows = sqlx::query_as(
+            "SELECT prompt_tokens, completion_tokens FROM ai_usage WHERE client_id = $1 ORDER BY id",
+        )
+        .bind(&ai_app)
+        .fetch_all(&db)
+        .await
+        .unwrap();
+        if rows.len() >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(rows, [(25, 4), (7, 2)]);
+    let columns: Vec<String> = sqlx::query_scalar(
+        "SELECT column_name::TEXT FROM information_schema.columns WHERE table_name = 'ai_usage'",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert!(
+        columns.iter().all(|c| !c.contains("content")
+            && !c.contains("message")
+            && !c.contains("prompt_text")),
+        "{columns:?}"
+    );
+
+    // Scenario "Máy suy luận bận": 503 ai_busy có Retry-After, không chuyển đi nơi khác.
+    fake.fail.store(true, std::sync::atomic::Ordering::SeqCst);
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 503);
+    assert!(res.headers().contains_key("retry-after"));
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_busy");
+    fake.fail.store(false, std::sync::atomic::Ordering::SeqCst);
+
+    // Trang quản trị /admin/ai: chỉ Quản trị hệ thống; số lượt theo app; tắt rồi bật lại AI.
+    let (support_email, support_pw) = unique("ai-ho-tro");
+    let support = app_browser();
+    register_in(&support, &support_email, &support_pw, "Hỗ trợ").await;
+    verify_email(&support, &support_email).await;
+    feco_server::admin::set_member(
+        &local_state(),
+        "khoi-tao",
+        &support_email,
+        &[feco_server::admin::Role::Support],
+    )
+    .await
+    .unwrap();
+    let res = support
+        .get(format!("{ai_base}/admin/ai"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 403);
+    let (admin_email, admin_pw) = unique("ai-qtv");
+    let admin = app_browser();
+    register_in(&admin, &admin_email, &admin_pw, "Quản trị AI").await;
+    verify_email(&admin, &admin_email).await;
+    feco_server::admin::set_member(
+        &local_state(),
+        "khoi-tao",
+        &admin_email,
+        &[feco_server::admin::Role::Sysadmin],
+    )
+    .await
+    .unwrap();
+    let page = admin
+        .get(format!("{ai_base}/admin/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(page.contains(r#"data-enabled="true""#), "{page}");
+    assert!(
+        page.contains(&format!(r#"data-client="{ai_app}""#)),
+        "{page}"
+    );
+    assert!(
+        !page.contains("khoa-may-suy-luan"),
+        "không hiện khóa máy suy luận"
+    );
+    assert!(
+        page.contains(r#"href="/admin/ai""#),
+        "mục AI trong điều hướng"
+    );
+    let csrf = csrf_of(&page);
+    let res = admin
+        .post(format!("{ai_base}/admin/ai/off"))
+        .form(&[("feco_csrf", csrf.as_str())])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+    assert!(res
+        .text()
+        .await
+        .unwrap()
+        .contains(r#"data-enabled="false""#));
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 503, "AI tắt thì trả ai_busy");
+    let page = admin
+        .get(format!("{ai_base}/admin/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let res = admin
+        .post(format!("{ai_base}/admin/ai/on"))
+        .form(&[("feco_csrf", csrf_of(&page).as_str())])
+        .send()
+        .await
+        .unwrap();
+    assert!(res.text().await.unwrap().contains(r#"data-enabled="true""#));
+    assert_eq!(ai_chat(&ai_base, &ai_token, hi.clone()).await.status(), 200);
+    let logged: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE action IN ('ai.disabled', 'ai.enabled') AND actor_id = $1",
+    )
+    .bind(&admin_email)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, 2, "bật, tắt AI có trong nhật ký kiểm toán");
+    ai_state.ai.forget_switch();
+
+    // Máy chủ chưa cấu hình máy suy luận: ai_busy.
+    let res = ai_chat(BASE, &ai_token, hi).await;
+    assert_eq!(res.status(), 503);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_busy");
 }
