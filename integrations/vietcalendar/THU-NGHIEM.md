@@ -1,71 +1,80 @@
-# Thử nghiệm nhanh V-Eco + VietCalendar trong V-Launcher (Linux)
+# Thử V-Eco và VietCalendar v0.1.2 trong VietLauncher (Linux)
 
-Cần **3 cửa sổ terminal** (Terminal 1 để chạy suốt lúc thử). Các bước theo đúng hướng dẫn của repo: `README.md` (mục *Hướng dẫn chạy hệ thống* bước 2, 3, 6, 13), `scripts/dev-launcher.sh` và `scripts/dev-apps.sh`. Repo `Qaci-Vietsoft/VietCalendar` là công khai, không cần đăng nhập GitHub.
+Chạy các lệnh từ thư mục gốc repo V-Eco. Dùng Docker Compose cho hạ tầng và
+`systemd-run --user` để các chương trình tiếp tục chạy khi đóng terminal.
 
-## Terminal 1 – Hạ tầng V-Eco, kho TUF và `veco-server` (để chạy, không đóng)
-
-Theo `README.md` bước 2, 3, 6 (`infra/docker-compose.yml`, `scripts/dev-launcher.sh setup`, `cargo run -p feco-server`):
+## Hạ tầng V-Eco, kho TUF và máy chủ
 
 ```bash
-cd <thư-mục-repo-V-Eco>
 docker compose -f infra/docker-compose.yml up -d --wait
 scripts/dev-launcher.sh setup
-FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)" \
-  FECO_TUF_REPO="$PWD/.dev/tuf/repo" \
-  FECO_TUF_SIGN_KEYS="$PWD/.dev/tuf/keys/targets.pk8,$PWD/.dev/tuf/keys/snapshot.pk8,$PWD/.dev/tuf/keys/timestamp.pk8" \
-  cargo run -p feco-server --bin veco-server
+systemd-run --user --unit veco-dev-server --collect --working-directory="$PWD" \
+  --setenv="PATH=$PATH" bash -c '
+    export FECO_ENV=dev FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)"
+    export FECO_TUF_REPO="$PWD/.dev/tuf/repo"
+    export FECO_TUF_SIGN_KEYS="$PWD/.dev/tuf/keys/targets.pk8,$PWD/.dev/tuf/keys/snapshot.pk8,$PWD/.dev/tuf/keys/timestamp.pk8"
+    exec cargo run --locked -p feco-server --bin veco-server
+  '
 ```
 
-Chờ tới dòng `veco-server đang chạy`, rồi để nguyên terminal này.
+Chờ `curl -fsS http://127.0.0.1:8080/healthz` thành công. Xem tiến độ với
+`journalctl --user -u veco-dev-server -f`.
 
-## Terminal 2 – Dựng gói VietCalendar, ký vào kho dev và chạy server VietCalendar
-
-Theo `integrations/vietcalendar/README.md` và `scripts/dev-apps.sh vietcalendar`:
+## Gói VietCalendar và máy chủ VietCalendar
 
 ```bash
-cd <thư-mục-repo-V-Eco>
+export VIETCALENDAR_SRC="${VIETCALENDAR_SRC:-${FECO_EXT_DIR:-$HOME/.feco-dev-ext}/vietcalendar/src}"
+export FECO_EXT_DIR="$PWD/.dev/vietcalendar-ext"
+if [[ ! -d "$VIETCALENDAR_SRC" ]]; then
+  unset VIETCALENDAR_SRC
+fi
 integrations/vietcalendar/build.sh
-VIETCALENDAR_VERSION="0.1.2-dev.$(date +%Y%m%d%H%M%S)" scripts/dev-apps.sh vietcalendar
+export VIETCALENDAR_SRC="${VIETCALENDAR_SRC:-$FECO_EXT_DIR/vietcalendar/src}"
+VIETCALENDAR_VERSION="0.1.2-dev.$(date -u +%Y%m%d%H%M%S)" scripts/dev-apps.sh vietcalendar
 APP_PORT=3191 MAILPIT_PORT=8191 POSTGRES_PORT=5591 SMTP_PORT=1191 \
   PUBLIC_URL=http://127.0.0.1:3191 \
   FECO_VIETCALENDAR_CLIENT_ID="$(cat .dev/vietcalendar-client-id)" \
   docker compose -p vietcal-feco-e2e \
-    -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml \
+    -f "$VIETCALENDAR_SRC/docker-compose.yml" \
     -f integrations/vietcalendar/compose.feco-linux.yml up -d --build --wait
+curl -fsS http://127.0.0.1:3191/healthz
 ```
 
-Server VietCalendar chạy nền ở `http://127.0.0.1:3191` (`/healthz`); terminal này dùng xong có thể đóng.
+Hậu tố `dev` giúp phân biệt các lần ký gói trong kho thử nghiệm. Mã nguồn
+luôn được kiểm tra theo commit của tag `v0.1.2` trong [README.md](README.md).
 
-## Terminal 3 – Mở V-Launcher
-
-Theo `README.md` bước 6 và `scripts/dev-launcher.sh env` (kèm `VIETCALENDAR_SERVER_URL` trỏ tới server ở Terminal 2):
+## VietLauncher
 
 ```bash
-cd <thư-mục-repo-V-Eco>
-export FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)"
-export FECO_LAUNCHER_TUF="$PWD/.dev/tuf/repo"
-export FECO_LAUNCHER_SERVER=http://127.0.0.1:8080/
-export FECO_LAUNCHER_HYDRA=http://127.0.0.1:4444/
-export VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191
-cargo run -p feco-launcher
+scripts/dev-launcher.sh refresh
+systemd-run --user --unit vietlauncher-owner --collect --working-directory="$PWD" \
+  --setenv="PATH=$PATH" --setenv="DISPLAY=${DISPLAY:-:1}" --setenv="XAUTHORITY=${XAUTHORITY:-$HOME/.Xauthority}" bash -c '
+    export FECO_LAUNCHER_CLIENT_ID="$(cat .dev/launcher-client-id)"
+    export FECO_LAUNCHER_TUF="$PWD/.dev/tuf/repo"
+    export FECO_LAUNCHER_SERVER=http://127.0.0.1:8080/
+    export FECO_LAUNCHER_HYDRA=http://127.0.0.1:4444/
+    export VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191
+    exec cargo run --locked -p feco-launcher --bin vietlauncher
+  '
 ```
 
-Trong V-Launcher:
-1. **Đăng nhập:** bấm **Đăng nhập** → `admin@f-eco.local`, mật khẩu trong `.dev/admin-password`.
-2. **Cài / Cập nhật:** **Cửa hàng** → **VietCalendar** → **Cài đặt** (hoặc **Cập nhật**).
-3. **Mở:** **Thư viện** → **Mở** VietCalendar → đồng ý cấp quyền lần đầu → app tự đăng nhập và hiện lịch (từ `v0.1.2`, mục đăng nhập trong VietCalendar đổi tên thành **Đăng nhập V-Eco** khi đăng nhập trực tiếp ngoài V-Launcher).
-4. **Thử & Gỡ:** tạo sự kiện (`C`), bật/tắt âm lịch (`L`), rồi **Thư viện** → `...` → **Gỡ cài đặt**.
+1. Bấm **Đăng nhập** và dùng tài khoản quản trị dev cùng mật khẩu trong `.dev/admin-password`.
+2. Mở **Cửa hàng → VietCalendar → Cài đặt** (hoặc **Cập nhật**).
+3. Mở **Thư viện → VietCalendar → Mở** và đồng ý cấp quyền nếu được hỏi.
+4. Kiểm tra app đang đăng nhập qua V-Eco. Tạo sự kiện (`C`), xác nhận nó xuất hiện
+   trên máy chủ VietCalendar và bật/tắt âm lịch (`L`).
 
-> Nếu V-Launcher báo metadata TUF hết hạn (hạn 1 giờ), chạy `scripts/dev-launcher.sh refresh` rồi bấm **Đồng bộ**.
+Metadata TUF hết hạn sau một giờ. Từ thư mục gốc repo, chạy
+`scripts/dev-launcher.sh refresh`, rồi bấm **Đồng bộ** trong VietLauncher.
 
-## Dừng và dọn dẹp
+## Dừng
 
-Đóng V-Launcher, bấm `Ctrl+C` ở Terminal 1, rồi tắt các container (thêm `-v` nếu muốn xóa dữ liệu thử, theo `README.md` bước 13):
+Đóng cửa sổ VietCalendar. Dùng cùng đường dẫn `VIETCALENDAR_SRC` như lúc khởi động.
 
 ```bash
-cd <thư-mục-repo-V-Eco>
-docker compose -f infra/docker-compose.yml down
+systemctl --user stop vietlauncher-owner veco-dev-server
 docker compose -p vietcal-feco-e2e \
-  -f ~/.feco-dev-ext/vietcalendar/src/docker-compose.yml \
+  -f "$VIETCALENDAR_SRC/docker-compose.yml" \
   -f integrations/vietcalendar/compose.feco-linux.yml down
+docker compose -f infra/docker-compose.yml down
 ```

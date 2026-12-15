@@ -247,7 +247,7 @@ vietcalendar() {
   WEBSITE="https://github.com/Qaci-Vietsoft/VietCalendar"
   DESCRIPTION="VietCalendar là ứng dụng lịch gốc trên máy tính cho hệ sinh thái V-Eco: lịch âm Việt Nam (1900–2099), ngày lễ và ngày làm việc bù, lặp lại theo âm lịch và dương lịch, mời họp và phản hồi RSVP, tìm lịch đồng nghiệp, đặt phòng họp, nhập/xuất .ics, thông báo nhắc lịch và bộ nhớ đệm SQLite ngoại tuyến."
   FEATURES="Xem Ngày, Tuần, Tháng, Năm và Lịch biểu|Lịch âm Việt Nam chính xác (mùng 1, rằm, tháng nhuận)|Tìm người và so sánh lịch đồng nghiệp|Mời khách, trả lời RSVP và đặt phòng họp|Thông báo nhắc nhở gốc trên hệ điều hành|Bộ nhớ đệm SQLite ngoại tuyến"
-  NOTES="Bản 0.1.2: dựng từ mã nguồn tại commit ghim trong integrations/vietcalendar, tích hợp V-Eco OIDC và đóng gói V-Launcher."
+  NOTES="Bản 0.1.2: dựng từ mã nguồn tại commit ghim trong integrations/vietcalendar, tích hợp V-Eco OIDC và đóng gói cho VietLauncher."
   publish_app "$id" "$name" "$version" "$pkg" "$entry" "$client" \
     "Lịch làm việc & lịch âm Việt Nam cho hệ sinh thái V-Eco." productivity \
     "VietCalendar Contributors" "MIT" "https://github.com/Qaci-Vietsoft/VietCalendar" "false" "$client"

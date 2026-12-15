@@ -13,8 +13,8 @@ VietCalendar là ứng dụng lịch làm việc và lịch âm Việt Nam (Rust
 | App desktop & máy chủ (`apps/desktop`, `apps/api-rs`) | https://github.com/Qaci-Vietsoft/VietCalendar | `v0.1.2` | `290d88058b1377be0803c9e33244e7799a2dc221` |
 
 - Trong V-Eco, VietCalendar là **app desktop** có **máy chủ riêng** (`apps/api-rs`, PostgreSQL):
-  - V-Launcher cài, mở, cập nhật và gỡ `vietcalendar-desktop` như mọi app con.
-  - Khi mở từ V-Launcher, app nhận `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL`, `FECO_SERVER_URL`, `FECO_APP_DATA_DIR`, đổi mã qua `fsdk::session_from_launch` (hoặc `fsdk::login_with_browser` qua PKCE khi mở trực tiếp), rồi gửi access token tới `POST /api/auth/feco/exchange` của máy chủ VietCalendar.
+  - VietLauncher cài, mở, cập nhật và gỡ `vietcalendar-desktop` như mọi app con.
+  - Khi mở từ VietLauncher, app nhận `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL`, `FECO_SERVER_URL`, `FECO_APP_DATA_DIR`, đổi mã qua `fsdk::session_from_launch` (hoặc `fsdk::login_with_browser` qua PKCE khi mở trực tiếp), rồi gửi access token tới `POST /api/auth/feco/exchange` của máy chủ VietCalendar.
   - Máy chủ VietCalendar kiểm tra token qua JWKS hoặc OAuth2 introspection (`FECO_INTROSPECTION_URL`), gọi `GET {FECO_SERVER_URL}v1/me` để lấy `sub` pairwise và `email` đã xác minh (`email_verified = true`), rồi cấp phiên làm việc.
 - Hướng dẫn chạy thử nhanh từng bước trên Linux: [`THU-NGHIEM.md`](THU-NGHIEM.md).
 
@@ -58,7 +58,7 @@ Biến cho app desktop khi dùng cổng 3191: `VIETCALENDAR_SERVER_URL=http://12
 
 - Quét `Qaci-Vietsoft/VietCalendar@290d88058b1377be0803c9e33244e7799a2dc221` bằng `scripts/scan-integration.sh`: `critical 0`, `high 0`, `medium 16`, `info 0` (xem `SCAN.md`).
 - Chạy `integrations/vietcalendar/build.sh` trên Linux x64: dựng `vietcalendar-desktop` bản `--release --locked` và qua `v-dev validate` trên `apps/desktop/f-app.toml`.
-- Chưa thử chạy trực tiếp `veco-server` / V-Launcher trong phiên này (chủ dự án tự chạy theo `THU-NGHIEM.md`).
+- Quy trình kiểm tra tích hợp với `veco-server` và VietLauncher có trong [THU-NGHIEM.md](THU-NGHIEM.md).
 
 ## Quét bảo mật và giấy phép
 
