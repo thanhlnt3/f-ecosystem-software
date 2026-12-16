@@ -536,7 +536,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
     RUSTUP_TOOLCHAIN=1.100.1 integrations/vietcell/build.sh && scripts/dev-apps.sh vietcell
     ```
 
-    VietCell needs Rust 1.100 (`rustup toolchain install 1.100.1 --profile minimal`). VietMeet needs a prebuilt libwebrtc library: it is not built on the dev machine yet, pending the owner's permission to download it (QUESTIONS.md 190). VietBrowser has no public source code, so it is not integrated.
+    VietCell needs Rust 1.100 (`rustup toolchain install 1.100.1 --profile minimal`). VietMeet builds with LiveKit's prebuilt libwebrtc (`VIETMEET_ALLOW_PREBUILT_WEBRTC=1`) but is not in the Store yet: that libwebrtc statically links LGPL FFmpeg, pending the owner's decision (QUESTIONS.md 193). VietBrowser has no public source code, so it is not integrated.
 
 Launcher variables: `FECO_LAUNCHER_SERVER` (default `http://127.0.0.1:8080/` in debug builds only; required in release builds unless `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, same rule), `FECO_LAUNCHER_DATA_DIR` (data directory), `FECO_LAUNCHER_TRUSTED_ROOT`

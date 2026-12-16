@@ -23,5 +23,12 @@ scripts/dev-apps.sh vietmeet
 
 ## Lưu ý
 
-- **Chưa dựng.** Crate `livekit` tải thư viện libwebrtc dựng sẵn từ Internet khi dựng; theo quy tắc của dự án, việc này cần chủ dự án cho phép riêng (QUESTIONS.md). `build.sh` dừng với mã 2 cho tới khi đặt `LK_CUSTOM_WEBRTC` hoặc `VIETMEET_ALLOW_PREBUILT_WEBRTC=1`.
+- **libwebrtc dựng sẵn.** Crate `livekit` tải thư viện libwebrtc dựng sẵn của LiveKit khi dựng; chủ dự án cho phép tải ngày 16/12/2026 (QUESTIONS.md 190). `build.sh` dừng với mã 2 cho tới khi đặt `LK_CUSTOM_WEBRTC` hoặc `VIETMEET_ALLOW_PREBUILT_WEBRTC=1`:
+
+  ```bash
+  VIETMEET_ALLOW_PREBUILT_WEBRTC=1 integrations/vietmeet/build.sh
+  ```
+
+  `build.sh` chạy cargo trong thư mục mã nguồn để cargo đọc `.cargo/config.toml` của VietMeet (`+crt-static`, cùng runtime tĩnh với libwebrtc); thiếu cấu hình này thì liên kết lỗi `LNK2005` (trùng `libcpmt.lib` và `msvcprt.lib`).
+- **Chưa phát hành vào Cửa hàng.** libwebrtc dựng sẵn bật H.264 qua FFmpeg của Chromium (`rtc_use_h264 = true`), giấy phép LGPL-2.1+, liên kết tĩnh vào `VietMeet.exe`; LGPL chưa có trong danh sách giấy phép được phép (QUESTIONS.md 193). `scripts/dev-apps.sh vietmeet` dừng với mã 2 cho tới khi đặt `VIETMEET_ALLOW_LGPL_FFMPEG=1`. Gói đã dựng ở `$FECO_EXT_DIR/vietmeet/pkg`.
 - Repo chưa có giấy phép và chưa có tag phát hành; ghim commit `main` mới nhất.

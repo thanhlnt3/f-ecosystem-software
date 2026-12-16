@@ -30,6 +30,14 @@ start_pkg "$out"
 cp "$target/$triple/release/desktop.exe" "$out/VietMeet.exe"
 cp "$src/apps/desktop/assets/fonts/OFL-be-vietnam-pro.txt" "$out/licenses/"
 cp "$src/apps/desktop/assets/vietmeet-icon-128.png" "$out/assets/"
+# Giấy phép của libwebrtc (WebRTC và các thành phần đi kèm, gồm FFmpeg LGPL: QUESTIONS.md 193).
+lic=""
+for f in "$target"/release/build/scratch-*/out/livekit_webrtc/livekit/*/*/LICENSE.md; do
+  [[ -f "$f" ]] && lic="$f"
+done
+[[ -n "${LK_CUSTOM_WEBRTC:-}" && -f "$LK_CUSTOM_WEBRTC/LICENSE.md" ]] && lic="$LK_CUSTOM_WEBRTC/LICENSE.md"
+[[ -n "$lic" ]] || { echo "không thấy LICENSE.md của libwebrtc" >&2; exit 1; }
+cp "$lic" "$out/licenses/libwebrtc-LICENSE.md"
 cp "$here/NOTICE.md" "$out/licenses/V-ECO-NOTICE.md"
 source_txt "$out" VietMeet "$repo" "$commit" "chưa có giấy phép (mã của công ty, QUESTIONS.md)"
 echo "đã dựng VietMeet $repo (${commit:0:12}) vào $out:" >&2

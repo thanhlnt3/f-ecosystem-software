@@ -755,8 +755,17 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 190. **libwebrtc cho VietMeet.** Crate `livekit` tải thư viện libwebrtc dựng sẵn (của LiveKit, trên GitHub) khi dựng.
      Có cho phép tải bản dựng sẵn đó, hay cần tự dựng libwebrtc từ mã nguồn (rất lâu, cần depot_tools)? VietMeet còn
      cần máy chủ riêng (api-rs, PostgreSQL, LiveKit): có dựng máy chủ dev cho VietMeet không?
+     **Đã trả lời một phần (16/12/2026):** chủ dự án cho phép tải libwebrtc dựng sẵn; VietMeet đã dựng nhưng chưa
+     phát hành (câu 193). Máy chủ dev cho VietMeet vẫn chờ trả lời.
 191. **Đăng nhập V-Eco cho các app.** Chỉ VietMail và VietCalendar đã đăng nhập bằng tài khoản V-Eco (`fsdk`).
      VietSlide, VietCell, VietWord, VietMeet, VietNotion chưa có; VietNotion đăng nhập bằng Google hoặc email trên
      bản web của nó. Có yêu cầu các nhóm thêm `fsdk` (đăng nhập, `fsdk::ai` cho AI) trước khi phát hành không?
 192. **VietMail và VietCalendar cùng cổng 47280.** Cả hai dùng redirect `http://127.0.0.1:47280/callback`. Mở cùng lúc
      hai app khi chưa đăng nhập thì app thứ hai không nhận được callback. Có đề nghị VietMail đổi cổng không?
+193. **FFmpeg LGPL trong libwebrtc của VietMeet.** Bản libwebrtc dựng sẵn của LiveKit (`webrtc-a6e4448`) bật H.264
+     (`rtc_use_h264 = true`, `ffmpeg_branding = "Chrome"`), nên có FFmpeg của Chromium (LGPL-2.1+) liên kết tĩnh vào
+     `VietMeet.exe`; `LICENSE.md` của libwebrtc kèm văn bản GPL/LGPL của FFmpeg. LGPL chưa có trong danh sách giấy
+     phép được phép, nên VietMeet đã dựng nhưng chưa ký vào Cửa hàng dev. Chọn: (a) cho phép LGPL-2.1+ cho FFmpeg
+     trong libwebrtc (liên kết tĩnh thì phải cho người dùng liên kết lại, ví dụ phát kèm tệp đối tượng), (b) tự dựng
+     libwebrtc với `rtc_use_h264 = false` (cần depot_tools, rất lâu; mất H.264, còn VP8/VP9/AV1), hay (c) đề nghị
+     nhóm VietMeet hoặc LiveKit cung cấp bản không có FFmpeg?

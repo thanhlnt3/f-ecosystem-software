@@ -45,12 +45,16 @@ fetch_src() {
 }
 
 # cargo_release APP MANIFEST [đối số cargo...]: dựng bản release --locked, in thư mục chứa tệp chạy.
+# Chạy cargo trong thư mục của MANIFEST để cargo đọc .cargo/config.toml của app (cargo tìm cấu
+# hình theo thư mục hiện tại, không theo --manifest-path; VietMeet cần +crt-static ở đó).
+# Lỗi dựng trả mã khác 0 (lệnh gọi trong $(...) không kế thừa set -e).
 cargo_release() {
   local app="$1" manifest="$2"
   shift 2
   local target="${CARGO_TARGET_DIR:-$ext/$app/target}"
-  RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}" CARGO_TARGET_DIR="$target" \
-    cargo build --manifest-path "$manifest" --release --locked "$@" >&2
+  (cd "$(dirname "$manifest")" &&
+    RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-stable}" CARGO_TARGET_DIR="$target" \
+      cargo build --manifest-path "$(basename "$manifest")" --release --locked "$@") >&2 || return 1
   echo "$target"
 }
 

@@ -336,6 +336,12 @@ vietmail() {
 }
 
 vietmeet() {
+  # libwebrtc dựng sẵn của LiveKit có FFmpeg (LGPL-2.1+) liên kết tĩnh: chưa phát hành cho tới khi
+  # chủ dự án quyết định (QUESTIONS.md 193).
+  if [ "${VIETMEET_ALLOW_LGPL_FFMPEG:-}" != 1 ]; then
+    echo "VietMeet chờ quyết định về FFmpeg LGPL trong libwebrtc (QUESTIONS.md 193); đặt VIETMEET_ALLOW_LGPL_FFMPEG=1 khi đã được duyệt" >&2
+    exit 2
+  fi
   need_repo
   build
   DESCRIPTION="VietMeet là ứng dụng họp trực tuyến cho hệ sinh thái VietSoft/V-Eco (bản PoC): tạo hoặc vào phòng bằng mã, họp 2–4 người có hình, tiếng, chia sẻ màn hình và chat tiếng Việt. Cần máy chủ VietMeet (api-rs, PostgreSQL, LiveKit)."
