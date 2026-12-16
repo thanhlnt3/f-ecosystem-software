@@ -5,6 +5,7 @@
 Thay đổi OpenSpec `replace-vpdf-with-vietpdf` (chủ dự án đồng ý ngày 14/12/2026): VietPDF của Viện QACI thay VPdf trong kho.
 
 - **Thêm VietPDF** (app desktop Windows x64): `integrations/vietpdf/` dựng gói từ mã nguồn Qaci-Vietsoft/VietPDF và craft-fonts ở commit ghim (`VietPDF.exe`, `vcruntime140.dll`, giấy phép); `scripts/dev-apps.sh vietpdf` ký vào kho dev, ghi danh mục kèm logo.
+- **VietPDF 0.2.0** (16/12/2026): ghim commit `50858e7` (Trợ lý AI dùng khóa API của người dùng, nén thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi mất chữ không dấu trong một số PDF); 5 ảnh màn hình trong `integrations/vietpdf/screenshots/` hiện trên trang cửa hàng; `dev-apps.sh` nhận `SCREENSHOTS` (các URL cách nhau bằng `|`).
 - **Gỡ VPdf**: xóa `integrations/vpdf/`, lệnh `dev-apps.sh vpdf` và job CI `vpdf`; bản đã cài vẫn mở được (không thu hồi).
 - **CI**: job `vietpdf` (Windows) dựng và kiểm gói; quét định kỳ Mentor, BinhAI Office và VietPDF.
 - **V-Launcher di động**: danh mục mẫu thay VPdf bằng VietPDF.

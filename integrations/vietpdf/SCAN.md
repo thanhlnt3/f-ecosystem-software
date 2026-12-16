@@ -2,16 +2,16 @@
 
 Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
 
-- **Ngày quét**: 14/12/2026
+- **Ngày quét**: 16/12/2026 (lần đầu 14/12/2026 ở commit `8ede511`)
 - **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, nhánh `mvp-wave1`
-- **Commit**: `8ede511e7e5d0305bc45b15a557da021880ac029`
+- **Commit**: `50858e7991d7e1d592f9b3b950748dfeda4dcfd1`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 8ede511e7e5d0305bc45b15a557da021880ac029 integrations/vietpdf/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 50858e7991d7e1d592f9b3b950748dfeda4dcfd1 integrations/vietpdf/scan-allow.toml
   ```
 
-- **Phạm vi**: 1.718 tệp, 831 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
+- **Phạm vi**: 1.724 tệp, 831 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
 
 ## Số phát hiện
 
@@ -19,7 +19,7 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 |---|---|---|
 | critical | 0 | 1 |
 | high | 0 | 0 |
-| medium | 9 | 0 |
+| medium | 10 | 0 |
 | info | 0 | 0 |
 
 ## Phát hiện đã cho phép
@@ -27,6 +27,12 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 | Luật | Tệp | Lý do |
 |---|---|---|
 | `secret.assignment` | `crates/engine/src/tests.rs:17303` | Mật khẩu mẫu `MậtKhẩu@2026` trong test kiểm tra tệp mã hóa AES-256 với mật khẩu tiếng Việt. Không phải bí mật thật, không nằm trong gói. |
+
+## Phát hiện medium ngoài thư viện
+
+| Luật | Tệp | Nội dung |
+|---|---|---|
+| `secret.assignment` | `crates/ai/tests/it.rs:125` | Khóa API giả `khoa-thu-123` trong test Trợ lý AI; test gửi tới máy chủ giả ở `127.0.0.1`, không dùng khóa thật. |
 
 ## Phát hiện medium (thư viện trong `Cargo.lock`)
 
