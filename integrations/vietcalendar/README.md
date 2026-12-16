@@ -52,6 +52,19 @@ Dùng `docker-compose.yml` của VietCalendar với cổng tách biệt để kh
 
 Biến cho app desktop khi dùng cổng 3191: `VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191` (mặc định `http://127.0.0.1:3000`).
 
+### Trên Windows, không cần Docker
+
+`dev-server.sh` dựng và chạy máy chủ ngay trên máy, cùng cổng như trên (PostgreSQL riêng ở `5591`, dữ liệu trong `.dev/vietcalendar-pg`; thư gửi tới Mailpit của V-Eco ở `1025`):
+
+```bash
+integrations/vietcalendar/dev-server.sh build
+PG_BIN=~/.local/feco-devtools/pgsql/bin integrations/vietcalendar/dev-server.sh postgres   # chạy nền
+integrations/vietcalendar/dev-server.sh api                                               # chạy nền
+curl -fsS http://127.0.0.1:3191/healthz
+```
+
+Máy chủ chỉ nhận đăng nhập V-Eco (`AUTH_LOCAL_ENABLED=false`) và không nạp dữ liệu mẫu (`SEED_DEMO=0`). Đã thử 16/12/2026: `/healthz` trả `{"ok":true}`, 14 migration chạy xong, `POST /api/v1/auth/feco/exchange` với token giả trả 401.
+
 > Trên Linux, `apps/api-rs/src/feco.rs` chỉ cho phép `https://` hoặc loopback (`127.0.0.1`, `::1`, `localhost`). Tệp `compose.feco-linux.yml` bật `network_mode: host` để container API gọi được `veco-server` và Hydra trên host.
 
 ## Đã thử trên máy dev (14/12/2026)

@@ -522,7 +522,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 
     | App | Việc chính | Giấy phép | Đăng nhập V-Eco |
     |---|---|---|---|
-    | VietCalendar | Lịch làm việc, lịch âm Việt Nam, mời họp | MIT | có (máy chủ riêng) |
+    | VietCalendar | Lịch làm việc, lịch âm Việt Nam, mời họp | MIT | có (máy chủ riêng: `integrations/vietcalendar/dev-server.sh`) |
     | VietSlide | Soạn và trình chiếu bài thuyết trình .pptx | MIT OR Apache-2.0 | chưa |
     | VietMail | Email desktop: Gmail, IMAP/SMTP, JMAP | Proprietary | có |
     | VietMeet | Họp trực tuyến (PoC, cần máy chủ LiveKit) | chưa có | chưa |
@@ -536,7 +536,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
     RUSTUP_TOOLCHAIN=1.100.1 integrations/vietcell/build.sh && scripts/dev-apps.sh vietcell
     ```
 
-    VietCell cần Rust 1.100 (`rustup toolchain install 1.100.1 --profile minimal`). VietMeet dựng với libwebrtc dựng sẵn của LiveKit (`VIETMEET_ALLOW_PREBUILT_WEBRTC=1`), trong đó có FFmpeg LGPL liên kết tĩnh theo ngoại lệ đã duyệt; phát hành bằng `VIETMEET_ALLOW_LGPL_FFMPEG=1 scripts/dev-apps.sh vietmeet` (QUESTIONS.md 193). VietMeet cần máy chủ riêng (api-rs, PostgreSQL, LiveKit) để họp thật. VietBrowser chưa có mã nguồn công khai nên chưa tích hợp.
+    VietCell cần Rust 1.100 (`rustup toolchain install 1.100.1 --profile minimal`). VietMeet dựng với libwebrtc dựng sẵn của LiveKit (`VIETMEET_ALLOW_PREBUILT_WEBRTC=1`), trong đó có FFmpeg LGPL liên kết tĩnh theo ngoại lệ đã duyệt; phát hành bằng `VIETMEET_ALLOW_LGPL_FFMPEG=1 scripts/dev-apps.sh vietmeet` (QUESTIONS.md 193). VietMeet cần máy chủ riêng (api-rs, PostgreSQL, LiveKit) để họp thật. VietBrowser chưa tích hợp: mới có bộ cài thử nghiệm, chưa có gói chạy tại chỗ cho VietLauncher (QUESTIONS.md 185).
 
 Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8080/` chỉ ở bản debug; bản release bắt buộc đặt, trừ khi `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, cùng quy tắc), `FECO_LAUNCHER_DATA_DIR` (thư mục dữ liệu), `FECO_LAUNCHER_TRUSTED_ROOT`
