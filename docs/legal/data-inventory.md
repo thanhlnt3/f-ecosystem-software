@@ -29,7 +29,7 @@
 | Nhà cung cấp email (SMTP) | email, nội dung thông báo | **chưa chọn** | nếu máy chủ ở nước ngoài: cần hồ sơ chuyển dữ liệu và nêu trong chính sách quyền riêng tư |
 | ZaloPay, VNPAY, MoMo | mã đơn, số tiền | Việt Nam | không gửi dữ liệu thẻ (trang thanh toán của cổng) |
 | MISA meInvoice | tên, mã số thuế, địa chỉ hóa đơn | Việt Nam | |
-| Nhà cung cấp AI cho V-Builder | mô tả yêu cầu của người dùng | **chưa chọn** (QUESTIONS.md) | có thể ở nước ngoài |
+| Nhà cung cấp AI cho VietBuilder | mô tả yêu cầu của người dùng | **chưa chọn** (QUESTIONS.md) | có thể ở nước ngoài |
 | App con (nhà phát triển) | dữ liệu theo scope người dùng đồng ý, `sub` riêng cho từng app | theo nhà phát triển | người dùng đồng ý từng scope; thu hồi được |
 | Hạ tầng máy chủ | toàn bộ cơ sở dữ liệu, bản sao lưu | **chưa chọn** | đề xuất trung tâm dữ liệu tại Việt Nam |
 

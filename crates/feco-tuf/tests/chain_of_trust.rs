@@ -1039,3 +1039,51 @@ async fn maintain_renews_metadata_before_it_expires() {
         Maintenance::Resigned
     );
 }
+
+/// Đổi tên hiển thị sau khi phát hành (thay đổi local-ai-model-choice, "VietLauncher AI" thành
+/// "Local AI"): hash và độ dài giữ nguyên, launcher thấy tên mới; trường khác bị từ chối.
+#[tokio::test]
+async fn listing_changes_keep_the_signed_file() {
+    let fixture = Fixture::new().await;
+    fixture
+        .publish(SOUNDLAB, "soundlab", "1.2.0", b"SoundLab 1.2.0")
+        .await;
+    let client = fixture.client("launcher").await;
+    let before = client.sync().await.unwrap().targets[SOUNDLAB].clone();
+    let fields = std::collections::HashMap::from([
+        ("title".to_owned(), serde_json::json!("Local AI")),
+        ("features".to_owned(), serde_json::json!(["Chạy trên máy"])),
+    ]);
+    let n = fixture
+        .repo
+        .set_listing(
+            "soundlab",
+            fields,
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    let after = client.sync().await.unwrap().targets[SOUNDLAB].clone();
+    let meta = after.meta.as_ref().unwrap();
+    assert_eq!(meta.title.as_deref(), Some("Local AI"));
+    assert_eq!(meta.features, ["Chạy trên máy"]);
+    assert_eq!(meta.version, "1.2.0");
+    assert_eq!(after.sha256, before.sha256, "tệp không đổi: máy đã cài không tải lại");
+    assert_eq!(after.length, before.length);
+
+    let bad = std::collections::HashMap::from([("version".to_owned(), serde_json::json!("9.9.9"))]);
+    assert!(fixture
+        .repo
+        .set_listing(
+            "soundlab",
+            bad,
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .is_err());
+}

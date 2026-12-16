@@ -42,6 +42,67 @@ class FsdkTest(unittest.TestCase):
         self.assertFalse(fsdk.verify_webhook("khac", header, body, 1100))
         self.assertFalse(fsdk.verify_webhook("bi-mat", header, body, 2000))
 
+    def test_ai_prefers_local_and_reports_busy(self):
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        seen = []
+
+        class Fake(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def reply(self, status, value):
+                data = json.dumps(value).encode()
+                self.send_response(status)
+                self.send_header("content-type", "application/json")
+                self.send_header("content-length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                seen.append((self.path, self.headers.get("authorization")))
+                self.reply(200, {"data": [{"id": "qwen3.5-9b"}]})
+
+            def do_POST(self):
+                seen.append((self.path, self.headers.get("authorization")))
+                self.rfile.read(int(self.headers.get("content-length", "0")))
+                if sum(1 for p, _ in seen if p.endswith("chat/completions")) > 1:
+                    self.reply(503, {"error": "ai_busy", "message": "busy", "message_vi": "bận",
+                                     "request_id": "r"})
+                else:
+                    self.reply(200, {"choices": [{"message": {"content": "Xin chào"}}]})
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        os.environ["FECO_AI_URL"] = f"http://127.0.0.1:{server.server_address[1]}/v1"
+        os.environ["FECO_AI_KEY"] = "khoa"
+        try:
+            ai = fsdk.ai()
+            self.assertTrue(ai.is_local)
+            self.assertEqual(ai.ask("chào"), "Xin chào")
+            with self.assertRaises(fsdk.FsdkError) as ctx:
+                ai.ask("nữa")
+            self.assertEqual(ctx.exception.error, "ai_busy")
+            self.assertTrue(all(auth == "Bearer khoa" for _, auth in seen), seen)
+            ai.close()
+        finally:
+            server.shutdown()
+            del os.environ["FECO_AI_URL"], os.environ["FECO_AI_KEY"]
+        # Chưa đăng nhập, không có AI tại chỗ: báo bận, không có đường lên máy chủ.
+        with self.assertRaises(fsdk.FsdkError) as ctx:
+            fsdk.ai()
+        self.assertEqual(ctx.exception.error, "ai_busy")
+        # Chọn đám mây mà chưa đăng nhập: lỗi cấu hình, không hỏi AI tại chỗ.
+        os.environ["FECO_AI_MODE"] = "cloud"
+        try:
+            with self.assertRaises(fsdk.FsdkError) as ctx:
+                fsdk.ai()
+            self.assertEqual(ctx.exception.error, "sdk_error")
+        finally:
+            del os.environ["FECO_AI_MODE"]
+
 
 if __name__ == "__main__":
     unittest.main()

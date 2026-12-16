@@ -1,7 +1,7 @@
-# Kế hoạch V-Builder trong V-Eco
+# Kế hoạch VietBuilder trong V-Eco
 
 Kế hoạch chính là nhóm task 11 trong `openspec/changes/add-f-ecosystem-platform/tasks.md` ở gốc repo
-(spec `app-builder`). Các dòng `- [ ]` dưới đây là việc còn mở của V-Builder (`cargo xtask pending`);
+(spec `app-builder`). Các dòng `- [ ]` dưới đây là việc còn mở của VietBuilder (`cargo xtask pending`);
 dòng `- [x]` là việc đã xong. Kế hoạch của Craft Anything 0.6.0 (bản gốc) không được mang theo.
 
 ## Nhóm 11

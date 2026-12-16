@@ -1,0 +1,5 @@
+[[allow]]
+rule = "secret.assignment"
+path = "crates/ui-egui/src/ai.rs"
+contains = "(secret)"
+reason = "VietMail 8935281, dòng 844 trong #[test] a_key_goes_to_the_official_endpoint_and_is_never_printed dùng chuỗi mẫu để kiểm tra Debug che khóa. Xem lại khi đổi commit."

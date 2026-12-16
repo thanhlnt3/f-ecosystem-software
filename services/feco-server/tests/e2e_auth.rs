@@ -32,9 +32,9 @@ const UA_LINUX_FIREFOX: &str =
 /// Kratos dev dùng SQLite trong bộ nhớ (`DSN=memory`), vốn báo "database table is locked"
 /// khi nhiều luồng cùng ghi. Các test E2E vì vậy chạy lần lượt qua khóa này.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-/// Client ID của V-Launcher, tạo trong Hydra khi khởi động máy chủ kiểm thử.
+/// Client ID của VietLauncher, tạo trong Hydra khi khởi động máy chủ kiểm thử.
 static LAUNCHER: OnceLock<String> = OnceLock::new();
-/// Client OAuth của V-Launcher di động (thay đổi mobile-launcher).
+/// Client OAuth của VietLauncher di động (thay đổi mobile-launcher).
 static MOBILE: OnceLock<String> = OnceLock::new();
 /// Bản ghi của máy chủ DNS giả mà máy chủ kiểm thử dùng để xác minh tên miền.
 static DNS: OnceLock<feco_server::dns::testing::Records> = OnceLock::new();
@@ -967,10 +967,10 @@ async fn create_app(name: &str, scopes: Value) -> String {
     res["client_id"].as_str().expect("client_id").to_owned()
 }
 
-/// V-Launcher: client công khai bên thứ nhất (không hiện màn hình đồng ý).
+/// VietLauncher: client công khai bên thứ nhất (không hiện màn hình đồng ý).
 async fn create_launcher() -> String {
     let body = serde_json::json!({
-        "client_name": "V-Launcher",
+        "client_name": "VietLauncher",
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "scope": "openid offline_access profile",
@@ -989,11 +989,11 @@ async fn create_launcher() -> String {
     res["client_id"].as_str().expect("client_id").to_owned()
 }
 
-/// V-Launcher di động: client công khai bên thứ nhất, chuyển hướng về scheme của app (và
+/// VietLauncher di động: client công khai bên thứ nhất, chuyển hướng về scheme của app (và
 /// APP_CALLBACK để test nhận code).
 async fn create_mobile() -> String {
     let body = serde_json::json!({
-        "client_name": "V-Launcher di động",
+        "client_name": "VietLauncher di động",
         "grant_types": ["authorization_code", "refresh_token"],
         "response_types": ["code"],
         "scope": "openid offline_access profile",
@@ -2084,7 +2084,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     catalog::release_version(&st.db, &st.catalog, &paid, &version("2.0.0", "macos-arm64"))
         .await
         .unwrap();
-    let mut c = catalog_app(&builder, &client_id, &format!("V-Builder {stamp}"));
+    let mut c = catalog_app(&builder, &client_id, &format!("VietBuilder {stamp}"));
     c.first_party = true;
     catalog::upsert_app(&st.db, &st.catalog, &c).await.unwrap();
     catalog::release_version(
@@ -2144,7 +2144,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     let scope_at = page
         .find(scope_line)
         .unwrap_or_else(|| panic!("thiếu scope:\n{page}"));
-    assert!(scope_at < page.find("Cài bằng V-Launcher").expect("nút cài"));
+    assert!(scope_at < page.find("Cài bằng VietLauncher").expect("nút cài"));
     assert!(page.contains("Địa chỉ email (không bắt buộc): Gửi bản tin"));
     assert!(page.contains("https://app.example/privacy") && page.contains("MIT"));
     assert!(page.contains("1.2.0") && page.contains("Thay đổi của bản 1.1.0"));
@@ -2884,7 +2884,7 @@ async fn developer_portal_end_to_end() {
     // Không đổi scope hay quyền: duyệt tự động.
     feco_server::review::process_due(&st).await.unwrap();
     let next_release = format!("/developer/versions/{next_id}/release");
-    // app-update-notices: chủ app cài 1.2.0 qua V-Launcher, theo dõi thông báo cập nhật và
+    // app-update-notices: chủ app cài 1.2.0 qua VietLauncher, theo dõi thông báo cập nhật và
     // "Ứng dụng của tôi" qua các bước phát hành dần, tạm dừng, phát hành cho mọi người.
     let owner_token = launcher_token_for(&owner).await;
     record_install_as(&owner_token, &app_id, "1.2.0").await;
@@ -2955,10 +2955,10 @@ async fn developer_portal_end_to_end() {
         .await
         .unwrap();
     assert_eq!(app_update_notes(owner_subject, &app_id).await, 1);
-    // Scenario "Đã cập nhật trên máy tính": V-Launcher báo 1.3.0 thì hết "Có bản mới".
+    // Scenario "Đã cập nhật trên máy tính": VietLauncher báo 1.3.0 thì hết "Có bản mới".
     record_install_as(&owner_token, &app_id, "1.3.0").await;
     assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
-    // Chủ app gỡ app (V-Launcher báo gỡ): app rời "Ứng dụng của tôi" và không còn được tính trong
+    // Chủ app gỡ app (VietLauncher báo gỡ): app rời "Ứng dụng của tôi" và không còn được tính trong
     // số liệu lượt cài bên dưới.
     let res = reqwest::Client::new()
         .delete(format!("{BASE}/v1/catalog/installs/{app_id}"))
@@ -3677,7 +3677,7 @@ struct Example {
     env: Vec<(&'static str, String)>,
 }
 
-/// Chạy app mẫu của một binding như V-Launcher mở app (biến môi trường kèm mã khởi chạy);
+/// Chạy app mẫu của một binding như VietLauncher mở app (biến môi trường kèm mã khởi chạy);
 /// trả JSON app in ra, hoặc `None` nếu máy không có trình chạy (trừ khi FECO_E2E_SDKS=1).
 fn run_example(programs: &[&str], args: &[String], env: &[(&str, String)]) -> Option<Value> {
     let required = std::env::var("FECO_E2E_SDKS").is_ok();
@@ -3882,7 +3882,7 @@ async fn sdk_end_to_end() {
             env: vec![],
         },
     ];
-    // Demo App (tools/feco-demo-app) dùng V-SDK khi V-Launcher mở nó.
+    // Demo App (tools/feco-demo-app) dùng V-SDK khi VietLauncher mở nó.
     let demo_app = if cfg!(windows) {
         "veco-demo-app.exe"
     } else {
@@ -6677,7 +6677,7 @@ async fn admin_console_end_to_end() {
 }
 
 /// Bản 1.0, luồng tích hợp app con từ đầu tới cuối: nhà phát triển nộp app bằng `v-dev` → kiểm
-/// duyệt → phát hành (ký target TUF) → V-Launcher thật đồng bộ, cài, chuẩn bị lệnh mở app với mã
+/// duyệt → phát hành (ký target TUF) → VietLauncher thật đồng bộ, cài, chuẩn bị lệnh mở app với mã
 /// khởi chạy → app dùng V-SDK đổi mã lấy phiên, đọc `/v1/me`, quyền sử dụng, báo lỗi khi chạy.
 #[tokio::test]
 async fn child_app_integration_end_to_end() {
@@ -6788,7 +6788,7 @@ purpose = "Kiểm tra bản quyền"
         .unwrap();
     assert_eq!(detail.status().as_u16(), 200, "app hiện trong V-Store");
 
-    // 3. V-Launcher: đồng bộ metadata TUF máy chủ đã ký, cài, kiểm tra tệp.
+    // 3. VietLauncher: đồng bộ metadata TUF máy chủ đã ký, cài, kiểm tra tệp.
     let repo = feco_tuf::Repo::open(TUF_REPO.get().unwrap());
     let paths = feco_launcher::paths::Paths::new(work.path().join("launcher"));
     let tuf = feco_tuf::Client::for_local_repo(&repo, &repo.root_path(1), paths.tuf_datastore())
@@ -6877,6 +6877,9 @@ purpose = "Kiểm tra bản quyền"
             issuer_url: format!("{HYDRA_PUBLIC}/"),
             broker_url: None,
             broker_secret: None,
+            ai_url: None,
+            ai_key: None,
+            ai_mode: None,
         },
     );
     let env: HashMap<String, String> = cmd
@@ -6944,7 +6947,7 @@ purpose = "Kiểm tra bản quyền"
         .expect("app nhận phiên từ launcher");
     let me = session.me().await.unwrap();
     assert_eq!(me.name.as_deref(), Some("Anh Hải"));
-    // Scenario "Token của app khác": chỉ V-Launcher được hỏi vai trò.
+    // Scenario "Token của app khác": chỉ VietLauncher được hỏi vai trò.
     let res = reqwest::Client::new()
         .get(format!("{BASE}/v1/account/role"))
         .bearer_auth(session.access_token().await.unwrap())
@@ -7035,7 +7038,7 @@ async fn web_japanese_and_appearance() {
             .select(&Selector::parse(r#"input[name="style"]"#).unwrap())
             .count(),
         10,
-        "đủ 10 phong cách như V-Launcher"
+        "đủ 10 phong cách như VietLauncher"
     );
     let (status, _) = post(
         &c,
@@ -7492,7 +7495,7 @@ async fn topup_manual(state: &AppState, subject: uuid::Uuid, email: &str, coins:
         .unwrap();
 }
 
-/// Access token của V-Launcher cho người dùng đang đăng nhập trong `user`.
+/// Access token của VietLauncher cho người dùng đang đăng nhập trong `user`.
 async fn launcher_token_for(user: &reqwest::Client) -> String {
     let launcher = LAUNCHER.get().unwrap().clone();
     let a = authorize(user, &launcher, "openid offline_access profile").await;
@@ -7502,7 +7505,7 @@ async fn launcher_token_for(user: &reqwest::Client) -> String {
         .to_owned()
 }
 
-/// V-Launcher báo đã cài (hoặc cập nhật lên) `version` của `app`.
+/// VietLauncher báo đã cài (hoặc cập nhật lên) `version` của `app`.
 async fn record_install_as(token: &str, app: &str, version: &str) {
     let res = reqwest::Client::new()
         .post(format!("{BASE}/v1/catalog/installs"))
@@ -8695,7 +8698,7 @@ async fn wallet_topup_for(state: &AppState, subject: uuid::Uuid, email: &str, co
 }
 
 /// Thay đổi launcher-logos-and-updates: logo app trên V-Store, biểu tượng trang, trang "Ứng dụng
-/// của tôi" trên web báo bản mới như Thư viện của V-Launcher.
+/// của tôi" trên web báo bản mới như Thư viện của VietLauncher.
 #[tokio::test]
 async fn app_logos_and_web_library() {
     if !e2e_ready() {
@@ -8760,10 +8763,10 @@ async fn app_logos_and_web_library() {
             .as_u16(),
         404
     );
-    // Biểu tượng trang là logo V-Launcher.
+    // Biểu tượng trang là logo VietLauncher.
     let fav = reqwest::get(format!("{BASE}/favicon.svg")).await.unwrap();
     assert_eq!(fav.headers()["content-type"], "image/svg+xml");
-    assert!(fav.text().await.unwrap().contains("V-Launcher"));
+    assert!(fav.text().await.unwrap().contains("VietLauncher"));
     assert!(page.contains(r#"href="/favicon.svg""#));
 
     // Scenario "Ứng dụng của tôi trên web": cài 1.0.0 qua launcher, có bản 1.1.0 → báo bản mới.
@@ -8798,7 +8801,7 @@ async fn app_logos_and_web_library() {
         "{lib}"
     );
     assert!(
-        lib.contains("updates-banner") && lib.contains("Mở V-Launcher để cập nhật."),
+        lib.contains("updates-banner") && lib.contains("Mở VietLauncher để cập nhật."),
         "{lib}"
     );
     // App đã mua mà chưa cài cũng có trong danh sách.
@@ -9167,7 +9170,7 @@ async fn app_update_notices() {
         "{lib}"
     );
 
-    // Scenario "Gỡ app": V-Launcher báo gỡ; app rời "Ứng dụng của tôi", không nhận thông báo nữa.
+    // Scenario "Gỡ app": VietLauncher báo gỡ; app rời "Ứng dụng của tôi", không nhận thông báo nữa.
     let delete = |token: String, app: String| async move {
         reqwest::Client::new()
             .delete(format!("{BASE}/v1/catalog/installs/{app}"))
@@ -9193,7 +9196,7 @@ async fn app_update_notices() {
         .unwrap();
     assert_eq!(app_update_notes(old_subject, &app).await, 1);
     assert_eq!(app_update_notes(new_subject, &app).await, 1);
-    // Không có token V-Launcher thì không gỡ được.
+    // Không có token VietLauncher thì không gỡ được.
     let res = reqwest::Client::new()
         .delete(format!("{BASE}/v1/catalog/installs/{app}"))
         .send()
@@ -11226,7 +11229,7 @@ async fn fcoin_hidden_end_to_end() {
 
 // ============ vnd-prices-and-device-licenses: giá bằng ₫, mua qua cổng, giấy phép theo máy ============
 
-/// Xin giấy phép cài cho máy `device` (token của V-Launcher).
+/// Xin giấy phép cài cho máy `device` (token của VietLauncher).
 async fn license_api(token: &str, app: &str, device: &str, name: &str) -> (u16, Value) {
     let res = reqwest::Client::new()
         .post(format!("{BASE}/v1/licenses"))
@@ -11698,4 +11701,434 @@ async fn finish_refunds(state: &AppState, transactions: &[uuid::Uuid]) {
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
     panic!("lệnh hoàn vẫn đang xử lý");
+}
+
+// ---------- AI tự host (spec local-ai, "API AI của máy chủ") ----------
+
+/// Yêu cầu máy suy luận giả nhận được: header Authorization và nội dung.
+type Seen = std::sync::Arc<std::sync::Mutex<Vec<(Option<String>, Value)>>>;
+
+/// Máy suy luận giả dạng OpenAI: ghi lại yêu cầu và khóa nhận được; `fail` làm nó trả 503.
+#[derive(Clone, Default)]
+struct FakeInference {
+    seen: Seen,
+    fail: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+async fn fake_inference() -> (String, FakeInference) {
+    use axum::{http::HeaderMap, response::IntoResponse};
+    let fake = FakeInference::default();
+    let f = fake.clone();
+    let app = axum::Router::new().route(
+        "/v1/chat/completions",
+        axum::routing::post(move |headers: HeaderMap, body: axum::Json<Value>| {
+            let f = f.clone();
+            async move {
+                let auth = headers
+                    .get("authorization")
+                    .and_then(|v| v.to_str().ok())
+                    .map(str::to_owned);
+                f.seen.lock().unwrap().push((auth, body.0.clone()));
+                if f.fail.load(std::sync::atomic::Ordering::SeqCst) {
+                    return (axum::http::StatusCode::SERVICE_UNAVAILABLE, "busy").into_response();
+                }
+                if body.0["stream"] == true {
+                    let sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Xin \"}}]}\n\n\
+                               data: {\"choices\":[{\"delta\":{\"content\":\"chào\"}}]}\n\n\
+                               data: {\"choices\":[],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":2}}\n\n\
+                               data: [DONE]\n\n";
+                    return ([("content-type", "text/event-stream")], sse).into_response();
+                }
+                axum::Json(serde_json::json!({
+                    "object": "chat.completion",
+                    "model": "qwen-file.gguf",
+                    "choices": [{"index": 0, "finish_reason": "stop",
+                                 "message": {"role": "assistant", "content": "Hà Nội."}}],
+                    "usage": {"prompt_tokens": 25, "completion_tokens": 4},
+                }))
+                .into_response()
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}/v1", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (base, fake)
+}
+
+async fn create_app_with_scope(name: &str, scope: &str, declared: Value) -> String {
+    let body = serde_json::json!({
+        "client_name": name,
+        "grant_types": ["authorization_code", "refresh_token"],
+        "response_types": ["code"],
+        "scope": scope,
+        "redirect_uris": [APP_CALLBACK],
+        "token_endpoint_auth_method": "none",
+        "subject_type": "pairwise",
+        "policy_uri": "https://app.example/privacy",
+        "metadata": {"developer": "Acme", "scopes": declared},
+    });
+    let res: Value = reqwest::Client::new()
+        .post(format!("{HYDRA_ADMIN}/admin/clients"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    res["client_id"].as_str().expect("client_id").to_owned()
+}
+
+async fn ai_chat(base: &str, token: &str, body: Value) -> reqwest::Response {
+    reqwest::Client::new()
+        .post(format!("{base}/v1/ai/chat/completions"))
+        .bearer_auth(token)
+        .json(&body)
+        .send()
+        .await
+        .unwrap()
+}
+
+#[tokio::test]
+async fn local_ai_api_end_to_end() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let (upstream, fake) = fake_inference().await;
+    let mut vars = SERVER_VARS.get().cloned().unwrap();
+    vars.insert("FECO_AI_UPSTREAM".into(), upstream);
+    vars.insert("FECO_AI_UPSTREAM_KEY".into(), "khoa-may-suy-luan".into());
+    vars.insert("FECO_AI_MAX_TOKENS".into(), "256".into());
+    // Quản trị viên trong test chỉ có mật khẩu (như dev_admin_without_passkey).
+    vars.insert("FECO_ADMIN_PASSKEY_OPTIONAL".into(), "true".into());
+    let state =
+        std::sync::Arc::new(AppState::from_config(&Config::from_vars(&vars).unwrap()).unwrap());
+    let ai_state = state.clone();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let ai_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(state).into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap()
+    });
+
+    let (email, password) = unique("ai");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Người dùng AI").await;
+    let ai_app = create_app_with_scope(
+        "AiApp",
+        "openid offline_access profile ai",
+        serde_json::json!({
+            "profile": {"required": true},
+            "ai": {"required": true, "purpose_vi": "Tóm tắt ghi chú", "purpose_en": "Summarise notes"},
+        }),
+    )
+    .await;
+    let plain_app = create_app_with_scope(
+        "PlainApp",
+        "openid offline_access profile",
+        serde_json::json!({"profile": {"required": true}}),
+    )
+    .await;
+
+    // Màn hình đồng ý hiện scope `ai` kèm mô tả và mục đích.
+    let a = authorize(&user, &ai_app, "openid profile ai").await;
+    let page = a.consent_page.clone().expect("màn hình đồng ý");
+    assert!(page.contains("Dùng AI của V-Eco"), "{page}");
+    assert!(page.contains("Tóm tắt ghi chú"), "{page}");
+    let a = answer_consent(&user, a, "accept", &[]).await;
+    let ai_token = exchange(&ai_app, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let a = authorize(&user, &plain_app, "openid profile").await;
+    let a = answer_consent(&user, a, "accept", &[]).await;
+    let plain_token = exchange(&plain_app, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let hi = serde_json::json!({"model": "gpt-4o", "messages": [{"role": "user", "content": "Thủ đô?"}],
+                                "max_tokens": 100000});
+
+    // Scenario "Thiếu scope".
+    let res = ai_chat(&ai_base, &plain_token, hi.clone()).await;
+    assert_eq!(res.status(), 403);
+    assert_eq!(
+        res.json::<Value>().await.unwrap()["error"],
+        "insufficient_scope"
+    );
+    let res = ai_chat(&ai_base, "token-sai", hi.clone()).await;
+    assert_eq!(res.status(), 401);
+
+    // Danh sách mô hình.
+    let models: Value = reqwest::Client::new()
+        .get(format!("{ai_base}/v1/ai/models"))
+        .bearer_auth(&ai_token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(models["data"][0]["id"], "muse-glimmer-30b");
+
+    // Scenario "App web hoặc di động": trả lời từ máy suy luận tự host.
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 200);
+    let answer: Value = res.json().await.unwrap();
+    assert_eq!(answer["choices"][0]["message"]["content"], "Hà Nội.");
+    assert_eq!(answer["model"], "muse-glimmer-30b");
+    {
+        let seen = fake.seen.lock().unwrap();
+        let (auth, body) = seen.last().unwrap();
+        assert_eq!(auth.as_deref(), Some("Bearer khoa-may-suy-luan"));
+        assert_eq!(
+            body["model"], "muse-glimmer-30b",
+            "app không chọn được mô hình khác"
+        );
+        assert_eq!(body["max_tokens"], 256, "trần FECO_AI_MAX_TOKENS");
+        assert!(
+            !body.to_string().contains(&ai_token),
+            "token của app không đi tới máy suy luận"
+        );
+    }
+
+    // Stream: chuyển nguyên SSE, máy chủ xin gói usage.
+    let mut streamed = hi.clone();
+    streamed["stream"] = Value::Bool(true);
+    let res = ai_chat(&ai_base, &ai_token, streamed).await;
+    assert_eq!(res.status(), 200);
+    assert_eq!(res.headers()["content-type"], "text/event-stream");
+    let text = res.text().await.unwrap();
+    assert!(text.contains("chào") && text.contains("[DONE]"), "{text}");
+    assert_eq!(
+        fake.seen.lock().unwrap().last().unwrap().1["stream_options"]["include_usage"],
+        true
+    );
+
+    // Số lượt: chỉ số token, không có nội dung.
+    let db = local_state().db;
+    let mut rows: Vec<(i64, i64)> = Vec::new();
+    for _ in 0..40 {
+        rows = sqlx::query_as(
+            "SELECT prompt_tokens, completion_tokens FROM ai_usage WHERE client_id = $1 ORDER BY id",
+        )
+        .bind(&ai_app)
+        .fetch_all(&db)
+        .await
+        .unwrap();
+        if rows.len() >= 2 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(rows, [(25, 4), (7, 2)]);
+    let columns: Vec<String> = sqlx::query_scalar(
+        "SELECT column_name::TEXT FROM information_schema.columns WHERE table_name = 'ai_usage'",
+    )
+    .fetch_all(&db)
+    .await
+    .unwrap();
+    assert!(
+        columns.iter().all(|c| !c.contains("content")
+            && !c.contains("message")
+            && !c.contains("prompt_text")),
+        "{columns:?}"
+    );
+
+    // Scenario "Máy suy luận bận": 503 ai_busy có Retry-After, không chuyển đi nơi khác.
+    fake.fail.store(true, std::sync::atomic::Ordering::SeqCst);
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 503);
+    assert!(res.headers().contains_key("retry-after"));
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_busy");
+    fake.fail.store(false, std::sync::atomic::Ordering::SeqCst);
+
+    // Nơi chạy AI theo tài khoản (thay đổi ai-cloud-or-local): mặc định đám mây.
+    let pref = |token: String| {
+        let url = format!("{ai_base}/v1/ai/preference");
+        async move {
+            reqwest::Client::new()
+                .get(url)
+                .bearer_auth(token)
+                .send()
+                .await
+                .unwrap()
+        }
+    };
+    let res = pref(ai_token.clone()).await;
+    assert_eq!(res.status(), 200);
+    let v: Value = res.json().await.unwrap();
+    assert_eq!(
+        (v["mode"].as_str(), v["model"].as_str()),
+        (Some("cloud"), Some("muse-glimmer-30b"))
+    );
+    assert_eq!(
+        pref(plain_token.clone()).await.status(),
+        403,
+        "cần scope ai"
+    );
+    // App con không đổi được lựa chọn của tài khoản (chỉ VietLauncher và trang web).
+    let res = reqwest::Client::new()
+        .put(format!("{ai_base}/v1/ai/preference"))
+        .bearer_auth(&ai_token)
+        .json(&serde_json::json!({"mode": "local"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 403);
+    // Trang /account/ai: chọn "Trên máy này"; máy chủ không trả lời thay (409 ai_local_only).
+    let page = user
+        .get(format!("{ai_base}/account/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(page.contains(r#"value="cloud" checked"#), "{page}");
+    let res = user
+        .post(format!("{ai_base}/account/ai"))
+        .form(&[("feco_csrf", csrf_of(&page).as_str()), ("mode", "local")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+    assert!(res
+        .text()
+        .await
+        .unwrap()
+        .contains(r#"value="local" checked"#));
+    assert_eq!(
+        pref(ai_token.clone()).await.json::<Value>().await.unwrap()["mode"],
+        "local"
+    );
+    let before = fake.seen.lock().unwrap().len();
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 409);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_local_only");
+    assert_eq!(
+        fake.seen.lock().unwrap().len(),
+        before,
+        "không gửi tới máy suy luận"
+    );
+    let page = user
+        .get(format!("{ai_base}/account/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let res = user
+        .post(format!("{ai_base}/account/ai"))
+        .form(&[("feco_csrf", csrf_of(&page).as_str()), ("mode", "cloud")])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+    assert_eq!(ai_chat(&ai_base, &ai_token, hi.clone()).await.status(), 200);
+
+    // Trang quản trị /admin/ai: chỉ Quản trị hệ thống; số lượt theo app; tắt rồi bật lại AI.
+    let (support_email, support_pw) = unique("ai-ho-tro");
+    let support = app_browser();
+    register_in(&support, &support_email, &support_pw, "Hỗ trợ").await;
+    verify_email(&support, &support_email).await;
+    feco_server::admin::set_member(
+        &local_state(),
+        "khoi-tao",
+        &support_email,
+        &[feco_server::admin::Role::Support],
+    )
+    .await
+    .unwrap();
+    let res = support
+        .get(format!("{ai_base}/admin/ai"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 403);
+    let (admin_email, admin_pw) = unique("ai-qtv");
+    let admin = app_browser();
+    register_in(&admin, &admin_email, &admin_pw, "Quản trị AI").await;
+    verify_email(&admin, &admin_email).await;
+    feco_server::admin::set_member(
+        &local_state(),
+        "khoi-tao",
+        &admin_email,
+        &[feco_server::admin::Role::Sysadmin],
+    )
+    .await
+    .unwrap();
+    let page = admin
+        .get(format!("{ai_base}/admin/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(page.contains(r#"data-enabled="true""#), "{page}");
+    assert!(
+        page.contains(&format!(r#"data-client="{ai_app}""#)),
+        "{page}"
+    );
+    assert!(
+        !page.contains("khoa-may-suy-luan"),
+        "không hiện khóa máy suy luận"
+    );
+    assert!(
+        page.contains(r#"href="/admin/ai""#),
+        "mục AI trong điều hướng"
+    );
+    let csrf = csrf_of(&page);
+    let res = admin
+        .post(format!("{ai_base}/admin/ai/off"))
+        .form(&[("feco_csrf", csrf.as_str())])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 200);
+    assert!(res
+        .text()
+        .await
+        .unwrap()
+        .contains(r#"data-enabled="false""#));
+    let res = ai_chat(&ai_base, &ai_token, hi.clone()).await;
+    assert_eq!(res.status(), 503, "AI tắt thì trả ai_busy");
+    let page = admin
+        .get(format!("{ai_base}/admin/ai"))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let res = admin
+        .post(format!("{ai_base}/admin/ai/on"))
+        .form(&[("feco_csrf", csrf_of(&page).as_str())])
+        .send()
+        .await
+        .unwrap();
+    assert!(res.text().await.unwrap().contains(r#"data-enabled="true""#));
+    assert_eq!(ai_chat(&ai_base, &ai_token, hi.clone()).await.status(), 200);
+    let logged: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE action IN ('ai.disabled', 'ai.enabled') AND actor_id = $1",
+    )
+    .bind(&admin_email)
+    .fetch_one(&db)
+    .await
+    .unwrap();
+    assert_eq!(logged, 2, "bật, tắt AI có trong nhật ký kiểm toán");
+    ai_state.ai.forget_switch();
+
+    // Máy chủ chưa cấu hình máy suy luận: ai_busy.
+    let res = ai_chat(BASE, &ai_token, hi).await;
+    assert_eq!(res.status(), 503);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_busy");
 }

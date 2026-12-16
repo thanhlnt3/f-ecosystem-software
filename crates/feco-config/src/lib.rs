@@ -110,7 +110,7 @@ pub struct PaymentsConfig {
     /// fcoin-wallet-and-marketplace, design R5). Mặc định bật.
     pub withdrawals_disabled: bool,
     /// `FECO_FCOIN=true`: hiện V-Coin (ví, giá app, ký quỹ dự án). Mặc định `false`: tạm ẩn
-    /// trên web, V-Launcher và di động (thay đổi hide-fcoin).
+    /// trên web, VietLauncher và di động (thay đổi hide-fcoin).
     pub fcoin_enabled: bool,
 }
 
@@ -145,10 +145,10 @@ pub struct AuthConfig {
     pub hydra_admin_url: Url,
     /// Khóa tạo định danh người dùng riêng cho từng app (spec user-data-consent).
     pub pairwise_secret: Secret,
-    /// Client ID của V-Launcher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
+    /// Client ID của VietLauncher trong Hydra (client công khai, bên thứ nhất). Chỉ token của
     /// client này được xin mã khởi chạy app con. Không đặt thì tắt tính năng mã khởi chạy.
     pub launcher_client_id: Option<String>,
-    /// Client ID của V-Launcher di động (Android, iOS; thay đổi mobile-launcher): client công
+    /// Client ID của VietLauncher di động (Android, iOS; thay đổi mobile-launcher): client công
     /// khai, bên thứ nhất, gọi được API dành cho launcher nhưng không xin mã khởi chạy.
     pub mobile_client_id: Option<String>,
 }
@@ -204,6 +204,28 @@ pub struct DeveloperConfig {
     pub gitlab_url: Url,
 }
 
+/// AI tự host cho app con (spec `local-ai`). Máy chủ chỉ chuyển yêu cầu tới máy suy luận tự host,
+/// không bao giờ tới dịch vụ AI đám mây; `upstream` trống thì API AI trả `ai_busy`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AiConfig {
+    /// `FECO_AI_UPSTREAM`: gốc API dạng OpenAI của máy suy luận (ví dụ `http://10.0.0.5:8081/v1/`).
+    /// HTTPS, hoặc HTTP khi máy suy luận ở địa chỉ loopback hay mạng riêng.
+    pub upstream: Option<Url>,
+    /// `FECO_AI_UPSTREAM_KEY`: khóa gửi tới máy suy luận (`--api-key` của llama-server).
+    pub upstream_key: Option<Secret>,
+    /// `FECO_AI_MODEL`: tên mô hình báo cho app.
+    pub model: String,
+    /// `FECO_AI_USER_RPM`: số yêu cầu AI tối đa mỗi phút của một người dùng (mọi app cộng lại).
+    pub user_per_min: u32,
+    /// `FECO_AI_MAX_CONCURRENT`: số yêu cầu AI chạy cùng lúc tối đa của một người dùng.
+    pub max_concurrent: u32,
+    /// `FECO_AI_MAX_TOKENS`: trần `max_tokens` của mỗi câu trả lời.
+    pub max_tokens: u32,
+}
+
+/// Tên mô hình mặc định trên máy chủ (QUESTIONS 175).
+pub const DEFAULT_AI_MODEL: &str = "muse-glimmer-30b";
+
 /// Tài khoản quản trị viên mặc định, luôn hoạt động (thay đổi production-readiness).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdminBootstrapConfig {
@@ -229,6 +251,7 @@ pub struct Config {
     pub security: SecurityConfig,
     pub developer: DeveloperConfig,
     pub admin_bootstrap: AdminBootstrapConfig,
+    pub ai: AiConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -462,6 +485,7 @@ impl Config {
         let security = security_config(environment, &get)?;
         let developer = developer_config(environment, &get)?;
         let admin_bootstrap = admin_bootstrap_config(environment, &get)?;
+        let ai = ai_config(&get)?;
 
         let config = Config {
             environment,
@@ -471,6 +495,7 @@ impl Config {
             security,
             developer,
             admin_bootstrap,
+            ai,
             payments: PaymentsConfig {
                 vnpay,
                 momo,
@@ -698,6 +723,92 @@ fn security_config<'a>(
         rate_app_per_min: num("FECO_RATE_APP_PER_MIN", 1200)?,
         rate_user_per_min: num("FECO_RATE_USER_PER_MIN", 120)?,
     })
+}
+
+fn ai_config<'a>(get: &impl Fn(&str) -> Option<&'a str>) -> Result<AiConfig, ConfigError> {
+    let num = |var: &'static str, default: u32| -> Result<u32, ConfigError> {
+        match get(var) {
+            None | Some("") => Ok(default),
+            Some(v) => v
+                .parse::<u32>()
+                .ok()
+                .filter(|n| *n > 0)
+                .ok_or(ConfigError::Invalid {
+                    var,
+                    reason: "phải là số nguyên dương".into(),
+                }),
+        }
+    };
+    let upstream = match get("FECO_AI_UPSTREAM").map(str::trim) {
+        None | Some("") => None,
+        Some(raw) => Some(ai_upstream_url(raw)?),
+    };
+    let model = get("FECO_AI_MODEL")
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .unwrap_or(DEFAULT_AI_MODEL)
+        .to_owned();
+    if model.len() > 128
+        || !model
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.:/".contains(c))
+    {
+        return Err(ConfigError::Invalid {
+            var: "FECO_AI_MODEL",
+            reason: "chỉ gồm chữ, số và - _ . : /, tối đa 128 ký tự".into(),
+        });
+    }
+    Ok(AiConfig {
+        upstream,
+        upstream_key: get("FECO_AI_UPSTREAM_KEY")
+            .filter(|k| !k.is_empty())
+            .map(Secret::new),
+        model,
+        user_per_min: num("FECO_AI_USER_RPM", 20)?,
+        max_concurrent: num("FECO_AI_MAX_CONCURRENT", 2)?,
+        max_tokens: num("FECO_AI_MAX_TOKENS", 4096)?,
+    })
+}
+
+/// Máy suy luận: HTTPS, hoặc HTTP khi ở loopback hay mạng riêng (máy suy luận nội bộ).
+fn ai_upstream_url(raw: &str) -> Result<Url, ConfigError> {
+    const VAR: &str = "FECO_AI_UPSTREAM";
+    let mut url = Url::parse(raw).map_err(|e| ConfigError::Invalid {
+        var: VAR,
+        reason: e.to_string(),
+    })?;
+    let private = match url.host() {
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback() || ip.is_private(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        Some(url::Host::Domain(d)) => d == "localhost",
+        None => {
+            return Err(ConfigError::Invalid {
+                var: VAR,
+                reason: "thiếu host".into(),
+            })
+        }
+    };
+    match url.scheme() {
+        "https" => {}
+        "http" if private => {}
+        scheme => {
+            return Err(ConfigError::InsecureScheme {
+                var: VAR,
+                scheme: scheme.to_owned(),
+            })
+        }
+    }
+    if !url.username().is_empty() || url.password().is_some() || url.query().is_some() {
+        return Err(ConfigError::Invalid {
+            var: VAR,
+            reason: "không được chứa tài khoản hay tham số; khóa đặt ở FECO_AI_UPSTREAM_KEY".into(),
+        });
+    }
+    if !url.path().ends_with('/') {
+        let path = format!("{}/", url.path());
+        url.set_path(&path);
+    }
+    Ok(url)
 }
 
 fn admin_bootstrap_config<'a>(
@@ -929,6 +1040,44 @@ fn check_gateway(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ai_is_off_by_default_with_safe_limits() {
+        let c = Config::from_vars(&with_env("dev", &[])).unwrap();
+        assert_eq!(c.ai.upstream, None);
+        assert_eq!(c.ai.model, DEFAULT_AI_MODEL);
+        assert_eq!(
+            (c.ai.user_per_min, c.ai.max_concurrent, c.ai.max_tokens),
+            (20, 2, 4096)
+        );
+    }
+
+    #[test]
+    fn ai_upstream_must_be_https_or_private() {
+        for ok in [
+            "http://127.0.0.1:8081/v1",
+            "http://10.0.0.5:8081/v1/",
+            "http://192.168.1.20/v1",
+            "https://ai.internal.example.vn/v1",
+        ] {
+            let c = Config::from_vars(&with_env("dev", &[("FECO_AI_UPSTREAM", ok)])).unwrap();
+            assert!(c.ai.upstream.unwrap().path().ends_with("/v1/"), "{ok}");
+        }
+        for bad in [
+            "http://ai.example.com/v1",
+            "ftp://10.0.0.5/v1",
+            "http://user:pw@10.0.0.5/v1",
+            "https://ai.example.com/v1?key=x",
+            "không phải url",
+        ] {
+            assert!(
+                Config::from_vars(&with_env("dev", &[("FECO_AI_UPSTREAM", bad)])).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(Config::from_vars(&with_env("dev", &[("FECO_AI_MODEL", "a b")])).is_err());
+        assert!(Config::from_vars(&with_env("dev", &[("FECO_AI_USER_RPM", "0")])).is_err());
+    }
 
     fn vars(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs

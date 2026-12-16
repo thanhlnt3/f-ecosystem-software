@@ -698,6 +698,10 @@ pub fn sections(roles: &[Role], fcoin: bool) -> Vec<(&'static str, &'static str,
     if has(Role::ProjectManager) {
         out.push(("projects", "/admin/projects", "admin.nav.projects"));
     }
+    // AI tự host cho app con (spec local-ai).
+    if has(Role::Sysadmin) {
+        out.push(("ai", "/admin/ai", "admin.nav.ai"));
+    }
     // Báo cáo hội thoại chat (thay đổi chat-and-source-scan).
     if has(Role::Support) {
         out.push((

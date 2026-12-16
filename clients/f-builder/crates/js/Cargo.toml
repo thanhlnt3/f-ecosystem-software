@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-js"
-description = "JavaScript, Electron and web-bundle analysis for V-Builder"
+description = "JavaScript, Electron and web-bundle analysis for VietBuilder"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

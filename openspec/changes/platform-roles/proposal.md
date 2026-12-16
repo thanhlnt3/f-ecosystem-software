@@ -25,7 +25,7 @@ Ngoài ra còn ba việc dọn dẹp:
 - **Cổng nhà phát triển và API `v-dev` kiểm vai trò**:
   - token `v-dev` của người bị thu hồi quyền Lập trình viên bị từ chối ngay;
   - thành viên nhóm nhà phát triển có từ trước được cấp sẵn vai trò Lập trình viên (migration).
-- **V-Launcher hiện vai trò** của tài khoản ở thanh bên. Lập trình viên có lối tắt tới Cổng nhà phát triển; Quản trị viên có lối tắt tới bảng quản trị.
+- **VietLauncher hiện vai trò** của tài khoản ở thanh bên. Lập trình viên có lối tắt tới Cổng nhà phát triển; Quản trị viên có lối tắt tới bảng quản trị.
 - **Công cụ dòng lệnh**: `veco-catalog role-set` và `role-requests`.
 - **Gỡ Demo App khỏi kho ứng dụng**:
   - danh mục V-Store dev và kho TUF dev không còn Demo App;
@@ -61,8 +61,8 @@ Không có.
   - mô-đun mới `roles.rs`;
   - `dev_web.rs` (chặn theo vai trò, trang yêu cầu);
   - `admin.rs` (trang Phân quyền);
-  - endpoint `GET /v1/account/role` cho V-Launcher;
+  - endpoint `GET /v1/account/role` cho VietLauncher;
   - `veco-catalog`.
-- V-Launcher: `auth.rs` (đọc vai trò), `main.rs` (thanh bên), `style.rs` và `i18n.rs` (tên phong cách).
+- VietLauncher: `auth.rs` (đọc vai trò), `main.rs` (thanh bên), `style.rs` và `i18n.rs` (tên phong cách).
 - Dữ liệu dev: danh mục và kho TUF dev không còn Demo App.
 - Tương thích: nhà phát triển hiện có giữ quyền nhờ migration; `settings.json` dùng mã phong cách cũ vẫn đọc được.

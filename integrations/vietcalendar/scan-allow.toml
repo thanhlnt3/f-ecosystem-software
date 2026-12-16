@@ -1,0 +1,5 @@
+# Phát hiện của veco-codescan đã xem xét và cho phép cho VietCalendar (Qaci-Vietsoft/VietCalendar).
+# Mỗi mục ghi rõ lý do; chỉ thêm sau khi đã đọc báo cáo trong .dev/scans/ (xem SCAN.md).
+#
+# Lần quét 14/12/2026 (tag v0.1.2, commit 290d88058b1377be0803c9e33244e7799a2dc221):
+# 0 critical, 0 high, 16 medium, 0 info. Không có phát hiện sai nào cần ghi ngoại lệ.

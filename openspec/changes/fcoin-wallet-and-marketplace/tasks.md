@@ -38,7 +38,7 @@
 - [x] 4.1 Trang Ví V-Coin (số liệu, biểu đồ, tỷ giá, phí, hàng đợi rút, tra giao dịch, khóa ví); xác minh bằng E2E scenario "Tài chính duyệt lệnh rút", "Kiểm duyệt viên mở trang Ví"
   - Xác minh: E2E `fcoin_wallet_end_to_end` (Tài chính duyệt, hiện số tài khoản, đánh dấu đã chuyển; tổng "Đang chờ rút" giảm 60; nhật ký có `wallet.withdrawal_approve`, `wallet.withdrawal_paid`, `wallet.withdrawal_reveal`; Kiểm duyệt viên mở trang Ví bị 403).
 
-## 5. V-Launcher
+## 5. VietLauncher
 
 - [x] 5.1 API `GET /v1/wallet`, `POST /v1/wallet/purchases` (chỉ token launcher); xác minh bằng E2E scenario "Token của app khác"
   - Xác minh: E2E `fcoin_wallet_end_to_end` (`GET /v1/wallet` bằng token launcher trả số dư, app đã mua, giá; token của app khác trả 403 `launcher_only`).

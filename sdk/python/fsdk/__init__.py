@@ -6,6 +6,8 @@ với Rust và C: mã khởi chạy, PKCE, tự làm mới token.
     import fsdk
     session = fsdk.Session.auto()        # qua launcher: mã khởi chạy; chạy thẳng: trình duyệt
     print(session.me()["name"])
+    ai = fsdk.ai(session)                # AI tại chỗ của VietLauncher, không thì máy chủ
+    print(ai.ask("Xin chào"))
 
 Thư viện ``fsdk_c`` được tìm theo biến ``FSDK_LIBRARY``, rồi cạnh gói này.
 """
@@ -19,7 +21,7 @@ import sys
 from pathlib import Path
 from typing import Any, Optional
 
-__all__ = ["Session", "FsdkError", "abi_version", "verify_webhook"]
+__all__ = ["Ai", "Session", "FsdkError", "abi_version", "ai", "verify_webhook"]
 
 ABI_VERSION = 1
 
@@ -47,6 +49,10 @@ def _load() -> ctypes.CDLL:
         "fsdk_me_json": ([session], owned),
         "fsdk_entitlements_json": ([session], owned),
         "fsdk_report_crash": ([session, c_str], ctypes.c_int),
+        "fsdk_ai_new": ([session], ctypes.c_void_p),
+        "fsdk_ai_is_local": ([ctypes.c_void_p], ctypes.c_int),
+        "fsdk_ai_chat_json": ([ctypes.c_void_p, c_str], owned),
+        "fsdk_ai_free": ([ctypes.c_void_p], None),
         "fsdk_string_free": ([owned], None),
         "fsdk_session_free": ([session], None),
     }
@@ -184,6 +190,56 @@ class Session:
             self.close()
         except Exception:
             pass
+
+
+class Ai:
+    """AI cho app (spec local-ai, thay đổi ai-cloud-or-local), theo lựa chọn của tài khoản.
+
+    Đám mây (mặc định): máy chủ V-Eco qua ``session``. Trên máy này: AI tại chỗ của VietLauncher.
+    Lựa chọn lấy từ ``FECO_AI_MODE``, không có thì hỏi máy chủ; chưa đăng nhập thì chỉ AI tại chỗ.
+    Nơi chạy được chọn một lần; AI tại chỗ chưa sẵn sàng hay bận thì báo ``ai_busy``, không chuyển
+    sang máy chủ.
+    """
+
+    def __init__(self, session: Optional[Session] = None):
+        handle = _l().fsdk_ai_new(session._handle if session else None)
+        if not handle:
+            _raise()
+        self._handle = handle
+
+    @property
+    def is_local(self) -> bool:
+        return _l().fsdk_ai_is_local(self._handle) == 1
+
+    def chat_completions(self, body: dict[str, Any]) -> dict[str, Any]:
+        """``POST chat/completions`` với thân dạng OpenAI (không stream)."""
+        text = _take(_l().fsdk_ai_chat_json(self._handle, _enc(json.dumps(body))))
+        if text is None:
+            _raise()
+        return json.loads(text or "{}")
+
+    def chat(self, messages: list[dict[str, str]]) -> str:
+        res = self.chat_completions({"messages": messages})
+        return res["choices"][0]["message"]["content"]
+
+    def ask(self, prompt: str) -> str:
+        return self.chat([{"role": "user", "content": prompt}])
+
+    def close(self) -> None:
+        if self._handle:
+            _l().fsdk_ai_free(self._handle)
+            self._handle = None
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:
+            pass
+
+
+def ai(session: Optional[Session] = None) -> Ai:
+    """Chọn AI cho app theo lựa chọn của tài khoản (xem :class:`Ai`)."""
+    return Ai(session)
 
 
 def verify_webhook(secret: str, header: str, body: bytes, now: int) -> bool:

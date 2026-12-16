@@ -1,0 +1,8 @@
+# Phát hiện của veco-codescan đã xem xét và cho phép cho VietSlide (Qaci-Vietsoft/VietSlide).
+# Mỗi mục ghi rõ lý do; chỉ thêm sau khi đã đọc báo cáo trong .dev/scans/ (xem SCAN.md).
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "deckcraft-base/Cargo.lock"
+contains = "zip 3.0.0"
+reason = "zip 3.0.0: GHSA-m665-v7pm-7grj, RUSTSEC-2026-0369 (critical) và các cảnh báo high đều nằm ở ZipArchive::extract / ZipStreamReader::extract (giải nén ra thư mục, quyền Unix qua symlink). VietSlide chỉ đọc từng mục .pptx trong bộ nhớ, không gọi extract (đã tìm trong mã nguồn tại commit ghim); quyền Unix không áp dụng trên Windows. Đã đề nghị nhóm VietSlide nâng zip (SCAN.md)."

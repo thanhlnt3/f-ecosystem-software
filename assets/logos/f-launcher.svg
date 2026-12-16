@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="V-Launcher">
-  <title>V-Launcher</title>
-  <!-- Logo V-Launcher (V-Eco tự thiết kế). Chữ V ghép từ ba thanh xanh dương, cam, xanh lá,
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="VietLauncher">
+  <title>VietLauncher</title>
+  <!-- Logo VietLauncher (V-Eco tự thiết kế). Chữ V ghép từ ba thanh xanh dương, cam, xanh lá,
        gợi chuyển động "khởi chạy"; chỉ lấy cảm hứng từ bộ ba màu, không dùng hình logo nào khác. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">

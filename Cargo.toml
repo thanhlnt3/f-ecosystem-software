@@ -15,11 +15,11 @@ members = [
     "sdk/c",
 
 ]
-# V-Builder là Cargo workspace riêng (edition 2024, [patch] wgpu-hal, xtask riêng).
+# VietBuilder là Cargo workspace riêng (edition 2024, [patch] wgpu-hal, xtask riêng).
 exclude = ["clients/f-builder"]
 
 [workspace.package]
-version = "1.25.1"
+version = "1.25.3"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/thanhlnt3/f-ecosystem-software"

@@ -9,7 +9,7 @@
 //! Chỉ dùng cho dev: app tự đăng ký qua API quản trị của Hydra. App thật được đăng ký qua
 //! cổng nhà phát triển (nhóm task 8).
 //!
-//! Khi được V-Launcher mở (có biến `FECO_LAUNCH_CODE`), app không mở trình duyệt: nó đăng nhập
+//! Khi được VietLauncher mở (có biến `FECO_LAUNCH_CODE`), app không mở trình duyệt: nó đăng nhập
 //! bằng V-SDK (`fsdk::session_from_launch`), V-SDK đổi mã khởi chạy lấy token bằng PKCE.
 
 use std::{process::ExitCode, sync::Arc, time::Duration};
@@ -102,14 +102,14 @@ async fn register(http: &reqwest::Client, admin: &str) -> Result<String, String>
         .ok_or(format!("Hydra không trả client_id: {res}"))
 }
 
-/// Được V-Launcher mở: đăng nhập bằng V-SDK với mã khởi chạy dùng một lần, không cần trình duyệt.
+/// Được VietLauncher mở: đăng nhập bằng V-SDK với mã khởi chạy dùng một lần, không cần trình duyệt.
 async fn run_from_launcher(opts: &Opts, launch_code: &str) -> Result<(), String> {
     let env = |k: &str, default: String| std::env::var(k).unwrap_or(default);
     let client_id =
         std::env::var("FECO_CLIENT_ID").map_err(|_| "thiếu FECO_CLIENT_ID".to_owned())?;
     let issuer = env("FECO_ISSUER_URL", format!("{}/", opts.hydra_public));
     let server = env("FECO_SERVER_URL", format!("{}/", opts.api));
-    println!("Demo App được V-Launcher mở (client_id = {client_id}), đăng nhập bằng V-SDK.");
+    println!("Demo App được VietLauncher mở (client_id = {client_id}), đăng nhập bằng V-SDK.");
     let config = fsdk::Config::new(&client_id, &issuer, &server)
         .map_err(|e| e.to_string())?
         .redirect_uri(CALLBACK)

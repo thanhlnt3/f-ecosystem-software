@@ -1213,7 +1213,7 @@ pub struct Delivery {
     pub check_report: String,
 }
 
-/// Đội V-Eco bàn giao một mốc: bản build qua V-Launcher (app riêng tư), ghi chú thay đổi, kết quả
+/// Đội V-Eco bàn giao một mốc: bản build qua VietLauncher (app riêng tư), ghi chú thay đổi, kết quả
 /// kiểm tra theo spec. Đơn sang "Đã bàn giao"; khách có 7 ngày để nghiệm thu hoặc yêu cầu sửa.
 pub async fn deliver(
     state: &AppState,
@@ -1317,7 +1317,7 @@ pub async fn deliver(
         &o,
         &format!("Đơn {}: bàn giao mốc {position}", o.code),
         &format!(
-            "Mốc {position} \"{}\" đã được bàn giao. Mở V-Launcher để chạy thử app \"{}\" {} (chỉ bạn thấy).\n\nGhi chú: {}\n\nHãy nghiệm thu hoặc yêu cầu sửa trong 7 ngày tại {}orders/{}\n",
+            "Mốc {position} \"{}\" đã được bàn giao. Mở VietLauncher để chạy thử app \"{}\" {} (chỉ bạn thấy).\n\nGhi chú: {}\n\nHãy nghiệm thu hoặc yêu cầu sửa trong 7 ngày tại {}orders/{}\n",
             m.title,
             d.app_id.trim(),
             d.app_version.trim(),
@@ -1327,7 +1327,7 @@ pub async fn deliver(
         ),
         (
             &format!("Order {}: milestone {position} delivered", o.code),
-            &format!("Milestone {position} \"{}\" has been delivered. Open V-Launcher to try the app \"{}\" {} (visible only to you).\n\nNotes: {}\n\nAccept it or request changes within 7 days at {}orders/{}\n", m.title, d.app_id.trim(), d.app_version.trim(), d.notes.trim(), state.public_url, o.id),
+            &format!("Milestone {position} \"{}\" has been delivered. Open VietLauncher to try the app \"{}\" {} (visible only to you).\n\nNotes: {}\n\nAccept it or request changes within 7 days at {}orders/{}\n", m.title, d.app_id.trim(), d.app_version.trim(), d.notes.trim(), state.public_url, o.id),
         ),
     )
     .await;

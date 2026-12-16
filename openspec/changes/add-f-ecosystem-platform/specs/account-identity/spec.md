@@ -83,12 +83,12 @@ Nền tảng SHALL làm chậm dần các lần đăng nhập sai liên tiếp c
 Khi người dùng đã đăng nhập launcher, app con SHALL nhận được phiên đăng nhập qua luồng OAuth 2.0 Authorization Code + PKCE do launcher làm trung gian, không cần nhập lại mật khẩu. App con MUST không bao giờ nhận được mật khẩu hay refresh token của tài khoản V-Eco.
 
 #### Scenario: Mở app con khi đã đăng nhập
-- **GIVEN** người dùng đã đăng nhập V-Launcher và đã đồng ý cho app "SoundLab"
+- **GIVEN** người dùng đã đăng nhập VietLauncher và đã đồng ý cho app "SoundLab"
 - **WHEN** người dùng mở SoundLab từ launcher
 - **THEN** SoundLab nhận access token dành riêng cho nó và hiện tên người dùng, không hỏi mật khẩu
 
 #### Scenario: Đăng xuất launcher
-- **WHEN** người dùng đăng xuất khỏi V-Launcher
+- **WHEN** người dùng đăng xuất khỏi VietLauncher
 - **THEN** mọi token đã cấp cho các app con trên thiết bị đó bị thu hồi
 
 ### Requirement: Xóa tài khoản
@@ -96,7 +96,7 @@ Người dùng SHALL tự xóa được tài khoản sau khi xác thực lại. 
 
 #### Scenario: Xóa tài khoản
 - **WHEN** người dùng xác nhận xóa tài khoản và không đăng nhập lại trong 30 ngày
-- **THEN** hồ sơ, dữ liệu đã cấp cho app con và lịch sử V-Builder bị xóa; hóa đơn được giữ ở dạng tách khỏi hồ sơ
+- **THEN** hồ sơ, dữ liệu đã cấp cho app con và lịch sử VietBuilder bị xóa; hóa đơn được giữ ở dạng tách khỏi hồ sơ
 
 #### Scenario: Còn đơn hàng đang thực hiện
 - **GIVEN** người dùng có một đơn xây app chưa nghiệm thu

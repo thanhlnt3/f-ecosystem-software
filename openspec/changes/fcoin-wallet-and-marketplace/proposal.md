@@ -34,7 +34,7 @@ Hiện mỗi khoản tiền trên V-Eco đi thẳng qua cổng thanh toán và c
   Bị từ chối hay lỗi thì V-Coin về lại ví.
 - **Mua app bằng V-Coin**:
   - giá niêm yết bằng V-Coin, nhà phát triển đặt ở Cổng nhà phát triển;
-  - mua trên web hoặc trong V-Launcher, nhận quyền sử dụng (`license`);
+  - mua trên web hoặc trong VietLauncher, nhận quyền sử dụng (`license`);
   - nhà phát triển nhận V-Coin trừ phí nền tảng.
 - **Dự án phần mềm** (chợ): mỗi dự án đi qua các bước sau.
   - Hồ sơ nhận việc: lập trình viên và công ty bật hồ sơ để khách tìm thấy.
@@ -47,7 +47,7 @@ Hiện mỗi khoản tiền trên V-Eco đi thẳng qua cổng thanh toán và c
 - **Giao dịch và thống kê**:
   - người dùng xem lịch sử, lọc theo loại; xem thống kê chi tiêu và thu nhập theo tháng, theo loại;
   - quản trị viên xem tổng V-Coin đang lưu hành, đang ký quỹ, chờ rút, nạp và rút 30 ngày, phí thu được.
-- **V-Launcher**:
+- **VietLauncher**:
   - hiện số dư V-Coin ở thanh bên, bấm vào thì mở trang ví;
   - hiện giá app;
   - app có giá mà chưa mua thì nút chính là "Mua · N V-Coin", mua xong mới cài.
@@ -76,5 +76,5 @@ Hiện mỗi khoản tiền trên V-Eco đi thẳng qua cổng thanh toán và c
   - template mới;
   - chuỗi giao diện bốn thứ tiếng.
 - API mới cho launcher: `GET /v1/wallet`, `POST /v1/wallet/purchases`.
-- V-Launcher: số dư, giá, mua app.
+- VietLauncher: số dư, giá, mua app.
 - Pháp lý: V-Coin có thể đổi ngược ra tiền nên cần luật sư xác nhận trước khi ra mắt (QUESTIONS.md). Ví dụ có cần giấy phép trung gian thanh toán hay ví điện tử không, và cách xuất hóa đơn khi nạp. Có công tắc `FECO_WALLET_WITHDRAWALS` để tắt rút tiền khi cần.

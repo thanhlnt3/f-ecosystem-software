@@ -2,7 +2,7 @@
 
 ## Why
 
-Bản 1.0 của V-Launcher xếp mọi app thành một danh sách dọc, mỗi app một khung, với thanh tab đơn giản. Khi có nhiều app, người dùng khó tìm, không sắp xếp được, và không chỉnh được giao diện (sáng, tối, cỡ chữ). Các launcher của những bộ ứng dụng desktop thường cho xem app theo lưới hoặc danh sách, tìm kiếm, lọc theo nhóm, và có trang cài đặt giao diện. V-Launcher cần những chức năng đó. V-Launcher dùng thiết kế và tên riêng của V-Eco, không dùng tên, logo hay tài sản của sản phẩm khác.
+Bản 1.0 của VietLauncher xếp mọi app thành một danh sách dọc, mỗi app một khung, với thanh tab đơn giản. Khi có nhiều app, người dùng khó tìm, không sắp xếp được, và không chỉnh được giao diện (sáng, tối, cỡ chữ). Các launcher của những bộ ứng dụng desktop thường cho xem app theo lưới hoặc danh sách, tìm kiếm, lọc theo nhóm, và có trang cài đặt giao diện. VietLauncher cần những chức năng đó. VietLauncher dùng thiết kế và tên riêng của V-Eco, không dùng tên, logo hay tài sản của sản phẩm khác.
 
 Danh mục 1.0 chỉ có Demo App, nên chưa thấy được giá trị của launcher. Nhà phát triển cũng chưa có hướng dẫn đưa một app mã nguồn mở có sẵn trên GitHub vào V-Eco: dựng từ mã nguồn, giữ giấy phép gốc, và đóng gói cả app chạy trong terminal.
 

@@ -22,7 +22,7 @@ class FecoApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: state,
     builder: (context, _) => MaterialApp(
-      title: 'V-Launcher',
+      title: 'VietLauncher',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: brandTeal),
@@ -754,7 +754,7 @@ class AccountPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    a?.name ?? 'V-Launcher',
+                    a?.name ?? 'VietLauncher',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   if (a != null)
@@ -793,6 +793,29 @@ class AccountPage extends StatelessWidget {
               ),
           ],
         ),
+        // Nơi chạy AI cho mọi app con (thay đổi ai-cloud-or-local).
+        if (s.signedIn) ...[
+          const Divider(height: 32),
+          Text(s.t('ai.title'), style: Theme.of(context).textTheme.titleSmall),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final mode in ['cloud', 'local'])
+                ChoiceChip(
+                  key: Key('ai-$mode'),
+                  label: Text(s.t('ai.$mode')),
+                  selected: s.aiMode == mode,
+                  onSelected: (_) => s.setAiMode(mode),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            s.t(s.aiMode == 'local' ? 'ai.local_hint' : 'ai.cloud_hint'),
+            key: const Key('ai-hint'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
         // Bảng quản trị trên web: mở thẳng từng mục (thay đổi admin-list-tools, design L6).
         if (a != null && a.adminSections.isNotEmpty) ...[
           const Divider(height: 32),

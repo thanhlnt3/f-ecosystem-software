@@ -11,14 +11,14 @@ Hiện trạng:
 - **Tin nhắn**: chỉ có luồng tin nhắn trong trang dự án (`project_messages`). Luồng này:
   - phải gửi rồi tải lại trang;
   - không có API JSON, không đánh dấu đã đọc, không đính kèm tệp;
-  - không dùng được trong V-Launcher.
+  - không dùng được trong VietLauncher.
 
   Khách hàng không nhắn được cho nhà phát triển trước khi có dự án. Thông báo tin nhắn dự án còn chép 300 ký tự nội dung vào thông báo và email, trái quy tắc "Không lộ thông tin nhạy cảm" của `notifications`.
 - **Quét gói app**: duyệt app đã quét gói (mã độc, chữ ký số, packer), nhưng chưa xem mã nguồn. Bí mật lộ trong mã, thư viện có lỗ hổng đã công bố, mã đáng ngờ (đào tiền ảo, lấy mật khẩu trình duyệt) đều lọt qua nếu gói sạch.
 - **Tích hợp app bên ngoài** (ThesisAI, Mentor) chưa có bước quét repo trước khi viết bản vá và dựng.
 
 Chủ dự án chọn:
-- chat **trực tiếp và trong dự án**, trên **web, V-Launcher máy tính và V-Launcher di động**;
+- chat **trực tiếp và trong dự án**, trên **web, VietLauncher máy tính và VietLauncher di động**;
 - quét **cả hai**: mã nguồn app nhà phát triển nộp, và repo bên ngoài trước khi tích hợp;
 - công cụ quét là **luật viết bằng Rust**, tra lỗ hổng thư viện qua **API công khai OSV.dev**. Chỉ gửi tên và phiên bản thư viện; không tải phần mềm quét mới.
 
@@ -44,8 +44,8 @@ Chủ dự án chọn:
 - **Thông báo**: nhóm mới "Tin nhắn" (tắt được). Thông báo và email chỉ ghi người gửi và đường dẫn, không chép nội dung; mỗi hội thoại báo tối đa một lần mỗi 15 phút khi còn tin chưa đọc. Thông báo tin nhắn dự án cũng bỏ nội dung.
 - **Ở đâu**:
   - web: trang `/messages`, ô chat trong trang dự án;
-  - V-Launcher máy tính: mục "Tin nhắn" ở thanh bên có huy hiệu số chưa đọc;
-  - V-Launcher di động: tab "Tin nhắn".
+  - VietLauncher máy tính: mục "Tin nhắn" ở thanh bên có huy hiệu số chưa đọc;
+  - VietLauncher di động: tab "Tin nhắn".
 - **API** `/v1/chat/*` cho launcher và app di động.
 
 ### Quét mã
@@ -97,8 +97,8 @@ Chủ dự án chọn:
   - `serde_yaml_ng` hoặc trình đọc riêng cho `pnpm-lock.yaml`.
 
   Không dùng thư viện GPL.
-- **V-Launcher máy tính**: trang "Tin nhắn"; `auth.rs` gọi `/v1/chat/*`.
-- **V-Launcher di động**: tab "Tin nhắn" (sáu tab).
+- **VietLauncher máy tính**: trang "Tin nhắn"; `auth.rs` gọi `/v1/chat/*`.
+- **VietLauncher di động**: tab "Tin nhắn" (sáu tab).
 - **v-dev**: `--source`.
 - **Script và CI**: `scripts/scan-integration.sh`, job `integration-scan`, `integrations/*/scan-allow.toml`.
 - **Dịch vụ ngoài**: OSV.dev (`FECO_OSV_URL`, tắt bằng `FECO_OSV=off`). Chỉ gửi hệ sinh thái, tên và phiên bản thư viện.

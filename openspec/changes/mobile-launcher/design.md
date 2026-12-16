@@ -51,9 +51,9 @@ Cho phép HTTP chỉ với `10.0.2.2`, `localhost`, `127.0.0.1`:
 ## M4. Máy chủ
 
 - **`FECO_MOBILE_CLIENT_ID`** (tùy chọn): client công khai, PKCE.
-  - `launch::launcher_subject` nhận token của cả V-Launcher desktop lẫn app di động.
+  - `launch::launcher_subject` nhận token của cả VietLauncher desktop lẫn app di động.
   - Màn hình đồng ý bỏ qua cho cả hai, vì đều là app bên thứ nhất.
-  - `POST /v1/launch-codes` vẫn chỉ cho V-Launcher desktop.
+  - `POST /v1/launch-codes` vẫn chỉ cho VietLauncher desktop.
 - **`GET /v1/library`** (token launcher hoặc di động) trả từng mục:
   - `id`, `name`, `has_icon`, `installed_version`, `purchased`, `latest`, `web_url`;
   - `update_available`: có bản mới.

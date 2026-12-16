@@ -41,7 +41,7 @@ impl Paths {
         self.root.join("appdata").join(app)
     }
 
-    /// Bản V-Launcher mới đã tải, chờ cài khi khởi động lại (thay đổi launcher-self-update).
+    /// Bản VietLauncher mới đã tải, chờ cài khi khởi động lại (thay đổi launcher-self-update).
     pub fn self_update(&self) -> PathBuf {
         self.root.join("self-update")
     }

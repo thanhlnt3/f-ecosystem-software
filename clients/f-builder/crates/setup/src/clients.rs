@@ -250,8 +250,9 @@ pub fn is_owned_entry(entry: &serde_json::Value) -> bool {
     let Some(cmd) = entry_command(entry) else { return false };
     let Some((program, args)) = cmd.split_first() else { return false };
     let file = program.rsplit(['/', '\\']).next().unwrap_or_default();
-    // f-builder-cli: the name before the V-Eco rename, still in configs written by older versions.
-    let ours = ["v-builder-cli", "f-builder-cli"].iter().any(|n| file == *n || file.eq_ignore_ascii_case(&format!("{n}.exe")));
+    // v-builder-cli and f-builder-cli: the names before the VietBuilder and V-Eco renames, still in
+    // configs written by older versions.
+    let ours = ["vietbuilder-cli", "v-builder-cli", "f-builder-cli"].iter().any(|n| file == *n || file.eq_ignore_ascii_case(&format!("{n}.exe")));
     ours && args.first().is_some_and(|a| a == "mcp")
 }
 
@@ -454,7 +455,7 @@ pub fn clients(host: &Host) -> Vec<Client> {
         }
         if c.id == "dsh" {
             c.manual = Some(
-                "Add an MCP client entry for a stdio server named f-builder whose command is the path of v-builder-cli with the argument `mcp`, using the harness's own configuration commands.",
+                "Add an MCP client entry for a stdio server named f-builder whose command is the path of vietbuilder-cli with the argument `mcp`, using the harness's own configuration commands.",
             );
         }
     }
@@ -519,10 +520,12 @@ mod tests {
 
     #[test]
     fn ownership() {
-        assert!(is_owned_entry(&json!({"command": "/opt/bin/v-builder-cli", "args": ["mcp"]})));
+        assert!(is_owned_entry(&json!({"command": "/opt/bin/vietbuilder-cli", "args": ["mcp"]})));
         assert!(is_owned_entry(&json!({"command": "C:\\x\\f-builder-cli.exe", "args": ["mcp", "--all-tools"]})));
+        assert!(is_owned_entry(&json!({"command": "C:\\x\\v-builder-cli.exe", "args": ["mcp"]})));
+        assert!(is_owned_entry(&json!({"command": "/b/v-builder-cli", "args": ["mcp"]})));
         assert!(is_owned_entry(&json!({"type": "local", "command": ["/b/f-builder-cli", "mcp"]})));
-        assert!(!is_owned_entry(&json!({"command": "npx", "args": ["v-builder-cli", "mcp"]})));
+        assert!(!is_owned_entry(&json!({"command": "npx", "args": ["vietbuilder-cli", "mcp"]})));
         assert!(!is_owned_entry(&json!({"command": "/b/f-builder-cli", "args": ["doctor"]})));
         assert!(!is_owned_entry(&json!({"url": "http://x"})));
     }

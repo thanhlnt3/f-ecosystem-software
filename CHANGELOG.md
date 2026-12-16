@@ -2,16 +2,52 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
+
+- **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.
+- **Chọn mô hình AI trọng số mở**: Cài đặt → AI cho app → **Mô hình** cho chọn "Tự động theo phần cứng" hoặc một mô hình đã cài; mô hình máy không đủ RAM hay GPU bị khóa; đổi mô hình có hiệu lực từ câu hỏi tiếp theo. Mô hình thêm là gói riêng `veco-local-ai-<mã>` trong Cửa hàng, chạy bằng runtime của Local AI: Qwen3.5 4B (Apache-2.0, 2,7 GB, 8 GB RAM) và Ministral 3 8B Instruct (Apache-2.0, 5,2 GB, 12 GB RAM), ghim SHA-256 trong repo VietAI. Đăng bằng `scripts/dev-apps.sh local-ai-model <mã>`.
+
+Thay đổi OpenSpec `subapp-code-independence` (chủ dự án yêu cầu ngày 16/12/2026): app con trong Cửa hàng có mã độc lập với V-Eco.
+
+- **Bản vá Mentor sang repo riêng** `E:\F-Eco\Mentor-VEco` (git riêng, như VietAI): `mentor-gateway.patch`, `mentor-app.patch`, `tauri.feco.conf.json`, `build-desktop.sh` chuyển nguyên vẹn; `integrations/mentor/` chỉ còn commit ghim, gói desktop ghim mã băm, `fetch-desktop.sh`, cấu hình quét và tài liệu.
+- **CI chỉ cho V-Eco**: bỏ job dựng app con `binhai-office`, `vietpdf`, `mentor-desktop`; job `integration-scan` vẫn quét mọi app con ở commit ghim. Job `spec` chạy thêm `scripts/check-integrations.sh`: `integrations/` chỉ có tài liệu, script, cấu hình và tệp ghim.
+- **Bản phát hành không kèm Mentor**: bỏ job `mentor` của `release.yml`; gói desktop Mentor đến người dùng qua Cửa hàng. Kiểm BinhAI Office trùng bản của tác giả vẫn chạy khi `scripts/dev-apps.sh binhai`.
+- VietBuilder (`clients/f-builder`) là công cụ của nền tảng, không phải app con: giữ trong repo.
+- **Máy chủ VietCalendar trên Windows không cần Docker**: `integrations/vietcalendar/dev-server.sh build|postgres|api` dựng `apps/api-rs` từ mã nguồn đã ghim, chạy PostgreSQL riêng ở 5591 và API ở 3191, chỉ đăng nhập bằng V-Eco.
+- **VietMail theo PR #5** (Tensh1210): dùng nguyên ZIP phát hành v0.1.0 của tác giả, ghim SHA-256 trong `integrations/vietmail/DESKTOP_PACKAGE`; `fetch-desktop.sh` quét mã nguồn ở commit ghim, tải và kiểm ZIP (mã băm, đúng bốn tệp, CRC); `scripts/dev-apps.sh vietmail` ký nguyên ZIP vào kho. Bỏ `integrations/vietmail/build.sh`: V-Eco không dựng VietMail. Bản 0.1.0 dựng từ mã nguồn trước đó đã gỡ khỏi kho dev (không thu hồi).
+
+Thay đổi OpenSpec `ai-cloud-or-local` (chủ dự án yêu cầu ngày 16/12/2026): người dùng chọn AI chạy trên đám mây hay trên máy, mặc định đám mây; mọi app con dùng cùng một mô hình theo lựa chọn đó.
+
+- **Lựa chọn theo tài khoản** `cloud` (mặc định) hoặc `local`: trang web `/account/ai` (liên kết "AI cho app" ở trang chủ tài khoản, vi/en/fr/ja), Cài đặt > AI cho app trong VietLauncher (hai lựa chọn thay cho ô bật/tắt), tab Tài khoản của app di động. API `GET /v1/ai/preference` (scope `ai` hoặc VietLauncher), `PUT` chỉ cho VietLauncher. Bảng `ai_preferences` (migration 0027) xóa cùng tài khoản; mỗi lần đổi ghi audit `ai.mode_changed`.
+- **Không tự chuyển nơi chạy**: chọn `local` thì `POST /v1/ai/chat/completions` trả `409 ai_local_only`, máy chủ không gọi máy suy luận; chọn `cloud` thì VietLauncher không cấp `FECO_AI_URL`, `FECO_AI_KEY`. VietLauncher truyền `FECO_AI_MODE` cho app desktop.
+- **V-SDK** `ai()` (Rust, C, Python, TypeScript) theo `FECO_AI_MODE` hoặc lựa chọn của tài khoản; chọn `local` mà AI tại chỗ chưa sẵn sàng thì báo `ai_busy`, không gửi lên máy chủ. Thêm `fsdk::ai_mode`, `aiMode`.
+- **Repo VietAI ở `E:\F-Eco\VietAI`** (như VietShield): script dựng runtime, sắp gói và `serve-cloud.sh` (máy suy luận đám mây chạy cùng runtime và mô hình); mô hình 5,3 GB và runtime chuyển khỏi ổ C. `integrations/local-ai/` bị bỏ; `scripts/dev-apps.sh local-ai` đọc gói từ `E:/F-Eco/VietAI/dist/0.1.0` (`VIETAI_DIR`, `LOCAL_AI_PKG`).
+- **Đăng nhập bằng Gmail trên web, desktop và di động**: `scripts/dev-local.sh kratos` bật nhà cung cấp Google của Kratos khi có `.dev/google-oidc-client-id` và `.dev/google-oidc-client-secret` (hoặc `FECO_GOOGLE_CLIENT_ID`, `FECO_GOOGLE_CLIENT_SECRET`), qua `scripts/kratos-google-config.py`; VietLauncher và app di động đăng nhập qua cùng trang web nên có nút Google. Client OAuth do chủ dự án tạo trong Google Cloud Console (README, mục Đăng nhập bằng Google).
+- **VietCalendar** (PR #4 của XyzHuy, MIT, v0.1.2): `integrations/vietcalendar/` dựng từ mã nguồn ghim, `scripts/dev-apps.sh vietcalendar`, quét mã nguồn.
+- **App VietSoft trong Cửa hàng dev**: `integrations/vietslide`, `vietmail`, `vietmeet`, `vietnotion`, `vietcell`, `vietword` (README, NOTICE, `build.sh` dựng từ mã nguồn tại commit ghim; hàm chung `integrations/lib.sh`) và `scripts/dev-apps.sh <app>`. VietMail có client OAuth công khai (redirect `127.0.0.1:47280`). VietCell dựng bằng Rust 1.100.1 (chủ dự án cho phép tải, QUESTIONS.md 189). VietMeet dựng với libwebrtc dựng sẵn của LiveKit, có FFmpeg LGPL liên kết tĩnh theo ngoại lệ đã duyệt trong `third_party/license-exceptions.toml` (QUESTIONS.md 193); `integrations/lib.sh` chạy cargo trong thư mục mã nguồn của app để đọc `.cargo/config.toml` và dừng khi dựng lỗi; VietBrowser chưa có mã nguồn (185).
+
+Thay đổi OpenSpec `local-ai` (chủ dự án yêu cầu ngày 15/12/2026): AI mở trọng số cho mọi app con, ưu tiên chạy trên máy người dùng.
+
+- **AI tại chỗ trong VietLauncher**: gói `veco-local-ai` ("VietLauncher AI") cài qua TUF như mọi app; VietLauncher chọn mô hình theo RAM, VRAM, chạy `llama-server` ở `127.0.0.1` khi app cần, tắt sau 10 phút rảnh. Mỗi lần mở app desktop có `FECO_AI_URL`, `FECO_AI_KEY` riêng, hết hiệu lực khi app đóng. Cài đặt > AI tại chỗ: bật/tắt, trạng thái, phần cứng, số lượt theo app.
+- **API AI của máy chủ** cho web, di động, máy yếu: scope mới `ai`; `GET /v1/ai/models`, `POST /v1/ai/chat/completions` (stream được) chuyển tới `FECO_AI_UPSTREAM`; giới hạn mỗi người dùng 20 yêu cầu/phút, 2 cùng lúc; bận thì `503 ai_busy`. Chỉ ghi số token theo app (`ai_usage`, xóa sau 90 ngày và khi xóa tài khoản), không ghi nội dung. Trang quản trị `/admin/ai` (quản trị viên hệ thống): bật/tắt, số lượt theo app.
+- **V-SDK**: `ai()` trong Rust, C, Python, TypeScript chọn AI tại chỗ nếu có, không thì máy chủ; AI tại chỗ bận thì báo `ai_busy`, không chuyển lên máy chủ. App mẫu `sdk/python/examples/ask_ai.py`; hướng dẫn tích hợp mục 6.1.
+- **`integrations/local-ai/`** (nay là repo VietAI, xem trên): dựng `llama-server` từ llama.cpp v1.1.1 (MIT, chỉ CPU), sắp gói với Qwen3.5-9B Q4_K_M (Apache-2.0, SHA-256 ghim); `scripts/dev-apps.sh local-ai` ký vào kho dev. `scripts/zip-dir.py` ghi tệp lớn theo luồng (zip64, không nén).
+- Muse Spark Open không dùng (816B, Muse Model License, QUESTIONS.md 176). Chờ chủ dự án: máy suy luận cho máy chủ (175), ngoại lệ giấy phép Unlicense, MIT-0, public domain trong runtime (179), bản dựng GPU (180).
+
+## 1.25.3 (15/12/2026)
+
+Thay đổi OpenSpec `rename-to-vietlauncher-vietbuilder` (chủ dự án yêu cầu ngày 15/12/2026):
+
+- **Đổi tên V-Launcher thành VietLauncher, V-Builder thành VietBuilder** trên web, launcher desktop và di động, trình tạo app, email, gói cài, README và tài liệu. Tệp chương trình: `vietlauncher`, `vietbuilder`, `vietbuilder-cli`, `vietbuilder-web`. Giữ nguyên: biến môi trường `FECO_*`, `F_BUILDER_*`, tên gói Cargo, mã app `feco-launcher` trong kho phân phối, kho khóa và thư mục dữ liệu (đăng nhập, app đã cài, dự án không mất), tên máy chủ MCP `f-builder`.
+- **VietBuilder**: bản nháp `app/f-app.toml` mới đánh dấu `# VIETBUILDER-DRAFT`, bản nháp có dấu cũ vẫn bị chặn nộp; `setup` nhận mục MCP cũ trỏ tới `v-builder-cli` là của mình. Gói cài Windows cài vào `Program Files\VietBuilder`.
+- Máy đã cài VietLauncher bản cũ tự cập nhật vẫn giữ tên tệp `v-launcher.exe` (QUESTIONS.md 174).
+
+## 1.25.2 (15/12/2026)
+
 Thay đổi OpenSpec `hide-fcoin-admin` (chủ dự án yêu cầu ngày 15/12/2026, trả lời QUESTIONS.md 145):
 
 - **Ẩn Ví V-Coin trong bảng quản trị** khi `FECO_FCOIN=false` (mặc định): không còn mục "Ví V-Coin" trong thanh điều hướng và trong `admin_sections` của `GET /v1/account/role` (V-Launcher, app di động); `/admin/wallet` và các đường dẫn con trả 404. Lệnh rút, lệnh cấp V-Coin đang chờ giữ nguyên, bật lại `FECO_FCOIN=true` để xử lý (QUESTIONS.md 173).
 - **Dev store**: gỡ VPdf 0.2.0 khỏi kho TUF dev và danh mục (`veco-tuf remove --app vpdf`, `veco-catalog remove vpdf`).
-
-Thay đổi `integrate/vietnotion`: đưa VietNotion của Viện QACI vào V-Eco.
-
-- **Thêm VietNotion** (app desktop Windows x64, macOS arm64 và x64): `integrations/vietnotion/` dựng vỏ Tauri từ mã nguồn Qaci-Vietsoft/VietNotion ở tag `VietNotion-v1.3` (commit ghim `a26ff642`; PR này lúc đầu ghim `VietNotion-v1.0`, commit `27549581`), kiểm `f-app.toml` bằng `v-dev validate`, đóng gói bằng `v-dev pack`; `scripts/dev-apps.sh vietnotion` ký vào kho dev, ghi danh mục kèm logo.
-- **Chưa đăng nhập bằng V-Eco**: VietNotion dùng tài khoản riêng (Firebase), manifest không khai scope, giống VietPDF.
-- **Quét**: không còn critical sau khi xem xét 7 mục (2 lỗ hổng `zip` ở máy chủ, 4 lỗ hổng `vitest`/`tinypool` chỉ ở công cụ test, 1 khóa Firebase công khai của Excalidraw); các mục này ghi rõ lý do trong `integrations/vietnotion/scan-allow.toml`, chờ VietNotion nâng thư viện. Quét định kỳ thêm VietNotion.
 
 Thay đổi OpenSpec `replace-vpdf-with-vietpdf` (chủ dự án đồng ý ngày 14/12/2026): VietPDF của Viện QACI thay VPdf trong kho.
 

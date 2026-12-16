@@ -36,6 +36,13 @@ abstract class Backend {
   Future<List<NotificationItem>> notifications();
   Future<Account> account();
 
+  /// Nơi chạy AI cho mọi app con của tài khoản: `cloud` (mặc định) hoặc `local` (VietLauncher trên
+  /// máy tính); thay đổi ai-cloud-or-local.
+  Future<String> aiMode();
+
+  /// Đổi nơi chạy AI; trả giá trị máy chủ đã lưu.
+  Future<String> setAiMode(String mode);
+
   /// Logo của app (null: dùng chữ cái đầu).
   Uri? iconUrl(String appId);
 
@@ -106,9 +113,11 @@ class HttpBackend implements Backend {
         'Accept': 'application/json',
         if (body != null) 'Content-Type': 'application/json',
       };
-      return method == 'POST'
-          ? _http.post(_api(path), headers: headers, body: jsonEncode(body))
-          : _http.get(_api(path), headers: headers);
+      return switch (method) {
+        'POST' => _http.post(_api(path), headers: headers, body: jsonEncode(body)),
+        'PUT' => _http.put(_api(path), headers: headers, body: jsonEncode(body)),
+        _ => _http.get(_api(path), headers: headers),
+      };
     }
 
     var token = await auth.accessToken();
@@ -201,6 +210,18 @@ class HttpBackend implements Backend {
       adminSections: AdminSection.listFromJson(role['admin_sections']),
     );
   }
+
+  @override
+  Future<String> aiMode() async =>
+      _mode(_json(await _authed('GET', 'v1/ai/preference')));
+
+  @override
+  Future<String> setAiMode(String mode) async => _mode(
+    _json(await _authed('PUT', 'v1/ai/preference', body: {'mode': mode})),
+  );
+
+  static String _mode(Map<String, dynamic> v) =>
+      v['mode'] == 'local' ? 'local' : 'cloud';
 
   @override
   Uri? iconUrl(String appId) =>

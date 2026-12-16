@@ -18,6 +18,8 @@ pub enum Scope {
     Billing,
     /// Quyền sử dụng của chính app đó.
     Purchases,
+    /// Dùng AI của V-Eco (chạy trên máy người dùng hoặc máy chủ V-Eco, spec `local-ai`).
+    Ai,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -25,13 +27,14 @@ pub enum Scope {
 pub struct ParseScopeError(pub String);
 
 impl Scope {
-    pub const ALL: [Scope; 6] = [
+    pub const ALL: [Scope; 7] = [
         Scope::Profile,
         Scope::Email,
         Scope::Locale,
         Scope::Phone,
         Scope::Billing,
         Scope::Purchases,
+        Scope::Ai,
     ];
 
     pub const fn as_str(self) -> &'static str {
@@ -42,6 +45,7 @@ impl Scope {
             Scope::Phone => "phone",
             Scope::Billing => "billing",
             Scope::Purchases => "purchases",
+            Scope::Ai => "ai",
         }
     }
 
@@ -54,6 +58,9 @@ impl Scope {
             Scope::Phone => "Số điện thoại",
             Scope::Billing => "Thông tin xuất hóa đơn (tên, mã số thuế, địa chỉ)",
             Scope::Purchases => "Quyền sử dụng của bạn với app này",
+            Scope::Ai => {
+                "Dùng AI của V-Eco, chạy trên máy bạn hoặc máy chủ V-Eco, không gửi ra ngoài"
+            }
         }
     }
 
@@ -66,6 +73,9 @@ impl Scope {
             Scope::Phone => "Phone number",
             Scope::Billing => "Billing details (name, tax code, address)",
             Scope::Purchases => "Your entitlements for this app",
+            Scope::Ai => {
+                "Use V-Eco AI, running on your computer or a V-Eco server, never sent elsewhere"
+            }
         }
     }
 }

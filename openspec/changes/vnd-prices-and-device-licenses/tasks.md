@@ -11,7 +11,7 @@
 
 ## 2. Client
 
-- [x] 2.1 V-Launcher: mã máy, giấy phép trong `state.json`, cài cần đăng nhập, chặn mở và cập nhật khi giấy phép không hợp lệ, giá ₫ và nút Mua mở web; xác minh bằng test đơn vị, scenario "Chưa đăng nhập", "Chép bản cài sang máy khác"
+- [x] 2.1 VietLauncher: mã máy, giấy phép trong `state.json`, cài cần đăng nhập, chặn mở và cập nhật khi giấy phép không hợp lệ, giá ₫ và nút Mua mở web; xác minh bằng test đơn vị, scenario "Chưa đăng nhập", "Chép bản cài sang máy khác"
   Đã xác minh: `cargo test -p feco-launcher` (`license::tests` đọc mã máy Windows/macOS, băm, chữ ký; `install_license_binds_to_machine` gắn máy, chép sang máy khác, lưu lại, gỡ máy, gỡ app; `vnd_price_buys_on_web_and_install_needs_sign_in`); clippy `-D warnings` sạch.
 - [x] 2.2 Di động: giá ₫, nút Mua mở trang app trên web; xác minh bằng `flutter analyze`, `flutter test`
   Đã xác minh: `flutter analyze` không lỗi, `flutter test` 33 test qua (`scenario_f_coin_an` có giá 49.000 ₫ và nút Mua mở `store/so-tay-pro`).
@@ -20,5 +20,5 @@
 
 - [x] 3.1 README hai thứ tiếng, CHANGELOG, QUESTIONS.md; xác minh bằng `scripts/check-docs-i18n.py`, `openspec validate vnd-prices-and-device-licenses --strict`
   Đã xác minh: `python -I scripts/check-docs-i18n.py` (đủ 8 cặp), `openspec validate vnd-prices-and-device-licenses --strict` hợp lệ; QUESTIONS.md 148–152.
-- [x] 3.2 Dựng lại bản release, chép vào `C:\t\feco-run`, mở V-Launcher và V-Builder
-  Đã xác minh: bản release veco-server, veco-catalog, feco-launcher chép vào `C:\t\feco-run` ngày 10/12/2026; máy chủ chạy (healthz 1.23.0, migration 0023, `/v1/licenses/key` 200); V-Launcher và V-Builder đã mở; bản web di động dựng lại.
+- [x] 3.2 Dựng lại bản release, chép vào `C:\t\feco-run`, mở VietLauncher và VietBuilder
+  Đã xác minh: bản release veco-server, veco-catalog, feco-launcher chép vào `C:\t\feco-run` ngày 10/12/2026; máy chủ chạy (healthz 1.23.0, migration 0023, `/v1/licenses/key` 200); VietLauncher và VietBuilder đã mở; bản web di động dựng lại.

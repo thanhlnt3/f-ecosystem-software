@@ -1615,7 +1615,10 @@ pub fn can_continue(app: &BuilderApp, ws: &Workspace) -> bool {
 fn continue_card(app: &mut BuilderApp, ui: &mut Ui, ws: &Workspace) {
     let t = Tokens::get(ui.ctx());
     let (title, body) = if interrupted(app, ws) {
-        ("This build stopped part-way", "V-Builder or the computer closed while it was working. Everything so far is kept; Continue picks up where it stopped.")
+        (
+            "This build stopped part-way",
+            "VietBuilder or the computer closed while it was working. Everything so far is kept; Continue picks up where it stopped.",
+        )
     } else {
         ("Paused", "Everything so far is kept. Continue picks up where it stopped.")
     };

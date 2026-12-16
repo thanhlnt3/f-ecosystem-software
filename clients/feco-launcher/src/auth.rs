@@ -149,7 +149,7 @@ fn install_os_store() -> Result<(), String> {
 #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
 fn install_os_store() -> Result<(), String> {
     Err(
-        "V-Launcher chỉ hỗ trợ Windows, macOS và Linux: chưa có kho bảo mật cho hệ điều hành này"
+        "VietLauncher chỉ hỗ trợ Windows, macOS và Linux: chưa có kho bảo mật cho hệ điều hành này"
             .into(),
     )
 }
@@ -206,6 +206,9 @@ impl Default for Pkce {
 pub struct Session {
     pub access_token: String,
     pub name: Option<String>,
+    /// Nơi chạy AI của tài khoản (`cloud` hoặc `local`, `GET /v1/ai/preference`); `None` khi
+    /// máy chủ chưa trả lời.
+    pub ai_mode: Option<String>,
     pub expires_at: Timestamp,
 }
 
@@ -336,9 +339,11 @@ impl Auth {
         }
         let expires_in = tokens["expires_in"].as_i64().unwrap_or(3600);
         let name = self.me(&access).await.unwrap_or(None);
+        let ai_mode = self.ai_mode(&access).await.ok();
         Ok(Session {
             access_token: access,
             name,
+            ai_mode,
             expires_at: Timestamp::now() + SignedDuration::from_secs(expires_in),
         })
     }
@@ -389,6 +394,54 @@ impl Auth {
             .await
             .map_err(|e| AuthError::Failed(e.to_string()))?;
         Ok(body["name"].as_str().map(str::to_owned))
+    }
+
+    /// Nơi chạy AI của tài khoản: `cloud` (mặc định) hoặc `local` (thay đổi ai-cloud-or-local).
+    pub async fn ai_mode(&self, access: &str) -> Result<String, AuthError> {
+        let url = self
+            .server
+            .join("v1/ai/preference")
+            .expect("URL máy chủ hợp lệ");
+        let res = self
+            .http
+            .get(url)
+            .bearer_auth(access)
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        Self::mode_from(res).await
+    }
+
+    /// Đổi nơi chạy AI của tài khoản; mọi app con và mọi thiết bị theo lựa chọn này.
+    pub async fn set_ai_mode(&self, access: &str, mode: &str) -> Result<String, AuthError> {
+        let url = self
+            .server
+            .join("v1/ai/preference")
+            .expect("URL máy chủ hợp lệ");
+        let res = self
+            .http
+            .put(url)
+            .bearer_auth(access)
+            .json(&serde_json::json!({ "mode": mode }))
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        Self::mode_from(res).await
+    }
+
+    async fn mode_from(res: reqwest::Response) -> Result<String, AuthError> {
+        let status = res.status();
+        if !status.is_success() {
+            return Err(AuthError::Failed(format!("/v1/ai/preference trả {status}")));
+        }
+        let body: Value = res
+            .json()
+            .await
+            .map_err(|e| AuthError::Failed(e.to_string()))?;
+        match body["mode"].as_str() {
+            Some(m @ ("cloud" | "local")) => Ok(m.to_owned()),
+            _ => Err(AuthError::Failed(format!("lựa chọn AI lạ: {body}"))),
+        }
     }
 
     /// Phiên bản máy chủ cho phép thiết bị này nhận (phát hành dần; spec developer-portal).
@@ -913,7 +966,7 @@ pub async fn wait_for_callback(
                     return (
                         StatusCode::BAD_REQUEST,
                         Html(
-                            "<!doctype html><meta charset=utf-8><title>V-Launcher</title>\
+                            "<!doctype html><meta charset=utf-8><title>VietLauncher</title>\
                              <p>Yêu cầu không hợp lệ.</p><p>Invalid request.</p>",
                         ),
                     );
@@ -924,9 +977,9 @@ pub async fn wait_for_callback(
                 (
                     StatusCode::OK,
                     Html(
-                        "<!doctype html><meta charset=utf-8><title>V-Launcher</title>\
-                         <p>Đã đăng nhập. Hãy quay lại V-Launcher.</p>\
-                         <p>Signed in. Return to V-Launcher.</p>",
+                        "<!doctype html><meta charset=utf-8><title>VietLauncher</title>\
+                         <p>Đã đăng nhập. Hãy quay lại VietLauncher.</p>\
+                         <p>Signed in. Return to VietLauncher.</p>",
                     ),
                 )
             }

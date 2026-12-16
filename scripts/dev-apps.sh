@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Đưa thêm app vào môi trường dev của V-Launcher (thay đổi improve-launcher-experience, task 3.2).
+# Đưa thêm app vào môi trường dev của VietLauncher (thay đổi improve-launcher-experience, task 3.2).
 # Cần đã chạy `scripts/dev-launcher.sh setup` (kho TUF, khóa) và Hydra đang chạy.
 #
 #   scripts/dev-apps.sh github <owner/repo> <tag-hoặc-commit> --id ID --name TÊN --bin FILE \
@@ -11,8 +11,18 @@
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vietpdf     # app desktop VietPDF (gói dựng bằng integrations/vietpdf/build.sh)
-#   scripts/dev-apps.sh vietnotion  # app desktop VietNotion (vỏ Tauri mở bản VietNotion trên mạng; gói dựng bằng
-#                                   # integrations/vietnotion/build.sh)
+#   scripts/dev-apps.sh local-ai    # gói Local AI veco-local-ai (repo VietAI ở E:/F-Eco/VietAI)
+#   scripts/dev-apps.sh local-ai-model qwen3.5-4b|ministral-3-8b
+#                                   # gói mô hình thêm veco-local-ai-<mã> cho Local AI
+#   scripts/dev-apps.sh vietcalendar # app desktop VietCalendar (gói dựng bằng
+#                                   # integrations/vietcalendar/build.sh)
+#   scripts/dev-apps.sh vietmail    # VietMail: ZIP phát hành của tác giả ghim SHA-256 (PR #5), quét
+#                                   # nguồn, ký nguyên ZIP; client OAuth công khai
+#   scripts/dev-apps.sh vietslide   # app VietSoft dựng bằng integrations/<app>/build.sh: VietSlide,
+#   scripts/dev-apps.sh vietmeet    # VietMeet, VietNotion, VietCell, VietWord
+#   scripts/dev-apps.sh vietnotion
+#   scripts/dev-apps.sh vietcell
+#   scripts/dev-apps.sh vietword
 #   scripts/dev-apps.sh mentor      # Mentor: client OAuth phía máy chủ, target web; có
 #                                   # MENTOR_DESKTOP_ZIP thì thêm target desktop; logo, danh mục; in biến
 #                                   # môi trường cho gateway Mentor (integrations/mentor/README.md).
@@ -49,12 +59,12 @@ json_str() { "$PY" -I -c 'import json,sys; print(json.dumps(sys.argv[1], ensure_
 # thì app là app web: target nền tảng `web`, launcher mở địa chỉ này bằng trình duyệt.
 DESCRIPTION="" FEATURES="" WEBSITE="" NOTES="" ICON="" WEB_URL=""
 
-# publish_app ID TÊN VERSION THƯ-MỤC-GÓI FILE-CHẠY CLIENT-ID-TUF SUMMARY CATEGORY DEVELOPER LICENSE \
-#             SOURCE TERMINAL CATALOG-CLIENT-ID
+# publish_app ID TÊN VERSION THƯ-MỤC-HOẶC-ZIP FILE-CHẠY CLIENT-ID-TUF SUMMARY CATEGORY DEVELOPER LICENSE \
+#             SOURCE TERMINAL CATALOG-CLIENT-ID [SHA256-ZIP]
 publish_app() {
   local id="$1" name="$2" version="$3" pkg="$4" entry="$5" tuf_client="$6" summary="$7"
   local category="$8" developer="$9" license="${10}" source_url="${11}" terminal="${12}"
-  local catalog_client="${13}"
+  local catalog_client="${13}" zip_sha="${14:-}"
   local plat zipname zipfile
   plat="$(platform)"
   [[ -n "$WEB_URL" ]] && plat=web
@@ -63,13 +73,28 @@ publish_app() {
   # Mỗi phiên bản chỉ ký một lần: chạy lại script thì không ký lại phiên bản đã có trong kho
   # TUF, nhưng vẫn ghi danh mục (để chạy lại được khi lần trước PostgreSQL chưa chạy).
   if grep -qs "\"$zipname\"" "$REPO"/metadata/*targets.json && [[ -f "$zipfile" ]]; then
-    echo "$id $version đã có trong kho TUF, chỉ ghi danh mục" >&2
+    if [[ -n "$zip_sha" ]]; then
+      verify_zip "$zipfile" "$zip_sha"
+    fi
+    echo "$id $version đã có trong kho TUF, chỉ cập nhật tên, mô tả và danh mục" >&2
+    # Tên, mô tả đổi được mà không đổi tệp đã ký: máy đã cài không phải tải lại.
+    local listing=(set-listing --repo "$REPO" --app "$id" --title "$name" --summary "$summary"
+      --sign "$(RELEASE_KEYS)")
+    [[ -n "$DESCRIPTION" ]] && listing+=(--description "$DESCRIPTION")
+    [[ -n "$FEATURES" ]] && listing+=(--features "$FEATURES")
+    "$TUF" "${listing[@]}" >&2
     catalog_entry
     return 0
   fi
   mkdir -p "$DEV/uploads"
   rm -f "$zipfile"
-  zip_dir "$pkg" "$zipfile"
+  if [[ -n "$zip_sha" ]]; then
+    # Giữ nguyên SHA-256 của gói phát hành đã kiểm tra.
+    cp "$pkg" "$zipfile"
+    verify_zip "$zipfile" "$zip_sha"
+  else
+    zip_dir "$pkg" "$zipfile"
+  fi
   local args=(publish --repo "$REPO" --file "$zipfile" --name "$zipname" --app "$id" --version "$version"
     --platform "$plat" --title "$name" --entry "$entry" --summary "$summary" --category "$category"
     --developer "$developer" --license "$license" --sign "$(RELEASE_KEYS)")
@@ -222,26 +247,166 @@ vietpdf() {
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
 
-# App desktop VietNotion (Viện QACI): không gian làm việc tri thức tiếng Việt. Gói là vỏ Tauri mở bản
-# VietNotion trên mạng; VietNotion có tài khoản riêng (Firebase) nên chưa đăng nhập bằng V-Eco.
-# Gói dựng từ mã nguồn bằng integrations/vietnotion/build.sh (đặt VIETNOTION_PKG nếu gói nằm chỗ khác).
+# Gói Local AI (spec local-ai): runtime llama-server và mô hình mặc định, dựng và sắp trong repo
+# VietAI (mặc định E:/F-Eco/VietAI, đổi bằng VIETAI_DIR; LOCAL_AI_PKG nếu gói nằm chỗ khác).
+# VietLauncher không mở gói này như app: runtime chạy khi app con cần AI.
+local_ai() {
+  need_repo
+  build
+  local id=veco-local-ai name="Local AI" version="${LOCAL_AI_VERSION:-0.1.0}"
+  local vietai="${VIETAI_DIR:-/e/F-Eco/VietAI}"
+  local pkg="${LOCAL_AI_PKG:-$vietai/dist/$version}" exe=llama-server
+  [[ -f "$pkg/llama-server.exe" ]] && exe=llama-server.exe
+  [[ -f "$pkg/local-ai.json" && -f "$pkg/$exe" ]] || { echo "chưa có gói $pkg: chạy scripts/build.sh và scripts/package.sh trong $vietai" >&2; exit 1; }
+  ICON=""
+  DESCRIPTION="AI mở trọng số chạy ngay trên máy bạn cho mọi app con của V-Eco, khi bạn chọn \"Trên máy này\" trong tài khoản. Có sẵn Qwen3.5 9B; cài thêm mô hình khác trong Cửa hàng và chọn trong Cài đặt của VietLauncher, hoặc để VietLauncher tự chọn theo phần cứng. Chạy khi app cần, tắt khi rảnh. Câu hỏi không rời khỏi máy."
+  FEATURES="Chạy trên máy bạn, không gửi dữ liệu ra ngoài|Có sẵn Qwen3.5 9B (Apache-2.0), cần 12 GB RAM|Chọn mô hình trọng số mở khác trong Cài đặt|Tự chạy khi app cần, tắt sau 10 phút rảnh"
+  NOTES="Bản đầu: llama.cpp v1.1.1 dựng từ mã nguồn (chỉ CPU), mô hình Qwen3.5-9B Q4_K_M."
+  publish_app "$id" "$name" "$version" "$pkg" "$exe" "" \
+    "AI chạy trên máy bạn cho các app V-Eco." productivity "V-Eco" \
+    "MIT AND Apache-2.0" "https://github.com/ggml-org/llama.cpp" "false" "veco-local-ai"
+}
+
+# Gói mô hình thêm cho Local AI (thay đổi local-ai-model-choice): chỉ có mô hình và giấy phép,
+# chạy bằng runtime của gói Local AI. Sắp gói bằng scripts/package-model.sh MÃ trong repo VietAI.
+local_ai_model() {
+  need_repo
+  build
+  local model="${1:-}" title license_note size
+  case "$model" in
+    qwen3.5-4b)
+      title="Qwen3.5 4B" size="2,7 GB"
+      license_note="Qwen3.5 4B (Alibaba Cloud, Apache-2.0), cần 8 GB RAM" ;;
+    ministral-3-8b)
+      title="Ministral 3 8B" size="5,2 GB"
+      license_note="Ministral 3 8B Instruct (Mistral AI, Apache-2.0), cần 12 GB RAM" ;;
+    *) echo "dùng: $0 local-ai-model qwen3.5-4b|ministral-3-8b" >&2; exit 2 ;;
+  esac
+  local id="veco-local-ai-$model" name="$title cho Local AI" version="${LOCAL_AI_MODEL_VERSION:-0.1.0}"
+  local vietai="${VIETAI_DIR:-/e/F-Eco/VietAI}"
+  local pkg="${LOCAL_AI_PKG:-$vietai/dist/models/$model/$version}"
+  [[ -f "$pkg/local-ai.json" ]] || { echo "chưa có gói $pkg: chạy scripts/package-model.sh $model trong $vietai" >&2; exit 1; }
+  ICON=""
+  DESCRIPTION="Mô hình trọng số mở $title ($size) cho Local AI. Cần gói \"Local AI\". Sau khi cài, chọn mô hình trong Cài đặt → AI cho app của VietLauncher, hoặc để \"Tự động theo phần cứng\"."
+  FEATURES="$license_note|Chạy bằng runtime của Local AI, câu hỏi không rời khỏi máy|Chọn trong Cài đặt → AI cho app → Mô hình"
+  NOTES="Bản đầu: $title Q4_K_M (GGUF của unsloth, ghim SHA-256 trong README của VietAI)."
+  publish_app "$id" "$name" "$version" "$pkg" "local-ai.json" "" \
+    "Mô hình $title cho Local AI ($size)." productivity "V-Eco" \
+    "Apache-2.0" "https://huggingface.co/unsloth" "false" "$id"
+}
+
+# App desktop VietCalendar (integrations/vietcalendar): lịch làm việc & lịch âm Việt Nam.
+# Gói dựng từ mã nguồn bằng integrations/vietcalendar/build.sh (đặt VIETCALENDAR_PKG nếu gói nằm chỗ khác).
+vietcalendar() {
+  need_repo
+  build
+  local id=vietcalendar name="VietCalendar" version="${VIETCALENDAR_VERSION:-0.1.2}"
+  local pkg="${VIETCALENDAR_PKG:-$EXT/vietcalendar/pkg}"
+  local entry="vietcalendar-desktop"
+  [[ -f "$pkg/vietcalendar-desktop.exe" ]] && entry="vietcalendar-desktop.exe"
+  [[ -d "$pkg/VietCalendar.app" ]] && entry="VietCalendar.app/Contents/MacOS/vietcalendar-desktop"
+  [[ -e "$pkg/$entry" ]] || { echo "chưa có gói: chạy integrations/vietcalendar/build.sh $pkg" >&2; exit 1; }
+  ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
+    \"response_types\":[\"code\"],\"scope\":\"openid offline_access profile email locale\",
+    \"redirect_uris\":[\"http://127.0.0.1:47280/callback\"],\"token_endpoint_auth_method\":\"none\",
+    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietcalendar.vietsoft.example/privacy\",
+    \"metadata\":{\"developer\":\"VietCalendar Contributors\",\"scopes\":{
+      \"profile\":{\"required\":true,\"purpose_vi\":\"Hiển thị tên và thông tin tài khoản của bạn trong VietCalendar\",\"purpose_en\":\"Show your name and account info in VietCalendar\"},
+      \"email\":{\"required\":true,\"purpose_vi\":\"Nhận và gửi lời mời họp qua email nội bộ\",\"purpose_en\":\"Receive and send meeting invitations via email\"},
+      \"locale\":{\"required\":false,\"purpose_vi\":\"Đồng bộ múi giờ và ngôn ngữ hiển thị\",\"purpose_en\":\"Sync timezone and display language\"}}}}"
+  local client
+  client="$(cat "$DEV/$id-client-id")"
+  ICON="$pkg/assets/vietcalendar-icon-128.png"
+  WEBSITE="https://github.com/Qaci-Vietsoft/VietCalendar"
+  DESCRIPTION="VietCalendar là ứng dụng lịch gốc trên máy tính cho hệ sinh thái V-Eco: lịch âm Việt Nam (1900–2099), ngày lễ và ngày làm việc bù, lặp lại theo âm lịch và dương lịch, mời họp và phản hồi RSVP, tìm lịch đồng nghiệp, đặt phòng họp, nhập/xuất .ics, thông báo nhắc lịch và bộ nhớ đệm SQLite ngoại tuyến."
+  FEATURES="Xem Ngày, Tuần, Tháng, Năm và Lịch biểu|Lịch âm Việt Nam chính xác (mùng 1, rằm, tháng nhuận)|Tìm người và so sánh lịch đồng nghiệp|Mời khách, trả lời RSVP và đặt phòng họp|Thông báo nhắc nhở gốc trên hệ điều hành|Bộ nhớ đệm SQLite ngoại tuyến"
+  NOTES="Bản 0.1.2: dựng từ mã nguồn tại commit ghim trong integrations/vietcalendar, tích hợp V-Eco OIDC và đóng gói cho VietLauncher."
+  publish_app "$id" "$name" "$version" "$pkg" "$entry" "$client" \
+    "Lịch làm việc & lịch âm Việt Nam cho hệ sinh thái V-Eco." productivity \
+    "VietCalendar Contributors" "MIT" "https://github.com/Qaci-Vietsoft/VietCalendar" "false" "$client"
+  cat >&2 <<ENVEOF
+
+Đã đưa VietCalendar vào kho TUF và danh mục dev.
+Biến môi trường cho máy chủ VietCalendar (apps/api-rs):
+  FECO_ISSUER_URL=${HYDRA_PUBLIC:-http://127.0.0.1:4444}/
+  FECO_SERVER_URL=${FECO_SERVER_URL:-http://127.0.0.1:8080/}
+  FECO_AUDIENCE=vietcalendar
+  FECO_CLIENT_ID=$client
+  FECO_INTROSPECTION_URL=${HYDRA_ADMIN:-http://127.0.0.1:4445}/admin/oauth2/introspect
+Biến môi trường khi mở app desktop (nếu dùng máy chủ dev cổng 3191):
+  VIETCALENDAR_SERVER_URL=http://127.0.0.1:3191
+ENVEOF
+}
+
+# App của VietSoft (Qaci-Vietsoft) dựng bằng integrations/<app>/build.sh (chủ dự án yêu cầu 16/12/2026).
+# vietsoft_app ID TÊN VERSION FILE-CHẠY SUMMARY LICENSE [CLIENT-ID-TUF]
+vietsoft_app() {
+  local id="$1" name="$2" version="$3" entry="$4" summary="$5" license="$6" client="${7:-}"
+  local var="${id^^}_PKG"
+  local pkg="${!var:-$EXT/$id/pkg}"
+  [[ -f "$pkg/$entry" ]] || { echo "chưa có gói: chạy integrations/$id/build.sh $pkg" >&2; exit 1; }
+  ICON=""
+  local png
+  for png in "$pkg"/assets/*-128.png; do [[ -f "$png" ]] && ICON="$png"; done
+  WEBSITE="https://github.com/Qaci-Vietsoft/$name"
+  publish_app "$id" "$name" "$version" "$pkg" "$entry" "$client" "$summary" productivity \
+    "Viện QACI (VietSoft)" "$license" "$WEBSITE" "false" "${client:-desktop-$id}"
+}
+
+vietslide() {
+  need_repo
+  build
+  DESCRIPTION="VietSlide là ứng dụng soạn thảo và trình chiếu bài thuyết trình (.pptx, .deckcraft) viết bằng Rust, tối ưu cho tiếng Việt: xuất PDF, ODP và ảnh, kiểm tra chính tả tiếng Việt, trợ lý AI và kết nối MCP/CLI cho AI agent. Dựng từ mã nguồn tại commit ghim trong integrations/vietslide."
+  FEATURES="Mở và lưu .pptx tương thích PowerPoint|Trình chiếu, ghi chú người thuyết trình|Xuất PDF, ODP, ảnh|Kiểm tra chính tả tiếng Việt|Trợ lý AI và kết nối MCP/CLI"
+  NOTES="Bản v0.1-beta dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietslide VietSlide "${VIETSLIDE_VERSION:-0.1.0-beta}" VietSlide.exe \
+    "Soạn và trình chiếu bài thuyết trình tiếng Việt." "MIT OR Apache-2.0"
+}
+
+vietmeet() {
+  # libwebrtc dựng sẵn của LiveKit có FFmpeg (LGPL-2.1+) liên kết tĩnh: ngoại lệ đã duyệt (QUESTIONS.md 193,
+  # third_party/license-exceptions.toml). Biến xác nhận tránh phát hành nhầm khi đổi bản libwebrtc.
+  if [ "${VIETMEET_ALLOW_LGPL_FFMPEG:-}" != 1 ]; then
+    echo "VietMeet có FFmpeg LGPL liên kết tĩnh (ngoại lệ QUESTIONS.md 193): đặt VIETMEET_ALLOW_LGPL_FFMPEG=1 để xác nhận phát hành" >&2
+    exit 2
+  fi
+  need_repo
+  build
+  DESCRIPTION="VietMeet là ứng dụng họp trực tuyến cho hệ sinh thái VietSoft/V-Eco (bản PoC): tạo hoặc vào phòng bằng mã, họp 2–4 người có hình, tiếng, chia sẻ màn hình và chat tiếng Việt. Cần máy chủ VietMeet (api-rs, PostgreSQL, LiveKit)."
+  FEATURES="Tạo và vào phòng họp bằng mã|Họp 2–4 người có hình và tiếng|Chia sẻ màn hình|Chat tiếng Việt trong phòng"
+  NOTES="Bản PoC dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietmeet VietMeet "${VIETMEET_VERSION:-0.1.0}" VietMeet.exe \
+    "Họp trực tuyến và chat nhóm tiếng Việt (PoC)." "Proprietary"
+}
+
 vietnotion() {
   need_repo
   build
-  local id=vietnotion name="VietNotion" version="${VIETNOTION_VERSION:-1.3.0}"
-  local pkg="${VIETNOTION_PKG:-$EXT/vietnotion/pkg}"
-  local entry="vietnotion-desktop"
-  [[ -f "$pkg/vietnotion-desktop.exe" ]] && entry="vietnotion-desktop.exe"
-  [[ -d "$pkg/VietNotion.app" ]] && entry="VietNotion.app/Contents/MacOS/vietnotion-desktop"
-  [[ -e "$pkg/$entry" ]] || { echo "chưa có gói: chạy integrations/vietnotion/build.sh $pkg" >&2; exit 1; }
-  ICON="$ROOT/assets/logos/vietnotion-128.png"
-  WEBSITE="https://vietnotion-qaci.pages.dev"
-  DESCRIPTION="VietNotion là không gian làm việc tri thức viết cho người Việt: trang theo khối, bảng dữ liệu, thư viện mẫu, tìm kiếm khớp cả khi gõ không dấu, chia sẻ và phân quyền theo trang, cộng tác thời gian thực. Trợ lý AI trả lời trên chính tài liệu của bạn, có dẫn nguồn, và che thông tin định danh trước khi gửi cho mô hình ngôn ngữ. Ứng dụng máy tính mở bản VietNotion trên mạng (cần kết nối Internet), đăng nhập bằng Google hoặc email."
-  FEATURES="Trang theo khối: tiêu đề, danh sách, bảng, công thức, khối mã, sơ đồ|Bảng dữ liệu nhiều kiểu xem, lọc, sắp xếp, nhóm|Tìm kiếm tiếng Việt khớp cả khi gõ không dấu|Chia sẻ và phân quyền theo trang, lời mời, lịch sử phiên bản|Hỏi VietNotion: trả lời trên tài liệu, có dẫn nguồn|Che thông tin định danh trước khi gửi cho mô hình ngôn ngữ|Thư viện mẫu, nhập mẫu từ Notion bằng liên kết|Xuất toàn bộ nội dung ra Markdown"
-  NOTES="Bản 1.3: bảng vẽ toàn màn hình có viết tay, trang giới thiệu và trang đăng nhập riêng. Dựng từ mã nguồn tại commit ghim trong integrations/vietnotion (tag VietNotion-v1.3), đã quét bảo mật (integrations/vietnotion/SCAN.md)."
-  publish_app "$id" "$name" "$version" "$pkg" "$entry" "" \
-    "Không gian làm việc tri thức tiếng Việt: ghi chú, bảng dữ liệu, hỏi đáp tài liệu." productivity "Viện QACI" \
-    "MIT" "https://github.com/Qaci-Vietsoft/VietNotion" "false" "desktop-vietnotion"
+  DESCRIPTION="VietNotion là không gian làm việc tri thức tiếng Việt: ghi chú theo khối, bảng dữ liệu, tìm kiếm không dấu, trợ lý AI che thông tin định danh. Bản máy tính mở VietNotion trong cửa sổ riêng (cần mạng và WebView2)."
+  FEATURES="Ghi chú theo khối|Bảng dữ liệu|Tìm kiếm tiếng Việt không dấu|Trợ lý AI che thông tin định danh"
+  NOTES="Bản 1.0.0 dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietnotion VietNotion "${VIETNOTION_VERSION:-1.0.0}" vietnotion-desktop.exe \
+    "Ghi chú và không gian làm việc tri thức tiếng Việt." "MIT"
+}
+
+vietcell() {
+  need_repo
+  build
+  DESCRIPTION="VietCell là ứng dụng bảng tính viết thuần Rust, tương thích hành vi Microsoft Excel, tiếng Việt là ngôn ngữ hạng nhất: mở và lưu XLSX, ODS, CSV, tính công thức, chạy ngoại tuyến. Kèm công cụ dòng lệnh vietcell-cli."
+  FEATURES="Mở và lưu XLSX, ODS, CSV|Tính công thức tương thích Excel|Định dạng số và ngày kiểu Việt Nam|Chạy ngoại tuyến|Công cụ dòng lệnh vietcell-cli"
+  NOTES="Bản preview 2026.12.10 dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietcell VietCell "${VIETCELL_VERSION:-0.1.0-preview.20261210}" vietcell.exe \
+    "Bảng tính tiếng Việt tương thích Excel." "MIT OR Apache-2.0"
+}
+
+vietword() {
+  need_repo
+  build
+  DESCRIPTION="VietWord là trình soạn thảo văn bản của bộ VietSoft viết bằng Rust: mở và lưu .docx tương thích Microsoft Word, kiểm tra chính tả, tìm không dấu, sắp xếp theo chữ cái tiếng Việt, mẫu văn bản theo Nghị định 30."
+  FEATURES="Mở và lưu .docx tương thích Word|Kiểm tra chính tả tiếng Việt|Tìm không dấu|Mẫu văn bản theo Nghị định 30"
+  NOTES="Bản dựng từ mã nguồn (commit main) cho VietLauncher."
+  vietsoft_app vietword VietWord "${VIETWORD_VERSION:-0.1.0}" VietWord.exe \
+    "Soạn thảo văn bản tiếng Việt, tương thích .docx." "Proprietary"
 }
 
 # Mentor (thay đổi mentor-integration): một app, hai target. Target `web` mở thẳng đăng nhập V-Eco
@@ -275,7 +440,7 @@ mentor() {
   WEBSITE=""
   DESCRIPTION="Mentor là ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Học sinh có khóa học, luyện tập, hỏi đáp với trợ lý Mực và theo dõi tiến độ; giáo viên đưa tài liệu lên và duyệt khóa học do AI soạn. Bản web đăng nhập bằng tài khoản V-Eco. Bản desktop Windows tự chứa (gateway chạy cùng ứng dụng), tạo tài khoản Mentor ngay trên máy; khóa học tải từ danh mục của Mentor trên Google Drive, tính năng AI dùng khóa do người dùng nhập."
   FEATURES="Khóa học theo độ tuổi, bài học từng bước|Luyện tập có ôn tập ngắt quãng|Hỏi đáp với trợ lý Mực|Kế hoạch học và nhắc giờ học|Giáo viên soạn khóa học cùng AI|Đăng nhập bằng tài khoản V-Eco"
-  NOTES="Bản tích hợp đầu tiên với V-Eco: đăng nhập bằng tài khoản V-Eco (bản vá trong integrations/mentor)."
+  NOTES="Bản tích hợp đầu tiên với V-Eco: đăng nhập bằng tài khoản V-Eco (bản vá trong repo Mentor-VEco)."
   # Target desktop trước: catalog_entry của target web ghi web_url sau cùng.
   # Bản desktop có thể khác phiên bản bản web (ví dụ desktop 0.2.4 tự chứa, web 0.2.2 đã vá đăng nhập V-Eco).
   local desktop_version="${MENTOR_DESKTOP_VERSION:-$version}"
@@ -319,11 +484,51 @@ mentor() {
 ENVEOF
 }
 
+verify_zip() {
+  local actual
+  actual="$(sha256sum "$1" | cut -c1-64)"
+  [[ "$actual" == "$2" ]] || { echo "Sai SHA-256: $1" >&2; exit 1; }
+}
+
+vietmail() {
+  [[ "$(platform)" == windows-x64 ]] || { echo "VietMail 0.1.0 chỉ hỗ trợ Windows x64" >&2; exit 1; }
+  need_repo
+  local id=vietmail name="VietMail" version pkg client sha
+  sha="$(sed -n 's/^sha256=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
+  version="$(sed -n 's/^version=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
+  pkg="$EXT/vietmail/vietmail-$version-windows-x64.zip"
+  "$ROOT/integrations/vietmail/fetch-desktop.sh" "$EXT/vietmail"
+  build
+  ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
+    \"response_types\":[\"code\"],\"scope\":\"openid offline_access profile email\",
+    \"redirect_uris\":[\"http://127.0.0.1:47280/callback\"],\"token_endpoint_auth_method\":\"none\",
+    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietsoft.vn/privacy/vietmail\",
+    \"metadata\":{\"developer\":\"Qaci-Vietsoft\",\"scopes\":{
+      \"profile\":{\"required\":true,\"purpose_vi\":\"Hiển thị tên tài khoản VietSoft của bạn trong VietMail\",\"purpose_en\":\"Display your VietSoft account name in VietMail\"},
+      \"email\":{\"required\":false,\"purpose_vi\":\"Gợi ý địa chỉ email VietSoft khi thiết lập hộp thư\",\"purpose_en\":\"Suggest your VietSoft email address when setting up a mailbox\"}}}}"
+  client="$(cat "$DEV/$id-client-id")"
+  WEBSITE="https://github.com/Qaci-Vietsoft/VietMail"
+  DESCRIPTION="VietMail hỗ trợ đọc và soạn thư ngoại tuyến trên Windows. Kết nối Gmail bằng mật khẩu ứng dụng hoặc mở hộp thư mẫu để thử."
+  FEATURES="Đồng bộ IMAP/SMTP|Tự lưu nháp|Hoàn tác gửi trong 5 giây|Tìm tiếng Việt không dấu"
+  NOTES="Bản thử nghiệm Windows x64 chưa ký Authenticode. Tài khoản VietSoft và hộp thư được kết nối riêng."
+  publish_app "$id" "$name" "$version" "$pkg" "vietmail-desktop.exe" "$client" \
+    "Ứng dụng thư điện tử cho Windows, hỗ trợ Gmail và IMAP/SMTP." productivity \
+    "Qaci-Vietsoft" "Proprietary" "$WEBSITE" "false" "$client" "$sha"
+}
+
 case "${1:-}" in
   binhai) binhai ;;
   vietpdf) vietpdf ;;
+  local-ai) local_ai ;;
+  local-ai-model) local_ai_model "${2:-}" ;;
+  vietcalendar) vietcalendar ;;
+  vietslide) vietslide ;;
+  vietmail) vietmail ;;
+  vietmeet) vietmeet ;;
   vietnotion) vietnotion ;;
+  vietcell) vietcell ;;
+  vietword) vietword ;;
   mentor) mentor ;;
   github) shift; github "$@" ;;
-  *) sed -n '2,22p' "$0"; exit 2 ;;
+  *) sed -n '2,30p' "$0"; exit 2 ;;
 esac

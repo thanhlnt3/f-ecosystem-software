@@ -61,7 +61,7 @@ Mục `license` SHALL ở mức "Chặn" khi giấy phép khai hoặc tìm thấ
 - **THEN** mục `license` ở mức "Chặn" với thông điệp nêu GPL-3.0 và tệp `COPYING`
 
 ### Requirement: Kiểm tra mã app và tên
-Mục `app_id` SHALL ở mức "Chặn" khi mã app không hợp lệ, đã có app dùng, hoặc nằm trong đề xuất đang mở của tài khoản khác. Mục `name` SHALL ở mức "Chặn" khi tên dùng thương hiệu V-Eco (V-Eco, V-Store, V-Launcher, V-Builder, V-Coin, không phân biệt hoa thường và dấu), và "Cần xem" khi trùng tên app trong kho. Cả hai mục MUST được kiểm lại lúc duyệt.
+Mục `app_id` SHALL ở mức "Chặn" khi mã app không hợp lệ, đã có app dùng, hoặc nằm trong đề xuất đang mở của tài khoản khác. Mục `name` SHALL ở mức "Chặn" khi tên dùng thương hiệu V-Eco (V-Eco, V-Store, VietLauncher, VietBuilder, V-Coin, không phân biệt hoa thường và dấu), và "Cần xem" khi trùng tên app trong kho. Cả hai mục MUST được kiểm lại lúc duyệt.
 
 #### Scenario: Giả mạo thương hiệu
 - **WHEN** tài khoản bên ngoài đề xuất app tên "V-Store Pro"

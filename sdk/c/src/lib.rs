@@ -344,6 +344,84 @@ pub unsafe extern "C" fn fsdk_session_free(session: *mut FsdkSession) {
     }
 }
 
+/// AI cho app (kiểu mờ đối với C): xem [`fsdk::ai`].
+pub struct FsdkAi {
+    inner: fsdk::Ai,
+}
+
+/// Chọn AI cho app: AI tại chỗ của VietLauncher (`FECO_AI_URL`, `FECO_AI_KEY`) nếu đang trả lời,
+/// không thì AI của máy chủ V-Eco qua `session` (cần scope `ai`; `NULL` khi không có phiên).
+/// Giải phóng bằng [`fsdk_ai_free`].
+///
+/// # Safety
+/// `session` là `NULL` hoặc con trỏ do V-SDK trả về và chưa được giải phóng.
+#[no_mangle]
+pub unsafe extern "C" fn fsdk_ai_new(session: *const FsdkSession) -> *mut FsdkAi {
+    // SAFETY: hợp đồng của hàm.
+    let session = unsafe { borrow(session) }.map(|s| &s.inner);
+    match runtime().block_on(fsdk::ai(session)) {
+        Ok(inner) => {
+            clear_error();
+            Box::into_raw(Box::new(FsdkAi { inner }))
+        }
+        Err(e) => {
+            set_error(&e);
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// `1` khi AI chạy trên máy này, `0` khi dùng máy chủ V-Eco, `-1` khi `ai` là `NULL`.
+///
+/// # Safety
+/// `ai` là `NULL` hoặc con trỏ do [`fsdk_ai_new`] trả về và chưa được giải phóng.
+#[no_mangle]
+pub unsafe extern "C" fn fsdk_ai_is_local(ai: *const FsdkAi) -> c_int {
+    // SAFETY: hợp đồng của hàm.
+    match unsafe { ai.as_ref() } {
+        Some(a) => c_int::from(a.inner.is_local()),
+        None => -1,
+    }
+}
+
+/// `POST chat/completions` với thân JSON dạng OpenAI (không stream); trả phản hồi JSON. Giải
+/// phóng bằng [`fsdk_string_free`].
+///
+/// # Safety
+/// `ai` là con trỏ do [`fsdk_ai_new`] trả về; `request_json` là chuỗi C hợp lệ.
+#[no_mangle]
+pub unsafe extern "C" fn fsdk_ai_chat_json(
+    ai: *const FsdkAi,
+    request_json: *const c_char,
+) -> *mut c_char {
+    // SAFETY: hợp đồng của hàm.
+    let (Some(ai), Some(body)) = (unsafe { ai.as_ref() }, unsafe { opt_str(request_json) }) else {
+        return string_result(Err(Error::Config("ai hoặc request_json là NULL".into())));
+    };
+    let body: serde_json::Value = match serde_json::from_str(&body) {
+        Ok(v) => v,
+        Err(e) => return string_result(Err(Error::Config(format!("request_json: {e}")))),
+    };
+    string_result(runtime().block_on(async {
+        ai.inner
+            .chat_completions(&body)
+            .await
+            .map(|v| v.to_string())
+    }))
+}
+
+/// Giải phóng AI. `NULL` thì bỏ qua.
+///
+/// # Safety
+/// `ai` là `NULL` hoặc con trỏ do [`fsdk_ai_new`] trả về, chưa được giải phóng.
+#[no_mangle]
+pub unsafe extern "C" fn fsdk_ai_free(ai: *mut FsdkAi) {
+    if !ai.is_null() {
+        // SAFETY: con trỏ được tạo bằng Box::into_raw trong V-SDK và chưa giải phóng.
+        drop(unsafe { Box::from_raw(ai) });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -384,6 +462,22 @@ mod tests {
             assert_eq!(fsdk_report_crash(std::ptr::null(), c"1.0.0".as_ptr()), -1);
             fsdk_session_free(std::ptr::null_mut());
             fsdk_string_free(std::ptr::null_mut());
+        }
+    }
+
+    #[test]
+    fn ai_without_local_or_session_is_an_error() {
+        if std::env::var("FECO_AI_URL").is_ok() || std::env::var("FECO_AI_MODE").is_ok() {
+            return;
+        }
+        // SAFETY: NULL được chấp nhận.
+        unsafe {
+            assert!(fsdk_ai_new(std::ptr::null()).is_null());
+            // Chưa đăng nhập, không có AI tại chỗ: báo bận, không có đường lên máy chủ.
+            assert_eq!(last_error()["error"], "ai_busy");
+            assert_eq!(fsdk_ai_is_local(std::ptr::null()), -1);
+            assert!(fsdk_ai_chat_json(std::ptr::null(), c"{}".as_ptr()).is_null());
+            fsdk_ai_free(std::ptr::null_mut());
         }
     }
 

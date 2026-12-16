@@ -7,7 +7,7 @@ Bổ sung cho capability `app-catalog`: giá app bằng Việt Nam Đồng, mua 
 ## ADDED Requirements
 
 ### Requirement: Giá app bằng Việt Nam Đồng
-Giá app MUST được nhà phát triển đặt và hiển thị bằng ₫ trên V-Store, trang app, V-Launcher, app di động và Cổng nhà phát triển. Giá 0 là miễn phí; giá tối đa là 100.000.000 ₫.
+Giá app MUST được nhà phát triển đặt và hiển thị bằng ₫ trên V-Store, trang app, VietLauncher, app di động và Cổng nhà phát triển. Giá 0 là miễn phí; giá tối đa là 100.000.000 ₫.
 
 #### Scenario: Nhà phát triển đặt giá bằng ₫
 - **GIVEN** nhà phát triển có app đã duyệt
@@ -24,7 +24,7 @@ Người dùng đã đăng nhập MUST mua được app có giá bằng cách tr
 
 #### Scenario: Chưa trả xong thì chưa có app
 - **GIVEN** người dùng đã tạo đơn mua app nhưng chưa trả tiền
-- **WHEN** V-Launcher xin giấy phép cài app đó
+- **WHEN** VietLauncher xin giấy phép cài app đó
 - **THEN** máy chủ từ chối với `402 purchase_required`
 
 #### Scenario: Trả hai lần

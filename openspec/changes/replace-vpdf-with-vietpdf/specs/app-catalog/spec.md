@@ -5,7 +5,7 @@ Kho dev SHALL có app desktop VietPDF (Windows x64), dựng từ mã nguồn t�
 
 #### Scenario: Cửa hàng có VietPDF, không còn VPdf
 - **GIVEN** VietPDF đã ký vào kho dev và VPdf đã gỡ
-- **WHEN** người dùng mở Cửa hàng trong V-Launcher sau khi đồng bộ
+- **WHEN** người dùng mở Cửa hàng trong VietLauncher sau khi đồng bộ
 - **THEN** thấy VietPDF với logo, nhà phát triển Viện QACI, nhóm Năng suất, mô tả, tính năng, nút Mã nguồn; không thấy VPdf
 
 #### Scenario: Gói VietPDF đủ tệp
@@ -13,5 +13,5 @@ Kho dev SHALL có app desktop VietPDF (Windows x64), dựng từ mã nguồn t�
 - **THEN** gói có `VietPDF.exe`, `vcruntime140.dll`, `SOURCE.txt` và giấy phép MIT, Apache-2.0, NOTICE, ATTRIBUTION, font OFL
 
 #### Scenario: Danh mục mẫu trên điện thoại
-- **WHEN** V-Launcher di động chạy với `FECO_DEMO=true`
+- **WHEN** VietLauncher di động chạy với `FECO_DEMO=true`
 - **THEN** Cửa hàng có BinhAI Office (app web), VietPDF (app desktop) và Sổ tay Pro, không có VPdf

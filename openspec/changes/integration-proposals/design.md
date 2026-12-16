@@ -44,7 +44,7 @@ Kiểm tra vi phạm (`integrations::checks`) là hàm thuần trên báo cáo v
 | `suspicious` | phát hiện loại `suspicious` (đào tiền ảo, reverse shell, mã làm rối…) | `block` nếu có `critical`, `review` nếu có `high` |
 | `license` | giấy phép khai và giấy phép tìm thấy trong mã nguồn | `block` nếu dính GPL/LGPL/AGPL/SSPL (không phân phối được qua V-Eco theo chính sách giấy phép của dự án); `review` khi lệch nhau hoặc không tìm thấy giấy phép mà khai giấy phép mở; `ok` khi khớp danh sách cho phép hoặc khai `Proprietary` |
 | `app_id` | mã app hợp lệ, chưa có trong `developer_apps`/`catalog_apps`, không nằm trong đề xuất mở khác | `block` |
-| `name` | tên app chứa "V-Eco", "VEco", "V-Store", "V-Launcher", "V-Builder", "V-Coin" (bỏ dấu, không phân biệt hoa thường; một từ hoặc hai ba từ liền nhau ghép lại, như "V Store"); tên trùng tên app trong kho | `block` khi giả mạo thương hiệu, `review` khi trùng tên |
+| `name` | tên app chứa "V-Eco", "VEco", "V-Store", "VietLauncher", "VietBuilder", "V-Coin" (bỏ dấu, không phân biệt hoa thường; một từ hoặc hai ba từ liền nhau ghép lại, như "V Store"); tên trùng tên app trong kho | `block` khi giả mạo thương hiệu, `review` khi trùng tên |
 
 Danh sách giấy phép cho phép giống danh sách của dự án (MIT, BSD-2/3, Apache-2.0, ISC, 0BSD, Zlib, BSL-1.0, Unicode-3.0, OFL-1.1, CC0-1.0, PostgreSQL, MPL-2.0, Unlicense) cộng `Proprietary` cho app thương mại không mở mã.
 
@@ -76,6 +76,6 @@ Mỗi phát hiện mức `high` (theo `rule` + `path` + `line`) phải được 
 
 ## I7. Không làm trong thay đổi này
 
-- API JSON cho đề xuất (chỉ có trang web); V-Launcher và app di động không có màn hình đề xuất.
+- API JSON cho đề xuất (chỉ có trang web); VietLauncher và app di động không có màn hình đề xuất.
 - Repo riêng tư, GitLab tự lưu trữ, Bitbucket.
 - Chạy thử app trong sandbox.

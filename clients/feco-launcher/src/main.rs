@@ -1,4 +1,4 @@
-//! Giao diện V-Launcher (egui). Mọi logic nằm trong thư viện `feco_launcher`; tệp này chỉ vẽ
+//! Giao diện VietLauncher (egui). Mọi logic nằm trong thư viện `feco_launcher`; tệp này chỉ vẽ
 //! giao diện và chạy các thao tác trên một runtime tokio riêng để giao diện không bị treo.
 //!
 //! Bố cục: thanh bên (Thư viện, Cửa hàng, Tin nhắn, Thông báo, Cài đặt, tài khoản) và vùng chính. Thư viện
@@ -39,7 +39,7 @@ const SYNC_OFFLINE: Duration = Duration::from_secs(5 * 60);
 /// Thời điểm tiến trình bắt đầu, để đo thời gian khởi động (tasks.md 15.2).
 static STARTED: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
 
-/// Logo của V-Launcher (assets/logos), nhúng trong tệp chạy.
+/// Logo của VietLauncher (assets/logos), nhúng trong tệp chạy.
 const LAUNCHER_LOGO: &[u8] = include_bytes!("../../../assets/logos/f-launcher-256.png");
 
 /// Ảnh PNG giải mã thành RGBA 8 bit: (rộng, cao, điểm ảnh). Ảnh lớn hơn
@@ -77,7 +77,7 @@ fn decode_png(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     ))
 }
 
-/// Biểu tượng cửa sổ (thanh tác vụ, Alt+Tab) từ logo V-Launcher.
+/// Biểu tượng cửa sổ (thanh tác vụ, Alt+Tab) từ logo VietLauncher.
 fn window_icon() -> Option<Arc<egui::IconData>> {
     let (width, height, rgba) = decode_png(LAUNCHER_LOGO)?;
     Some(Arc::new(egui::IconData {
@@ -157,16 +157,16 @@ fn main() -> eframe::Result {
     let config = match Config::from_env() {
         Ok(c) => c,
         Err(e) => {
-            eprintln!("V-Launcher: {e}");
+            eprintln!("VietLauncher: {e}");
             std::process::exit(2);
         }
     };
-    // Cài bản V-Launcher đã tải xong (thay đổi launcher-self-update, design S3) rồi chạy bản mới.
+    // Cài bản VietLauncher đã tải xong (thay đổi launcher-self-update, design S3) rồi chạy bản mới.
     if let Ok(exe) = std::env::current_exe() {
         let dir = Paths::new(&config.data_dir).self_update();
         match feco_launcher::selfupdate::apply_pending(&dir, &exe, env!("CARGO_PKG_VERSION")) {
             Ok(Some(version)) => {
-                eprintln!("đã cài V-Launcher {version}, đang chạy bản mới");
+                eprintln!("đã cài VietLauncher {version}, đang chạy bản mới");
                 match std::process::Command::new(&exe)
                     .args(std::env::args_os().skip(1))
                     .spawn()
@@ -176,11 +176,11 @@ fn main() -> eframe::Result {
                 }
             }
             Ok(None) => {}
-            Err(e) => eprintln!("không cài được bản V-Launcher mới (vẫn dùng bản cũ): {e}"),
+            Err(e) => eprintln!("không cài được bản VietLauncher mới (vẫn dùng bản cũ): {e}"),
         }
     }
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("V-Launcher")
+        .with_title("VietLauncher")
         .with_inner_size([1280.0, 800.0])
         .with_min_inner_size([720.0, 480.0]);
     if let Some(icon) = window_icon() {
@@ -193,7 +193,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "V-Launcher",
+        "VietLauncher",
         options,
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx)?;
@@ -335,6 +335,9 @@ struct Shared {
     identity: Arc<Identity>,
     broker: Broker,
     broker_url: String,
+    /// AI tại chỗ cho app con (spec local-ai) và địa chỉ proxy của nó (`None` khi không mở được).
+    local_ai: feco_launcher::local_ai::LocalAi,
+    local_ai_url: Option<String>,
     /// Phiên bản người dùng đã "Bỏ qua bản này" (bản sao của `prefs.skipped_updates` cho việc chạy
     /// nền: cập nhật tất cả, tự cập nhật; thay đổi app-update-notices design U4).
     skipped: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
@@ -345,7 +348,7 @@ struct View {
     online: bool,
     /// Metadata phân phối bị từ chối dù kết nối được máy chủ (distribution-upkeep-and-real-email).
     distribution_error: Option<&'static str>,
-    /// Bản V-Launcher đã tải, chờ khởi động lại để cài (launcher-self-update).
+    /// Bản VietLauncher đã tải, chờ khởi động lại để cài (launcher-self-update).
     self_update_ready: Option<String>,
     my_apps: Vec<MyApp>,
     catalog: Vec<CatalogEntry>,
@@ -366,10 +369,35 @@ struct View {
     unlicensed: std::collections::BTreeSet<String>,
     /// Trạng thái có từ trước giấy phép theo máy (chưa ghi mã máy): đăng nhập để kích hoạt.
     legacy: bool,
+    /// AI tại chỗ: trạng thái, phần cứng, số lượt theo app (spec local-ai).
+    ai_status: feco_launcher::local_ai::Status,
+    ai_hardware: feco_launcher::local_ai::Hardware,
+    ai_usage: Vec<(String, u64)>,
+    /// Đang chọn chạy AI trên máy này (thay đổi ai-cloud-or-local).
+    ai_local: bool,
+    /// Mô hình Local AI đã cài, để chọn trong Cài đặt (thay đổi local-ai-model-choice).
+    ai_models: Vec<feco_launcher::local_ai::ModelChoice>,
 }
 
 async fn snapshot(shared: &Shared) -> View {
     let l = shared.launcher.lock().await;
+    // Gói Local AI đã cài (và chưa bị thu hồi) là bản hiện tại của app `veco-local-ai`; gói mô
+    // hình là app `veco-local-ai-<mô hình>` (thay đổi local-ai-model-choice).
+    let dir = |app: &str| {
+        l.prepare_launch(app)
+            .ok()
+            .filter(|p| p.web_url.is_none())
+            .map(|p| p.working_dir)
+    };
+    let model_dirs = l
+        .my_apps()
+        .iter()
+        .filter(|a| a.app.starts_with(feco_launcher::local_ai::MODEL_APP_PREFIX))
+        .filter_map(|a| dir(&a.app))
+        .collect();
+    shared
+        .local_ai
+        .set_bundles(dir(feco_launcher::local_ai::APP_ID), model_dirs);
     View {
         online: l.is_online(),
         distribution_error: l.distribution_error(),
@@ -391,6 +419,11 @@ async fn snapshot(shared: &Shared) -> View {
             None => l.installed().into_iter().map(|(a, _)| a).collect(),
         },
         legacy: l.machine().is_none(),
+        ai_status: shared.local_ai.status(),
+        ai_hardware: shared.local_ai.hardware(),
+        ai_usage: shared.local_ai.usage(),
+        ai_local: shared.local_ai.is_enabled(),
+        ai_models: shared.local_ai.models(),
     }
 }
 
@@ -592,7 +625,7 @@ impl ChatState {
 enum Action {
     Login,
     Logout,
-    /// Khởi động lại để cài bản V-Launcher đã tải (launcher-self-update).
+    /// Khởi động lại để cài bản VietLauncher đã tải (launcher-self-update).
     RestartForUpdate,
     Sync,
     AskInstall(Box<CatalogEntry>),
@@ -746,6 +779,30 @@ impl LauncherApp {
                     .map_err(|e| e.to_string())
             })
         });
+        let local_ai = feco_launcher::local_ai::LocalAi::new(
+            Paths::new(&config.data_dir).root().join("local-ai"),
+            feco_launcher::local_ai::Hardware::default(),
+            prefs.local_ai,
+            events.clone(),
+        );
+        local_ai.set_preferred(Some(prefs.local_ai_model.clone()));
+        let local_ai_url = match rt.block_on(local_ai.serve()) {
+            Ok(a) => Some(format!("http://{a}/v1")),
+            Err(e) => {
+                eprintln!("không mở được proxy AI tại chỗ: {e}");
+                None
+            }
+        };
+        {
+            // Đọc RAM, VRAM ngoài luồng giao diện (không làm chậm lúc mở launcher).
+            let ai = local_ai.clone();
+            rt.spawn(async move {
+                let hw = tokio::task::spawn_blocking(feco_launcher::local_ai::detect_hardware)
+                    .await
+                    .unwrap_or_default();
+                ai.set_hardware(hw);
+            });
+        }
         let broker = Broker::new(issuer, events);
         let addr = rt
             .block_on(broker.serve())
@@ -762,6 +819,8 @@ impl LauncherApp {
             identity,
             broker,
             broker_url: format!("http://{addr}/"),
+            local_ai,
+            local_ai_url,
             skipped: std::sync::Mutex::new(prefs.skipped_updates.clone()),
         });
         let view = rt.block_on(snapshot(&shared));
@@ -837,6 +896,7 @@ impl LauncherApp {
             }
             self.view = done.view;
             register_icons(&self.view.catalog);
+            self.adopt_ai_mode();
             match done.result {
                 Ok(text) if text.is_empty() => {}
                 Ok(text) => self.notice = Some((false, text)),
@@ -867,6 +927,9 @@ impl LauncherApp {
                         .await
                         .map_err(|e| e.to_string())?;
                     let name = session.name.clone();
+                    if let Some(mode) = &session.ai_mode {
+                        s.local_ai.set_enabled(mode == "local");
+                    }
                     *s.identity.session.lock().await = Some(session);
                     s.identity.set(SignIn::SignedIn);
                     s.launcher
@@ -1533,7 +1596,7 @@ impl LauncherApp {
         }
         let size = egui::vec2(760.0, 700.0);
         let mut builder = egui::ViewportBuilder::default()
-            .with_title(format!("{} · V-Launcher", t("Cài đặt")))
+            .with_title(format!("{} · VietLauncher", t("Cài đặt")))
             .with_inner_size(size)
             .with_min_inner_size([520.0, 420.0]);
         if let Some(pos) = self.child_position(ctx, settings_viewport(), size) {
@@ -1562,7 +1625,7 @@ impl LauncherApp {
             let id = detail.viewport();
             let size = egui::vec2(840.0, 720.0);
             let mut builder = egui::ViewportBuilder::default()
-                .with_title(format!("{} · V-Launcher", self.title_of(&detail.app)))
+                .with_title(format!("{} · VietLauncher", self.title_of(&detail.app)))
                 .with_inner_size(size)
                 .with_min_inner_size([560.0, 420.0]);
             if let Some(pos) = self.child_position(ctx, id, size) {
@@ -2133,7 +2196,21 @@ impl LauncherApp {
         if prefs == self.prefs {
             return;
         }
+        let ai_changed = prefs.local_ai != self.prefs.local_ai;
+        if ai_changed {
+            let _rt = self.rt.enter();
+            self.shared.local_ai.set_enabled(prefs.local_ai);
+        }
+        if prefs.local_ai_model != self.prefs.local_ai_model {
+            let _rt = self.rt.enter();
+            self.shared
+                .local_ai
+                .set_preferred(Some(prefs.local_ai_model.clone()));
+        }
         self.prefs = prefs;
+        if ai_changed && self.signed_in() {
+            self.save_ai_mode(self.prefs.local_ai);
+        }
         apply_prefs(&self.ctx, &self.prefs);
         if let Err(e) = self.prefs.save(&self.prefs_path) {
             self.notice = Some((true, tf("Không lưu được cài đặt: {}", &[&e])));
@@ -2151,6 +2228,36 @@ impl LauncherApp {
             (Icon::Chat, Page::Messages, t("Tin nhắn"), self.chat.unread),
             (Icon::Bell, Page::Notifications, t("Thông báo"), unread),
         ]
+    }
+
+    /// Lựa chọn nơi chạy AI vừa đổi theo tài khoản (lúc đăng nhập): lưu vào cài đặt của máy. Bỏ qua
+    /// ảnh chụp cũ hơn lựa chọn hiện tại (người dùng vừa bấm đổi).
+    fn adopt_ai_mode(&mut self) {
+        let local = self.view.ai_local;
+        if local != self.prefs.local_ai && self.shared.local_ai.is_enabled() == local {
+            self.prefs.local_ai = local;
+            if let Err(e) = self.prefs.save(&self.prefs_path) {
+                self.notice = Some((true, tf("Không lưu được cài đặt: {}", &[&e])));
+            }
+        }
+    }
+
+    /// Lưu nơi chạy AI vào tài khoản: mọi app con, web và app di động theo cùng lựa chọn.
+    fn save_ai_mode(&mut self, local: bool) {
+        self.run(t("Đang lưu lựa chọn AI..."), false, move |s| async move {
+            let mode = if local { "local" } else { "cloud" };
+            let token = s.identity.access_token().await.map_err(|e| e.to_string())?;
+            s.identity
+                .auth
+                .set_ai_mode(&token, mode)
+                .await
+                .map_err(|e| tf("Chưa lưu được lựa chọn AI vào tài khoản: {}", &[&e]))?;
+            Ok(if local {
+                t("Đã chọn chạy AI trên máy này cho mọi app.").into()
+            } else {
+                t("Đã chọn AI đám mây của V-Eco cho mọi app.").into()
+            })
+        });
     }
 
     fn signed_in(&self) -> bool {
@@ -2190,10 +2297,10 @@ impl LauncherApp {
         if icons::button(ui, Icon::Sync, &sync_tip, false, idle).clicked() {
             actions.push(Action::Sync);
         }
-        // Bản V-Launcher mới đã tải và kiểm tra xong (launcher-self-update).
+        // Bản VietLauncher mới đã tải và kiểm tra xong (launcher-self-update).
         if let Some(version) = &self.view.self_update_ready {
             let tip = tf(
-                "V-Launcher {} đã tải xong. Khởi động lại để cập nhật.",
+                "VietLauncher {} đã tải xong. Khởi động lại để cập nhật.",
                 &[version],
             );
             if icons::button(ui, Icon::ArrowUp, &tip, true, true).clicked() {
@@ -2279,7 +2386,7 @@ impl LauncherApp {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
             app_icon(ui, "f-launcher", "V Launcher", 34.0);
-            ui.label(egui::RichText::new("V-Launcher").size(19.0).strong());
+            ui.label(egui::RichText::new("VietLauncher").size(19.0).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if icons::button(
                     ui,
@@ -2390,7 +2497,7 @@ impl LauncherApp {
         let badge_fill = accent(&self.prefs);
         ui.add_space(8.0);
         ui.vertical_centered(|ui| {
-            app_icon(ui, "f-launcher", "V Launcher", 28.0).on_hover_text("V-Launcher");
+            app_icon(ui, "f-launcher", "V Launcher", 28.0).on_hover_text("VietLauncher");
             ui.add_space(4.0);
             if icons::button(ui, Icon::Menu, t("Mở rộng thanh bên (Ctrl+B)"), false, true).clicked()
             {
@@ -3307,6 +3414,46 @@ impl LauncherApp {
 
                 card_frame(ui).show(ui, |ui| {
                     ui.set_width(ui.available_width());
+                    ui.strong(t("AI cho app"));
+                    ui.radio_value(
+                        &mut prefs.local_ai,
+                        false,
+                        t("Đám mây (mặc định): máy chủ V-Eco trả lời, dùng được trên mọi thiết bị"),
+                    );
+                    ui.radio_value(
+                        &mut prefs.local_ai,
+                        true,
+                        t("Trên máy này: câu hỏi không rời khỏi máy (cần gói Local AI)"),
+                    );
+                    if prefs.local_ai && !self.view.ai_models.is_empty() {
+                        local_ai_model_picker(ui, &mut prefs.local_ai_model, &self.view.ai_models);
+                    }
+                    ui.weak(if self.signed_in() {
+                        t("Lựa chọn lưu vào tài khoản: mọi app con, web và app di động dùng cùng lựa chọn.")
+                    } else {
+                        t("Chưa đăng nhập: chỉ AI trên máy này dùng được. Đăng nhập để dùng AI đám mây.")
+                    });
+                    use feco_launcher::local_ai::Status as AiStatus;
+                    let hw = self.view.ai_hardware;
+                    let line = match &self.view.ai_status {
+                        AiStatus::Off => t("App dùng AI đám mây của V-Eco.").to_owned(),
+                        AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"Local AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
+                        AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: hãy chọn Đám mây.").to_owned(),
+                        AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
+                        AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
+                        AiStatus::Running { model } => tf("Đang chạy: {}", &[model]),
+                        AiStatus::Failed(e) => tf("Lỗi: {}", &[e]),
+                    };
+                    ui.label(line);
+                    ui.weak(tf("Máy này: RAM {} GB, GPU {} GB", &[&hw.ram_gb, &hw.vram_gb]));
+                    for (app, n) in &self.view.ai_usage {
+                        ui.weak(tf("{}: {} lượt", &[app, n]));
+                    }
+                });
+                ui.add_space(8.0);
+
+                card_frame(ui).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     ui.strong(t("Cập nhật"));
                     let mut auto = self.view.auto_update;
                     if ui
@@ -3734,7 +3881,7 @@ impl LauncherApp {
                                 ui,
                                 t("Tài khoản V-Eco"),
                                 if sso {
-                                    t("Đăng nhập một lần qua V-Launcher").into()
+                                    t("Đăng nhập một lần qua VietLauncher").into()
                                 } else {
                                     t("Không dùng").into()
                                 },
@@ -3760,7 +3907,7 @@ impl LauncherApp {
     }
 }
 
-// ---- Tin nhắn (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong V-Launcher").
+// ---- Tin nhắn (thay đổi chat-and-source-scan: spec launcher "Tin nhắn trong VietLauncher").
 
 /// Giờ địa phương của thời điểm RFC 3339 máy chủ trả: hôm nay thì chỉ giờ, ngày khác kèm ngày.
 fn chat_time(at: &str) -> String {
@@ -4424,6 +4571,9 @@ async fn startup(s: Arc<Shared>) -> Result<String, String> {
     match s.identity.auth.restore().await {
         Ok(Some(session)) => {
             let name = session.name.clone();
+            if let Some(mode) = &session.ai_mode {
+                s.local_ai.set_enabled(mode == "local");
+            }
             *s.identity.session.lock().await = Some(session);
             s.identity.set(SignIn::SignedIn);
             if name.is_some() {
@@ -4531,13 +4681,13 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             }
         }
     }
-    // Bản V-Launcher mới trong kho phân phối: tải và kiểm tra nền, cài khi khởi động lại
+    // Bản VietLauncher mới trong kho phân phối: tải và kiểm tra nền, cài khi khởi động lại
     // (launcher-self-update, design S4). Lỗi chỉ ghi nhật ký.
     if let Some(entry) = l.self_update(env!("CARGO_PKG_VERSION")).cloned() {
         if l.pending_self_update().as_deref() != Some(entry.version.as_str()) {
             if let Err(e) = l.stage_self_update(&entry).await {
                 let (version, detail) = (&entry.version, e.detail());
-                eprintln!("không tải được V-Launcher {version}: {detail}");
+                eprintln!("không tải được VietLauncher {version}: {detail}");
             }
         }
     }
@@ -4686,6 +4836,52 @@ fn skip_unlicensed(s: &Shared, l: &Launcher) -> std::collections::BTreeMap<Strin
     skipped
 }
 
+/// Chọn mô hình Local AI: "Tự động" hoặc một mô hình đã cài; mô hình máy không chạy được thì
+/// không chọn được (thay đổi local-ai-model-choice, scenario "Chọn mô hình đã cài").
+fn local_ai_model_picker(
+    ui: &mut egui::Ui,
+    chosen: &mut String,
+    models: &[feco_launcher::local_ai::ModelChoice],
+) {
+    let label = |m: &feco_launcher::local_ai::ModelChoice| {
+        if m.min_vram_gb > 0 {
+            tf(
+                "{} ({}, cần GPU {} GB)",
+                &[&m.name, &m.license, &m.min_vram_gb],
+            )
+        } else {
+            tf("{} ({}, cần RAM {} GB)", &[&m.name, &m.license, &m.min_ram_gb])
+        }
+    };
+    let current = models
+        .iter()
+        .find(|m| &m.id == chosen)
+        .map_or_else(|| t("Tự động theo phần cứng").to_owned(), label);
+    ui.horizontal(|ui| {
+        ui.label(t("Mô hình"));
+        egui::ComboBox::from_id_salt("local-ai-model")
+            .selected_text(current)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(chosen, String::new(), t("Tự động theo phần cứng"));
+                for m in models {
+                    let r = ui.add_enabled(
+                        m.fits,
+                        egui::Button::selectable(chosen == &m.id, label(m)),
+                    );
+                    let r = if m.fits {
+                        r
+                    } else {
+                        r.on_disabled_hover_text(t("Máy này không đủ RAM hoặc GPU cho mô hình này"))
+                    };
+                    if r.clicked() {
+                        *chosen = m.id.clone();
+                    }
+                }
+            });
+    });
+    ui.weak(t("Thêm mô hình trong Cửa hàng (gói \"Mô hình cho Local AI\"); đổi mô hình có hiệu lực từ câu hỏi tiếp theo."));
+}
+
 async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
     let plan = s
         .launcher
@@ -4700,6 +4896,10 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
             eprintln!("không ghi được lần mở {app}: {e}");
         }
         return Ok(tf("Đã mở {} trong trình duyệt", &[&plan.title]));
+    }
+    if feco_launcher::local_ai::is_package(app) {
+        // Gói Local AI và gói mô hình không phải app mở được: runtime chạy khi app con cần AI.
+        return Ok(t("AI tại chỗ chạy tự động khi app cần; chọn mô hình và xem trạng thái trong Cài đặt.").into());
     }
     // Giấy phép cài theo máy: bản cài chép từ máy khác không mở được.
     check_license(s, &*s.launcher.lock().await, app)?;
@@ -4732,6 +4932,26 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
         issuer_url: s.config.hydra.to_string(),
         broker_url: secret.as_ref().map(|_| s.broker_url.clone()),
         broker_secret: secret.clone(),
+        ai_url: None,
+        ai_key: None,
+        ai_mode: None,
+    };
+    // Nơi chạy AI theo tài khoản (thay đổi ai-cloud-or-local). Chọn "trên máy này" thì app nhận AI
+    // tại chỗ khi máy dùng được (spec local-ai, design D4, D5); không thì app báo bận, không gửi
+    // câu hỏi lên máy chủ.
+    let local = s.local_ai.is_enabled();
+    let ai_key = if local {
+        s.local_ai_url
+            .as_ref()
+            .and_then(|_| s.local_ai.register(&plan.app))
+    } else {
+        None
+    };
+    let env = LaunchEnv {
+        ai_url: ai_key.as_ref().and(s.local_ai_url.clone()),
+        ai_key: ai_key.clone(),
+        ai_mode: Some(if local { "local" } else { "cloud" }.into()),
+        ..env
     };
     let spawned = command(&plan, &env).spawn();
     let mut child = match spawned {
@@ -4740,16 +4960,25 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
             if let Some(secret) = &secret {
                 s.broker.unregister(secret);
             }
+            if let Some(key) = &ai_key {
+                s.local_ai.unregister(key);
+            }
             return Err(tf("không mở được {}: {}", &[&plan.title, &e]));
         }
     };
     // Hủy bí mật của lần chạy khi app thoát. App terminal được mở qua `cmd /C start` hay
     // `open -a Terminal` (thoát ngay sau khi mở cửa sổ), nên giữ bí mật tới khi launcher đóng.
-    if let Some(secret) = secret.filter(|_| !plan.terminal) {
+    if !plan.terminal && (secret.is_some() || ai_key.is_some()) {
         let broker = s.broker.clone();
+        let local_ai = s.local_ai.clone();
         std::thread::spawn(move || {
             let _ = child.wait();
-            broker.unregister(&secret);
+            if let Some(secret) = secret {
+                broker.unregister(&secret);
+            }
+            if let Some(key) = ai_key {
+                local_ai.unregister(&key);
+            }
         });
     }
     if let Err(e) = s.launcher.lock().await.mark_opened(app, Timestamp::now()) {
@@ -4975,10 +5204,10 @@ mod tests {
         );
     }
 
-    /// Logo V-Launcher và logo app (PNG trong metadata TUF) giải mã được.
+    /// Logo VietLauncher và logo app (PNG trong metadata TUF) giải mã được.
     #[test]
     fn logos_decode() {
-        let (w, h, rgba) = decode_png(LAUNCHER_LOGO).expect("logo V-Launcher");
+        let (w, h, rgba) = decode_png(LAUNCHER_LOGO).expect("logo VietLauncher");
         assert_eq!((w, h, rgba.len()), (256, 256, 256 * 256 * 4));
         assert!(window_icon().is_some());
         use base64::Engine;

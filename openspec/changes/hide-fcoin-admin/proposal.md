@@ -8,7 +8,7 @@ Chủ dự án yêu cầu (15/12/2026) ẩn cả chức năng V-Coin trong bản
 
 - Khi `FECO_FCOIN=false` (mặc định):
   - bảng quản trị không có mục "Ví V-Coin" trong thanh điều hướng, kể cả với admin Tài chính và Quản trị hệ thống;
-  - `GET /v1/account/role` không có mục `wallet` trong `admin_sections`, nên V-Launcher và app di động cũng không hiện mục này;
+  - `GET /v1/account/role` không có mục `wallet` trong `admin_sections`, nên VietLauncher và app di động cũng không hiện mục này;
   - `/admin/wallet` và mọi đường dẫn con (`/admin/wallet/{action}`, `/admin/wallet/withdrawals/...`, `/admin/wallet/grants/...`) trả 404.
 - Khi `FECO_FCOIN=true`: như cũ.
 - Không đổi: dữ liệu ví, lệnh rút, lệnh cấp V-Coin đang chờ giữ nguyên. Muốn xử lý chúng thì bật lại `FECO_FCOIN=true`.

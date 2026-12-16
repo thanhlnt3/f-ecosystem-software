@@ -1,7 +1,7 @@
 # Quét mã nguồn Mentor trước khi tích hợp
 
 Thay đổi chat-and-source-scan (design S3). Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`;
-job CI `integration-scan` và `build-desktop.sh` quét lại mỗi lần chạy với `scan-allow.toml`.
+job CI `integration-scan` và `build-desktop.sh` của repo Mentor-VEco (khi đặt `FECO_ROOT`) quét lại mỗi lần chạy với `scan-allow.toml`.
 
 - **Ngày quét**: 19/11/2026
 - **Repo**: https://github.com/katD2707/agent-mentor-maximum-experience

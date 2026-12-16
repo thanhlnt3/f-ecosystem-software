@@ -9,6 +9,7 @@
  * import { Session, configFromEnv } from "@f-eco/sdk";
  * const session = await Session.auto(configFromEnv());
  * const me = await session.me();
+ * const answer = await (await ai(session)).ask("Xin chào");
  * ```
  */
 
@@ -86,7 +87,7 @@ function slash(url: string): string {
   return url.endsWith("/") ? url : `${url}/`;
 }
 
-/** Cấu hình từ biến môi trường mà V-Launcher đặt khi mở app (Node.js). */
+/** Cấu hình từ biến môi trường mà VietLauncher đặt khi mở app (Node.js). */
 export function configFromEnv(env: Env = processEnv()): Config {
   const need = (k: string): string => {
     const v = env[k];
@@ -180,7 +181,7 @@ export class Session {
     };
   }
 
-  /** Phiên từ mã khởi chạy mà V-Launcher truyền (`FECO_LAUNCH_CODE`). */
+  /** Phiên từ mã khởi chạy mà VietLauncher truyền (`FECO_LAUNCH_CODE`). */
   static async fromLaunchCode(config: Config, code: string): Promise<Session> {
     const c = Session.#full(config);
     const discovery = await discover(c.issuer);
@@ -202,10 +203,10 @@ export class Session {
     return new Session(c, discovery, t);
   }
 
-  /** Phiên khi được V-Launcher mở (Node.js; đọc biến môi trường). */
+  /** Phiên khi được VietLauncher mở (Node.js; đọc biến môi trường). */
   static async fromLauncher(env: Env = processEnv()): Promise<Session> {
     const code = env.FECO_LAUNCH_CODE;
-    if (!code) throw new FsdkError("not_launched", "the app was not started by V-Launcher", "app không được V-Launcher khởi chạy");
+    if (!code) throw new FsdkError("not_launched", "the app was not started by VietLauncher", "app không được VietLauncher khởi chạy");
     return Session.fromLaunchCode(configFromEnv(env), code);
   }
 
@@ -297,6 +298,11 @@ export class Session {
   }
 
   /** Đánh dấu access token đã hết hạn (dùng trong test làm mới token). */
+  /** Địa chỉ API V-Eco của phiên. */
+  get server(): string {
+    return this.#config.server;
+  }
+
   expireNow(): void {
     this.#expiresAt = 0;
   }
@@ -350,6 +356,101 @@ export class Session {
     });
     if (!res.ok) throw await apiError(res);
   }
+}
+
+/**
+ * AI cho app (spec local-ai, thay đổi ai-cloud-or-local): API AI của máy chủ V-Eco (`/v1/ai`, cần
+ * scope `ai`) hoặc AI tại chỗ mà VietLauncher cấp (`FECO_AI_URL`, `FECO_AI_KEY`), theo lựa chọn của
+ * tài khoản. Nơi chạy được chọn một lần; AI tại chỗ bận thì báo `ai_busy`, không chuyển sang máy chủ.
+ */
+export class Ai {
+  readonly baseUrl: string;
+  readonly isLocal: boolean;
+  #token: () => Promise<string>;
+
+  constructor(baseUrl: string, isLocal: boolean, token: () => Promise<string>) {
+    this.baseUrl = slash(baseUrl);
+    this.isLocal = isLocal;
+    this.#token = token;
+  }
+
+  /** `POST chat/completions` với thân dạng OpenAI (không stream). */
+  async chatCompletions(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const res = await fetch(new URL("chat/completions", this.baseUrl), {
+      method: "POST",
+      headers: { authorization: `Bearer ${await this.#token()}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...body, stream: false }),
+    });
+    if (!res.ok) throw await apiError(res);
+    return (await res.json()) as Record<string, unknown>;
+  }
+
+  async chat(messages: { role: string; content: string }[]): Promise<string> {
+    const res = (await this.chatCompletions({ messages })) as { choices?: { message?: { content?: string } }[] };
+    const content = res.choices?.[0]?.message?.content;
+    if (typeof content !== "string") throw new FsdkError("sdk_error", "AI response has no content", "phản hồi AI không có nội dung");
+    return content;
+  }
+
+  async ask(prompt: string): Promise<string> {
+    return this.chat([{ role: "user", content: prompt }]);
+  }
+}
+
+export type AiMode = "cloud" | "local";
+
+function parseMode(v: unknown): AiMode | undefined {
+  return v === "cloud" || v === "local" ? v : undefined;
+}
+
+/** Nơi chạy AI mà tài khoản đã chọn (`GET /v1/ai/preference`, cần scope `ai`). Mặc định đám mây. */
+export async function aiMode(session: Session): Promise<AiMode> {
+  const res = await fetch(new URL("v1/ai/preference", session.server), {
+    headers: { authorization: `Bearer ${await session.accessToken()}` },
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!res.ok) throw await apiError(res);
+  return parseMode(((await res.json()) as { mode?: unknown }).mode) ?? "cloud";
+}
+
+function localNotReady(): FsdkError {
+  return new FsdkError(
+    "ai_busy",
+    "AI on this computer is not ready (install Local AI, or choose cloud AI in your V-Eco account).",
+    "AI trên máy này chưa sẵn sàng (cài Local AI, hoặc chọn AI đám mây trong tài khoản V-Eco).",
+    "",
+    503,
+  );
+}
+
+/**
+ * Chọn AI cho app theo lựa chọn của tài khoản (thay đổi ai-cloud-or-local): đám mây (mặc định,
+ * máy chủ V-Eco qua `session`) hoặc trên máy này (AI tại chỗ của VietLauncher). Lựa chọn lấy từ
+ * `FECO_AI_MODE`, không có thì hỏi máy chủ; chưa đăng nhập thì chỉ AI tại chỗ. Chọn "trên máy này"
+ * mà AI tại chỗ chưa sẵn sàng thì báo `ai_busy`, không gửi câu hỏi lên máy chủ.
+ */
+export async function ai(session?: Session, env: Env = processEnv()): Promise<Ai> {
+  let mode = parseMode(env.FECO_AI_MODE);
+  if (!mode) mode = session ? await aiMode(session).catch(() => "cloud" as const) : "local";
+  if (mode === "local") {
+    const url = env.FECO_AI_URL;
+    const key = env.FECO_AI_KEY;
+    if (!url || !key) throw localNotReady();
+    try {
+      const res = await fetch(new URL("models", slash(url)), {
+        headers: { authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) return new Ai(url, true, async () => key);
+    } catch {
+      // AI tại chỗ không trả lời: báo bận, không chuyển lên máy chủ.
+    }
+    throw localNotReady();
+  }
+  if (!session) {
+    throw new FsdkError("sdk_error", "cloud AI needs a V-Eco sign-in with scope ai", "AI đám mây cần đăng nhập V-Eco với scope ai");
+  }
+  return new Ai(new URL("v1/ai/", session.server).toString(), false, () => session.accessToken());
 }
 
 async function openBrowser(url: string): Promise<void> {

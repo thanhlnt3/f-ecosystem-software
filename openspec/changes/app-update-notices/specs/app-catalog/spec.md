@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Bổ sung cho capability `app-catalog`: "Ứng dụng của tôi" khớp với những gì V-Launcher cài được, và app đã gỡ không còn trong danh sách.
+Bổ sung cho capability `app-catalog`: "Ứng dụng của tôi" khớp với những gì VietLauncher cài được, và app đã gỡ không còn trong danh sách.
 
 ## ADDED Requirements
 
@@ -19,15 +19,15 @@ Bổ sung cho capability `app-catalog`: "Ứng dụng của tôi" khớp với n
 - **WHEN** người dùng mở "Ứng dụng của tôi"
 - **THEN** app không hiện "Có bản mới"
 
-### Requirement: V-Launcher báo cập nhật và gỡ app
-Nền tảng SHALL nhận báo từ V-Launcher khi người dùng gỡ một app (`DELETE /v1/catalog/installs/{app}`). Sau đó app MUST không còn trong "Ứng dụng của tôi", trừ khi người dùng đã mua app. Người dùng đó MUST không còn nhận thông báo cập nhật của app.
+### Requirement: VietLauncher báo cập nhật và gỡ app
+Nền tảng SHALL nhận báo từ VietLauncher khi người dùng gỡ một app (`DELETE /v1/catalog/installs/{app}`). Sau đó app MUST không còn trong "Ứng dụng của tôi", trừ khi người dùng đã mua app. Người dùng đó MUST không còn nhận thông báo cập nhật của app.
 
 #### Scenario: Đã cập nhật trên máy tính
 - **GIVEN** "Ứng dụng của tôi" hiện "Có bản mới" cho app
-- **WHEN** V-Launcher cập nhật app và báo phiên bản mới
+- **WHEN** VietLauncher cập nhật app và báo phiên bản mới
 - **THEN** "Ứng dụng của tôi" trên web và di động không còn hiện "Có bản mới"
 
 #### Scenario: Gỡ app
-- **WHEN** người dùng gỡ app trong V-Launcher
+- **WHEN** người dùng gỡ app trong VietLauncher
 - **THEN** app không còn trong "Ứng dụng của tôi"
 - **AND** người dùng không nhận thông báo cập nhật của app nữa

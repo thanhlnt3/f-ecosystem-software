@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Bổ sung cho capability `launcher`: chọn ngôn ngữ giao diện và phong cách giao diện của V-Launcher.
+Bổ sung cho capability `launcher`: chọn ngôn ngữ giao diện và phong cách giao diện của VietLauncher.
 
 ## ADDED Requirements
 
 ### Requirement: Ngôn ngữ giao diện của launcher
-V-Launcher SHALL hiện giao diện bằng tiếng Việt, tiếng Anh hoặc tiếng Pháp, theo lựa chọn của người dùng trong Cài đặt. Mặc định là tiếng Việt. Đổi ngôn ngữ MUST có hiệu lực ngay, không cần khởi động lại, và MUST được nhớ cho lần mở sau. Tên mỗi ngôn ngữ trong danh sách chọn MUST viết bằng chính ngôn ngữ đó.
+VietLauncher SHALL hiện giao diện bằng tiếng Việt, tiếng Anh hoặc tiếng Pháp, theo lựa chọn của người dùng trong Cài đặt. Mặc định là tiếng Việt. Đổi ngôn ngữ MUST có hiệu lực ngay, không cần khởi động lại, và MUST được nhớ cho lần mở sau. Tên mỗi ngôn ngữ trong danh sách chọn MUST viết bằng chính ngôn ngữ đó.
 
 #### Scenario: Đổi sang tiếng Anh
 - **GIVEN** launcher đang hiện tiếng Việt
@@ -26,7 +26,7 @@ Mọi chuỗi giao diện của launcher SHALL có bản tiếng Anh và tiếng
 - **THEN** kiểm thử tự động báo lỗi và chỉ ra chuỗi còn thiếu
 
 ### Requirement: Phong cách giao diện
-V-Launcher SHALL cho người dùng chọn phong cách giao diện trong Cài đặt, mỗi phong cách có ô xem trước. Danh sách gồm:
+VietLauncher SHALL cho người dùng chọn phong cách giao diện trong Cài đặt, mỗi phong cách có ô xem trước. Danh sách gồm:
 - **Chân phương** (mặc định): góc gần vuông, phẳng;
 - **Trang nhã**: nút và thẻ bo tròn;
 - các phong cách có bảng màu riêng: Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ, Phố cổ, Sơn mài. Tên phổ thông theo thay đổi `platform-roles`; bản 1.2 dùng tên họa sĩ.

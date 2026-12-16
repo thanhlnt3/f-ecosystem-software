@@ -56,7 +56,7 @@ pub fn api_error(status: StatusCode, code: &str, en: &str, vi: &str) -> Response
     res
 }
 
-fn invalid_token() -> Response {
+pub(crate) fn invalid_token() -> Response {
     api_error(
         StatusCode::UNAUTHORIZED,
         "invalid_token",

@@ -9,7 +9,7 @@
 
 ## 2. Client
 
-- [x] 2.1 V-Launcher: `View::fcoin`, `Acquire::NotForSale`, ẩn nút ví; xác minh bằng test đơn vị của launcher
+- [x] 2.1 VietLauncher: `View::fcoin`, `Acquire::NotForSale`, ẩn nút ví; xác minh bằng test đơn vị của launcher
   - Xác minh: test `paid_app_not_for_sale_while_fcoin_hidden` (chưa mua thì "Chưa mở bán", đã mua thì Cài, máy chủ cũ không có trường `fcoin` coi như bật); toàn bộ test `feco-launcher` qua; clippy `-D warnings` sạch.
 - [x] 2.2 Di động: `Backend.fcoin`, bỏ tab Ví, nhãn "Chưa mở bán"; xác minh bằng `flutter analyze`, `flutter test`
   - Xác minh: `flutter analyze` không có lỗi; `flutter test` 33 test qua, gồm `scenario_f_coin_an` (năm tab, không có nút Mua, có `not-for-sale-so-tay-pro`). Test tích hợp (chạy trên emulator trong CI) sửa theo bản mẫu mặc định ẩn V-Coin; chưa chạy trên máy dev vì không có Android SDK.
@@ -18,5 +18,5 @@
 
 - [x] 3.1 README hai thứ tiếng, CHANGELOG, QUESTIONS.md; xác minh bằng `scripts/check-docs-i18n.py` và `openspec validate hide-fcoin --strict`
   - Xác minh: `check-docs-i18n.py`: đủ 8 cặp tài liệu Việt - Anh; QUESTIONS.md 145–147.
-- [x] 3.2 Dựng lại bản release (máy chủ, V-Launcher, V-Builder, bản web di động), chép vào `C:\t\feco-run`, mở V-Launcher và V-Builder
+- [x] 3.2 Dựng lại bản release (máy chủ, VietLauncher, VietBuilder, bản web di động), chép vào `C:\t\feco-run`, mở VietLauncher và VietBuilder
   - Xác minh: xem CHANGELOG và báo cáo phiên làm việc; APK, iOS do `release.yml` dựng.

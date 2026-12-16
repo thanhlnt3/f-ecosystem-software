@@ -5,7 +5,10 @@
 #   trong integrations/mentor/DESKTOP_PACKAGE;
 # - BinhAI Office: repo và commit trong bảng của integrations/binhai-office/README.md;
 # - VietPDF: repo và commit trong bảng của integrations/vietpdf/README.md;
-# - VietNotion: repo và commit trong bảng của integrations/vietnotion/README.md.
+# - VietCalendar: repo và commit trong bảng của integrations/vietcalendar/README.md;
+# - VietMail: commit của gói Windows trong integrations/vietmail/DESKTOP_PACKAGE;
+# - VietSlide, VietMeet, VietNotion, VietCell, VietWord: repo và commit trong bảng của
+#   integrations/<app>/README.md (scan-allow.toml nếu có).
 # Thoát mã khác 0 nếu một lần quét có phát hiện critical chưa được cho phép trong
 # integrations/<app>/scan-allow.toml, hoặc quét lỗi. Báo cáo ở .dev/scans/*/scan-report.md.
 # Dùng trong job integration-scan của ci.yml và workflow integration-scan.yml (hằng tuần).
@@ -29,10 +32,22 @@ if [ -z "${commit:-}" ]; then
   exit 1
 fi
 scripts/scan-integration.sh "$repo" "$commit" integrations/vietpdf/scan-allow.toml || status=1
-read -r repo commit <<< "$(sed -nE 's#.*https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+) \| `[A-Za-z0-9._/-]+` \| `([0-9a-f]{40})`.*#\1 \2#p' integrations/vietnotion/README.md | head -1)"
+read -r repo commit <<< "$(sed -nE 's#.*https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+) \| `[A-Za-z0-9._/-]+` \| `([0-9a-f]{40})`.*#\1 \2#p' integrations/vietcalendar/README.md | head -1)"
 if [ -z "${commit:-}" ]; then
-  echo "không đọc được repo và commit VietNotion từ README" >&2
+  echo "không đọc được repo và commit VietCalendar từ README" >&2
   exit 1
 fi
-scripts/scan-integration.sh "$repo" "$commit" integrations/vietnotion/scan-allow.toml || status=1
+scripts/scan-integration.sh "$repo" "$commit" integrations/vietcalendar/scan-allow.toml || status=1
+scripts/scan-integration.sh Qaci-Vietsoft/VietMail \
+  "$(sed -n 's/^commit=//p' integrations/vietmail/DESKTOP_PACKAGE | tr -d '\r\n')" integrations/vietmail/scan-allow.toml || status=1
+for app in vietslide vietmeet vietnotion vietcell vietword; do
+  read -r repo commit <<< "$(sed -nE 's#.*https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+) \| `[A-Za-z0-9._/-]+` \| `([0-9a-f]{40})`.*#\1 \2#p' "integrations/$app/README.md" | head -1)"
+  if [ -z "${commit:-}" ]; then
+    echo "không đọc được repo và commit $app từ README" >&2
+    exit 1
+  fi
+  allow=()
+  [ -f "integrations/$app/scan-allow.toml" ] && allow=("integrations/$app/scan-allow.toml")
+  scripts/scan-integration.sh "$repo" "$commit" "${allow[@]}" || status=1
+done
 exit "$status"

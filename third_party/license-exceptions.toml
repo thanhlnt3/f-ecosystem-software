@@ -10,7 +10,14 @@
 
 [[exception]]
 license = "Ubuntu-font-1.0"
-component = "epaint_default_fonts (font mặc định của egui trong V-Builder)"
+component = "epaint_default_fonts (font mặc định của egui trong VietBuilder)"
 reason = "Font dùng nguyên trạng để hiển thị chữ Nga, Hy Lạp, mũi tên và emoji; Ubuntu Font Licence cho phép dùng và phân phối kể cả thương mại, giống OFL"
 reviewer = "Chủ dự án (thanhlnt3)"
 date = "2026-11-11"
+
+[[exception]]
+license = "LGPL-2.1-or-later"
+component = "FFmpeg trong libwebrtc dựng sẵn của LiveKit (webrtc-a6e4448), liên kết tĩnh vào VietMeet.exe"
+reason = "libwebrtc dựng sẵn bật H.264 qua FFmpeg của Chromium; gói kèm licenses/libwebrtc-LICENSE.md, mã nguồn VietMeet tại commit ghim công khai trên GitHub để người dùng dựng và liên kết lại (QUESTIONS.md 193)"
+reviewer = "Chủ dự án (thanhlnt3)"
+date = "2026-12-16"

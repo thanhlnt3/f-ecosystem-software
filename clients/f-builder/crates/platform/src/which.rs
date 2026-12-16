@@ -277,12 +277,12 @@ pub fn which_in(name: &str, path: Option<OsString>) -> Vec<PathBuf> {
     out
 }
 
-/// File name of the command-line binary (`v-builder-cli`, plus `.exe` on Windows).
+/// File name of the command-line binary (`vietbuilder-cli`, plus `.exe` on Windows).
 pub fn cli_file_name() -> String {
-    format!("v-builder-cli{}", std::env::consts::EXE_SUFFIX)
+    format!("vietbuilder-cli{}", std::env::consts::EXE_SUFFIX)
 }
 
-/// Absolute path of the installed `v-builder-cli`: this executable when it is the CLI, else
+/// Absolute path of the installed `vietbuilder-cli`: this executable when it is the CLI, else
 /// a sibling of this executable (the desktop app ships next to it), else the first one on `PATH`.
 pub fn self_cli_path() -> Option<PathBuf> {
     // The prefix is dropped from the path found, not from this executable's: a sibling is longer,
@@ -316,7 +316,7 @@ fn find_cli() -> Option<PathBuf> {
             }
         }
     }
-    which("v-builder-cli")
+    which("vietbuilder-cli")
 }
 
 /// `path` without the `\\?\` prefix `canonicalize` adds on Windows, so clients that can't start

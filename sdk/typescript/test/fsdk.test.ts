@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { test } from "node:test";
-import { FsdkError, Session, configFromEnv, pkce, verifyWebhook } from "../src/index.ts";
+import { FsdkError, Session, ai, configFromEnv, pkce, verifyWebhook } from "../src/index.ts";
 
 async function body(req: IncomingMessage): Promise<string> {
   let s = "";
@@ -107,4 +107,35 @@ test("webhook signatures", async () => {
   assert.equal(await verifyWebhook("khac", `t=1000,v1=${v1}`, body, 1100), false);
   assert.equal(await verifyWebhook("bi-mat", `t=1000,v1=${v1}`, body, 2000), false);
   assert.equal(await verifyWebhook("bi-mat", "t=1000", body, 1000), false);
+});
+
+test("ai() ưu tiên AI tại chỗ, báo bận mà không chuyển sang máy chủ", async () => {
+  const seen: string[] = [];
+  let calls = 0;
+  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    seen.push(`${req.method} ${req.url} ${req.headers.authorization}`);
+    const sent = await body(req);
+    res.writeHead(req.url === "/v1/chat/completions" && ++calls > 1 ? 503 : 200, { "content-type": "application/json" });
+    if (req.url === "/v1/models") return res.end(JSON.stringify({ data: [{ id: "qwen3.5-9b" }] }));
+    if (calls > 1) return res.end(JSON.stringify({ error: "ai_busy", message: "busy", message_vi: "bận", request_id: "r" }));
+    assert.equal(JSON.parse(sent).stream, false);
+    res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "Xin chào" } }] }));
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
+  const port = (server.address() as { port: number }).port;
+  try {
+    const local = await ai(undefined, { FECO_AI_URL: `http://127.0.0.1:${port}/v1`, FECO_AI_KEY: "khoa" });
+    assert.equal(local.isLocal, true);
+    assert.equal(await local.ask("chào"), "Xin chào");
+    await assert.rejects(local.ask("nữa"), (e: FsdkError) => e.error === "ai_busy" && e.status === 503);
+    assert.ok(seen.every((l) => l.endsWith("Bearer khoa")), seen.join("\n"));
+    // Chưa đăng nhập, không có AI tại chỗ: báo bận, không có đường lên máy chủ.
+    await assert.rejects(ai(undefined, {}), (e: FsdkError) => e.error === "ai_busy" && e.status === 503);
+    // Chọn đám mây: không hỏi AI tại chỗ, cần đăng nhập.
+    const before = seen.length;
+    await assert.rejects(ai(undefined, { FECO_AI_MODE: "cloud", FECO_AI_URL: `http://127.0.0.1:${port}/v1`, FECO_AI_KEY: "khoa" }), (e: FsdkError) => e.error === "sdk_error");
+    assert.equal(seen.length, before);
+  } finally {
+    server.close();
+  }
 });

@@ -1,6 +1,6 @@
 [package]
 name = "f-builder-engines"
-description = "Adapters for optional external engines (Ghidra, adb, Chromium, Frida, JADX…) used by V-Builder"
+description = "Adapters for optional external engines (Ghidra, adb, Chromium, Frida, JADX…) used by VietBuilder"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -168,6 +168,14 @@ pub struct Prefs {
     /// Thanh bên thu gọn, chỉ còn icon (launcher-sidebar-and-web-apps).
     #[serde(default)]
     pub sidebar_collapsed: bool,
+    /// Chạy AI trên máy này cho app con (spec local-ai). Mặc định tắt: app dùng AI đám mây của V-Eco
+    /// (thay đổi ai-cloud-or-local). Khi đã đăng nhập, giá trị theo lựa chọn của tài khoản.
+    #[serde(default)]
+    pub local_ai: bool,
+    /// Mô hình Local AI người dùng chọn (mã mô hình); rỗng = tự động theo phần cứng (thay đổi
+    /// local-ai-model-choice). Lưu theo máy vì mô hình cài trên từng máy.
+    #[serde(default)]
+    pub local_ai_model: String,
 }
 
 impl Default for Prefs {
@@ -187,6 +195,8 @@ impl Default for Prefs {
             style: UiStyle::Elegant,
             skipped_updates: Default::default(),
             sidebar_collapsed: false,
+            local_ai: false,
+            local_ai_model: String::new(),
         }
     }
 }
@@ -227,6 +237,8 @@ impl Prefs {
             style: field(map, "style", d.style),
             skipped_updates: field(map, "skipped_updates", d.skipped_updates),
             sidebar_collapsed: field(map, "sidebar_collapsed", d.sidebar_collapsed),
+            local_ai: field(map, "local_ai", d.local_ai),
+            local_ai_model: field(map, "local_ai_model", d.local_ai_model),
         };
         prefs.sanitized()
     }
@@ -239,6 +251,14 @@ impl Prefs {
         }
         if !SortKey::for_store().contains(&self.store_sort) {
             self.store_sort = SortKey::Name;
+        }
+        if self.local_ai_model.len() > 64
+            || !self
+                .local_ai_model
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        {
+            self.local_ai_model.clear();
         }
         self
     }

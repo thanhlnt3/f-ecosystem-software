@@ -1,4 +1,4 @@
-//! V-Launcher (spec `launcher`, design D4).
+//! VietLauncher (spec `launcher`, design D4).
 //!
 //! Thư viện chứa toàn bộ phần logic để kiểm thử được mà không cần giao diện; `main.rs` chỉ là
 //! giao diện egui gọi vào đây.
@@ -26,6 +26,7 @@ pub mod install;
 pub mod launch;
 pub mod library;
 pub mod license;
+pub mod local_ai;
 pub mod paths;
 pub mod prefs;
 pub mod selfupdate;
