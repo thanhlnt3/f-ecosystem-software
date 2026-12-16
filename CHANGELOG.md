@@ -2,6 +2,11 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
+
+- **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.
+- **Chọn mô hình AI trọng số mở**: Cài đặt → AI cho app → **Mô hình** cho chọn "Tự động theo phần cứng" hoặc một mô hình đã cài; mô hình máy không đủ RAM hay GPU bị khóa; đổi mô hình có hiệu lực từ câu hỏi tiếp theo. Mô hình thêm là gói riêng `veco-local-ai-<mã>` trong Cửa hàng, chạy bằng runtime của Local AI: Qwen3.5 4B (Apache-2.0, 2,7 GB, 8 GB RAM) và Ministral 3 8B Instruct (Apache-2.0, 5,2 GB, 12 GB RAM), ghim SHA-256 trong repo VietAI. Đăng bằng `scripts/dev-apps.sh local-ai-model <mã>`.
+
 Thay đổi OpenSpec `subapp-code-independence` (chủ dự án yêu cầu ngày 16/12/2026): app con trong Cửa hàng có mã độc lập với V-Eco.
 
 - **Bản vá Mentor sang repo riêng** `E:\F-Eco\Mentor-VEco` (git riêng, như VietAI): `mentor-gateway.patch`, `mentor-app.patch`, `tauri.feco.conf.json`, `build-desktop.sh` chuyển nguyên vẹn; `integrations/mentor/` chỉ còn commit ghim, gói desktop ghim mã băm, `fetch-desktop.sh`, cấu hình quét và tài liệu.

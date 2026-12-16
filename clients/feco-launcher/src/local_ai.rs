@@ -1,10 +1,14 @@
 //! AI tại chỗ (spec `local-ai`, "AI tại chỗ trong VietLauncher"; design D3, D4).
 //!
-//! - Runtime (`llama-server` của llama.cpp, dựng từ mã nguồn ghim) và mô hình là gói
-//!   [`APP_ID`] trong kho TUF, cài như app khác (chữ ký, hash, độ dài). Gói có `local-ai.json` mô
-//!   tả runtime và các mô hình.
-//! - Chọn mô hình theo phần cứng ([`pick_model`]); máy không đủ thì không có AI tại chỗ và app
-//!   dùng API AI của máy chủ.
+//! - Runtime (`llama-server` của llama.cpp, dựng từ mã nguồn ghim) và mô hình mặc định là gói
+//!   [`APP_ID`] ("Local AI") trong kho TUF, cài như app khác (chữ ký, hash, độ dài). Gói có
+//!   `local-ai.json` mô tả runtime và các mô hình.
+//! - Mô hình khác là gói riêng tên `veco-local-ai-<mô hình>` ([`MODEL_APP_PREFIX`]): người dùng chỉ
+//!   tải mô hình mình chọn. Gói mô hình có `local-ai.json` không có runtime (thay đổi
+//!   `local-ai-model-choice`).
+//! - Người dùng chọn mô hình trong Cài đặt ([`LocalAi::set_preferred`]); để "Tự động" hoặc mô hình
+//!   đã chọn không chạy được trên máy thì chọn theo phần cứng ([`pick_model`]). Máy không đủ cho
+//!   mô hình nào thì không có AI tại chỗ.
 //! - Runtime chỉ nghe ở `127.0.0.1`, cổng ngẫu nhiên, khóa ngẫu nhiên do launcher giữ; chạy khi
 //!   có app gọi và tắt sau [`IDLE_STOP`] rảnh.
 //! - Mỗi lần mở app có khóa riêng (`FECO_AI_KEY`); proxy của launcher kiểm khóa rồi mới chuyển
@@ -30,8 +34,15 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// Mã app của gói AI tại chỗ trong kho TUF.
+/// Mã app của gói AI tại chỗ ("Local AI": runtime và mô hình mặc định) trong kho TUF.
 pub const APP_ID: &str = "veco-local-ai";
+/// Tiền tố mã app của gói mô hình thêm cho Local AI.
+pub const MODEL_APP_PREFIX: &str = "veco-local-ai-";
+
+/// Gói của Local AI (runtime hoặc mô hình): không mở như app.
+pub fn is_package(app: &str) -> bool {
+    app == APP_ID || app.starts_with(MODEL_APP_PREFIX)
+}
 /// Tệp mô tả trong gói.
 pub const BUNDLE_FILE: &str = "local-ai.json";
 /// Tắt runtime sau khoảng rảnh này.
@@ -42,8 +53,9 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(600);
 /// Mô tả gói AI tại chỗ (`local-ai.json`).
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct Bundle {
-    /// File chạy của runtime, tương đối với thư mục gói.
-    pub runtime: String,
+    /// File chạy của runtime, tương đối với thư mục gói. Gói mô hình không có runtime.
+    #[serde(default)]
+    pub runtime: Option<String>,
     pub models: Vec<ModelSpec>,
 }
 
@@ -76,7 +88,7 @@ impl Bundle {
             .map_err(|e| format!("không đọc được {}: {e}", path.display()))?;
         let b: Bundle =
             serde_json::from_str(&text).map_err(|e| format!("{BUNDLE_FILE} sai: {e}"))?;
-        for rel in std::iter::once(&b.runtime).chain(b.models.iter().map(|m| &m.file)) {
+        for rel in b.runtime.iter().chain(b.models.iter().map(|m| &m.file)) {
             if !safe_relative(rel) {
                 return Err(format!(
                     "đường dẫn không an toàn trong {BUNDLE_FILE}: {rel}"
@@ -116,19 +128,37 @@ pub struct Hardware {
     pub vram_gb: u32,
 }
 
-/// Mô hình lớn nhất máy chạy được: cần GPU thì đủ VRAM, không cần GPU thì đủ RAM. `None`: máy
-/// không đủ cho mô hình nào, app dùng API AI của máy chủ.
+/// Máy chạy được mô hình: cần GPU thì đủ VRAM, không cần GPU thì đủ RAM.
+pub fn fits(m: &ModelSpec, hw: Hardware) -> bool {
+    if m.min_vram_gb > 0 {
+        hw.vram_gb >= m.min_vram_gb && hw.ram_gb >= m.min_ram_gb.min(16)
+    } else {
+        hw.ram_gb >= m.min_ram_gb
+    }
+}
+
+/// Mô hình lớn nhất máy chạy được; bằng nhau thì lấy mô hình đứng trước (mô hình mặc định của gói
+/// Local AI đứng đầu). `None`: máy không đủ cho mô hình nào.
 pub fn pick_model(models: &[ModelSpec], hw: Hardware) -> Option<&ModelSpec> {
     models
         .iter()
-        .filter(|m| {
-            if m.min_vram_gb > 0 {
-                hw.vram_gb >= m.min_vram_gb && hw.ram_gb >= m.min_ram_gb.min(16)
-            } else {
-                hw.ram_gb >= m.min_ram_gb
-            }
+        .filter(|m| fits(m, hw))
+        .fold(None, |best: Option<&ModelSpec>, m| match best {
+            Some(b) if (b.min_vram_gb, b.min_ram_gb) >= (m.min_vram_gb, m.min_ram_gb) => Some(b),
+            _ => Some(m),
         })
-        .max_by_key(|m| (m.min_vram_gb, m.min_ram_gb))
+}
+
+/// Một mô hình đã cài, cho danh sách chọn trong Cài đặt.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ModelChoice {
+    pub id: String,
+    pub name: String,
+    pub license: String,
+    pub min_ram_gb: u32,
+    pub min_vram_gb: u32,
+    /// Máy này chạy được.
+    pub fits: bool,
 }
 
 /// Đọc RAM và VRAM của máy. VRAM đọc bằng `nvidia-smi` khi có (không có thì 0); máy Apple dùng
@@ -234,6 +264,14 @@ pub enum Status {
     Failed(String),
 }
 
+/// Mô hình sẽ chạy: thư mục và file chạy của runtime, thư mục gói chứa mô hình.
+struct Chosen {
+    runtime_dir: PathBuf,
+    runtime: String,
+    model_dir: PathBuf,
+    model: ModelSpec,
+}
+
 struct Runtime {
     child: tokio::process::Child,
     base: String,
@@ -244,8 +282,10 @@ struct Runtime {
 struct Inner {
     enabled: AtomicBool,
     hardware: Mutex<Hardware>,
-    /// Thư mục gói đã cài và mô tả của nó.
-    bundle: Mutex<Option<(PathBuf, Bundle)>>,
+    /// Gói Local AI đã cài (runtime) và các gói mô hình: thư mục và mô tả. Gói Local AI đứng đầu.
+    bundles: Mutex<Vec<(PathBuf, Bundle)>>,
+    /// Mô hình người dùng chọn; `None` = tự động theo phần cứng.
+    preferred: Mutex<Option<String>>,
     /// Thư mục chạy (tệp khóa của runtime).
     run_dir: PathBuf,
     runtime: tokio::sync::Mutex<Option<Runtime>>,
@@ -292,7 +332,8 @@ impl LocalAi {
             inner: Arc::new(Inner {
                 enabled: AtomicBool::new(enabled),
                 hardware: Mutex::new(hardware),
-                bundle: Mutex::new(None),
+                bundles: Mutex::new(Vec::new()),
+                preferred: Mutex::new(None),
                 run_dir,
                 runtime: tokio::sync::Mutex::new(None),
                 status: Mutex::new(if enabled {
@@ -345,26 +386,95 @@ impl LocalAi {
         v
     }
 
-    /// Mô hình sẽ dùng nếu bật: gói đã cài, máy đủ mạnh, có đủ tệp.
-    fn chosen(&self) -> Result<(PathBuf, String, ModelSpec), Status> {
+    /// Mọi mô hình đã cài (mỗi mã một lần, gói Local AI trước) cùng thư mục gói chứa nó.
+    fn installed_models(&self) -> Vec<(PathBuf, ModelSpec)> {
+        let guard = self.inner.bundles.lock().expect("khóa AI");
+        let mut out: Vec<(PathBuf, ModelSpec)> = Vec::new();
+        for (dir, b) in guard.iter() {
+            for m in &b.models {
+                if !out.iter().any(|(_, o)| o.id == m.id) {
+                    out.push((dir.clone(), m.clone()));
+                }
+            }
+        }
+        out
+    }
+
+    /// Mô hình đã cài cho danh sách chọn trong Cài đặt.
+    pub fn models(&self) -> Vec<ModelChoice> {
+        let hw = self.hardware();
+        self.installed_models()
+            .into_iter()
+            .map(|(_, m)| ModelChoice {
+                fits: fits(&m, hw),
+                id: m.id,
+                name: m.name,
+                license: m.license,
+                min_ram_gb: m.min_ram_gb,
+                min_vram_gb: m.min_vram_gb,
+            })
+            .collect()
+    }
+
+    /// Mô hình người dùng chọn (`None` = tự động).
+    pub fn preferred(&self) -> Option<String> {
+        self.inner.preferred.lock().expect("khóa AI").clone()
+    }
+
+    /// Đặt mô hình người dùng chọn; `None` hoặc chuỗi rỗng = tự động theo phần cứng. Runtime đang
+    /// chạy mô hình khác thì tắt, lượt sau chạy mô hình mới.
+    pub fn set_preferred(&self, model: Option<String>) {
+        let model = model.filter(|m| !m.is_empty());
+        let before = self.chosen().ok().map(|c| c.model.id);
+        *self.inner.preferred.lock().expect("khóa AI") = model;
+        let after = self.chosen().ok().map(|c| c.model.id);
+        if before != after {
+            self.restart_later();
+        }
+        self.refresh_status();
+    }
+
+    /// Mô hình sẽ dùng nếu bật: gói Local AI đã cài, máy đủ mạnh, có đủ tệp. Mô hình người dùng
+    /// chọn được dùng khi đã cài và máy chạy được; không thì chọn theo phần cứng.
+    fn chosen(&self) -> Result<Chosen, Status> {
         if !self.inner.enabled.load(Ordering::SeqCst) {
             return Err(Status::Off);
         }
-        let guard = self.inner.bundle.lock().expect("khóa AI");
-        let Some((dir, bundle)) = guard.as_ref() else {
-            return Err(Status::NotInstalled);
+        let (runtime_dir, runtime) = {
+            let guard = self.inner.bundles.lock().expect("khóa AI");
+            let Some((dir, rt)) = guard
+                .iter()
+                .find_map(|(d, b)| b.runtime.as_ref().map(|r| (d.clone(), r.clone())))
+            else {
+                return Err(Status::NotInstalled);
+            };
+            (dir, rt)
         };
-        let hw = *self.inner.hardware.lock().expect("khóa AI");
-        let Some(model) = pick_model(&bundle.models, hw) else {
+        let hw = self.hardware();
+        let models = self.installed_models();
+        let preferred = self.preferred();
+        let pick = preferred
+            .as_deref()
+            .and_then(|id| models.iter().find(|(_, m)| m.id == id && fits(m, hw)))
+            .or_else(|| {
+                let specs: Vec<ModelSpec> = models.iter().map(|(_, m)| m.clone()).collect();
+                let id = pick_model(&specs, hw)?.id.clone();
+                models.iter().find(|(_, m)| m.id == id)
+            });
+        let Some((model_dir, model)) = pick.cloned() else {
             return Err(Status::TooWeak(hw));
         };
-        let runtime = dir.join(&bundle.runtime);
-        if !runtime.is_file() || !dir.join(&model.file).is_file() {
+        if !runtime_dir.join(&runtime).is_file() || !model_dir.join(&model.file).is_file() {
             return Err(Status::Failed(
                 "gói AI tại chỗ thiếu tệp, hãy cài lại".into(),
             ));
         }
-        Ok((dir.clone(), bundle.runtime.clone(), model.clone()))
+        Ok(Chosen {
+            runtime_dir,
+            runtime,
+            model_dir,
+            model,
+        })
     }
 
     fn refresh_status(&self) {
@@ -376,26 +486,52 @@ impl LocalAi {
             return;
         }
         self.set_status(match self.chosen() {
-            Ok((_, _, m)) => Status::Ready { model: m.name },
+            Ok(c) => Status::Ready {
+                model: c.model.name,
+            },
             Err(s) => s,
         });
     }
 
-    /// Đặt gói đã cài (thư mục phiên bản hiện tại của [`APP_ID`]) hoặc `None` khi chưa cài, bị gỡ
-    /// hay bị thu hồi.
-    pub fn set_bundle(&self, dir: Option<PathBuf>) {
-        let parsed = dir.and_then(|d| match Bundle::read(&d) {
-            Ok(b) => Some((d, b)),
-            Err(e) => {
-                eprintln!("AI tại chỗ: {e}");
-                None
-            }
-        });
-        let changed = *self.inner.bundle.lock().expect("khóa AI") != parsed;
-        *self.inner.bundle.lock().expect("khóa AI") = parsed;
-        if changed {
+    /// Tắt runtime đang chạy (nếu có), ngoài luồng gọi.
+    fn restart_later(&self) {
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
             let me = self.clone();
-            tokio::spawn(async move { me.stop().await });
+            handle.spawn(async move { me.stop().await });
+        }
+    }
+
+    /// Đặt gói Local AI đã cài (thư mục phiên bản hiện tại của [`APP_ID`]) hoặc `None` khi chưa
+    /// cài, bị gỡ hay bị thu hồi, không có gói mô hình thêm.
+    pub fn set_bundle(&self, dir: Option<PathBuf>) {
+        self.set_bundles(dir, Vec::new());
+    }
+
+    /// Đặt gói Local AI và các gói mô hình đã cài (thư mục phiên bản hiện tại).
+    pub fn set_bundles(&self, main: Option<PathBuf>, models: Vec<PathBuf>) {
+        let parsed: Vec<(PathBuf, Bundle)> = main
+            .into_iter()
+            .chain(models)
+            .filter_map(|d| match Bundle::read(&d) {
+                Ok(b) => Some((d, b)),
+                Err(e) => {
+                    eprintln!("AI tại chỗ: {e}");
+                    None
+                }
+            })
+            .collect();
+        let before = self
+            .chosen()
+            .ok()
+            .map(|c| (c.runtime_dir, c.model_dir, c.model.id));
+        let changed = *self.inner.bundles.lock().expect("khóa AI") != parsed;
+        *self.inner.bundles.lock().expect("khóa AI") = parsed;
+        let after = self
+            .chosen()
+            .ok()
+            .map(|c| (c.runtime_dir, c.model_dir, c.model.id));
+        if changed && before != after {
+            self.restart_later();
         }
         self.refresh_status();
     }
@@ -503,13 +639,20 @@ impl LocalAi {
     /// Địa chỉ, khóa và tên mô hình của runtime đang chạy; khởi động nếu chưa chạy.
     async fn ensure_runtime(&self) -> Result<(String, String, String), String> {
         let mut rt = self.inner.runtime.lock().await;
+        let Chosen {
+            runtime_dir,
+            runtime,
+            model_dir,
+            model,
+        } = self.chosen().map_err(|s| format!("{s:?}"))?;
         if let Some(r) = rt.as_mut() {
-            if matches!(r.child.try_wait(), Ok(None)) {
+            // Người dùng vừa đổi mô hình: tắt runtime đang chạy mô hình cũ.
+            if r.model == model.id && matches!(r.child.try_wait(), Ok(None)) {
                 return Ok((r.base.clone(), r.key.clone(), r.model.clone()));
             }
+            let _ = r.child.kill().await;
             *rt = None;
         }
-        let (dir, runtime, model) = self.chosen().map_err(|s| format!("{s:?}"))?;
         self.set_status(Status::Starting {
             model: model.name.clone(),
         });
@@ -522,10 +665,10 @@ impl LocalAi {
         let key_file = self.inner.run_dir.join("runtime.key");
         std::fs::write(&key_file, &key).map_err(|e| e.to_string())?;
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get().clamp(1, 16));
-        let mut cmd = tokio::process::Command::new(dir.join(&runtime));
-        cmd.current_dir(&dir)
+        let mut cmd = tokio::process::Command::new(runtime_dir.join(&runtime));
+        cmd.current_dir(&runtime_dir)
             .arg("-m")
-            .arg(dir.join(&model.file))
+            .arg(model_dir.join(&model.file))
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .arg("--api-key-file")
             .arg(&key_file)
@@ -625,8 +768,8 @@ async fn models(State(ai): State<LocalAi>, headers: HeaderMap) -> Response {
     if ai.app_of(&headers).is_none() {
         return unknown_key();
     }
-    match ai.chosen() {
-        Ok((_, _, m)) => Json(json!({
+    match ai.chosen().map(|c| c.model) {
+        Ok(m) => Json(json!({
             "object": "list",
             "data": [{"id": m.id, "object": "model", "created": 0, "owned_by": "v-eco-local",
                       "name": m.name, "license": m.license}],
@@ -821,8 +964,119 @@ mod tests {
         let events =
             EventLog::new(std::env::temp_dir().join(format!("ai-events-{}", crate::random_hex(4))));
         let ai = LocalAi::new(std::env::temp_dir(), hw, true, events);
-        *ai.inner.bundle.lock().unwrap() = dir.map(|d| (d.to_path_buf(), Bundle::read(d).unwrap()));
+        *ai.inner.bundles.lock().unwrap() = dir
+            .map(|d| vec![(d.to_path_buf(), Bundle::read(d).unwrap())])
+            .unwrap_or_default();
         ai
+    }
+
+    /// Gói Local AI (runtime, Qwen3.5 9B) và hai gói mô hình (không có runtime), đủ tệp.
+    fn packages() -> (tempfile::TempDir, tempfile::TempDir, tempfile::TempDir) {
+        let main = bundle_dir(
+            r#"{"runtime":"llama-server.exe","models":[{"id":"qwen3.5-9b","name":"Qwen3.5 9B",
+                "file":"q9.gguf","license":"Apache-2.0","min_ram_gb":12}]}"#,
+        );
+        std::fs::write(main.path().join("llama-server.exe"), b"x").unwrap();
+        std::fs::write(main.path().join("q9.gguf"), b"x").unwrap();
+        let small = bundle_dir(
+            r#"{"models":[{"id":"qwen3.5-4b","name":"Qwen3.5 4B",
+                "file":"models/q4.gguf","license":"Apache-2.0","min_ram_gb":8}]}"#,
+        );
+        std::fs::create_dir(small.path().join("models")).unwrap();
+        std::fs::write(small.path().join("models/q4.gguf"), b"x").unwrap();
+        let other = bundle_dir(
+            r#"{"models":[{"id":"ministral-3-8b","name":"Ministral 3 8B",
+                "file":"m8.gguf","license":"Apache-2.0","min_ram_gb":12}]}"#,
+        );
+        std::fs::write(other.path().join("m8.gguf"), b"x").unwrap();
+        (main, small, other)
+    }
+
+    /// Scenario "Chọn mô hình đã cài" và "Mô hình đã chọn không chạy được trên máy".
+    #[tokio::test]
+    async fn uses_the_chosen_model_when_the_machine_can_run_it() {
+        let (main, small, other) = packages();
+        let ai = test_ai(
+            None,
+            Hardware {
+                ram_gb: 16,
+                vram_gb: 0,
+            },
+        );
+        ai.set_bundles(
+            Some(main.path().to_path_buf()),
+            vec![small.path().to_path_buf(), other.path().to_path_buf()],
+        );
+        let ids: Vec<_> = ai.models().into_iter().map(|m| m.id).collect();
+        assert_eq!(ids, ["qwen3.5-9b", "qwen3.5-4b", "ministral-3-8b"]);
+        let chosen = |ai: &LocalAi| ai.chosen().ok().map(|c| c.model.id);
+        assert_eq!(
+            chosen(&ai).as_deref(),
+            Some("qwen3.5-9b"),
+            "tự động: mô hình lớn nhất, bằng nhau thì mô hình mặc định"
+        );
+
+        ai.set_preferred(Some("ministral-3-8b".into()));
+        let c = ai.chosen().ok().unwrap();
+        assert_eq!(c.model.id, "ministral-3-8b");
+        assert_eq!(
+            c.runtime_dir,
+            main.path(),
+            "runtime luôn lấy từ gói Local AI"
+        );
+        assert_eq!(c.model_dir, other.path(), "mô hình lấy từ gói của nó");
+        assert_eq!(
+            ai.status(),
+            Status::Ready {
+                model: "Ministral 3 8B".into()
+            }
+        );
+
+        ai.set_preferred(Some("qwen3.5-4b".into()));
+        assert_eq!(chosen(&ai).as_deref(), Some("qwen3.5-4b"));
+
+        // Máy 8 GB RAM: chỉ chạy được Qwen3.5 4B; chọn Ministral thì dùng mô hình chạy được.
+        ai.set_preferred(Some("ministral-3-8b".into()));
+        ai.set_hardware(Hardware {
+            ram_gb: 8,
+            vram_gb: 0,
+        });
+        assert_eq!(chosen(&ai).as_deref(), Some("qwen3.5-4b"));
+        let fits: Vec<_> = ai.models().into_iter().map(|m| (m.id, m.fits)).collect();
+        assert!(fits.contains(&("ministral-3-8b".into(), false)));
+        assert!(fits.contains(&("qwen3.5-4b".into(), true)));
+
+        // Gỡ gói mô hình đã chọn: quay về chọn theo phần cứng.
+        ai.set_hardware(Hardware {
+            ram_gb: 16,
+            vram_gb: 0,
+        });
+        ai.set_bundles(
+            Some(main.path().to_path_buf()),
+            vec![small.path().to_path_buf()],
+        );
+        assert_eq!(chosen(&ai).as_deref(), Some("qwen3.5-9b"));
+        ai.set_preferred(None);
+        assert_eq!(ai.preferred(), None);
+    }
+
+    /// Scenario "Gói mô hình khi chưa cài Local AI": không có runtime thì chưa có AI tại chỗ.
+    #[tokio::test]
+    async fn model_packages_need_the_local_ai_runtime() {
+        let (_main, small, _other) = packages();
+        let ai = test_ai(
+            None,
+            Hardware {
+                ram_gb: 32,
+                vram_gb: 0,
+            },
+        );
+        ai.set_bundles(None, vec![small.path().to_path_buf()]);
+        assert_eq!(ai.status(), Status::NotInstalled);
+        assert!(ai.register("notes").is_none());
+        assert!(is_package("veco-local-ai"));
+        assert!(is_package("veco-local-ai-qwen3.5-4b"));
+        assert!(!is_package("vietcalendar"));
     }
 
     #[tokio::test]

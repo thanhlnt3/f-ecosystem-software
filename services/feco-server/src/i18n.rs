@@ -1514,7 +1514,7 @@ pub fn t(lang: Lang, key: &str) -> &'static str {
         "aipref.cloud" => ("Đám mây (mặc định)", "Cloud (default)"),
         "aipref.cloud_note" => ("Máy chủ V-Eco trả lời, dùng được trên mọi thiết bị. Câu hỏi và câu trả lời không được lưu.", "V-Eco's servers answer, on every device. Questions and answers are not stored."),
         "aipref.local" => ("Trên máy này", "On this computer"),
-        "aipref.local_note" => ("VietLauncher chạy mô hình trên máy tính của bạn (cần gói VietLauncher AI và 12 GB RAM). Câu hỏi không rời khỏi máy; app trên web và điện thoại không dùng được AI khi chọn mục này.", "VietLauncher runs the model on your computer (needs the VietLauncher AI package and 12 GB of RAM). Questions never leave the computer; apps on the web and on phones cannot use AI with this choice."),
+        "aipref.local_note" => ("VietLauncher chạy mô hình trên máy tính của bạn (cần gói Local AI và 12 GB RAM). Câu hỏi không rời khỏi máy; app trên web và điện thoại không dùng được AI khi chọn mục này.", "VietLauncher runs the model on your computer (needs the Local AI package and 12 GB of RAM). Questions never leave the computer; apps on the web and on phones cannot use AI with this choice."),
         "aipref.model" => ("Mô hình", "Model"),
         "aipref.save" => ("Lưu", "Save"),
         "aipref.saved" => ("Đã lưu nơi chạy AI.", "Saved where the AI runs."),

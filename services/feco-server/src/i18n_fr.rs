@@ -1327,7 +1327,7 @@ pub const FR: &[(&str, &str)] = &[
     ("aipref.cloud", "Cloud (par défaut)"),
     ("aipref.cloud_note", "Les serveurs V-Eco répondent, sur tous les appareils. Les questions et réponses ne sont pas conservées."),
     ("aipref.local", "Sur cet ordinateur"),
-    ("aipref.local_note", "VietLauncher exécute le modèle sur votre ordinateur (paquet VietLauncher AI et 12 Go de RAM requis). Les questions ne quittent pas l'ordinateur ; avec ce choix, les applis web et mobiles ne peuvent pas utiliser l'IA."),
+    ("aipref.local_note", "VietLauncher exécute le modèle sur votre ordinateur (paquet Local AI et 12 Go de RAM requis). Les questions ne quittent pas l'ordinateur ; avec ce choix, les applis web et mobiles ne peuvent pas utiliser l'IA."),
     ("aipref.model", "Modèle"),
     ("aipref.save", "Enregistrer"),
     ("aipref.saved", "Emplacement de l'IA enregistré."),
