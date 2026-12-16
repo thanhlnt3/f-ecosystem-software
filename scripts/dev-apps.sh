@@ -109,12 +109,18 @@ catalog_entry() {
   # Trường tùy chọn dựng trước: trong heredoc, dấu nháy bên trong ${VAR:+...} bị bash bỏ đi.
   [[ -n "$WEB_URL" ]] && extra+=",\"web_url\":$(json_str "$WEB_URL")"
   [[ -n "$ICON" ]] && extra+=",\"icon_file\":$(json_str "$(cygpath -m "$ICON" 2>/dev/null || echo "$ICON")")"
+  # Ảnh màn hình: SCREENSHOTS là các URL ảnh cách nhau bằng |, trang cửa hàng web hiện theo thứ tự.
+  local shots="" shot
+  if [[ -n "${SCREENSHOTS:-}" ]]; then
+    IFS='|' read -ra _shots <<< "$SCREENSHOTS"
+    for shot in "${_shots[@]}"; do shots+="${shots:+,}$(json_str "$shot")"; done
+  fi
   cat > "$json" <<EOF
 {"id":"$id","client_id":"$catalog_client","name":$(json_str "$name"),
  "developer":$(json_str "$developer"),"developer_verified":false,"first_party":false,
  "summary":$(json_str "$summary"),
  "description":$(json_str "${DESCRIPTION:-$summary}${source_url:+ Mã nguồn: $source_url}"),
- "category":"$category","price_vnd":0,"license":$(json_str "$license"),"screenshots":[]$extra}
+ "category":"$category","price_vnd":0,"license":$(json_str "$license"),"screenshots":[$shots]$extra}
 EOF
   catalog add-app "$json"
   catalog release "$id" "$version" "$plat" "$(wc -c < "$zipfile" | tr -d ' ')" "$zipname" \
@@ -226,17 +232,25 @@ ENVEOF
 vietpdf() {
   need_repo
   build
-  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.1.0}"
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.1}" client
   local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
   [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
+  # VietSoft AI (fsdk::ai): VietPDF đổi mã khởi chạy lấy phiên, scope ai; cổng 47281 riêng (QUESTIONS.md 192).
+  ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
+    \"response_types\":[\"code\"],\"scope\":\"openid offline_access ai\",
+    \"redirect_uris\":[\"http://127.0.0.1:47281/callback\"],\"token_endpoint_auth_method\":\"none\",
+    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietsoft.vn/privacy/vietpdf\",
+    \"metadata\":{\"developer\":\"Qaci-Vietsoft\",\"scopes\":{
+      \"ai\":{\"required\":false,\"purpose_vi\":\"Trợ lý AI trả lời câu hỏi về tài liệu bạn đang mở, chỉ gửi tối đa 5 trang liên quan\",\"purpose_en\":\"The AI assistant answers questions about the open document, sending at most 5 relevant pages\"}}}}"
+  client="$(cat "$DEV/$id-client-id")"
   ICON="$ROOT/assets/logos/vietpdf-128.png"
   WEBSITE="https://github.com/Qaci-Vietsoft/VietPDF"
-  DESCRIPTION="VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft, chạy offline: tìm tiếng Việt không dấu, chú thích và ký bằng chữ có dấu, điền biểu mẫu, sắp xếp trang, nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh, bảo vệ bằng mật khẩu AES-256. Dựng từ mã nguồn của pdfcraft (storytold/pdfcraft)."
-  FEATURES="Tìm tiếng Việt không dấu (gõ nguyen ra Nguyễn)|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh|Bảo vệ bằng mật khẩu AES-256|Giao diện tiếng Việt, chạy offline"
-  NOTES="Bản tích hợp đầu tiên với V-Eco: VietPDF 0.1.0 (WBS 4.2 đến 4.12), dựng từ mã nguồn tại commit ghim trong integrations/vietpdf."
-  publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" \
-    "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
-    "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
+  DESCRIPTION="VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft, chạy offline: tìm tiếng Việt không dấu, chú thích và ký bằng chữ có dấu, điền biểu mẫu, sắp xếp trang, nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh, bảo vệ bằng mật khẩu AES-256, JavaScript trong PDF tắt mặc định. Trợ lý AI hỏi đáp có trích dẫn trang: VietSoft AI bằng tài khoản VietSoft, hoặc khóa API Claude, OpenAI, Gemini của bạn."
+  FEATURES="Tìm tiếng Việt không dấu (gõ bach dang ra Bạch Đằng)|Trợ lý AI hỏi đáp tài liệu, trích dẫn số trang|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
+  local shots_base="${VIETPDF_SHOTS_BASE:-https://raw.githubusercontent.com/Qaci-Vietsoft/VietPDF/mvp-wave1/docs/store}"
+  local SCREENSHOTS="$shots_base/1-man-hinh-chinh.png|$shots_base/2-tim-khong-dau.png|$shots_base/3-tro-ly-ai.png|$shots_base/4-ky-ten.png|$shots_base/5-sap-xep-trang.png"
+  NOTES="VietPDF 0.2.1 (WBS 4.2 đến 4.18): Trợ lý AI (VietSoft AI hoặc khóa API của bạn), nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi mất chữ không dấu khi tìm trong một số PDF; dữ liệu trong thư mục của VietLauncher; giao diện không còn tên PdfCraft."
+  publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "$client"     "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI"     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "$client"
 }
 
 # Gói AI tại chỗ (spec local-ai): runtime llama-server và mô hình, dựng và sắp trong repo VietAI

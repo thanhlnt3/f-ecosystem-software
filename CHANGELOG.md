@@ -4,6 +4,7 @@
 
 Thay đổi OpenSpec `subapp-code-independence` (chủ dự án yêu cầu ngày 16/12/2026): app con trong Cửa hàng có mã độc lập với V-Eco.
 
+- **VietPDF 0.2.1** (16/12/2026): ghim commit `2a86fbe`; sửa theo rà soát (JavaScript tắt khi khởi động có test, dữ liệu trong `FECO_APP_DATA_DIR`, không còn "PdfCraft"); Trợ lý AI dùng VietSoft AI qua `fsdk::ai` (client OAuth scope `ai`, cổng 47281); 5 ảnh màn hình trên trang cửa hàng (`dev-apps.sh` nhận `SCREENSHOTS`).
 - **Bản vá Mentor sang repo riêng** `E:\F-Eco\Mentor-VEco` (git riêng, như VietAI): `mentor-gateway.patch`, `mentor-app.patch`, `tauri.feco.conf.json`, `build-desktop.sh` chuyển nguyên vẹn; `integrations/mentor/` chỉ còn commit ghim, gói desktop ghim mã băm, `fetch-desktop.sh`, cấu hình quét và tài liệu.
 - **CI chỉ cho V-Eco**: bỏ job dựng app con `binhai-office`, `vietpdf`, `mentor-desktop`; job `integration-scan` vẫn quét mọi app con ở commit ghim. Job `spec` chạy thêm `scripts/check-integrations.sh`: `integrations/` chỉ có tài liệu, script, cấu hình và tệp ghim.
 - **Bản phát hành không kèm Mentor**: bỏ job `mentor` của `release.yml`; gói desktop Mentor đến người dùng qua Cửa hàng. Kiểm BinhAI Office trùng bản của tác giả vẫn chạy khi `scripts/dev-apps.sh binhai`.
