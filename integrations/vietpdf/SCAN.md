@@ -4,14 +4,14 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 
 - **Ngày quét**: 17/12/2026 (VietPDF 0.2.2; lần đầu 14/12/2026 ở commit `8ede511`)
 - **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, nhánh `mvp-wave1`
-- **Commit**: `393497d49494c584a28c318c3c167dd4d0eb64d7`
+- **Commit**: `bef4b52239bc58e17407de891a4e63579c60b16d`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 393497d49494c584a28c318c3c167dd4d0eb64d7 integrations/vietpdf/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF bef4b52239bc58e17407de891a4e63579c60b16d integrations/vietpdf/scan-allow.toml
   ```
 
-- **Phạm vi**: 1.734 tệp, 835 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
+- **Phạm vi**: 1.741 tệp, 835 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
 
 ## Số phát hiện
 
