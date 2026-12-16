@@ -16,7 +16,7 @@ VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
 | Phần | Repo | Nhánh | Commit đã dùng |
 |---|---|---|---|
-| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `2a86fbe6fe2c5ffe04acde231f4dc407b2e18be0` |
+| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `1c56d20e4be3172a49701d489ed9f4a9bafeefd2` |
 
 - Font chữ Hán, Nhật, Hàn, Thái, Ả Rập lấy từ https://github.com/storytold/craft-fonts tại commit
   `b076417b5880bd4154bd22f00695b1d28c6bea83` (commit upstream pdfcraft ghim).

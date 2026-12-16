@@ -4,11 +4,11 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 
 - **Ngày quét**: 16/12/2026 (VietPDF 0.2.1; lần đầu 14/12/2026 ở commit `8ede511`)
 - **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, nhánh `mvp-wave1`
-- **Commit**: `2a86fbe6fe2c5ffe04acde231f4dc407b2e18be0`
+- **Commit**: `1c56d20e4be3172a49701d489ed9f4a9bafeefd2`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 2a86fbe6fe2c5ffe04acde231f4dc407b2e18be0 integrations/vietpdf/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 1c56d20e4be3172a49701d489ed9f4a9bafeefd2 integrations/vietpdf/scan-allow.toml
   ```
 
 - **Phạm vi**: 1.731 tệp, 835 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
@@ -66,7 +66,7 @@ Các thư viện này đến từ pdfcraft (upstream) và thư viện phụ thu�
 
 ### Cần VietPDF sửa (đã báo, xem QUESTIONS.md 170–172)
 
-Trả lời của Viện QACI (16/12/2026, VietPDF 0.2.1, commit `2a86fbe`):
+Trả lời của Viện QACI (16/12/2026, VietPDF 0.2.1, commit `1c56d20`):
 
 - **JavaScript**: app desktop tắt JavaScript và XFA ngay khi khởi động từ commit `1ff78b7` (10/12/2026,
   trước bản ghim đầu `8ede511`); giá trị mặc định ở engine (`Session::js_off`) chỉ dùng cho CLI và
