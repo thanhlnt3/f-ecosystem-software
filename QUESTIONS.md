@@ -737,8 +737,21 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 
 ## Tích hợp app VietSoft vào Cửa hàng (16/12/2026)
 
-185. **VietBrowser chưa có mã nguồn.** Nhánh `main` của Qaci-Vietsoft/VietBrowser chỉ có README; bản phát hành thử chỉ
+185. **VietBrowser chưa tích hợp.** Nhánh `main` của Qaci-Vietsoft/VietBrowser chỉ có README; bản phát hành thử chỉ
      có tệp chạy. V-Eco chỉ dựng app từ mã nguồn đã quét, nên chưa tích hợp. Khi nào nhóm VietBrowser đẩy mã nguồn?
+     **Cập nhật 16/12/2026 (chủ dự án chọn chưa tích hợp):** mã nguồn đã có ở nhánh `chromium-fork-foundation`, tag
+     `v0.1.0-dev.20261215` (commit `61f80fe`): fork Chromium 156.0.8078.149 gồm bản vá, mã C++ riêng, branding, script.
+     - Quét ở commit đó (`.dev/scans/VietBrowser-61f80fea…/scan-report.md`): critical 10, high 33. Một critical là
+       khóa `CRUX_API_KEY` công khai của Chromium nằm ở dòng bị **xóa** trong `fork/patches/0007-…`, không phải khóa
+       của VietBrowser; chín critical và mọi high là Pillow 12.3.0 trong `fork/scripts/requirements-brand.txt`, chỉ
+       dùng khi dựng branding, không vào trình duyệt. Quét chỉ gồm mã của VietBrowser, không gồm Chromium.
+     - Không dựng được trên máy dev: cần Linux, Docker, khoảng 30 GB RAM, hơn 100 GB đĩa, khoảng 2 giờ trên 24 lõi.
+     - Bản phát hành duy nhất là bộ cài `VietBrowser-0.1.0-dev-Setup-x64.exe` (163 MB, chưa ký số; SHA-256
+       `1620cf7b…0581` khớp mã băm GitHub công bố, nhưng `HUONG-DAN-CAI-DAT.txt` ghi mã khác, `83F02DDC…D385`). Tác giả
+       ghi đây là bản thử, không đưa cho người dùng thật. Bộ cài cài vào `%LOCALAPPDATA%\Chromium\Application`
+       (chung với Chromium), nhà phát hành "The Chromium Authors", nên VietLauncher không quản lý được cài, cập nhật, gỡ.
+     Có đề nghị nhóm VietBrowser phát hành gói ZIP chạy tại chỗ cho Windows (như VietMail), đổi thư mục cài và tên nhà
+     phát hành, nâng Pillow ≥ 13.0.0 và sửa mã băm trong hướng dẫn cài không?
 186. **Giấy phép VietWord, VietMeet, VietMail.** VietWord và VietMeet chưa có giấy phép (VietWord ghi "chưa quyết định,
      Q4"); VietMail ghi `Proprietary` trong `f-app.toml`. Theo QUESTIONS.md 157, mã của công ty được đưa vào đề xuất
      tích hợp, nên ba app này chỉ ở kho dev. Trước khi phát hành thật, chọn giấy phép nào cho từng app?
