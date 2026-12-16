@@ -1,28 +1,35 @@
-# Tích hợp VietMail với V-Eco
+# VietMail cho VietLauncher
 
-VietMail là ứng dụng email desktop thuần Rust cho Windows: Gmail, IMAP/SMTP và JMAP, đọc và soạn ngoại tuyến, đồng bộ hai chiều, tìm tiếng Việt không dấu, cảnh báo lừa đảo và tệp đính kèm nguy hiểm.
+VietMail là ứng dụng thư điện tử trên Windows x64. [Bản thử nghiệm v0.1.0](https://github.com/Qaci-Vietsoft/VietMail/releases/tag/v0.1.0) hỗ trợ IMAP/SMTP, soạn thư ngoại tuyến, tìm kiếm tiếng Việt không dấu và hoàn tác gửi trong 5 giây.
 
-## Mã nguồn
+## Thử trên máy phát triển
 
-| Phần | Repo | Tag | Commit đã dùng |
-|---|---|---|---|
-| App desktop (`crates/ui-egui`, tệp `vietmail-desktop`) | https://github.com/Qaci-Vietsoft/VietMail | `v0.1.0` | `89352815af38408c4035a3361f46d89e5dafcd8e` |
-
-Đăng nhập bằng V-Eco: VietMail đọc `FECO_LAUNCH_CODE`, `FECO_CLIENT_ID`, `FECO_ISSUER_URL`, `FECO_SERVER_URL`, `FECO_APP_DATA_DIR` (`crates/host/src/feco.rs`); mở trực tiếp thì dùng PKCE với redirect `http://127.0.0.1:47280/callback`, scope `openid offline_access profile`. `scripts/dev-apps.sh vietmail` tạo client OAuth công khai với redirect và scope đó (thêm `email` tùy chọn như `f-app.toml`).
-
-## Dựng gói
-
-V-Eco tự dựng gói từ mã nguồn (Rust stable, Git Bash trên Windows):
+Trong Git Bash ở gốc kho V-Eco, dùng Rust, Git, curl và Python 3. Để chỉ quét [mã nguồn](https://github.com/Qaci-Vietsoft/VietMail/tree/89352815af38408c4035a3361f46d89e5dafcd8e) và kiểm tra ZIP, chạy
 
 ```bash
-integrations/vietmail/build.sh
+integrations/vietmail/fetch-desktop.sh
+```
+
+Script đọc [DESKTOP_PACKAGE](DESKTOP_PACKAGE), quét commit, tải ZIP từ GitHub Release rồi kiểm tra SHA-256, danh sách tệp và CRC. Gói hợp lệ nằm ở `$FECO_EXT_DIR/vietmail/`, mặc định là `~/.feco-dev-ext/vietmail/`. Xem [kết quả quét](SCAN.md) và [giấy phép](NOTICE.md).
+
+Khi Hydra và PostgreSQL đang chạy và đã khởi tạo kho TUF bằng `scripts/dev-launcher.sh setup`, chạy
+
+```bash
 scripts/dev-apps.sh vietmail
 ```
 
-`build.sh` lấy repo ở đúng commit trên vào `$FECO_EXT_DIR/vietmail/src` (mặc định `~/.feco-dev-ext`; đặt `VIETMAIL_SRC` để dùng bản checkout có sẵn), chạy `cargo build --release --locked -p vietmail-ui-egui --bin vietmail-desktop`, không nhúng khóa Google hay Gemini, rồi sắp gói vào `$FECO_EXT_DIR/vietmail/pkg` cùng `licenses/` và `SOURCE.txt`. Hàm dùng chung ở `integrations/lib.sh`. `scripts/dev-apps.sh vietmail` ký gói vào kho TUF dev và ghi danh mục V-Store.
+Lệnh tự chạy bước kiểm tra ZIP, đăng ký client OAuth công khai, ký metadata TUF cho ZIP gốc và ghi danh mục dev. Tệp khởi chạy là `vietmail-desktop.exe`. Bản này chưa có chữ ký Authenticode nên chỉ dùng để thử trên môi trường dev.
 
-## Lưu ý
+## Kiểm tra từ Launcher
 
-- Giấy phép `Proprietary`: mã của công ty (QUESTIONS.md 157 cho phép đưa vào đề xuất tích hợp). Chưa phát hành ra ngoài kho dev cho tới khi chủ dự án duyệt (QUESTIONS.md).
-- Chưa có biểu tượng app được duyệt (README của VietMail); danh mục dùng biểu tượng mặc định.
-- VietMail không cần máy chủ riêng; người dùng thêm hộp thư IMAP/SMTP hoặc JMAP của mình.
+1. Cài VietMail từ danh mục dev. Mở ứng dụng và kiểm tra phiên VietSoft. VietMail đổi mã khởi chạy qua PKCE với địa chỉ chuyển hướng `http://127.0.0.1:47280/callback`. Theo [manifest](https://github.com/Qaci-Vietsoft/VietMail/blob/89352815af38408c4035a3361f46d89e5dafcd8e/f-app.toml), quyền hồ sơ là bắt buộc, email là tùy chọn.
+2. Chọn **Xem thử hộp thư mẫu** để đọc và soạn thư ngoại tuyến. Phiên VietSoft không cấp quyền đọc hộp thư Gmail. Để thử Gmail, thêm tài khoản thử với mật khẩu ứng dụng Google.
+3. Đóng và mở lại từ Launcher. Kiểm tra thư và nháp trong cùng hồ sơ `FECO_APP_DATA_DIR`. Khi nâng cấp, kiểm tra lại hồ sơ này. Với Gmail, kiểm tra sau gửi và đồng bộ chỉ còn một thư đã gửi và không còn nháp tương ứng.
+
+Khi cập nhật, đối chiếu tag với commit, URL và SHA-256 trong DESKTOP_PACKAGE. Đọc lại ngoại lệ quét trước khi thay commit. Dùng số phiên bản mới cho mỗi ZIP mới.
+
+## Ghi chú của V-Eco
+
+- V-Eco không dựng VietMail: chỉ ghim phiên bản, commit và SHA-256 của ZIP phát hành, quét mã nguồn ở commit đó và ký nguyên ZIP vào kho (thay đổi `subapp-code-independence`). Ngày 16/12/2026, ZIP v0.1.0 khớp SHA-256 đã ghim; `vietmail-desktop.exe` dùng C runtime tĩnh (không cần `vcruntime140.dll`).
+- VietMail và VietCalendar cùng dùng redirect `http://127.0.0.1:47280/callback` (QUESTIONS.md 192).
+- ZIP chưa có danh sách giấy phép của thư viện Rust đi kèm (QUESTIONS.md 196).

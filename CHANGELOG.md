@@ -8,6 +8,7 @@ Thay đổi OpenSpec `subapp-code-independence` (chủ dự án yêu cầu ngày
 - **CI chỉ cho V-Eco**: bỏ job dựng app con `binhai-office`, `vietpdf`, `mentor-desktop`; job `integration-scan` vẫn quét mọi app con ở commit ghim. Job `spec` chạy thêm `scripts/check-integrations.sh`: `integrations/` chỉ có tài liệu, script, cấu hình và tệp ghim.
 - **Bản phát hành không kèm Mentor**: bỏ job `mentor` của `release.yml`; gói desktop Mentor đến người dùng qua Cửa hàng. Kiểm BinhAI Office trùng bản của tác giả vẫn chạy khi `scripts/dev-apps.sh binhai`.
 - VietBuilder (`clients/f-builder`) là công cụ của nền tảng, không phải app con: giữ trong repo.
+- **VietMail theo PR #5** (Tensh1210): dùng nguyên ZIP phát hành v0.1.0 của tác giả, ghim SHA-256 trong `integrations/vietmail/DESKTOP_PACKAGE`; `fetch-desktop.sh` quét mã nguồn ở commit ghim, tải và kiểm ZIP (mã băm, đúng bốn tệp, CRC); `scripts/dev-apps.sh vietmail` ký nguyên ZIP vào kho. Bỏ `integrations/vietmail/build.sh`: V-Eco không dựng VietMail. Bản 0.1.0 dựng từ mã nguồn trước đó đã gỡ khỏi kho dev (không thu hồi).
 
 Thay đổi OpenSpec `ai-cloud-or-local` (chủ dự án yêu cầu ngày 16/12/2026): người dùng chọn AI chạy trên đám mây hay trên máy, mặc định đám mây; mọi app con dùng cùng một mô hình theo lựa chọn đó.
 

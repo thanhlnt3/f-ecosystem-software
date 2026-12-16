@@ -14,9 +14,10 @@
 #   scripts/dev-apps.sh local-ai    # gói AI tại chỗ veco-local-ai (repo VietAI ở E:/F-Eco/VietAI)
 #   scripts/dev-apps.sh vietcalendar # app desktop VietCalendar (gói dựng bằng
 #                                   # integrations/vietcalendar/build.sh)
+#   scripts/dev-apps.sh vietmail    # VietMail: ZIP phát hành của tác giả ghim SHA-256 (PR #5), quét
+#                                   # nguồn, ký nguyên ZIP; client OAuth công khai
 #   scripts/dev-apps.sh vietslide   # app VietSoft dựng bằng integrations/<app>/build.sh: VietSlide,
-#   scripts/dev-apps.sh vietmail    # VietMail (đăng nhập V-Eco, client OAuth công khai), VietMeet,
-#   scripts/dev-apps.sh vietmeet    # VietNotion, VietCell, VietWord
+#   scripts/dev-apps.sh vietmeet    # VietMeet, VietNotion, VietCell, VietWord
 #   scripts/dev-apps.sh vietnotion
 #   scripts/dev-apps.sh vietcell
 #   scripts/dev-apps.sh vietword
@@ -56,12 +57,12 @@ json_str() { "$PY" -I -c 'import json,sys; print(json.dumps(sys.argv[1], ensure_
 # thì app là app web: target nền tảng `web`, launcher mở địa chỉ này bằng trình duyệt.
 DESCRIPTION="" FEATURES="" WEBSITE="" NOTES="" ICON="" WEB_URL=""
 
-# publish_app ID TÊN VERSION THƯ-MỤC-GÓI FILE-CHẠY CLIENT-ID-TUF SUMMARY CATEGORY DEVELOPER LICENSE \
-#             SOURCE TERMINAL CATALOG-CLIENT-ID
+# publish_app ID TÊN VERSION THƯ-MỤC-HOẶC-ZIP FILE-CHẠY CLIENT-ID-TUF SUMMARY CATEGORY DEVELOPER LICENSE \
+#             SOURCE TERMINAL CATALOG-CLIENT-ID [SHA256-ZIP]
 publish_app() {
   local id="$1" name="$2" version="$3" pkg="$4" entry="$5" tuf_client="$6" summary="$7"
   local category="$8" developer="$9" license="${10}" source_url="${11}" terminal="${12}"
-  local catalog_client="${13}"
+  local catalog_client="${13}" zip_sha="${14:-}"
   local plat zipname zipfile
   plat="$(platform)"
   [[ -n "$WEB_URL" ]] && plat=web
@@ -70,13 +71,22 @@ publish_app() {
   # Mỗi phiên bản chỉ ký một lần: chạy lại script thì không ký lại phiên bản đã có trong kho
   # TUF, nhưng vẫn ghi danh mục (để chạy lại được khi lần trước PostgreSQL chưa chạy).
   if grep -qs "\"$zipname\"" "$REPO"/metadata/*targets.json && [[ -f "$zipfile" ]]; then
+    if [[ -n "$zip_sha" ]]; then
+      verify_zip "$zipfile" "$zip_sha"
+    fi
     echo "$id $version đã có trong kho TUF, chỉ ghi danh mục" >&2
     catalog_entry
     return 0
   fi
   mkdir -p "$DEV/uploads"
   rm -f "$zipfile"
-  zip_dir "$pkg" "$zipfile"
+  if [[ -n "$zip_sha" ]]; then
+    # Giữ nguyên SHA-256 của gói phát hành đã kiểm tra.
+    cp "$pkg" "$zipfile"
+    verify_zip "$zipfile" "$zip_sha"
+  else
+    zip_dir "$pkg" "$zipfile"
+  fi
   local args=(publish --repo "$REPO" --file "$zipfile" --name "$zipname" --app "$id" --version "$version"
     --platform "$plat" --title "$name" --entry "$entry" --summary "$summary" --category "$category"
     --developer "$developer" --license "$license" --sign "$(RELEASE_KEYS)")
@@ -317,24 +327,6 @@ vietslide() {
     "Soạn và trình chiếu bài thuyết trình tiếng Việt." "MIT OR Apache-2.0"
 }
 
-vietmail() {
-  need_repo
-  build
-  local id=vietmail
-  ensure_client "$id-client-id" "{\"client_name\":\"VietMail\",\"grant_types\":[\"authorization_code\",\"refresh_token\"],
-    \"response_types\":[\"code\"],\"scope\":\"openid offline_access profile email\",
-    \"redirect_uris\":[\"http://127.0.0.1:47280/callback\"],\"token_endpoint_auth_method\":\"none\",
-    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietsoft.vn/privacy/vietmail\",
-    \"metadata\":{\"developer\":\"Viện QACI (VietSoft)\",\"scopes\":{
-      \"profile\":{\"required\":true,\"purpose_vi\":\"Hiển thị tên tài khoản V-Eco của bạn trong VietMail\",\"purpose_en\":\"Show your V-Eco account name in VietMail\"},
-      \"email\":{\"required\":false,\"purpose_vi\":\"Gợi ý địa chỉ email khi thêm hộp thư\",\"purpose_en\":\"Suggest your email address when adding a mailbox\"}}}}"
-  DESCRIPTION="VietMail là ứng dụng email desktop thuần Rust cho Windows: Gmail, IMAP/SMTP và JMAP, đọc và soạn ngoại tuyến, đồng bộ hai chiều, tìm tiếng Việt không dấu, cảnh báo lừa đảo và tệp đính kèm nguy hiểm. Đăng nhập bằng tài khoản V-Eco khi mở từ VietLauncher."
-  FEATURES="Gmail, IMAP/SMTP, JMAP|Đọc và soạn ngoại tuyến, đồng bộ hai chiều|Tìm tiếng Việt không dấu|Cảnh báo lừa đảo và tệp đính kèm nguy hiểm|Đăng nhập bằng tài khoản V-Eco"
-  NOTES="Bản 0.1.0 dựng từ mã nguồn cho VietLauncher."
-  vietsoft_app "$id" VietMail "${VIETMAIL_VERSION:-0.1.0}" vietmail-desktop.exe \
-    "Email desktop tiếng Việt: Gmail, IMAP/SMTP, JMAP." "Proprietary" "$(cat "$DEV/$id-client-id")"
-}
-
 vietmeet() {
   # libwebrtc dựng sẵn của LiveKit có FFmpeg (LGPL-2.1+) liên kết tĩnh: ngoại lệ đã duyệt (QUESTIONS.md 193,
   # third_party/license-exceptions.toml). Biến xác nhận tránh phát hành nhầm khi đổi bản libwebrtc.
@@ -454,6 +446,38 @@ mentor() {
   FECO_CLIENT_ID=$client
   FECO_CLIENT_SECRET=<nội dung tệp $secret_file>
 ENVEOF
+}
+
+verify_zip() {
+  local actual
+  actual="$(sha256sum "$1" | cut -c1-64)"
+  [[ "$actual" == "$2" ]] || { echo "Sai SHA-256: $1" >&2; exit 1; }
+}
+
+vietmail() {
+  [[ "$(platform)" == windows-x64 ]] || { echo "VietMail 0.1.0 chỉ hỗ trợ Windows x64" >&2; exit 1; }
+  need_repo
+  local id=vietmail name="VietMail" version pkg client sha
+  sha="$(sed -n 's/^sha256=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
+  version="$(sed -n 's/^version=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
+  pkg="$EXT/vietmail/vietmail-$version-windows-x64.zip"
+  "$ROOT/integrations/vietmail/fetch-desktop.sh" "$EXT/vietmail"
+  build
+  ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
+    \"response_types\":[\"code\"],\"scope\":\"openid offline_access profile email\",
+    \"redirect_uris\":[\"http://127.0.0.1:47280/callback\"],\"token_endpoint_auth_method\":\"none\",
+    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietsoft.vn/privacy/vietmail\",
+    \"metadata\":{\"developer\":\"Qaci-Vietsoft\",\"scopes\":{
+      \"profile\":{\"required\":true,\"purpose_vi\":\"Hiển thị tên tài khoản VietSoft của bạn trong VietMail\",\"purpose_en\":\"Display your VietSoft account name in VietMail\"},
+      \"email\":{\"required\":false,\"purpose_vi\":\"Gợi ý địa chỉ email VietSoft khi thiết lập hộp thư\",\"purpose_en\":\"Suggest your VietSoft email address when setting up a mailbox\"}}}}"
+  client="$(cat "$DEV/$id-client-id")"
+  WEBSITE="https://github.com/Qaci-Vietsoft/VietMail"
+  DESCRIPTION="VietMail hỗ trợ đọc và soạn thư ngoại tuyến trên Windows. Kết nối Gmail bằng mật khẩu ứng dụng hoặc mở hộp thư mẫu để thử."
+  FEATURES="Đồng bộ IMAP/SMTP|Tự lưu nháp|Hoàn tác gửi trong 5 giây|Tìm tiếng Việt không dấu"
+  NOTES="Bản thử nghiệm Windows x64 chưa ký Authenticode. Tài khoản VietSoft và hộp thư được kết nối riêng."
+  publish_app "$id" "$name" "$version" "$pkg" "vietmail-desktop.exe" "$client" \
+    "Ứng dụng thư điện tử cho Windows, hỗ trợ Gmail và IMAP/SMTP." productivity \
+    "Qaci-Vietsoft" "Proprietary" "$WEBSITE" "false" "$client" "$sha"
 }
 
 case "${1:-}" in

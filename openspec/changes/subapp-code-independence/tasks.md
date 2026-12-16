@@ -22,3 +22,8 @@
 
 - [x] 4.1 README (Việt, Anh) mục cấu trúc repo và Mentor, CHANGELOG, QUESTIONS.md 194, 195; xác minh bằng `python -I scripts/check-docs-i18n.py` và `openspec validate subapp-code-independence --strict`
   - Đã xác minh 16/12/2026: 8 cặp tài liệu đủ phần; change hợp lệ.
+
+## 5. VietMail theo PR #5
+
+- [x] 5.1 Gộp PR #5 (VietMail v0.1.0 từ ZIP phát hành ghim SHA-256) thay cho bản V-Eco dựng từ mã nguồn: bỏ `integrations/vietmail/build.sh`, giữ `DESKTOP_PACKAGE`, `fetch-desktop.sh`, cấu hình quét; gỡ bản 0.1.0 tự dựng khỏi kho dev rồi ký ZIP của tác giả; xác minh bằng scenario "Thư mục tích hợp hợp lệ" và mã băm
+  - Đã xác minh 16/12/2026: `scripts/dev-apps.sh vietmail` quét `Qaci-Vietsoft/VietMail@8935281` (critical 0, high 0, medium 9, cho phép 1), tải ZIP, ký `vietmail-0.1.0-windows-x64.zip`; SHA-256 của tệp đã ký bằng `b5f5b060…ef8b` trong `DESKTOP_PACKAGE`; `/store/vietmail` trả 200; `dumpbin /dependents` cho thấy `vietmail-desktop.exe` không cần `vcruntime140.dll`. `veco-tuf remove --app vietmail` gỡ bản tự dựng trước đó (không thu hồi). Chưa mở VietMail từ VietLauncher.

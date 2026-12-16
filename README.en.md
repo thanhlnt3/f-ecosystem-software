@@ -519,7 +519,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
 
     Click **Sync**, then in the Store choose VietPDF → **Install** → **Open**. Security scan and licenses: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). On Windows, if the user folder name contains `'` or a space, set `FECO_EXT_DIR=D:/...` (see [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
 19. **Messages**: the sidebar has a "Messages" item with the unread count (refreshed every 60 seconds). The Messages page lists conversations and shows the thread; type and click **Send** or press Ctrl+Enter. While a conversation is open, the launcher checks for new messages every 5 seconds. Attachments are sent on the web only; scanned, clean files open in the browser. The mobile VietLauncher has a "Messages" tab (six tabs).
-20. **Other VietSoft apps** (Windows x64, QACI Institute): V-Eco builds them from source at the commit pinned in `integrations/<app>/README.md`; shared helpers live in `integrations/lib.sh`:
+20. **Other VietSoft apps** (Windows x64, QACI Institute): V-Eco builds them from source at the commit pinned in `integrations/<app>/README.md`; shared helpers live in `integrations/lib.sh`. VietMail is the exception: it uses the author's release ZIP unchanged, with its SHA-256 pinned in `integrations/vietmail/DESKTOP_PACKAGE` (PR #5); V-Eco does not build VietMail:
 
     | App | What it does | License | V-Eco sign-in |
     |---|---|---|---|
@@ -532,7 +532,8 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
     | VietWord | .docx word processor | none yet | not yet |
 
     ```bash
-    integrations/vietslide/build.sh && scripts/dev-apps.sh vietslide    # likewise: vietmail, vietnotion, vietword, vietcalendar
+    integrations/vietslide/build.sh && scripts/dev-apps.sh vietslide    # likewise: vietnotion, vietword, vietcalendar
+    scripts/dev-apps.sh vietmail    # scan the source, download the release ZIP, check SHA-256, sign the ZIP as is
     RUSTUP_TOOLCHAIN=1.100.1 integrations/vietcell/build.sh && scripts/dev-apps.sh vietcell
     ```
 

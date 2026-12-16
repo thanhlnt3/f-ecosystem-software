@@ -1,8 +1,5 @@
-# Phát hiện của veco-codescan đã xem xét và cho phép cho VietMail (Qaci-Vietsoft/VietMail).
-# Mỗi mục ghi rõ lý do; chỉ thêm sau khi đã đọc báo cáo trong .dev/scans/ (xem SCAN.md).
-
 [[allow]]
 rule = "secret.assignment"
 path = "crates/ui-egui/src/ai.rs"
 contains = "(secret)"
-reason = "Khóa giả \"sk-t…\" trong test a_key_goes_to_the_official_endpoint_and_is_never_printed (mod tests, #[cfg(test)]): kiểm tra khóa không bao giờ hiện trong Debug. Không phải khóa thật, không vào bản dựng release."
+reason = "VietMail 8935281, dòng 844 trong #[test] a_key_goes_to_the_official_endpoint_and_is_never_printed dùng chuỗi mẫu để kiểm tra Debug che khóa. Xem lại khi đổi commit."

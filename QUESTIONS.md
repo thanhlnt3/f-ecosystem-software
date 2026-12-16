@@ -781,3 +781,6 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 195. **Bản phát hành V-Eco không còn gói Mentor.** Từ bản kế tiếp, `mentor-*-windows-x64.zip` không đính kèm bản
      phát hành V-Eco; người dùng cài Mentor từ Cửa hàng. Có cần ghi chú riêng cho người dùng đã quen tải từ trang
      phát hành không?
+196. **Ghi công thư viện trong gói VietMail.** ZIP phát hành VietMail v0.1.0 chỉ có ba tệp chạy và giấy phép
+     phông OFL, không có danh sách giấy phép của các crate Rust liên kết tĩnh (MIT, Apache-2.0...). Có đề nghị nhóm
+     VietMail đưa `THIRD_PARTY_NOTICES` vào ZIP từ bản sau không?

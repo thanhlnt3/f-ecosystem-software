@@ -518,7 +518,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 
     Bấm **Đồng bộ**, rồi trong Cửa hàng chọn VietPDF → **Cài** → **Mở**. Quét bảo mật và giấy phép: [integrations/vietpdf/SCAN.md](integrations/vietpdf/SCAN.md), [integrations/vietpdf/NOTICE.md](integrations/vietpdf/NOTICE.md). Trên Windows, nếu tên thư mục người dùng có `'` hoặc dấu cách, đặt `FECO_EXT_DIR=D:/...` (xem [integrations/vietpdf/README.md](integrations/vietpdf/README.md)).
 19. **Tin nhắn**: thanh bên có mục "Tin nhắn" kèm số tin chưa đọc (cập nhật mỗi 60 giây). Trang Tin nhắn có danh sách hội thoại và luồng tin; gõ rồi bấm **Gửi** hoặc Ctrl+Enter. Khi đang mở một hội thoại, launcher hỏi tin mới mỗi 5 giây. Tệp đính kèm chỉ gửi trên web; tệp đã quét sạch mở bằng trình duyệt. VietLauncher di động có tab "Tin nhắn" (sáu tab).
-20. **App VietSoft khác** (Windows x64, Viện QACI): V-Eco dựng từ mã nguồn tại commit ghim trong `integrations/<app>/README.md`, hàm dùng chung ở `integrations/lib.sh`:
+20. **App VietSoft khác** (Windows x64, Viện QACI): V-Eco dựng từ mã nguồn tại commit ghim trong `integrations/<app>/README.md`, hàm dùng chung ở `integrations/lib.sh`. Riêng VietMail dùng nguyên ZIP phát hành của tác giả, ghim SHA-256 trong `integrations/vietmail/DESKTOP_PACKAGE` (PR #5); V-Eco không dựng VietMail:
 
     | App | Việc chính | Giấy phép | Đăng nhập V-Eco |
     |---|---|---|---|
@@ -531,7 +531,8 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
     | VietWord | Soạn thảo văn bản .docx | chưa có | chưa |
 
     ```bash
-    integrations/vietslide/build.sh && scripts/dev-apps.sh vietslide    # tương tự: vietmail, vietnotion, vietword, vietcalendar
+    integrations/vietslide/build.sh && scripts/dev-apps.sh vietslide    # tương tự: vietnotion, vietword, vietcalendar
+    scripts/dev-apps.sh vietmail    # quét mã nguồn, tải ZIP phát hành, kiểm SHA-256, ký nguyên ZIP
     RUSTUP_TOOLCHAIN=1.100.1 integrations/vietcell/build.sh && scripts/dev-apps.sh vietcell
     ```
 
