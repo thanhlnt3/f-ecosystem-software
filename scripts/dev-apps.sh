@@ -384,8 +384,8 @@ vietnotion() {
   build
   DESCRIPTION="VietNotion là không gian làm việc tri thức tiếng Việt: ghi chú theo khối, bảng dữ liệu, tìm kiếm không dấu, trợ lý AI che thông tin định danh. Bản máy tính mở VietNotion trong cửa sổ riêng (cần mạng và WebView2)."
   FEATURES="Ghi chú theo khối|Bảng dữ liệu|Tìm kiếm tiếng Việt không dấu|Trợ lý AI che thông tin định danh"
-  NOTES="Bản 1.0.0 dựng từ mã nguồn cho VietLauncher."
-  vietsoft_app vietnotion VietNotion "${VIETNOTION_VERSION:-1.0.0}" vietnotion-desktop.exe \
+  NOTES="Bản 1.3.0: bảng vẽ toàn màn hình có viết tay, trang giới thiệu và trang đăng nhập riêng. Dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietnotion VietNotion "${VIETNOTION_VERSION:-1.3.0}" vietnotion-desktop.exe \
     "Ghi chú và không gian làm việc tri thức tiếng Việt." "MIT"
 }
 

@@ -6,7 +6,7 @@ VietNotion là không gian làm việc tri thức tiếng Việt (ghi chú theo 
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop (`desktop/src-tauri`, Tauri 2) | https://github.com/Qaci-Vietsoft/VietNotion | `VietNotion-v1.0` | `275495812f7555aad296e0c8dbbdece83227a96b` |
+| App desktop (`desktop/src-tauri`, Tauri 2) | https://github.com/Qaci-Vietsoft/VietNotion | `VietNotion-v1.3` | `a26ff6421690fb523128bf283930c6a2d6a3e138` |
 
 Chưa đăng nhập bằng V-Eco: cửa sổ mở `https://vietnotion-qaci.pages.dev`, đăng nhập bằng Google hoặc email của VietNotion. Cần mạng và WebView2 Runtime.
 
@@ -23,5 +23,5 @@ scripts/dev-apps.sh vietnotion
 
 ## Lưu ý
 
-- `f-app.toml` của VietNotion (`desktop/f-app.toml`): id `vietnotion`, 1.0.0, MIT, quyền mạng và thư mục Tài liệu, Tải xuống.
+- `f-app.toml` của VietNotion (`desktop/f-app.toml`): id `vietnotion`, 1.3.0, MIT, quyền mạng và thư mục Tài liệu, Tải xuống.
 - App không chạy ngoại tuyến: nội dung là trang web do VietNotion vận hành.

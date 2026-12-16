@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+PR #3 (tuananhpham-ad): **VietNotion lên 1.3** (`integrations/vietnotion` ghim tag `VietNotion-v1.3`, commit `a26ff642`): bảng vẽ toàn màn hình có viết tay, trang giới thiệu và trang đăng nhập riêng; không đổi thư viện, quét lại cùng số phát hiện đã cho phép.
+
 Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
 
 - **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.
