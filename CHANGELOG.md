@@ -2,6 +2,13 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `subapp-code-independence` (chủ dự án yêu cầu ngày 16/12/2026): app con trong Cửa hàng có mã độc lập với V-Eco.
+
+- **Bản vá Mentor sang repo riêng** `E:\F-Eco\Mentor-VEco` (git riêng, như VietAI): `mentor-gateway.patch`, `mentor-app.patch`, `tauri.feco.conf.json`, `build-desktop.sh` chuyển nguyên vẹn; `integrations/mentor/` chỉ còn commit ghim, gói desktop ghim mã băm, `fetch-desktop.sh`, cấu hình quét và tài liệu.
+- **CI chỉ cho V-Eco**: bỏ job dựng app con `binhai-office`, `vietpdf`, `mentor-desktop`; job `integration-scan` vẫn quét mọi app con ở commit ghim. Job `spec` chạy thêm `scripts/check-integrations.sh`: `integrations/` chỉ có tài liệu, script, cấu hình và tệp ghim.
+- **Bản phát hành không kèm Mentor**: bỏ job `mentor` của `release.yml`; gói desktop Mentor đến người dùng qua Cửa hàng. Kiểm BinhAI Office trùng bản của tác giả vẫn chạy khi `scripts/dev-apps.sh binhai`.
+- VietBuilder (`clients/f-builder`) là công cụ của nền tảng, không phải app con: giữ trong repo.
+
 Thay đổi OpenSpec `ai-cloud-or-local` (chủ dự án yêu cầu ngày 16/12/2026): người dùng chọn AI chạy trên đám mây hay trên máy, mặc định đám mây; mọi app con dùng cùng một mô hình theo lựa chọn đó.
 
 - **Lựa chọn theo tài khoản** `cloud` (mặc định) hoặc `local`: trang web `/account/ai` (liên kết "AI cho app" ở trang chủ tài khoản, vi/en/fr/ja), Cài đặt > AI cho app trong VietLauncher (hai lựa chọn thay cho ô bật/tắt), tab Tài khoản của app di động. API `GET /v1/ai/preference` (scope `ai` hoặc VietLauncher), `PUT` chỉ cho VietLauncher. Bảng `ai_preferences` (migration 0027) xóa cùng tài khoản; mỗi lần đổi ghi audit `ai.mode_changed`.

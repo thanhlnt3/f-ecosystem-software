@@ -493,7 +493,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
       ```
 
       This package is not Authenticode-signed yet and does not sign in with V-Eco; see [integrations/mentor/README.md](integrations/mentor/README.md) and [SCAN.md](integrations/mentor/SCAN.md).
-    - Run the Mentor gateway (port 8100) and web app (port 5173) as in [integrations/mentor/README.md](integrations/mentor/README.md), with the `FECO_*` variables the command prints.
+    - Run the Mentor gateway (port 8100) and web app (port 5173) with the patches from the Mentor-VEco repo (`E:\F-Eco\Mentor-VEco`, see its README), with the `FECO_*` variables the command prints.
     - In the launcher: **Sync**, Store → Mentor → **Add** → **Open**. Or open `http://localhost:5173` and click "Sign in with V-Eco".
     - Web app: on first V-Eco sign-in Mentor creates a student account; a Mentor admin promotes teachers. Desktop app: on first launch, click "Create account" and pick student or teacher.
     - Before integrating an outside app, scan its repository at the exact commit you will use. Reports go to `.dev/scans/`; reviewed findings are recorded in `integrations/<app>/scan-allow.toml` and summarized in `integrations/<app>/SCAN.md`:
@@ -1109,7 +1109,7 @@ Questions awaiting a decision are in [`QUESTIONS.md`](QUESTIONS.md).
 | `tools/feco-license-check` | Checks service and container image licenses |
 | `infra/` | Dev infrastructure: `docker-compose.yml`, the Kratos configuration (schema, email templates) and Hydra |
 | `scripts/` | `dev-local.sh`: runs the infrastructure without Docker; `tuf-drill.sh`: drills the TUF chain of trust; `dev-launcher.sh`: the TUF repository and OAuth clients for trying the launcher; `dev-apps.sh`: puts open-source apps from GitHub, Mentor, BinhAI Office and VietPDF into the dev repository; `scan-integration.sh`: scans an outside repository before integrating it; `scan-integrations-all.sh`: rescans every integrated app |
-| `integrations/` | Integrations with outside apps: `mentor/` (the "Sign in with V-Eco" patch for the Mentor web app, the pinned desktop package and its fetch script, guide, provenance); `binhai-office/` and `vietpdf/` (build-from-source scripts, scan results, licenses) |
+| `integrations/` | Integrations of the Store's sub-apps: each app has a pinned commit or package, a build-from-source or fetch script, scan results and settings, README, NOTICE. No sub-app source or patches (`scripts/check-integrations.sh`); Mentor's "Sign in with V-Eco" patches live in the separate repo `E:\F-Eco\Mentor-VEco` |
 | `docs/security/` | Incident response procedure, TUF key management, drill reports |
 | `third_party/` | License declarations and approved exceptions |
 | `openspec/` | Requirements, design, plan |

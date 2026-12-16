@@ -412,7 +412,7 @@ mentor() {
   WEBSITE=""
   DESCRIPTION="Mentor là ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Học sinh có khóa học, luyện tập, hỏi đáp với trợ lý Mực và theo dõi tiến độ; giáo viên đưa tài liệu lên và duyệt khóa học do AI soạn. Bản web đăng nhập bằng tài khoản V-Eco. Bản desktop Windows tự chứa (gateway chạy cùng ứng dụng), tạo tài khoản Mentor ngay trên máy; khóa học tải từ danh mục của Mentor trên Google Drive, tính năng AI dùng khóa do người dùng nhập."
   FEATURES="Khóa học theo độ tuổi, bài học từng bước|Luyện tập có ôn tập ngắt quãng|Hỏi đáp với trợ lý Mực|Kế hoạch học và nhắc giờ học|Giáo viên soạn khóa học cùng AI|Đăng nhập bằng tài khoản V-Eco"
-  NOTES="Bản tích hợp đầu tiên với V-Eco: đăng nhập bằng tài khoản V-Eco (bản vá trong integrations/mentor)."
+  NOTES="Bản tích hợp đầu tiên với V-Eco: đăng nhập bằng tài khoản V-Eco (bản vá trong repo Mentor-VEco)."
   # Target desktop trước: catalog_entry của target web ghi web_url sau cùng.
   # Bản desktop có thể khác phiên bản bản web (ví dụ desktop 0.2.4 tự chứa, web 0.2.2 đã vá đăng nhập V-Eco).
   local desktop_version="${MENTOR_DESKTOP_VERSION:-$version}"

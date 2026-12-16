@@ -492,7 +492,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
       ```
 
       Gói này chưa ký Authenticode và chưa đăng nhập bằng V-Eco; chi tiết trong [integrations/mentor/README.md](integrations/mentor/README.md) và [SCAN.md](integrations/mentor/SCAN.md).
-    - Chạy gateway Mentor (cổng 8100) và app web (cổng 5173) theo [integrations/mentor/README.md](integrations/mentor/README.md), với các biến `FECO_*` mà lệnh trên in ra.
+    - Chạy gateway Mentor (cổng 8100) và app web (cổng 5173) đã áp bản vá của repo Mentor-VEco (`E:\F-Eco\Mentor-VEco`, xem README của repo đó), với các biến `FECO_*` mà lệnh trên in ra.
     - Trong launcher: **Đồng bộ**, Cửa hàng → Mentor → **Thêm** → **Mở**. Hoặc mở `http://localhost:5173` rồi bấm "Đăng nhập bằng V-Eco".
     - App web: lần đầu đăng nhập bằng V-Eco, Mentor tạo tài khoản học sinh; giáo viên do quản trị Mentor nâng vai trò. App desktop: lần đầu mở, bấm "Tạo tài khoản" và chọn học sinh hoặc giáo viên.
     - Trước khi tích hợp app bên ngoài, quét repo tại đúng commit sẽ dùng. Báo cáo nằm ở `.dev/scans/`; phát hiện đã xem xét ghi trong `integrations/<app>/scan-allow.toml`, tóm tắt trong `integrations/<app>/SCAN.md`:
@@ -1106,7 +1106,7 @@ Câu hỏi còn chờ quyết định nằm ở [`QUESTIONS.md`](QUESTIONS.md).
 | `tools/feco-license-check` | Kiểm tra license dịch vụ và ảnh container |
 | `infra/` | Hạ tầng dev: `docker-compose.yml`, cấu hình Kratos (schema, mẫu email) và Hydra |
 | `scripts/` | `dev-local.sh`: chạy hạ tầng không cần Docker; `tuf-drill.sh`: diễn tập chuỗi tin cậy TUF; `dev-launcher.sh`: kho TUF và client OAuth để dùng thử launcher; `dev-apps.sh`: đưa app mã nguồn mở từ GitHub, Mentor, BinhAI Office và VietPDF vào kho dev; `scan-integration.sh`: quét repo bên ngoài trước khi tích hợp; `scan-integrations-all.sh`: quét lại mọi app đã tích hợp |
-| `integrations/` | Tích hợp app bên ngoài: `mentor/` (bản vá "Đăng nhập bằng V-Eco" cho bản web Mentor, gói desktop đã ghim và script lấy gói, hướng dẫn, nguồn gốc); `binhai-office/` và `vietpdf/` (script dựng từ mã nguồn, kết quả quét, giấy phép) |
+| `integrations/` | Tích hợp app con trong Cửa hàng: mỗi app có commit hoặc gói ghim, script dựng từ mã nguồn hay lấy gói, kết quả và cấu hình quét, README, NOTICE. Không có mã hay bản vá của app con (`scripts/check-integrations.sh`); bản vá "Đăng nhập bằng V-Eco" của Mentor ở repo riêng `E:\F-Eco\Mentor-VEco` |
 | `docs/security/` | Quy trình xử lý sự cố, quản lý khóa TUF, biên bản diễn tập |
 | `third_party/` | Khai báo license và ngoại lệ đã duyệt |
 | `openspec/` | Yêu cầu, thiết kế, kế hoạch |

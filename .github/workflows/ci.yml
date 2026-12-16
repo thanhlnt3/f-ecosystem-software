@@ -100,6 +100,9 @@ jobs:
       - run: npx -y @fission-ai/openspec@1.16.1 validate --changes --strict --no-interactive
       # tasks.md 15.1: mọi tài liệu có bản tiếng Anh đủ phần.
       - run: python3 scripts/check-docs-i18n.py
+      # subapp-code-independence: integrations/ chỉ có tài liệu, script, cấu hình và tệp ghim; mã và bản vá
+      # của app con nằm ở repo của app.
+      - run: bash scripts/check-integrations.sh
 
   sdk:
     # tasks.md 10.2: binding C, Python, TypeScript của V-SDK.
@@ -296,7 +299,9 @@ jobs:
           run_once || run_once
 
   integration-scan:
-    # chat-and-source-scan (design S3): quét lại mọi app bên ngoài đã tích hợp ở đúng commit đã ghi
+    # chat-and-source-scan (design S3): quét lại mọi app bên ngoài đã tích hợp ở đúng commit đã ghi.
+    # Từ subapp-code-independence, CI của V-Eco không dựng app con (BinhAI Office, VietPDF, Mentor):
+    # việc dựng thuộc repo của app; V-Eco chỉ quét trước khi đưa vào Cửa hàng.
     # (Mentor: MENTOR_COMMIT; BinhAI Office, VietPDF: bảng commit trong README). Có phát hiện critical chưa được
     # cho phép trong integrations/<app>/scan-allow.toml thì job thất bại (scenario "Commit mới có bí
     # mật"), kể cả lỗ hổng thư viện OSV CRITICAL (osv-critical-severity, scenario "App tích hợp có lỗ
@@ -316,65 +321,3 @@ jobs:
           name: integration-scan
           path: .dev/scans/*/scan-report.md
           retention-days: 30
-
-  binhai-office:
-    # binhai-office-integration: dựng BinhAI Office từ mã nguồn ở commit trong README (npm ci
-    # --ignore-scripts, npm run build) và kiểm bản tự dựng trùng từng tệp với app/dist của tác giả.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Dựng BinhAI Office và so với bản dựng sẵn
-        run: integrations/binhai-office/build.sh "$RUNNER_TEMP/binhai-site" --verify-dist
-
-  vietpdf:
-    # replace-vpdf-with-vietpdf: dựng VietPDF (Windows x64) từ mã nguồn ở commit trong README, với
-    # craft-fonts ở commit ghim; kiểm gói đủ tệp chạy và giấy phép. Gói được đính kèm làm artifact.
-    runs-on: windows-latest
-    timeout-minutes: 120
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Dựng gói VietPDF
-        run: |
-          integrations/vietpdf/build.sh "$RUNNER_TEMP/vietpdf-pkg"
-          for f in VietPDF.exe vcruntime140.dll SOURCE.txt licenses/LICENSE-MIT licenses/LICENSE-APACHE \
-                   licenses/NOTICE licenses/ATTRIBUTION.md licenses/V-ECO-NOTICE.md; do
-            test -f "$RUNNER_TEMP/vietpdf-pkg/$f" || { echo "gói thiếu $f" >&2; exit 1; }
-          done
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: vietpdf-windows-x64-ci
-          path: ${{ runner.temp }}/vietpdf-pkg
-          retention-days: 7
-
-  mentor-desktop:
-    # mentor-integration: bản vá Mentor còn áp được lên commit đã ghi, test của Mentor qua, dựng được
-    # app desktop Windows (scenario "Bản vá còn áp được").
-    runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install -g pnpm@9.15.9
-      - uses: astral-sh/setup-uv@v6
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Áp bản vá, test và dựng Mentor
-        run: integrations/mentor/build-desktop.sh dist "0.0.0-ci"
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        with:
-          name: mentor-desktop-ci
-          path: dist/*.zip
-          retention-days: 7

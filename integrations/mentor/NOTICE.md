@@ -8,7 +8,7 @@
   - dùng logo Mentor (`assets/logos/mentor-*.png`, lấy từ `apps/app/src-tauri/icons`);
 
   với điều kiện ghi nguồn. Xem QUESTIONS.md.
-- **V-Eco không chứa mã Mentor**: thư mục này chỉ có bản vá, hướng dẫn và cấu hình. Gói desktop do CI của V-Eco dựng từ mã Mentor gốc và các bản vá này.
+- **V-Eco không chứa mã Mentor**: thư mục này chỉ có commit ghim, cấu hình quét và hướng dẫn. Bản vá đăng nhập V-Eco nằm ở repo riêng Mentor-VEco (`E:\F-Eco\Mentor-VEco`); gói desktop phát hành là gói 0.2.4 do tác giả dựng (`DESKTOP_PACKAGE`).
 
 ## Thành phần bên thứ ba có trong Mentor
 
@@ -21,7 +21,7 @@ Theo `THIRD_PARTY_NOTICES.md` của Mentor:
 
 Gói desktop của V-Eco chỉ có app Mentor (giao diện React trong Tauri). Hai thành phần trên thuộc gateway; người chạy gateway lấy từ mã nguồn Mentor.
 
-## Thư viện bản vá thêm vào Mentor
+## Thư viện bản vá Mentor-VEco thêm vào Mentor
 
 | Thư viện | Giấy phép | Dùng cho |
 |---|---|---|

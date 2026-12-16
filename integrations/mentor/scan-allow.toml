@@ -1,5 +1,5 @@
 # Phát hiện của veco-codescan trong Mentor đã được người xem xét (xem SCAN.md).
-# scripts/scan-integration.sh, job CI integration-scan và build-desktop.sh dùng tệp này.
+# scripts/scan-integration.sh, job CI integration-scan và build-desktop.sh của repo Mentor-VEco dùng tệp này.
 # Mỗi mục: rule (tên luật), path (glob theo đường dẫn trong repo), reason (bắt buộc).
 # Chỉ ghi phát hiện sai (không phải vấn đề thật). Lỗ hổng thư viện thật không được ghi vào đây.
 

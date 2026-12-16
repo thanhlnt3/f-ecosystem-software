@@ -771,3 +771,13 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      nhóm VietMeet hoặc LiveKit cung cấp bản không có FFmpeg?
      **Đã trả lời (16/12/2026):** chọn (a). Ngoại lệ LGPL-2.1-or-later cho FFmpeg trong libwebrtc ghi ở
      `third_party/license-exceptions.toml`; VietMeet đã ký vào Cửa hàng dev.
+
+## Thay đổi subapp-code-independence (16/12/2026)
+
+194. **Nơi đặt bản vá Mentor.** Bản vá đăng nhập V-Eco của Mentor đã chuyển sang repo git cục bộ
+     `E:\F-Eco\Mentor-VEco` (chưa có remote, như VietAI). Có muốn đưa lên GitHub (fork Mentor của chủ dự án với
+     nhánh `feco-login`, hoặc repo riêng), hay đề nghị tác giả Mentor nhận bản vá để V-Eco chỉ ghim commit của
+     Mentor? Khi chưa có remote, không còn CI nào kiểm bản vá còn áp được.
+195. **Bản phát hành V-Eco không còn gói Mentor.** Từ bản kế tiếp, `mentor-*-windows-x64.zip` không đính kèm bản
+     phát hành V-Eco; người dùng cài Mentor từ Cửa hàng. Có cần ghi chú riêng cho người dùng đã quen tải từ trang
+     phát hành không?
