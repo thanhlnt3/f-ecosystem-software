@@ -522,7 +522,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 
     | App | Việc chính | Giấy phép | Đăng nhập V-Eco |
     |---|---|---|---|
-    | VietCalendar | Lịch làm việc, lịch âm Việt Nam, mời họp | MIT | có (máy chủ riêng) |
+    | VietCalendar | Lịch làm việc, lịch âm Việt Nam, mời họp | MIT | có (máy chủ riêng: `integrations/vietcalendar/dev-server.sh`) |
     | VietSlide | Soạn và trình chiếu bài thuyết trình .pptx | MIT OR Apache-2.0 | chưa |
     | VietMail | Email desktop: Gmail, IMAP/SMTP, JMAP | Proprietary | có |
     | VietMeet | Họp trực tuyến (PoC, cần máy chủ LiveKit) | chưa có | chưa |

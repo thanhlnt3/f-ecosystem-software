@@ -523,7 +523,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
 
     | App | What it does | License | V-Eco sign-in |
     |---|---|---|---|
-    | VietCalendar | Work calendar, Vietnamese lunar calendar, meeting invitations | MIT | yes (own server) |
+    | VietCalendar | Work calendar, Vietnamese lunar calendar, meeting invitations | MIT | yes (own server: `integrations/vietcalendar/dev-server.sh`) |
     | VietSlide | Write and present .pptx slide decks | MIT OR Apache-2.0 | not yet |
     | VietMail | Desktop email: Gmail, IMAP/SMTP, JMAP | Proprietary | yes |
     | VietMeet | Online meetings (PoC, needs a LiveKit server) | none yet | not yet |
