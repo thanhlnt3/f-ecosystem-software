@@ -9,7 +9,7 @@ Thay đổi OpenSpec `hide-fcoin-admin` (chủ dự án yêu cầu ngày 15/12/2
 
 Thay đổi `integrate/vietnotion`: đưa VietNotion của Viện QACI vào V-Eco.
 
-- **Thêm VietNotion** (app desktop Windows x64, macOS arm64 và x64): `integrations/vietnotion/` dựng vỏ Tauri từ mã nguồn Qaci-Vietsoft/VietNotion ở tag `VietNotion-v1.0` (commit ghim `27549581`), kiểm `f-app.toml` bằng `v-dev validate`, đóng gói bằng `v-dev pack`; `scripts/dev-apps.sh vietnotion` ký vào kho dev, ghi danh mục kèm logo.
+- **Thêm VietNotion** (app desktop Windows x64, macOS arm64 và x64): `integrations/vietnotion/` dựng vỏ Tauri từ mã nguồn Qaci-Vietsoft/VietNotion ở tag `VietNotion-v1.3` (commit ghim `a26ff642`; PR này lúc đầu ghim `VietNotion-v1.0`, commit `27549581`), kiểm `f-app.toml` bằng `v-dev validate`, đóng gói bằng `v-dev pack`; `scripts/dev-apps.sh vietnotion` ký vào kho dev, ghi danh mục kèm logo.
 - **Chưa đăng nhập bằng V-Eco**: VietNotion dùng tài khoản riêng (Firebase), manifest không khai scope, giống VietPDF.
 - **Quét**: không còn critical sau khi xem xét 7 mục (2 lỗ hổng `zip` ở máy chủ, 4 lỗ hổng `vitest`/`tinypool` chỉ ở công cụ test, 1 khóa Firebase công khai của Excalidraw); các mục này ghi rõ lý do trong `integrations/vietnotion/scan-allow.toml`, chờ VietNotion nâng thư viện. Quét định kỳ thêm VietNotion.
 

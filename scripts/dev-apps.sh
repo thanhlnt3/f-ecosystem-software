@@ -228,7 +228,7 @@ vietpdf() {
 vietnotion() {
   need_repo
   build
-  local id=vietnotion name="VietNotion" version="${VIETNOTION_VERSION:-1.0.0}"
+  local id=vietnotion name="VietNotion" version="${VIETNOTION_VERSION:-1.3.0}"
   local pkg="${VIETNOTION_PKG:-$EXT/vietnotion/pkg}"
   local entry="vietnotion-desktop"
   [[ -f "$pkg/vietnotion-desktop.exe" ]] && entry="vietnotion-desktop.exe"
@@ -238,7 +238,7 @@ vietnotion() {
   WEBSITE="https://vietnotion-qaci.pages.dev"
   DESCRIPTION="VietNotion là không gian làm việc tri thức viết cho người Việt: trang theo khối, bảng dữ liệu, thư viện mẫu, tìm kiếm khớp cả khi gõ không dấu, chia sẻ và phân quyền theo trang, cộng tác thời gian thực. Trợ lý AI trả lời trên chính tài liệu của bạn, có dẫn nguồn, và che thông tin định danh trước khi gửi cho mô hình ngôn ngữ. Ứng dụng máy tính mở bản VietNotion trên mạng (cần kết nối Internet), đăng nhập bằng Google hoặc email."
   FEATURES="Trang theo khối: tiêu đề, danh sách, bảng, công thức, khối mã, sơ đồ|Bảng dữ liệu nhiều kiểu xem, lọc, sắp xếp, nhóm|Tìm kiếm tiếng Việt khớp cả khi gõ không dấu|Chia sẻ và phân quyền theo trang, lời mời, lịch sử phiên bản|Hỏi VietNotion: trả lời trên tài liệu, có dẫn nguồn|Che thông tin định danh trước khi gửi cho mô hình ngôn ngữ|Thư viện mẫu, nhập mẫu từ Notion bằng liên kết|Xuất toàn bộ nội dung ra Markdown"
-  NOTES="Bản 1.0: dựng từ mã nguồn tại commit ghim trong integrations/vietnotion (tag VietNotion-v1.0), đã quét bảo mật (integrations/vietnotion/SCAN.md)."
+  NOTES="Bản 1.3: bảng vẽ toàn màn hình có viết tay, trang giới thiệu và trang đăng nhập riêng. Dựng từ mã nguồn tại commit ghim trong integrations/vietnotion (tag VietNotion-v1.3), đã quét bảo mật (integrations/vietnotion/SCAN.md)."
   publish_app "$id" "$name" "$version" "$pkg" "$entry" "" \
     "Không gian làm việc tri thức tiếng Việt: ghi chú, bảng dữ liệu, hỏi đáp tài liệu." productivity "Viện QACI" \
     "MIT" "https://github.com/Qaci-Vietsoft/VietNotion" "false" "desktop-vietnotion"

@@ -2,16 +2,16 @@
 
 Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
 
-- **Ngày quét**: 15/12/2026
-- **Repo**: https://github.com/Qaci-Vietsoft/VietNotion, tag `VietNotion-v1.0`
-- **Commit**: `275495812f7555aad296e0c8dbbdece83227a96b`
+- **Ngày quét**: 16/12/2026 (quét lại cho bản 1.3; lần đầu 15/12/2026 ở `VietNotion-v1.0`, commit `27549581`)
+- **Repo**: https://github.com/Qaci-Vietsoft/VietNotion, tag `VietNotion-v1.3`
+- **Commit**: `a26ff6421690fb523128bf283930c6a2d6a3e138`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietNotion 275495812f7555aad296e0c8dbbdece83227a96b integrations/vietnotion/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietNotion a26ff6421690fb523128bf283930c6a2d6a3e138 integrations/vietnotion/scan-allow.toml
   ```
 
-- **Phạm vi**: 760 tệp (19.602 KB), 1.373 thư viện đọc từ lockfile (678 crates.io, 695 npm), đã tra OSV.dev.
+- **Phạm vi**: 812 tệp (24.144 KB), 1.373 thư viện đọc từ lockfile (678 crates.io, 695 npm), đã tra OSV.dev.
 
 Bộ quét đọc **cả repo VietNotion** (máy chủ, giao diện web, vỏ desktop). Gói đưa vào V-Eco chỉ có vỏ desktop `desktop/` (Tauri); máy chủ và giao diện web chạy trên mạng, không nằm trong gói. Phần lớn phát hiện bên dưới thuộc máy chủ hoặc công cụ dựng/test của giao diện web.
 
@@ -46,11 +46,11 @@ Bộ quét đọc **cả repo VietNotion** (máy chủ, giao diện web, vỏ de
 
 ## Phát hiện medium
 
-43 mục: phần lớn là `vite` / `esbuild` / `vitest` ở giao diện web (máy chủ dev, công cụ dựng); ở máy chủ có `zip` (AES, symlink khi `extract()`), `rsa` 0.9.10 (Marvin, chưa có bản vá), `jsonwebtoken` 9.3.1 (GHSA-h395-gr6q-cpjc), `libsqlite3-sys` 0.30.1, và các thư viện ngừng bảo trì (`smallstr`, `ttf-parser`). Danh sách đầy đủ trong báo cáo quét (`.dev/scans/VietNotion-275495812f7555aad296e0c8dbbdece83227a96b/scan-report.md`).
+43 mục: phần lớn là `vite` / `esbuild` / `vitest` ở giao diện web (máy chủ dev, công cụ dựng); ở máy chủ có `zip` (AES, symlink khi `extract()`), `rsa` 0.9.10 (Marvin, chưa có bản vá), `jsonwebtoken` 9.3.1 (GHSA-h395-gr6q-cpjc), `libsqlite3-sys` 0.30.1, và các thư viện ngừng bảo trì (`smallstr`, `ttf-parser`). Danh sách đầy đủ trong báo cáo quét (`.dev/scans/VietNotion-a26ff6421690fb523128bf283930c6a2d6a3e138/scan-report.md`).
 
 ## Việc cần làm ở repo VietNotion (bản sau)
 
-Các lỗ hổng trên là thật, chưa được sửa ở bản `VietNotion-v1.0`:
+Các lỗ hổng trên là thật, chưa được sửa ở bản `VietNotion-v1.3` (bản 1.3 thêm bảng vẽ có viết tay, trang giới thiệu và trang đăng nhập; không đổi thư viện nào, nên số phát hiện giống hệt bản 1.0):
 - nâng `zip` (2.x không còn bản vá, cần lên bản mới), `lopdf`/`printpdf`, `quick-xml`, `jsonwebtoken`;
 - nâng `vitest`, `vite`, `nanoid`, `lodash-es` ở `web/`.
 
@@ -59,6 +59,6 @@ Khi nâng xong và ghim commit mới, bỏ các mục tương ứng trong `scan-
 ## Rà tay
 
 - **Bí mật**: không có khóa thật, token hay tệp `.env` trong mã nguồn. Cấu hình Firebase web của VietNotion (`VITE_FIREBASE_*`) là khóa web công khai, nạp lúc dựng giao diện, không nằm trong repo.
-- **Giấy phép**: `LICENSE` ở gốc repo là MIT (thêm trong `VietNotion-v1.0`).
+- **Giấy phép**: `LICENSE` ở gốc repo là MIT (có từ `VietNotion-v1.0`).
 - **Vỏ desktop** (`desktop/src-tauri`): chỉ mở một cửa sổ tới https://vietnotion-qaci.pages.dev; không có lệnh Tauri (`invoke` handler) nào cho trang gọi vào, `capabilities/default.json` không cấp quyền nào cho trang từ xa, vỏ không đọc hay ghi tệp của người dùng và không đăng nhập bằng V-Eco.
 - **Chưa ký mã**: gói dựng bằng `build.sh` chưa ký Authenticode / Developer ID (xem `README.md`).

@@ -1,7 +1,8 @@
 # Phát hiện của veco-codescan đã xem xét và cho phép cho VietNotion (Qaci-Vietsoft/VietNotion).
 # Mỗi mục ghi rõ lý do; chỉ thêm sau khi đã đọc báo cáo trong .dev/scans/ (xem SCAN.md).
 #
-# Lần quét 15/12/2026 (tag VietNotion-v1.0, commit 275495812f7555aad296e0c8dbbdece83227a96b):
+# Lần quét 15/12/2026 (tag VietNotion-v1.0, commit 275495812f7555aad296e0c8dbbdece83227a96b),
+# quét lại 16/12/2026 (tag VietNotion-v1.3, commit a26ff6421690fb523128bf283930c6a2d6a3e138), cùng 7 mục:
 # 7 critical, tất cả được xem xét bên dưới. Hai nhóm lỗ hổng thư viện (zip, vitest/tinypool) là
 # lỗ hổng THẬT của phiên bản đang ghim, được cho phép vì không nằm trong gói desktop và không
 # chạm được tới đường dùng của VietNotion; cần nâng phiên bản ở repo VietNotion (xem SCAN.md).

@@ -11,7 +11,7 @@ VietNotion là không gian làm việc tri thức tiếng Việt của Viện QA
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| Vỏ app desktop (`desktop`, Tauri 2) và manifest `desktop/f-app.toml` | https://github.com/Qaci-Vietsoft/VietNotion | `VietNotion-v1.0` | `275495812f7555aad296e0c8dbbdece83227a96b` |
+| Vỏ app desktop (`desktop`, Tauri 2) và manifest `desktop/f-app.toml` | https://github.com/Qaci-Vietsoft/VietNotion | `VietNotion-v1.3` | `a26ff6421690fb523128bf283930c6a2d6a3e138` |
 
 - Trong V-Eco, VietNotion là **app desktop** (Windows x64, macOS arm64 và x64): V-Launcher cài, mở, cập nhật và gỡ `vietnotion-desktop` như mọi app con.
 - Gói chỉ chứa **vỏ ứng dụng** (Tauri, khoảng 10 MB). Vỏ mở bản VietNotion đang chạy trên mạng tại https://vietnotion-qaci.pages.dev trong một cửa sổ riêng, nên cần có mạng:
@@ -46,10 +46,10 @@ Gói dựng bằng `build.sh` chưa ký mã (Authenticode, Developer ID). Dùng 
 
 Bản cài độc lập (`.dmg`, `.msi`, `-setup.exe`) do CI của VietNotion dựng khi đẩy tag `VietNotion-v*`, đăng ở trang Releases của repo VietNotion, cũng chưa ký.
 
-## Đã thử trên máy dev (15/12/2026)
+## Đã thử trên máy dev (16/12/2026, bản 1.3)
 
-- Dựng và đóng gói bằng `integrations/vietnotion/build.sh` trên macOS arm64: `tauri build --bundles app --locked`, `v-dev validate` và `v-dev pack` đều qua.
-- Quét `Qaci-Vietsoft/VietNotion@275495812f7555aad296e0c8dbbdece83227a96b` bằng `scripts/scan-integration.sh` (xem `SCAN.md`).
+- Dựng và đóng gói bằng `integrations/vietnotion/build.sh` trên macOS arm64 tại commit `a26ff642` (tag `VietNotion-v1.3`): `tauri build --bundles app --locked`, `v-dev validate` (`vietnotion 1.3.0 hợp lệ (windows-x64, macos-arm64, macos-x64)`) và `v-dev pack` (ra `macos-arm64.zip`) đều qua.
+- Quét `Qaci-Vietsoft/VietNotion@a26ff6421690fb523128bf283930c6a2d6a3e138` bằng `scripts/scan-integration.sh` (xem `SCAN.md`).
 - Chưa thử chạy trực tiếp `veco-server` / V-Launcher và chưa dựng trên Windows trong phiên này.
 
 ## Quét bảo mật và giấy phép
