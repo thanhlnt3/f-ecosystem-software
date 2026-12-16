@@ -539,6 +539,27 @@ impl Repo {
         expiry: Expiry,
         now: Timestamp,
     ) -> Result<usize> {
+        let fields = HashMap::from([("icon".to_owned(), Value::String(icon.to_owned()))]);
+        self.set_listing(app, fields, signers, expiry, now).await
+    }
+
+    /// Đổi thông tin hiển thị (tên, mô tả ngắn, mô tả, tính năng, logo) của mọi phiên bản đang có
+    /// của một app mà không đổi tệp: hash và độ dài giữ nguyên, máy đã cài không phải tải lại. Chỉ
+    /// nhận các trường hiển thị.
+    pub async fn set_listing(
+        &self,
+        app: &str,
+        fields: HashMap<String, Value>,
+        signers: &[Box<dyn KeySource>],
+        expiry: Expiry,
+        now: Timestamp,
+    ) -> Result<usize> {
+        const LISTING: [&str; 5] = ["title", "summary", "description", "features", "icon"];
+        if let Some(k) = fields.keys().find(|k| !LISTING.contains(&k.as_str())) {
+            return Err(Error::Invalid(format!(
+                "không đổi được trường {k} sau khi phát hành"
+            )));
+        }
         let _lock = self.lock().await?;
         let repo = self.load().await?;
         let items: Vec<(TargetName, Target)> = repo
@@ -556,9 +577,9 @@ impl Repo {
         }
         let mut editor = self.editor_from(repo, None, expiry, now).await?;
         for (name, mut target) in items.iter().cloned() {
-            target
-                .custom
-                .insert("icon".to_owned(), Value::String(icon.to_owned()));
+            for (k, v) in &fields {
+                target.custom.insert(k.clone(), v.clone());
+            }
             editor.remove_target(&name)?;
             editor.add_target(name, target)?;
         }

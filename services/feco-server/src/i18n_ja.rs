@@ -1016,7 +1016,7 @@ pub const JA: &[(&str, &str)] = &[
     ("aipref.cloud", "クラウド (既定)"),
     ("aipref.cloud_note", "V-Eco のサーバーが応答し、どの端末でも使えます。質問と回答は保存されません。"),
     ("aipref.local", "このパソコン"),
-    ("aipref.local_note", "VietLauncher がモデルをお使いのパソコンで実行します (VietLauncher AI パッケージと 12 GB の RAM が必要)。質問はパソコンの外に出ません。この選択では Web とスマートフォンのアプリは AI を使えません。"),
+    ("aipref.local_note", "VietLauncher がモデルをお使いのパソコンで実行します (Local AI パッケージと 12 GB の RAM が必要)。質問はパソコンの外に出ません。この選択では Web とスマートフォンのアプリは AI を使えません。"),
     ("aipref.model", "モデル"),
     ("aipref.save", "保存"),
     ("aipref.saved", "AI の実行場所を保存しました。"),

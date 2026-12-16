@@ -285,7 +285,7 @@ web, VietLauncher Settings, the mobile app), and every app follows the same choi
 - **Cloud** (default once signed in): apps call the server's `POST /v1/ai/chat/completions` and
   `GET /v1/ai/models` with an access token that has scope `ai` (declared in `f-app.toml`). Defaults
   per user: 20 requests/minute, 2 at a time, at most 4,096 answer tokens.
-- **On this computer**: VietLauncher runs the model on the user's computer (the "VietLauncher AI"
+- **On this computer**: VietLauncher runs the model on the user's computer (the "Local AI"
   package, needs 12 GB of RAM) and sets `FECO_AI_URL` (API base, listening on `127.0.0.1` only) and
   `FECO_AI_KEY` (a key for this launch only, revoked when the app closes) for desktop apps. The
   server does not answer instead: the API returns `409 ai_local_only`, so web and mobile apps have

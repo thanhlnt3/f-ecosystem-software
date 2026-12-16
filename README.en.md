@@ -698,11 +698,17 @@ in their account and applies on the web, in VietLauncher and in the mobile app:
 - **Cloud (default once signed in)**: V-Eco's `POST /v1/ai/chat/completions` (scope `ai`), forwarded
   to the inference server at `FECO_AI_UPSTREAM`. System admins turn it on or off and see usage per app
   at `/admin/ai`.
-- **On this computer**: install "VietLauncher AI" from the Store (package `veco-local-ai`: llama.cpp's
+- **On this computer**: install "Local AI" from the Store (package `veco-local-ai`: llama.cpp's
   `llama-server` built from source plus the model, needs 12 GB of RAM). VietLauncher runs the model
   when an app needs it, stops it after 10 idle minutes, and gives each app launch its own
   `FECO_AI_URL` and `FECO_AI_KEY`. Questions never leave the computer; the server does not answer
   instead (`409 ai_local_only`), so apps on the web and on phones cannot use AI with this choice.
+- **Choosing a model**: the "Local AI" package includes Qwen3.5 9B (Apache-2.0). Other open-weight
+  models are separate Store packages, downloaded only when needed: Qwen3.5 4B (Apache-2.0, needs 8 GB
+  of RAM) and Ministral 3 8B (Apache-2.0, needs 12 GB of RAM). In **Settings → AI for apps**, set
+  **Model** to "Automatic (by hardware)" (the largest model the computer can run) or pick an
+  installed model; models the computer lacks the RAM or GPU for cannot be picked. A new model is
+  used from the next question.
 
 Choose at `/account/ai` on the web, in VietLauncher under Settings > AI for apps, or on the Account tab
 of the mobile app. VietLauncher tells desktop apps the choice through `FECO_AI_MODE` (`cloud` or

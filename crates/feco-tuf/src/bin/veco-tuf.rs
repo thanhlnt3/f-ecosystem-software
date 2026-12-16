@@ -22,6 +22,9 @@ veco-tuf: quản lý kho TUF của V-Eco
                    [--release-notes TEXT] [--license SPDX] [--released-at RFC3339]
                    [--icon LOGO.png] [--web-url URL (nền tảng web)]
   veco-tuf set-icon --repo DIR --app A --icon LOGO.png --sign T,S,TS   đặt logo cho mọi phiên bản
+  veco-tuf set-listing --repo DIR --app A --sign T,S,TS [--title TÊN] [--summary MÔ-TẢ]
+                   [--description TEXT] [--features A|B|C]   đổi tên, mô tả của mọi phiên bản
+                                             (không đổi tệp: máy đã cài không tải lại)
   veco-tuf revoke --repo DIR --name N --reason TEXT --sign T,S,TS
   veco-tuf remove --repo DIR --app A --sign T,S,TS   gỡ mọi phiên bản của app khỏi danh mục
                                              (không thu hồi: máy đã cài vẫn mở được)
@@ -44,6 +47,15 @@ async fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+/// Danh sách tính năng ngăn bởi `|`.
+fn split_features(f: &str) -> Vec<String> {
+    f.split('|')
+        .map(str::trim)
+        .filter(|x| !x.is_empty())
+        .map(str::to_owned)
+        .collect()
 }
 
 struct Args {
@@ -172,13 +184,7 @@ async fn run(raw: &[String]) -> Result<(), String> {
                 features: args
                     .flags
                     .get("features")
-                    .map(|f| {
-                        f.split('|')
-                            .map(str::trim)
-                            .filter(|x| !x.is_empty())
-                            .map(str::to_owned)
-                            .collect()
-                    })
+                    .map(|f| split_features(f))
                     .unwrap_or_default(),
                 website: args.flags.get("website").cloned(),
                 release_notes: args.flags.get("release-notes").cloned(),
@@ -218,6 +224,27 @@ async fn run(raw: &[String]) -> Result<(), String> {
                 .await
                 .map_err(e)?;
             println!("đã đặt logo cho {n} target của {app}");
+        }
+        "set-listing" => {
+            let app = args.get("app")?;
+            let mut fields = HashMap::new();
+            for key in ["title", "summary", "description"] {
+                if let Some(v) = args.flags.get(key) {
+                    fields.insert(key.to_owned(), serde_json::Value::String(v.clone()));
+                }
+            }
+            if let Some(f) = args.flags.get("features") {
+                fields.insert("features".to_owned(), serde_json::json!(split_features(f)));
+            }
+            if fields.is_empty() {
+                return Err(format!("cần ít nhất một trường để đổi\n\n{USAGE}"));
+            }
+            let n = args
+                .repo()?
+                .set_listing(app, fields, &args.signers()?, expiry, now)
+                .await
+                .map_err(e)?;
+            println!("đã đổi thông tin hiển thị cho {n} target của {app}");
         }
         "revoke" => {
             let revocation = args

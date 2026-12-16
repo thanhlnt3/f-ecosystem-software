@@ -697,11 +697,16 @@ dụng cho web, VietLauncher và app di động:
 - **Đám mây (mặc định khi đã đăng nhập)**: `POST /v1/ai/chat/completions` (scope `ai`) của máy chủ
   V-Eco, chuyển tới máy suy luận ở `FECO_AI_UPSTREAM`. Quản trị viên hệ thống bật/tắt và xem số lượt
   theo app ở `/admin/ai`.
-- **Trên máy này**: cài "VietLauncher AI" trong Cửa hàng (gói `veco-local-ai`: `llama-server` của
+- **Trên máy này**: cài "Local AI" trong Cửa hàng (gói `veco-local-ai`: `llama-server` của
   llama.cpp dựng từ mã nguồn và mô hình, cần 12 GB RAM). VietLauncher chạy mô hình khi app cần, tắt
   sau 10 phút rảnh, và cấp cho mỗi lần mở app `FECO_AI_URL`, `FECO_AI_KEY` riêng. Câu hỏi không rời
   khỏi máy; máy chủ không trả lời thay (`409 ai_local_only`), nên app trên web và điện thoại không
   dùng AI khi chọn mục này.
+- **Chọn mô hình**: gói "Local AI" có sẵn Qwen3.5 9B (Apache-2.0). Mô hình trọng số mở khác là gói
+  riêng trong Cửa hàng, chỉ tải khi cần: Qwen3.5 4B (Apache-2.0, cần 8 GB RAM) và Ministral 3 8B
+  (Apache-2.0, cần 12 GB RAM). Trong **Cài đặt → AI cho app**, mục **Mô hình** để "Tự động theo
+  phần cứng" (mô hình lớn nhất máy chạy được) hoặc chọn một mô hình đã cài; mô hình máy không đủ RAM
+  hay GPU thì không chọn được. Đổi mô hình có hiệu lực từ câu hỏi tiếp theo.
 
 Chọn ở `/account/ai` trên web, Cài đặt > AI cho app trong VietLauncher hoặc tab Tài khoản của app di
 động. VietLauncher báo lựa chọn cho app desktop qua `FECO_AI_MODE` (`cloud` hoặc `local`).

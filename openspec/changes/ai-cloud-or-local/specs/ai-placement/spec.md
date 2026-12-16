@@ -31,7 +31,7 @@ Khi tài khoản chọn `local`, máy chủ SHALL NOT trả lời yêu cầu AI 
 - **THEN** máy chủ trả `409 ai_local_only` và máy suy luận không nhận yêu cầu nào
 
 #### Scenario: Chọn trên máy nhưng chưa cài gói AI
-- **WHEN** tài khoản chọn `local`, máy chưa cài "VietLauncher AI" và app desktop gọi `ai()`
+- **WHEN** tài khoản chọn `local`, máy chưa cài "Local AI" và app desktop gọi `ai()`
 - **THEN** `ai()` báo `ai_busy` và không có yêu cầu nào tới máy chủ
 
 #### Scenario: Chọn đám mây trên máy có AI tại chỗ

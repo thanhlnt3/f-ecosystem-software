@@ -11,7 +11,9 @@
 #   scripts/dev-apps.sh binhai      # app web BinhAI Office (tĩnh, không đăng nhập): gói app web,
 #                                   # danh mục (integrations/binhai-office/README.md)
 #   scripts/dev-apps.sh vietpdf     # app desktop VietPDF (gói dựng bằng integrations/vietpdf/build.sh)
-#   scripts/dev-apps.sh local-ai    # gói AI tại chỗ veco-local-ai (repo VietAI ở E:/F-Eco/VietAI)
+#   scripts/dev-apps.sh local-ai    # gói Local AI veco-local-ai (repo VietAI ở E:/F-Eco/VietAI)
+#   scripts/dev-apps.sh local-ai-model qwen3.5-4b|ministral-3-8b
+#                                   # gói mô hình thêm veco-local-ai-<mã> cho Local AI
 #   scripts/dev-apps.sh vietcalendar # app desktop VietCalendar (gói dựng bằng
 #                                   # integrations/vietcalendar/build.sh)
 #   scripts/dev-apps.sh vietmail    # VietMail: ZIP phát hành của tác giả ghim SHA-256 (PR #5), quét
@@ -74,7 +76,13 @@ publish_app() {
     if [[ -n "$zip_sha" ]]; then
       verify_zip "$zipfile" "$zip_sha"
     fi
-    echo "$id $version đã có trong kho TUF, chỉ ghi danh mục" >&2
+    echo "$id $version đã có trong kho TUF, chỉ cập nhật tên, mô tả và danh mục" >&2
+    # Tên, mô tả đổi được mà không đổi tệp đã ký: máy đã cài không phải tải lại.
+    local listing=(set-listing --repo "$REPO" --app "$id" --title "$name" --summary "$summary"
+      --sign "$(RELEASE_KEYS)")
+    [[ -n "$DESCRIPTION" ]] && listing+=(--description "$DESCRIPTION")
+    [[ -n "$FEATURES" ]] && listing+=(--features "$FEATURES")
+    "$TUF" "${listing[@]}" >&2
     catalog_entry
     return 0
   fi
@@ -239,24 +247,52 @@ vietpdf() {
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
 
-# Gói AI tại chỗ (spec local-ai): runtime llama-server và mô hình, dựng và sắp trong repo VietAI
-# (mặc định E:/F-Eco/VietAI, đổi bằng VIETAI_DIR; LOCAL_AI_PKG nếu gói nằm chỗ khác). VietLauncher
-# không mở gói này như app: runtime chạy khi app con cần AI.
+# Gói Local AI (spec local-ai): runtime llama-server và mô hình mặc định, dựng và sắp trong repo
+# VietAI (mặc định E:/F-Eco/VietAI, đổi bằng VIETAI_DIR; LOCAL_AI_PKG nếu gói nằm chỗ khác).
+# VietLauncher không mở gói này như app: runtime chạy khi app con cần AI.
 local_ai() {
   need_repo
   build
-  local id=veco-local-ai name="VietLauncher AI" version="${LOCAL_AI_VERSION:-0.1.0}"
+  local id=veco-local-ai name="Local AI" version="${LOCAL_AI_VERSION:-0.1.0}"
   local vietai="${VIETAI_DIR:-/e/F-Eco/VietAI}"
   local pkg="${LOCAL_AI_PKG:-$vietai/dist/$version}" exe=llama-server
   [[ -f "$pkg/llama-server.exe" ]] && exe=llama-server.exe
   [[ -f "$pkg/local-ai.json" && -f "$pkg/$exe" ]] || { echo "chưa có gói $pkg: chạy scripts/build.sh và scripts/package.sh trong $vietai" >&2; exit 1; }
   ICON=""
-  DESCRIPTION="AI mở trọng số chạy ngay trên máy bạn cho mọi app con của V-Eco, khi bạn chọn \"Trên máy này\" trong tài khoản: VietLauncher chọn mô hình theo phần cứng, chạy khi app cần và tắt khi rảnh. Câu hỏi không rời khỏi máy. Cùng mô hình với AI đám mây của V-Eco."
-  FEATURES="Chạy trên máy bạn, không gửi dữ liệu ra ngoài|Qwen3.5 9B (Apache-2.0), cần 12 GB RAM|Tự chạy khi app cần, tắt sau 10 phút rảnh|Chọn Đám mây hoặc Trên máy này trong tài khoản V-Eco"
+  DESCRIPTION="AI mở trọng số chạy ngay trên máy bạn cho mọi app con của V-Eco, khi bạn chọn \"Trên máy này\" trong tài khoản. Có sẵn Qwen3.5 9B; cài thêm mô hình khác trong Cửa hàng và chọn trong Cài đặt của VietLauncher, hoặc để VietLauncher tự chọn theo phần cứng. Chạy khi app cần, tắt khi rảnh. Câu hỏi không rời khỏi máy."
+  FEATURES="Chạy trên máy bạn, không gửi dữ liệu ra ngoài|Có sẵn Qwen3.5 9B (Apache-2.0), cần 12 GB RAM|Chọn mô hình trọng số mở khác trong Cài đặt|Tự chạy khi app cần, tắt sau 10 phút rảnh"
   NOTES="Bản đầu: llama.cpp v1.1.1 dựng từ mã nguồn (chỉ CPU), mô hình Qwen3.5-9B Q4_K_M."
   publish_app "$id" "$name" "$version" "$pkg" "$exe" "" \
     "AI chạy trên máy bạn cho các app V-Eco." productivity "V-Eco" \
     "MIT AND Apache-2.0" "https://github.com/ggml-org/llama.cpp" "false" "veco-local-ai"
+}
+
+# Gói mô hình thêm cho Local AI (thay đổi local-ai-model-choice): chỉ có mô hình và giấy phép,
+# chạy bằng runtime của gói Local AI. Sắp gói bằng scripts/package-model.sh MÃ trong repo VietAI.
+local_ai_model() {
+  need_repo
+  build
+  local model="${1:-}" title license_note size
+  case "$model" in
+    qwen3.5-4b)
+      title="Qwen3.5 4B" size="2,7 GB"
+      license_note="Qwen3.5 4B (Alibaba Cloud, Apache-2.0), cần 8 GB RAM" ;;
+    ministral-3-8b)
+      title="Ministral 3 8B" size="5,2 GB"
+      license_note="Ministral 3 8B Instruct (Mistral AI, Apache-2.0), cần 12 GB RAM" ;;
+    *) echo "dùng: $0 local-ai-model qwen3.5-4b|ministral-3-8b" >&2; exit 2 ;;
+  esac
+  local id="veco-local-ai-$model" name="$title cho Local AI" version="${LOCAL_AI_MODEL_VERSION:-0.1.0}"
+  local vietai="${VIETAI_DIR:-/e/F-Eco/VietAI}"
+  local pkg="${LOCAL_AI_PKG:-$vietai/dist/models/$model/$version}"
+  [[ -f "$pkg/local-ai.json" ]] || { echo "chưa có gói $pkg: chạy scripts/package-model.sh $model trong $vietai" >&2; exit 1; }
+  ICON=""
+  DESCRIPTION="Mô hình trọng số mở $title ($size) cho Local AI. Cần gói \"Local AI\". Sau khi cài, chọn mô hình trong Cài đặt → AI cho app của VietLauncher, hoặc để \"Tự động theo phần cứng\"."
+  FEATURES="$license_note|Chạy bằng runtime của Local AI, câu hỏi không rời khỏi máy|Chọn trong Cài đặt → AI cho app → Mô hình"
+  NOTES="Bản đầu: $title Q4_K_M (GGUF của unsloth, ghim SHA-256 trong README của VietAI)."
+  publish_app "$id" "$name" "$version" "$pkg" "local-ai.json" "" \
+    "Mô hình $title cho Local AI ($size)." productivity "V-Eco" \
+    "Apache-2.0" "https://huggingface.co/unsloth" "false" "$id"
 }
 
 # App desktop VietCalendar (integrations/vietcalendar): lịch làm việc & lịch âm Việt Nam.
@@ -484,6 +520,7 @@ case "${1:-}" in
   binhai) binhai ;;
   vietpdf) vietpdf ;;
   local-ai) local_ai ;;
+  local-ai-model) local_ai_model "${2:-}" ;;
   vietcalendar) vietcalendar ;;
   vietslide) vietslide ;;
   vietmail) vietmail ;;
@@ -493,5 +530,5 @@ case "${1:-}" in
   vietword) vietword ;;
   mentor) mentor ;;
   github) shift; github "$@" ;;
-  *) sed -n '2,28p' "$0"; exit 2 ;;
+  *) sed -n '2,30p' "$0"; exit 2 ;;
 esac
