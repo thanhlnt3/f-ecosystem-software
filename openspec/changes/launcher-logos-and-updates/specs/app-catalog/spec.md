@@ -2,16 +2,16 @@
 
 ## Purpose
 
-Bổ sung cho capability `app-catalog`: logo app trên V-Store và trang "Ứng dụng của tôi" trên web.
+Bổ sung cho capability `app-catalog`: logo app trên Store và trang "Ứng dụng của tôi" trên web.
 
 ## ADDED Requirements
 
-### Requirement: Logo app trên V-Store
-Danh mục V-Store SHALL lưu logo PNG của app (tối đa 64 KB) và phục vụ ở `/store/{id}/icon.png`. Danh sách và trang app hiện logo đó; app không có logo hiện ô chữ cái đầu. Cập nhật thông tin app mà không kèm logo MUST giữ logo cũ. Trang web SHALL dùng logo VietLauncher làm biểu tượng trang (`/favicon.svg`) và logo trên thanh trên cùng.
+### Requirement: Logo app trên Store
+Danh mục Store SHALL lưu logo PNG của app (tối đa 64 KB) và phục vụ ở `/store/{id}/icon.png`. Danh sách và trang app hiện logo đó; app không có logo hiện ô chữ cái đầu. Cập nhật thông tin app mà không kèm logo MUST giữ logo cũ. Trang web SHALL dùng logo VietLauncher làm biểu tượng trang (`/favicon.svg`) và logo trên thanh trên cùng.
 
-#### Scenario: Logo app trên V-Store
+#### Scenario: Logo app trên Store
 - **GIVEN** app có logo trong danh mục
-- **WHEN** người dùng mở trang app trên V-Store
+- **WHEN** người dùng mở trang app trên Store
 - **THEN** trang hiện ảnh `/store/{id}/icon.png`, và ảnh đó là PNG của app
 
 #### Scenario: App không có logo

@@ -14,7 +14,7 @@ mod icons;
 
 use eframe::egui;
 use feco_launcher::auth::{
-    Auth, AuthError, KeyringStore, LicenseError, PurchaseError, Session, WalletInfo,
+    Auth, AuthError, KeyringStore, LicenseError, PurchaseError, Session, UpcomingApp, WalletInfo,
 };
 use feco_launcher::broker::{Broker, Issuer};
 use feco_launcher::chat::{self, ChatError, Conversation, Due, Message, Thread};
@@ -24,7 +24,8 @@ use feco_launcher::library::{self, SortKey};
 use feco_launcher::prefs::{Accent, Layout, Prefs, StartPage, Theme, TileSize};
 use feco_launcher::style::{self as ui_style, StyleText, UiStyle};
 use feco_launcher::{
-    AppStatus, CatalogEntry, Config, Launcher, LauncherError, MyApp, Paths, ISOLATION_NOTICE,
+    AppStatus, CatalogEntry, Config, Launcher, LauncherError, MyApp, Paths, TrustedRoot,
+    ISOLATION_NOTICE,
 };
 use icons::Icon;
 use jiff::Timestamp;
@@ -158,6 +159,8 @@ fn main() -> eframe::Result {
         Ok(c) => c,
         Err(e) => {
             eprintln!("VietLauncher: {e}");
+            // Bản phát hành không có cửa sổ console: hiện lỗi thay vì thoát im lặng.
+            show_startup_error(e);
             std::process::exit(2);
         }
     };
@@ -187,19 +190,94 @@ fn main() -> eframe::Result {
         viewport = viewport.with_icon(icon);
     }
     // Cửa sổ chính xuất hiện ở giữa màn hình.
-    let options = eframe::NativeOptions {
-        viewport,
-        centered: true,
-        ..Default::default()
-    };
+    let options = window_options(viewport);
     eframe::run_native(
         "VietLauncher",
         options,
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx)?;
-            Ok(Box::new(LauncherApp::new(cc.egui_ctx.clone(), config)?))
+            // Lỗi lúc mở (ví dụ root.json hỏng) hiện trong cửa sổ, không thoát im lặng.
+            let app: Box<dyn eframe::App> = match LauncherApp::new(cc.egui_ctx.clone(), config) {
+                Ok(app) => Box::new(app),
+                Err(e) => {
+                    eprintln!("VietLauncher: {e}");
+                    Box::new(StartupError(e))
+                }
+            };
+            Ok(app)
         }),
     )
+}
+
+/// Cửa sổ báo lỗi khởi động. Bản phát hành chạy không có console (`windows_subsystem`), nên
+/// thiếu cấu hình mà chỉ in ra stderr thì người dùng không thấy gì.
+struct StartupError(String);
+
+impl eframe::App for StartupError {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ui, |ui| {
+            ui.heading(t("VietLauncher không khởi động được"));
+            ui.add_space(8.0);
+            ui.label(self.0.as_str());
+            ui.add_space(8.0);
+            ui.label(t(
+                "Bản VietLauncher này thiếu cấu hình. Hãy tải bản mới, hoặc báo cho quản trị viên.",
+            ));
+        });
+    }
+}
+
+/// Tùy chọn cửa sổ, ở giữa màn hình. Windows: chỉ khởi động DX12 (gồm WARP, trình vẽ phần mềm
+/// của Windows). Khởi động Vulkan nạp driver Vulkan của Intel (igvk64.dll), driver cũ làm sập
+/// cả chương trình trước khi có cửa sổ (0xC0000005, không có thông báo nào); GL cũng vậy với
+/// ig9icd64.dll. VietBuilder gặp và sửa cùng lỗi (#196, #394). `WGPU_BACKEND` vẫn chọn được
+/// backend khác. Trình biên dịch shader DX12 là FXC có sẵn trong Windows, trừ khi
+/// `WGPU_DX12_COMPILER` chọn khác (DXC lấy từ PATH có thể thiếu dxil.dll, VietBuilder #522).
+fn window_options(viewport: egui::ViewportBuilder) -> eframe::NativeOptions {
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut options = eframe::NativeOptions {
+        viewport,
+        centered: true,
+        ..Default::default()
+    };
+    #[cfg(windows)]
+    if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
+        setup.instance_descriptor.backends = windows_backends(eframe::wgpu::Backends::from_env());
+        setup
+            .instance_descriptor
+            .backend_options
+            .dx12
+            .shader_compiler =
+            eframe::wgpu::Dx12Compiler::from_env().unwrap_or(eframe::wgpu::Dx12Compiler::Fxc);
+    }
+    options
+}
+
+/// Windows: backend đồ họa được khởi động. `WGPU_BACKEND` quyết định khi có; mặc định chỉ DX12.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn windows_backends(from_env: Option<eframe::wgpu::Backends>) -> eframe::wgpu::Backends {
+    from_env.unwrap_or(eframe::wgpu::Backends::DX12)
+}
+
+/// Mở cửa sổ [`StartupError`] trước khi có cửa sổ chính (lỗi cấu hình), chờ người dùng đóng.
+fn show_startup_error(message: String) {
+    let options = window_options(
+        egui::ViewportBuilder::default()
+            .with_title("VietLauncher")
+            .with_inner_size([560.0, 240.0]),
+    );
+    let shown = eframe::run_native(
+        "VietLauncher",
+        options,
+        Box::new(move |cc| {
+            // Không có phông hệ thống thì vẫn hiện lỗi bằng phông mặc định của egui.
+            let _ = install_fonts(&cc.egui_ctx);
+            Ok(Box::new(StartupError(message)))
+        }),
+    );
+    if let Err(e) = shown {
+        eprintln!("VietLauncher: không mở được cửa sổ báo lỗi: {e}");
+    }
 }
 
 /// Dùng phông chữ có sẵn của hệ điều hành (có dấu tiếng Việt); không đóng gói phông chữ.
@@ -341,6 +419,11 @@ struct Shared {
     /// Phiên bản người dùng đã "Bỏ qua bản này" (bản sao của `prefs.skipped_updates` cho việc chạy
     /// nền: cập nhật tất cả, tự cập nhật; thay đổi app-update-notices design U4).
     skipped: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
+    /// App đang chạy (số tiến trình mở từ launcher): không chuyển phiên bản khi app đang chạy
+    /// (thay đổi repo-linked-submission, scenario "App đang chạy").
+    running: std::sync::Mutex<std::collections::BTreeMap<String, usize>>,
+    /// Một app vừa đóng: kiểm tra lại việc chuyển phiên bản đang chờ.
+    app_exited: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Clone, Default)]
@@ -375,6 +458,8 @@ struct View {
     ai_usage: Vec<(String, u64)>,
     /// Đang chọn chạy AI trên máy này (thay đổi ai-cloud-or-local).
     ai_local: bool,
+    /// Phần mềm sắp ra mắt (launcher-store-sync).
+    upcoming: Vec<UpcomingApp>,
 }
 
 async fn snapshot(shared: &Shared) -> View {
@@ -411,6 +496,7 @@ async fn snapshot(shared: &Shared) -> View {
         ai_hardware: shared.local_ai.hardware(),
         ai_usage: shared.local_ai.usage(),
         ai_local: shared.local_ai.is_enabled(),
+        upcoming: l.state().upcoming.clone(),
     }
 }
 
@@ -529,7 +615,7 @@ fn coins(n: i64) -> String {
     };
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push(sep);
         }
         out.push(c);
@@ -720,13 +806,17 @@ impl LauncherApp {
             eprintln!("{note}");
         }
         apply_prefs(&ctx, &prefs);
-        let tuf = feco_tuf::Client::new(
-            std::fs::read(&config.trusted_root).map_err(|e| {
+        let root = match &config.trusted_root {
+            TrustedRoot::File(path) => std::fs::read(path).map_err(|e| {
                 tf(
                     "không đọc được root.json tin cậy {}: {}",
-                    &[&config.trusted_root.display(), &e],
+                    &[&path.display(), &e],
                 )
             })?,
+            TrustedRoot::Builtin(bytes) => bytes.to_vec(),
+        };
+        let tuf = feco_tuf::Client::new(
+            root,
             config.tuf_metadata.clone(),
             config.tuf_targets.clone(),
             paths.tuf_datastore(),
@@ -808,9 +898,12 @@ impl LauncherApp {
             local_ai,
             local_ai_url,
             skipped: std::sync::Mutex::new(prefs.skipped_updates.clone()),
+            running: Default::default(),
+            app_exited: Default::default(),
         });
         let view = rt.block_on(snapshot(&shared));
         register_icons(&view.catalog);
+        register_upcoming_icons(&view.upcoming);
         let (tx, rx) = mpsc::channel();
         let (chat_tx, chat_rx) = mpsc::channel();
         let mut app = Self {
@@ -883,6 +976,7 @@ impl LauncherApp {
             self.view = done.view;
             register_icons(&self.view.catalog);
             self.adopt_ai_mode();
+            register_upcoming_icons(&self.view.upcoming);
             match done.result {
                 Ok(text) if text.is_empty() => {}
                 Ok(text) => self.notice = Some((false, text)),
@@ -1399,6 +1493,17 @@ impl eframe::App for LauncherApp {
         if self.busy.is_none() && Instant::now() >= self.next_sync {
             self.next_sync = Instant::now() + SYNC_OFFLINE;
             self.run(t("Đang đồng bộ..."), true, sync);
+        } else if self.busy.is_none()
+            && self
+                .shared
+                .app_exited
+                .swap(false, std::sync::atomic::Ordering::SeqCst)
+        {
+            // App vừa đóng: chuyển về bản quản trị chỉ định nếu đang chờ.
+            self.run("", false, |s| async move {
+                let notices = apply_downgrades(&s).await;
+                Ok(notices.join("\n"))
+            });
         }
         let wake = self.chat_tick().unwrap_or(Duration::MAX);
         ctx.request_repaint_after(wake.min(Duration::from_secs(30)));
@@ -1983,6 +2088,145 @@ fn app_icon(ui: &mut egui::Ui, app_id: &str, title: &str, size: f32) -> egui::Re
         egui::Color32::WHITE,
     );
     response
+}
+
+/// Mã của phần mềm sắp ra mắt trong lưới Cửa hàng (không trùng mã app, vốn không có dấu `:`).
+const UPCOMING_PREFIX: &str = "upcoming:";
+
+/// Một ô trong Cửa hàng: app cài được, hoặc phần mềm sắp ra mắt (thay đổi launcher-store-sync).
+#[derive(Clone)]
+enum StoreItem {
+    App(CatalogEntry),
+    Upcoming {
+        id: String,
+        app: UpcomingApp,
+        info: feco_launcher::AppInfo,
+    },
+}
+
+impl StoreItem {
+    fn upcoming(app: &UpcomingApp) -> Self {
+        StoreItem::Upcoming {
+            id: format!("{UPCOMING_PREFIX}{}", app.slug),
+            info: feco_launcher::AppInfo {
+                summary: (!app.tagline.is_empty()).then(|| app.tagline.clone()),
+                developer: (!app.developer.is_empty()).then(|| app.developer.clone()),
+                ..Default::default()
+            },
+            app: app.clone(),
+        }
+    }
+}
+
+impl library::Listed for StoreItem {
+    fn app_id(&self) -> &str {
+        match self {
+            StoreItem::App(e) => &e.app,
+            StoreItem::Upcoming { id, .. } => id,
+        }
+    }
+    fn title(&self) -> &str {
+        match self {
+            StoreItem::App(e) => &e.title,
+            StoreItem::Upcoming { app, .. } => &app.name,
+        }
+    }
+    fn info(&self) -> &feco_launcher::AppInfo {
+        match self {
+            StoreItem::App(e) => &e.info,
+            StoreItem::Upcoming { info, .. } => info,
+        }
+    }
+}
+
+/// Ghi nhận logo của phần mềm sắp ra mắt (PNG base64 từ `GET /v1/upcoming`).
+fn register_upcoming_icons(apps: &[UpcomingApp]) {
+    use base64::Engine;
+    let mut sources = icon_sources().lock().expect("khóa");
+    for a in apps {
+        let key = format!("{UPCOMING_PREFIX}{}", a.slug);
+        if sources.contains_key(&key) {
+            continue;
+        }
+        if let Some(bytes) = a
+            .icon
+            .as_deref()
+            .and_then(|b| base64::engine::general_purpose::STANDARD.decode(b).ok())
+        {
+            sources.insert(key, Arc::new(bytes));
+        }
+    }
+}
+
+/// Logo của phần mềm sắp ra mắt; chưa có thì ô chữ cái đầu trên màu của nó.
+fn upcoming_icon(ui: &mut egui::Ui, id: &str, app: &UpcomingApp, size: f32) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
+    if let Some(texture) = icon_texture(ui.ctx(), id) {
+        egui::Image::new((texture.id(), egui::vec2(size, size)))
+            .corner_radius(size * 0.22)
+            .paint_at(ui, rect);
+        return;
+    }
+    let [r, g, b] = app.tint_rgb();
+    let painter = ui.painter();
+    painter.rect_filled(rect, size * 0.22, egui::Color32::from_rgb(r, g, b));
+    painter.text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        library::monogram(&app.name),
+        egui::FontId::proportional(size * 0.38),
+        egui::Color32::WHITE,
+    );
+}
+
+/// Nhãn "Sắp ra mắt" (cùng chữ với web).
+fn coming_soon_badge(ui: &mut egui::Ui, prefs: &Prefs) {
+    let color = accent(prefs);
+    egui::Frame::new()
+        .fill(color.gamma_multiply(0.12))
+        .corner_radius(6.0)
+        .inner_margin(egui::Margin::symmetric(6, 2))
+        .show(ui, |ui| {
+            ui.label(
+                egui::RichText::new(t("Sắp ra mắt"))
+                    .small()
+                    .strong()
+                    .color(color),
+            );
+        });
+}
+
+/// Ô của phần mềm sắp ra mắt trong lưới Cửa hàng: chưa cài được, bấm để xem trên web.
+fn upcoming_tile(
+    ui: &mut egui::Ui,
+    prefs: &Prefs,
+    id: &str,
+    app: &UpcomingApp,
+    icon: f32,
+    show_summary: bool,
+) {
+    ui.horizontal(|ui| {
+        upcoming_icon(ui, id, app, icon);
+        ui.vertical(|ui| {
+            ui.add(egui::Label::new(egui::RichText::new(&app.name).strong()).truncate());
+            if !app.developer.is_empty() {
+                ui.add(
+                    egui::Label::new(egui::RichText::new(&app.developer).small().weak()).truncate(),
+                );
+            }
+        });
+    });
+    ui.add_space(8.0);
+    if show_summary && !app.tagline.is_empty() {
+        ui.add(egui::Label::new(egui::RichText::new(&app.tagline).small()).truncate());
+    }
+    ui.add_space(4.0);
+    coming_soon_badge(ui, prefs);
+    if app.url.is_some() {
+        ui.add(
+            egui::Label::new(egui::RichText::new(t("Xem chi tiết ↗")).small().weak()).truncate(),
+        );
+    }
 }
 
 fn app_tile_identity(
@@ -3184,22 +3428,47 @@ impl LauncherApp {
             );
         }
         self.toolbar(ui, actions);
-        if self.view.catalog.is_empty() {
+        if self.view.catalog.is_empty() && self.view.upcoming.is_empty() {
             ui.label(t("Danh mục trống."));
             return;
         }
         let catalog = self.view.catalog.clone();
         let query = self.query(true);
-        let shown = library::arrange(&catalog, &query);
-        if shown.is_empty() {
+        let mut items: Vec<StoreItem> = library::arrange(&catalog, &query)
+            .into_iter()
+            .cloned()
+            .map(StoreItem::App)
+            .collect();
+        // Phần mềm sắp ra mắt đứng sau app cài được, theo thứ tự của máy chủ như trên web; chúng
+        // không thuộc nhóm nào nên ẩn khi đang lọc theo nhóm (launcher-store-sync).
+        if query.category.is_none() {
+            let upcoming: Vec<StoreItem> =
+                self.view.upcoming.iter().map(StoreItem::upcoming).collect();
+            items.extend(library::search(&upcoming, &query.text).into_iter().cloned());
+        }
+        if items.is_empty() {
             self.empty_result(ui, true);
             return;
         }
-        let order: Vec<String> = shown.iter().map(|e| e.app.clone()).collect();
+        let shown: Vec<&StoreItem> = items.iter().collect();
+        let order: Vec<String> = items
+            .iter()
+            .filter_map(|i| match i {
+                StoreItem::App(e) => Some(e.app.clone()),
+                StoreItem::Upcoming { .. } => None,
+            })
+            .collect();
         let show_summary = self.prefs.show_summary;
         let clicked = match self.prefs.layout {
-            Layout::Grid => self.grid(ui, &shown, |me, ui, entry| {
+            Layout::Grid => self.grid(ui, &shown, |me, ui, item| {
                 let icon = (me.prefs.tile_size.width() * 0.30).clamp(48.0, 64.0);
+                let entry = match item {
+                    StoreItem::App(entry) => entry,
+                    StoreItem::Upcoming { id, app, .. } => {
+                        upcoming_tile(ui, &me.prefs, id, app, icon, show_summary);
+                        return;
+                    }
+                };
                 app_tile_identity(ui, &entry.app, &entry.title, &entry.info, icon);
                 ui.add_space(8.0);
                 if show_summary {
@@ -3216,8 +3485,27 @@ impl LauncherApp {
                 );
                 me.store_button(ui, entry, actions);
             }),
-            Layout::List => self.list(ui, &shown, |me, ui, entry| {
+            Layout::List => self.list(ui, &shown, |me, ui, item| {
                 let icon = if me.prefs.compact { 32.0 } else { 44.0 };
+                let entry = match item {
+                    StoreItem::App(entry) => entry,
+                    StoreItem::Upcoming { id, app, .. } => {
+                        upcoming_icon(ui, id, app, icon);
+                        ui.vertical(|ui| {
+                            ui.horizontal(|ui| {
+                                ui.strong(&app.name);
+                                coming_soon_badge(ui, &me.prefs);
+                            });
+                            if show_summary && !app.tagline.is_empty() {
+                                ui.add(egui::Label::new(&app.tagline).truncate());
+                            }
+                            if !app.developer.is_empty() {
+                                ui.weak(&app.developer);
+                            }
+                        });
+                        return;
+                    }
+                };
                 app_icon(ui, &entry.app, &entry.title, icon);
                 ui.vertical(|ui| {
                     ui.horizontal(|ui| {
@@ -3245,13 +3533,24 @@ impl LauncherApp {
                 });
             }),
         };
-        if let Some(app) = clicked {
-            actions.push(Action::ShowDetail(Detail {
+        match clicked {
+            // Phần mềm sắp ra mắt: mở trang giới thiệu trên web.
+            Some(id) if id.starts_with(UPCOMING_PREFIX) => {
+                let url = items.iter().find_map(|i| match i {
+                    StoreItem::Upcoming { id: key, app, .. } if *key == id => app.url.clone(),
+                    _ => None,
+                });
+                if let Some(url) = url {
+                    actions.push(Action::OpenLink(url));
+                }
+            }
+            Some(app) => actions.push(Action::ShowDetail(Detail {
                 key: 0,
                 app,
                 store: true,
                 order,
-            }));
+            })),
+            None => {}
         }
     }
 
@@ -4596,6 +4895,13 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
         }
         Err(e) => eprintln!("không lấy được giá app: {e}"),
     }
+    // Phần mềm sắp ra mắt như trên web (launcher-store-sync); lỗi thì giữ lần trước.
+    match s.identity.auth.upcoming().await {
+        Ok(apps) => {
+            let _ = l.set_upcoming(apps);
+        }
+        Err(e) => eprintln!("không lấy được phần mềm sắp ra mắt: {e}"),
+    }
     // App riêng tư (bản build của đơn xây app): chỉ hiện những app máy chủ liệt kê cho người
     // dùng đang đăng nhập; chưa đăng nhập thì ẩn hết. Không hỏi được thì giữ danh sách cũ.
     match s.identity.access_token().await {
@@ -4641,17 +4947,19 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             *s.wallet.lock().expect("khóa") = None;
         }
     }
-    // Phát hành dần: hỏi máy chủ thiết bị này được nhận bản nào của từng app đã cài.
+    // Hỏi máy chủ thiết bị này nhận bản nào của từng app đã cài, và bản đang cài có bị quản trị
+    // rút không (`rollback`, thay đổi repo-linked-submission).
     if let Ok(device) = l.device_id() {
-        for (app, _) in l.installed() {
+        for (app, installed) in l.installed() {
             match s
                 .identity
                 .auth
-                .rollout_version(&app, &s.config.platform, &device)
+                .rollout_version(&app, &s.config.platform, &device, Some(&installed))
                 .await
             {
-                Ok(version) => {
-                    let _ = l.set_rollout(&app, version);
+                Ok(rollout) => {
+                    let _ = l.set_rollout(&app, rollout.as_ref().map(|r| r.version.clone()));
+                    let _ = l.set_rollback(&app, rollout.filter(|r| r.rollback).map(|r| r.version));
                 }
                 // Không hỏi được thì giữ câu trả lời lần trước.
                 Err(e) => eprintln!("không hỏi được bản phát hành của {app}: {e}"),
@@ -4668,6 +4976,10 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             }
         }
     }
+    // Quay về bản quản trị chỉ định: kể cả khi tự động cập nhật đang tắt.
+    drop(l);
+    let notices = apply_downgrades(&s).await;
+    let mut l = s.launcher.lock().await;
     if l.state().auto_update && l.due_for_update_check(now) {
         let skipped = skip_unlicensed(&s, &l);
         let results = l.update_all(now, &skipped).await;
@@ -4678,7 +4990,43 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             return summarize(&results);
         }
     }
-    Ok(String::new())
+    Ok(notices.join("\n"))
+}
+
+/// Chuyển các app có bản đang cài bị quản trị rút về bản đích (trừ app đang chạy), báo Store
+/// phiên bản mới, trả thông báo cho người dùng (mỗi lần hạ phiên bản chỉ báo một lần).
+async fn apply_downgrades(s: &Shared) -> Vec<String> {
+    let running: std::collections::BTreeSet<String> = s
+        .running
+        .lock()
+        .expect("khóa")
+        .iter()
+        .filter(|(_, n)| **n > 0)
+        .map(|(app, _)| app.clone())
+        .collect();
+    let results = s
+        .launcher
+        .lock()
+        .await
+        .downgrade_all(Timestamp::now(), &running)
+        .await;
+    let mut notices = Vec::new();
+    for (app, result) in results {
+        match result {
+            Ok(d) => {
+                report_install(s, &d.app, &d.version).await;
+                if d.notify {
+                    notices.push(tf(
+                        "{} đã được đưa về {} theo V-Eco",
+                        &[&d.title, &d.version],
+                    ));
+                }
+            }
+            // Bản đang cài vẫn mở được; lần kiểm tra sau thử lại.
+            Err(e) => eprintln!("không chuyển được {app} về bản quản trị chỉ định: {e}"),
+        }
+    }
+    notices
 }
 
 /// Báo máy chủ phiên bản mới của các app vừa cập nhật thành công (thay đổi app-update-notices U3).
@@ -4697,7 +5045,7 @@ async fn report_updates(
     }
 }
 
-/// Báo V-Store đã gỡ app (rời "Ứng dụng của tôi", không nhận thông báo cập nhật nữa). Không chặn
+/// Báo Store đã gỡ app (rời "Ứng dụng của tôi", không nhận thông báo cập nhật nữa). Không chặn
 /// việc gỡ nếu thất bại.
 async fn report_uninstall(s: &Shared, app: &str) {
     if let Ok(token) = s.identity.access_token().await {
@@ -4707,7 +5055,7 @@ async fn report_uninstall(s: &Shared, app: &str) {
     }
 }
 
-/// Báo V-Store phiên bản đang cài sau khi cài, cập nhật hay quay lại bản trước (để được đánh giá
+/// Báo Store phiên bản đang cài sau khi cài, cập nhật hay quay lại bản trước (để được đánh giá
 /// app, và để "Ứng dụng của tôi" trên web và di động biết đã có bản mới). Không chặn việc cài nếu
 /// thất bại.
 async fn report_install(s: &Shared, app: &str, version: &str) {
@@ -4813,7 +5161,7 @@ fn skip_unlicensed(s: &Shared, l: &Launcher) -> std::collections::BTreeMap<Strin
     skipped
 }
 
-async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
+async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
     let plan = s
         .launcher
         .lock()
@@ -4899,17 +5247,31 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
     };
     // Hủy bí mật của lần chạy khi app thoát. App terminal được mở qua `cmd /C start` hay
     // `open -a Terminal` (thoát ngay sau khi mở cửa sổ), nên giữ bí mật tới khi launcher đóng.
-    if !plan.terminal && (secret.is_some() || ai_key.is_some()) {
+    // Ghi app đang chạy để không đổi phiên bản dưới chân nó (thay đổi repo-linked-submission).
+    if !plan.terminal {
+        *s.running
+            .lock()
+            .expect("khóa")
+            .entry(app.to_owned())
+            .or_default() += 1;
         let broker = s.broker.clone();
         let local_ai = s.local_ai.clone();
+        let shared = s.clone();
+        let app = app.to_owned();
         std::thread::spawn(move || {
             let _ = child.wait();
-            if let Some(secret) = secret {
-                broker.unregister(&secret);
+            if let Some(secret) = &secret {
+                broker.unregister(secret);
             }
-            if let Some(key) = ai_key {
-                local_ai.unregister(&key);
+            if let Some(key) = &ai_key {
+                local_ai.unregister(key);
             }
+            if let Some(n) = shared.running.lock().expect("khóa").get_mut(&app) {
+                *n = n.saturating_sub(1);
+            }
+            shared
+                .app_exited
+                .store(true, std::sync::atomic::Ordering::SeqCst);
         });
     }
     if let Err(e) = s.launcher.lock().await.mark_opened(app, Timestamp::now()) {
@@ -4921,6 +5283,16 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows mặc định chỉ khởi động DX12 (driver Vulkan/GL của Intel làm sập launcher);
+    /// `WGPU_BACKEND` vẫn chọn được backend khác.
+    #[test]
+    fn windows_starts_dx12_unless_asked_otherwise() {
+        use eframe::wgpu::Backends;
+        assert_eq!(windows_backends(None), Backends::DX12);
+        assert_eq!(windows_backends(Some(Backends::VULKAN)), Backends::VULKAN);
+        assert_eq!(windows_backends(Some(Backends::GL)), Backends::GL);
+    }
 
     #[test]
     fn brand_palette_preserves_readable_contrast() {

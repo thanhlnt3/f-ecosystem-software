@@ -588,7 +588,7 @@ async fn message_notes(db: &store::Db, subject: Uuid, link: &str) -> Vec<(String
     .unwrap()
 }
 
-/// App trong V-Store do tài khoản nhà phát triển của `owner` sở hữu.
+/// App trong Store do tài khoản nhà phát triển của `owner` sở hữu.
 async fn owned_app(state: &AppState, owner: &User, account_name: &str) -> String {
     let tag = format!("{:x}", stamp() % 0xffff_ffff);
     let app_id = format!("mentor-{tag}");

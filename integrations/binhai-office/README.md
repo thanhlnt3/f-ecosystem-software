@@ -23,7 +23,7 @@ Bản này chạy hoàn toàn trong trình duyệt:
 - Thư mục này chỉ có hướng dẫn và script dựng, không chép mã của tác giả.
 
 Trong V-Eco, BinhAI Office là **app web**:
-- V-Store có trang BinhAI Office với nút "Mở ứng dụng web";
+- Store có trang BinhAI Office với nút "Mở ứng dụng web";
 - VietLauncher máy tính và điện thoại mở app bằng trình duyệt.
 
 ## Dựng từ mã nguồn

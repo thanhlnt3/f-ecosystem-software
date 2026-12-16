@@ -4,6 +4,13 @@
 .env.*
 !.env.example
 /infra/.data/
+# Bí mật và cấu hình thật của máy chủ (deploy/README.md).
+/deploy/secrets/
+/deploy/*.env
 /.dev/
 /dist/
 /.claude/worktrees/
+# Bản sao skill do Codex tự tạo từ .claude/ (không phải mã nguồn).
+/.agents/
+__pycache__/
+.impeccable

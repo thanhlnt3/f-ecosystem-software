@@ -28,7 +28,7 @@ Ngoài ra còn ba việc dọn dẹp:
 - **VietLauncher hiện vai trò** của tài khoản ở thanh bên. Lập trình viên có lối tắt tới Cổng nhà phát triển; Quản trị viên có lối tắt tới bảng quản trị.
 - **Công cụ dòng lệnh**: `veco-catalog role-set` và `role-requests`.
 - **Gỡ Demo App khỏi kho ứng dụng**:
-  - danh mục V-Store dev và kho TUF dev không còn Demo App;
+  - danh mục Store dev và kho TUF dev không còn Demo App;
   - `scripts/dev-launcher.sh setup` không đưa Demo App vào kho nữa, nhưng vẫn tạo client OAuth để thử đăng nhập một lần (README bước 5).
 - **Đổi tên phong cách** sang tên phổ thông. Mã lưu trong `settings.json` đổi theo, nhưng vẫn đọc được mã cũ:
 

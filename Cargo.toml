@@ -4,6 +4,7 @@ members = [
     "crates/feco-core",
     "crates/feco-config",
     "crates/feco-tuf",
+    "crates/feco-storage",
     "crates/feco-manifest",
     "crates/feco-codescan",
     "clients/feco-launcher",
@@ -24,7 +25,7 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/thanhlnt3/f-ecosystem-software"
 publish = false
-rust-version = "1.85"
+rust-version = "1.88"
 
 [workspace.dependencies]
 feco-core = { path = "crates/feco-core" }

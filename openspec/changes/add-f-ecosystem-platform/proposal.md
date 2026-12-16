@@ -10,7 +10,7 @@ Tạo mới nền tảng V-Eco gồm:
 
 - **Tài khoản và dữ liệu người dùng**: đăng ký, đăng nhập (email, Google, GitHub), xác thực hai lớp, đăng nhập một lần cho mọi app con. App con chỉ được đọc dữ liệu người dùng khi người dùng đồng ý theo từng phạm vi (scope), có thể thu hồi, xuất và xóa dữ liệu.
 - **VietLauncher** (desktop): duyệt danh mục, cài đặt, cập nhật, gỡ, mở app con. Mọi gói cài đặt phải được xác minh chữ ký và mã băm trước khi chạy.
-- **Danh mục app (V-Store)**: tìm kiếm, phân loại, trang chi tiết, đánh giá, báo cáo vi phạm.
+- **Danh mục app (Store)**: tìm kiếm, phân loại, trang chi tiết, đánh giá, báo cáo vi phạm.
 - **Cổng nhà phát triển**: đăng ký nhà phát triển, ký thỏa thuận, khai báo app bằng manifest, nộp phiên bản, theo dõi kết quả duyệt, phát hành và thu hồi.
 - **Kiểm duyệt app**: quét mã độc, kiểm tra manifest và quyền, duyệt thủ công, cơ chế gỡ khẩn cấp (kill switch).
 - **V-SDK**: API cho app con: đăng nhập một lần, lấy dữ liệu người dùng theo scope đã đồng ý, kiểm tra quyền sử dụng.

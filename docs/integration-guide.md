@@ -1,7 +1,7 @@
 # Hướng dẫn tích hợp app con vào V-Eco
 
 Tài liệu này dành cho nhóm phát triển muốn đưa một ứng dụng desktop (Windows, macOS) vào hệ sinh
-thái V-Eco: người dùng tìm thấy app trên V-Store, cài và mở bằng VietLauncher, đăng nhập một lần
+thái V-Eco: người dùng tìm thấy app trên Store, cài và mở bằng VietLauncher, đăng nhập một lần
 bằng tài khoản V-Eco, và app nhận đúng những dữ liệu người dùng đã đồng ý chia sẻ.
 
 Áp dụng cho V-Eco 1.1. So với 1.0:
@@ -39,7 +39,7 @@ f-app.toml + gói ──v-dev──▶ Cổng nhà phát triển
                             │ kiểm tra tự động, kiểm duyệt
                             ▼
                          Phát hành ── ký target TUF ──▶ VietLauncher đồng bộ, kiểm chữ ký,
-                         V-Store (danh mục)               cài vào thư mục người dùng
+                         Store (danh mục)               cài vào thư mục người dùng
                                                           │ người dùng bấm "Mở"
                          /v1/launch-codes ◀── xin mã ─────┤ (launcher đã đăng nhập V-Eco)
                                                           ▼
@@ -74,13 +74,21 @@ f-app.toml + gói ──v-dev──▶ Cổng nhà phát triển
 
 ## 3. Tạo app và lấy client ID
 
-Trên `/developer`, tạo app với:
+Trên `/developer`, chọn một trong hai cách:
+
+- **Từ repo Git** (nút **Liên kết repo**): app được tạo từ `f-app.toml` trong repo, và mỗi release
+  mới thành một phiên bản (xem `/developer/docs#repo`).
+- **Tự tải lên** (nút **Tạo app**): nhập mã app và tên, rồi nộp phiên bản trên trang app hoặc bằng
+  `v-dev` (mục 8).
+
+Loại app và địa chỉ chuyển hướng nằm trong phần **Thiết lập đăng nhập (không bắt buộc)** của hộp
+thoại tạo app, sửa được sau trên trang app:
 
 | Trường | Ý nghĩa |
 |---|---|
 | Mã app (`app_id`) | Chữ thường, số, `.`, `_`, `-`; tối đa 63 ký tự. Trùng với `id` trong manifest. |
 | Loại | **Desktop**: client công khai, dùng PKCE, không có client secret (hầu hết app). **Có máy chủ riêng**: có client secret, xoay vòng được (hiện một lần). |
-| Địa chỉ chuyển hướng | Địa chỉ callback khi đăng nhập qua trình duyệt. V-SDK mặc định dùng `http://127.0.0.1:47280/callback`; khai đúng địa chỉ này nếu bạn không đổi. |
+| Địa chỉ chuyển hướng | Địa chỉ callback khi đăng nhập qua trình duyệt. App desktop để trống thì nhận `http://127.0.0.1/callback`; địa chỉ loopback khớp mọi cổng, nên dùng được với mặc định `http://127.0.0.1:47280/callback` của V-SDK. App có máy chủ riêng phải nhập địa chỉ `https`. |
 
 Trang app hiện **client ID**. Bạn cũng đặt địa chỉ webhook và nhận khóa ký webhook ở đây.
 
@@ -96,7 +104,7 @@ license = "MIT"
 privacy_policy = "https://kho.example/privacy"
 webhook = "https://kho.example/feco/webhook"   # không bắt buộc
 summary = "Quản lý nhập, xuất, tồn kho"         # không bắt buộc
-description = "Mô tả dài hiện trên trang chi tiết V-Store"
+description = "Mô tả dài hiện trên trang chi tiết Store"
 category = "productivity"               # mã nhóm, xem mục 13
 source = "https://github.com/kho/quanlykho"    # không bắt buộc; có thì gói phải kèm LICENSE
 terminal = false                        # true: launcher mở app trong cửa sổ terminal
@@ -108,7 +116,7 @@ features = [                            # không bắt buộc, tối đa 12 dòn
 release_notes = "Thêm báo cáo tồn kho"  # thay đổi của phiên bản này, ≤ 2.000 ký tự
 
 [[platforms]]
-os = "windows"          # windows | macos
+os = "windows"          # windows | macos | linux
 arch = "x64"            # x64 | arm64
 entry = "QuanLyKho.exe" # đường dẫn tệp chạy, tính từ gốc gói
 
@@ -116,6 +124,11 @@ entry = "QuanLyKho.exe" # đường dẫn tệp chạy, tính từ gốc gói
 os = "macos"
 arch = "arm64"
 entry = "QuanLyKho.app/Contents/MacOS/QuanLyKho"
+
+[[platforms]]
+os = "linux"            # Ubuntu và các bản Linux khác
+arch = "x64"
+entry = "bin/quanlykho" # tệp ELF
 
 [scopes.profile]
 required = true
@@ -132,7 +145,7 @@ microphone = false
 user_folders = ["documents"]   # documents, downloads, pictures, music, videos, desktop
 ```
 
-**Scope dữ liệu** (mỗi scope phải có `purpose`, hiện nguyên văn trên màn hình đồng ý và V-Store):
+**Scope dữ liệu** (mỗi scope phải có `purpose`, hiện nguyên văn trên màn hình đồng ý và Store):
 
 | Scope | Trường app nhận trong `/v1/me` |
 |---|---|
@@ -248,7 +261,7 @@ Gọi bằng `Authorization: Bearer <access token>` của app.
 | `GET /v1/me` | `profile`, `email`, ... | Thông tin người dùng theo scope đã được cấp; `sub` là định danh pairwise của app. `?fields=name,email` để lấy bớt. |
 | `GET /v1/entitlements` | `purchases` | Quyền sử dụng của người dùng với app: `owner`, `license`, `subscription` (kèm nguồn, ngày cấp, hạn). |
 | `POST /v1/apps/crashes` | (bất kỳ) | Báo app gặp sự cố: `{"version": "1.2.0"}`. Chỉ đếm theo phiên bản, không gửi dữ liệu người dùng. V-SDK: `report_crash`. |
-| `GET /v1/catalog/{app}/update` | (công khai) | Phiên bản thiết bị này được nhận (phát hành dần). |
+| `GET /v1/catalog/{app}/update` | (công khai) | Phiên bản thiết bị này nên dùng; `installed=<phiên bản>` là bản đang cài, phản hồi có `rollback: true` khi bản đó đã bị quản trị rút. |
 
 **Lỗi** luôn là JSON:
 
@@ -328,14 +341,17 @@ Trả 2xx khi đã nhận. Không nhận được 2xx, V-Eco gửi lại sau 1, 
 ```
 dist/
 ├── windows-x64/QuanLyKho.exe, data/...
-└── macos-arm64/QuanLyKho.app/...
+├── macos-arm64/QuanLyKho.app/...
+└── linux-x64/bin/quanlykho, data/...
 ```
 
 Một nền tảng thì trỏ thẳng vào thư mục gói. Gói tối đa 2 GB. Không đặt đường dẫn kiểu `../` trong
 zip: launcher từ chối gói như vậy.
 
-**Ký mã là bắt buộc:** tệp chạy Windows ký Authenticode, app macOS ký Developer ID (nên notarize để Gatekeeper không cảnh báo).
-Gói chưa ký bị từ chối (`invalid_package`).
+**Ký mã là bắt buộc với Windows và macOS:** tệp chạy Windows ký Authenticode, app macOS ký Developer ID (nên notarize để Gatekeeper không cảnh báo).
+Gói chưa ký bị từ chối (`invalid_package`). Linux không có ký mã của hệ điều hành: gói Linux không
+cần chữ ký, nhưng tệp chạy phải là tệp ELF đúng kiến trúc khai báo. V-Eco ký gói bằng TUF khi phát
+hành, và VietLauncher đặt quyền chạy cho tệp chạy sau khi cài, kể cả khi zip được nén trên Windows.
 
 **Nộp:**
 
@@ -356,18 +372,25 @@ Bạn cũng có thể tải gói và gửi duyệt trên trang app ở Cổng nh
 
 ## 9. Kiểm duyệt và phát hành
 
-1. **Kiểm tra tự động** (vài phút): quét mã độc bằng hai engine, kiểm chữ ký mã, kiến trúc tệp
-   chạy so với manifest, phát hiện packer.
-2. **Duyệt thủ công** khi: phiên bản đầu tiên, thêm scope hoặc quyền mới, hoặc kiểm tra tự động
-   cần người xem. Người duyệt thấy rõ khác biệt scope và quyền so với bản trước.
+1. **Kiểm tra tự động** (vài phút): quét mã độc bằng hai engine, kiểm tệp chạy có chữ ký mã, kiến
+   trúc tệp chạy so với manifest, phát hiện packer. Phiên bản kèm mã nguồn còn được quét mã nguồn
+   (bí mật lộ, mã đáng ngờ, lỗ hổng thư viện qua OSV.dev, giấy phép).
+2. **Duyệt thủ công** khi: phiên bản đầu tiên; so với bản đã duyệt gần nhất có thêm scope hoặc
+   quyền, đổi `terminal` hoặc đổi tệp chạy; hoặc quét mã nguồn cần người xem. Người duyệt thấy rõ
+   khác biệt scope và quyền so với bản trước.
 3. **Từ chối** luôn kèm điều khoản trong Chính sách nội dung (`/policy/content`) và cách sửa. Mỗi
    lần từ chối được kháng nghị một lần.
-4. **Phát hành** (vai trò Quản trị hoặc Chủ sở hữu): chọn kênh `stable` hoặc `beta` và phần trăm
-   phát hành dần; tăng dần tới 100% hoặc tạm dừng. Phát hành sẽ ký target TUF; VietLauncher của
-   người dùng nhận bản mới ở lần đồng bộ kế tiếp (tối đa 1 giờ) và người đã cài nhận thông báo
-   cập nhật (nếu họ bật).
-5. Mọi phiên bản được quét lại định kỳ 7 ngày. Phát hiện vi phạm nghiêm trọng thì bản đó bị thu hồi
-   khẩn cấp: gỡ khỏi V-Store, launcher chặn mở, bạn nhận email và webhook `app.version.revoked`.
+4. **Phát hành** do người duyệt V-Eco làm, không phải nhà phát triển: phiên bản đã duyệt vào hàng
+   "Chờ phát hành" và được phát hành tới mọi người dùng, bạn nhận email. Phát hành sẽ ký target
+   TUF; VietLauncher của người dùng nhận bản mới ở lần đồng bộ kế tiếp (tối đa 1 giờ) và người đã cài
+   nhận thông báo cập nhật (nếu họ bật). Bản lỗi thì người duyệt có thể quay app về một bản đã phát
+   hành trước: các bản lớn hơn bị rút, launcher chuyển người dùng về bản đó và giữ dữ liệu cục bộ.
+   Hãy giữ định dạng dữ liệu tương thích ngược ít nhất một phiên bản; sửa lỗi bằng một phiên bản
+   mới lớn hơn mọi phiên bản đã có.
+5. Mọi phiên bản đang phát hành được quét lại định kỳ 7 ngày, cả gói lẫn mã nguồn đã nộp. Lỗ hổng
+   thư viện mới công bố thì bạn nhận email để nâng thư viện. Phát hiện mã độc thì quản trị viên
+   nhận cảnh báo và có thể thu hồi khẩn cấp: gỡ khỏi Store, launcher chặn mở, bạn nhận email và
+   webhook `app.version.revoked`.
 
 Số liệu tổng hợp (lượt cài, người dùng hoạt động 7 và 30 ngày, lỗi khi chạy, đánh giá) ở trang
 app; V-Eco không bao giờ cho nhà phát triển biết danh tính người dùng.
@@ -409,7 +432,8 @@ README phần "Hướng dẫn chạy hệ thống":
 - [ ] Mỗi scope có `purpose` rõ ràng; chỉ xin scope thật sự dùng; scope không thiết yếu để
       `required = false`.
 - [ ] `privacy_policy` là trang HTTPS truy cập được.
-- [ ] Tệp chạy đã ký Authenticode / Developer ID; `entry` đúng đường dẫn trong gói.
+- [ ] Tệp chạy đã ký Authenticode / Developer ID (Linux: tệp ELF, không cần ký); `entry` đúng
+      đường dẫn trong gói.
 - [ ] App dùng V-SDK (hoặc OIDC chuẩn) để đăng nhập; không tự hỏi mật khẩu V-Eco.
 - [ ] Lưu refresh token trong kho bảo mật của hệ điều hành, không ghi ra tệp thường.
 - [ ] Dữ liệu riêng của app nằm trong `FECO_APP_DATA_DIR`.
@@ -433,7 +457,7 @@ Bấm vào một app (ô hoặc hàng) để mở **trang chi tiết**. Trang c�
 - nút và phím mũi tên để chuyển sang app trước hoặc sau.
 
 Mục nào không có dữ liệu thì không hiện. `release_notes` cũng là lịch sử thay đổi của phiên bản
-trên V-Store.
+trên Store.
 
 Mọi thông tin hiển thị đều lấy từ metadata TUF mà máy chủ ký khi phát hành:
 
@@ -442,7 +466,7 @@ Mọi thông tin hiển thị đều lấy từ metadata TUF mà máy chủ ký 
 | Tên | `name` |
 | Mô tả ngắn | `summary` |
 | Nhóm | `category` |
-| Nhà phát triển | tên trong danh mục V-Store |
+| Nhà phát triển | tên trong danh mục Store |
 | Nút "Mã nguồn" | `source` |
 | "Mở (terminal)" | `terminal = true` |
 | Giới thiệu, tính năng | `description`, `features` |

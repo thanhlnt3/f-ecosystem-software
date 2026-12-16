@@ -1,7 +1,7 @@
 # Tasks
 
 ## 1. Dữ liệu và cấu hình
-- [x] 1.1 Migration `0024_integration_proposals.sql`: bảng `integration_proposals`, `integration_proposal_events`; vai trò `integration_reviewer` trong ràng buộc của `admin_members` (chạy qua `store::MIGRATOR` trong E2E)
+- [x] 1.1 Migration `0028_integration_proposals.sql`: bảng `integration_proposals`, `integration_proposal_events`; vai trò `integration_reviewer` trong ràng buộc của `admin_members` (chạy qua `store::MIGRATOR` trong E2E)
 - [x] 1.2 `feco-config`: `FECO_GITLAB_URL` (mặc định `https://gitlab.com`) (test `source_scan_urls`)
 - [x] 1.3 `admin::Role::IntegrationReviewer`, mục bảng quản trị, bản dịch (E2E: người có vai trò này thấy hàng chờ, vai trò Tài chính bị 403 và ghi `admin.forbidden`)
 

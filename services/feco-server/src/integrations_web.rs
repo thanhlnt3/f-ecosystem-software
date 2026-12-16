@@ -473,7 +473,7 @@ async fn read_multipart(
     multipart: &mut Multipart,
 ) -> DevResult<(
     BTreeMap<String, String>,
-    Option<(std::path::PathBuf, String, u64)>,
+    Option<(crate::storage::TempFile, String, u64)>,
 )> {
     let bad = |e: axum::extract::multipart::MultipartError| DevError::Upstream(e.to_string());
     let (mut csrf_ok, mut fields, mut stored) = (false, BTreeMap::new(), None);
@@ -490,15 +490,10 @@ async fn read_multipart(
             }
             let mut incoming = Incoming::create_source(state).await?;
             while let Some(chunk) = field.chunk().await.map_err(bad)? {
-                if let Err(e) = incoming.push(&chunk).await {
-                    let _ = tokio::fs::remove_file(&incoming.path).await;
-                    return Err(e);
-                }
+                incoming.push(&chunk).await?;
             }
             let (path, sha, size) = incoming.finish().await?;
-            if size == 0 {
-                let _ = tokio::fs::remove_file(&path).await;
-            } else {
+            if size > 0 {
                 stored = Some((path, sha, size));
             }
         } else {
@@ -506,9 +501,6 @@ async fn read_multipart(
         }
     }
     if !csrf_ok {
-        if let Some((path, _, _)) = &stored {
-            let _ = tokio::fs::remove_file(path).await;
-        }
         return Err(csrf_problem(lang));
     }
     Ok((fields, stored))
@@ -516,22 +508,14 @@ async fn read_multipart(
 
 fn source_of(
     v: &FormValues,
-    file: Option<(std::path::PathBuf, String, u64)>,
+    file: Option<(crate::storage::TempFile, String, u64)>,
     allow_keep: bool,
 ) -> DevResult<Source> {
-    let drop_file = |f: &Option<(std::path::PathBuf, String, u64)>| {
-        if let Some((p, _, _)) = f {
-            let _ = std::fs::remove_file(p);
-        }
-    };
     match v.source_kind.as_str() {
-        "git" => {
-            drop_file(&file);
-            Ok(Source::Git {
-                repository: v.repository.clone(),
-                commit: v.commit.clone(),
-            })
-        }
+        "git" => Ok(Source::Git {
+            repository: v.repository.clone(),
+            commit: v.commit.clone(),
+        }),
         "zip" => match file {
             Some((path, sha256, size)) => Ok(Source::Upload { path, sha256, size }),
             None => Err(crate::developer::invalid(
@@ -539,17 +523,11 @@ fn source_of(
                 "Choose a source zip file.",
             )),
         },
-        "keep" if allow_keep => {
-            drop_file(&file);
-            Ok(Source::Keep)
-        }
-        _ => {
-            drop_file(&file);
-            Err(crate::developer::invalid(
-                "Hãy chọn nguồn mã: repo hoặc tệp zip.",
-                "Choose a source: a repository or a zip file.",
-            ))
-        }
+        "keep" if allow_keep => Ok(Source::Keep),
+        _ => Err(crate::developer::invalid(
+            "Hãy chọn nguồn mã: repo hoặc tệp zip.",
+            "Choose a source: a repository or a zip file.",
+        )),
     }
 }
 

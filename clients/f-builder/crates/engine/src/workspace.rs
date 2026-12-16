@@ -464,7 +464,7 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rights_confirmed_ms: Option<u64>,
     /// A run read the reference deeply (its code, unpacked or decompiled). Never cleared: what such
-    /// a run learned stays in the app, which is for private use and isn't submitted to V-Store.
+    /// a run learned stays in the app, which is for private use and isn't submitted to Store.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub deep_used: bool,
 }

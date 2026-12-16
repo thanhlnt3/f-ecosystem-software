@@ -30,9 +30,9 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 >   - hiện vai trò nền tảng, lối tắt tới Cổng nhà phát triển và Bảng quản trị theo vai trò;
 >   - trang chi tiết app (giới thiệu, tính năng, có gì mới, thông tin phiên bản, nền tảng, nút
 >     cài, mở, gỡ), chuyển sang app trước hoặc sau bằng nút hay phím mũi tên.
-> - V-Store (`/store`): danh mục app đã duyệt, tìm không phân biệt dấu tiếng Việt, lọc theo danh mục, hệ điều hành, giá, nhà phát triển đã xác minh; trang chi tiết có scope dữ liệu kèm mục đích, license, chính sách quyền riêng tư, lịch sử thay đổi; đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi phạm.
+> - Store (`/store`): danh mục app đã duyệt, tìm không phân biệt dấu tiếng Việt, lọc theo danh mục, hệ điều hành, giá, nhà phát triển đã xác minh; trang chi tiết có scope dữ liệu kèm mục đích, license, chính sách quyền riêng tư, lịch sử thay đổi; đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi phạm.
 >
-> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `v-dev`, kiểm tra chữ ký mã, kênh stable/beta và phát hành dần theo phần trăm, số liệu tổng hợp.
+> - Cổng nhà phát triển (`/developer`): đăng ký cá nhân hoặc tổ chức (cần email đã xác minh và TOTP), Thỏa thuận nhà phát triển, xác minh tên miền bằng DNS TXT, nhóm và vai trò, client ID cùng địa chỉ chuyển hướng, manifest `f-app.toml`, nộp gói qua web hoặc CLI `v-dev`, kiểm tra chữ ký mã, nộp app từ repo GitHub hoặc GitLab (mỗi release thành một phiên bản), số liệu tổng hợp. Người duyệt V-Eco phát hành phiên bản tới mọi người dùng và quay app về bản trước khi cần.
 > - Kiểm duyệt: hàng đợi kiểm tra tự động (quét mã độc bằng engine chữ ký của V-Eco và ClamAV, chữ ký mã, kiến trúc, packer), quy tắc duyệt thủ công hay tự động, chính sách nội dung (`/policy/content`), từ chối kèm điều khoản và cách sửa, kháng nghị, gỡ khẩn cấp, quét lại 7 ngày (cả gói lẫn lỗ hổng thư viện trong mã nguồn đã nộp; lỗ hổng mới được báo cho nhà phát triển và hiện ở mục "Cảnh báo kiểm duyệt" của trang Hàng chờ duyệt).
 > - V-SDK cho Rust, C (ABI ổn định), Python và TypeScript/Node.js: đăng nhập bằng mã khởi chạy của launcher hoặc qua trình duyệt (PKCE), tự làm mới token, `/v1/me`, kiểm tra quyền sử dụng (`/v1/entitlements`), báo lỗi khi chạy, kiểm chữ ký webhook. App dùng thư viện OIDC chuẩn không cần V-SDK. Mã lỗi thống nhất, liệt kê ở `/developer/docs`.
 >
@@ -261,7 +261,7 @@ Cần có:
 
 | Công cụ | Phiên bản | Ghi chú |
 |---|---|---|
-| [Rust](https://rustup.rs) | 1.85 trở lên | `rustc --version` để kiểm tra |
+| [Rust](https://rustup.rs) | 1.88 trở lên | `rustc --version` để kiểm tra |
 | Git | bất kỳ | Trên Windows nên dùng Git Bash cho các lệnh bash bên dưới |
 | **Cách A:** [Docker](https://docs.docker.com/get-docker/) | Docker Compose v2 | Đơn giản nhất: một lệnh chạy cả hạ tầng |
 | **Cách B:** chương trình chạy trực tiếp | PostgreSQL 17, [Ory Kratos v1.3.1](https://github.com/ory/kratos/releases/tag/v1.3.1), [Ory Hydra v2.3.0](https://github.com/ory/hydra/releases/tag/v2.3.0), [Mailpit](https://github.com/axllent/mailpit/releases), Python 3 | Khi không có Docker. Trên Windows tải bản `windows_sqlite_64bit` của Kratos và Hydra |
@@ -324,7 +324,7 @@ curl http://127.0.0.1:8080/healthz
 
 ### 4. Dùng thử tài khoản
 
-Mở http://127.0.0.1:8080 trong trình duyệt. Khi chưa đăng nhập, trang chủ là trang chào giới thiệu V-Store, cổng nhà phát triển và quyền riêng tư, kèm nút **Đăng ký** và **Đăng nhập**. Giao diện theo ngôn ngữ của trình duyệt; đổi bằng nút **VI · EN · FR · 日本語** ở góc phải trên. Nút **Giao diện** bên cạnh mở trang tùy chỉnh: phong cách (Chân phương, Trang nhã, Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ, Phố cổ, Sơn mài), chủ đề sáng/tối, màu nhấn, mật độ, cỡ chữ. Tùy chỉnh lưu trên trình duyệt (cookie `feco_ui`).
+Mở http://127.0.0.1:8080 trong trình duyệt. Khi chưa đăng nhập, trang chủ là trang chào giới thiệu Store, cổng nhà phát triển và quyền riêng tư, kèm nút **Đăng ký** và **Đăng nhập**. Giao diện theo ngôn ngữ của trình duyệt; đổi bằng nút **VI · EN · FR · 日本語** ở góc phải trên. Nút **Giao diện** bên cạnh mở trang tùy chỉnh: phong cách (Chân phương, Trang nhã, Giấy da, Bích họa, Trời sao, Hồ sen, Lập thể, Hoa huệ, Phố cổ, Sơn mài), chủ đề sáng/tối, màu nhấn, mật độ, cỡ chữ. Tùy chỉnh lưu trên trình duyệt (cookie `feco_ui`).
 
 1. **Đăng ký** tại http://127.0.0.1:8080/registration. Mật khẩu phải dài từ 10 ký tự và không nằm trong các vụ rò rỉ dữ liệu, nên ví dụ `Password123!` sẽ bị từ chối.
    - Chọn **Vai trò**: Người dùng phổ thông (mặc định), Khách hàng cá nhân, Khách hàng doanh nghiệp, Lập trình viên cá nhân hoặc Công ty phát triển phần mềm.
@@ -543,7 +543,7 @@ Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8
 (root.json tin cậy; mặc định `metadata/1.root.json` của kho cục bộ), `FECO_LAUNCHER_FONT` (phông chữ
 `.ttf` nếu máy không có Segoe UI/Arial). Ngoài dev, các địa chỉ phải là HTTPS.
 
-V-Store: `scripts/dev-apps.sh` cũng đưa các app vào danh mục, xem ở
+Store: `scripts/dev-apps.sh` cũng đưa các app vào danh mục, xem ở
 http://127.0.0.1:8080/store. Sau khi cài một app bằng launcher (đã đăng nhập), bạn viết được nhận
 xét ở trang chi tiết. Cho tới khi có cổng nhà phát triển và bảng quản trị (nhóm 8, 14), quản trị
 danh mục bằng công cụ dòng lệnh (đọc cấu hình giống `veco-server`):
@@ -563,9 +563,12 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>" 
 2. Mở http://127.0.0.1:8080/developer, đăng ký **Cá nhân** hoặc **Tổ chức** và tích chấp nhận Thỏa
    thuận nhà phát triển. Tổ chức được cấp một bản ghi DNS TXT để xác minh tên miền; bản dev không
    có DNS thật nên bỏ qua bước này (app vẫn phát hành được, chỉ không có dấu "Đã xác minh").
-3. **Tạo app mới**: mã app, tên, loại (desktop: client công khai dùng PKCE; có máy chủ riêng: có
-   client secret, hiện một lần và xoay vòng được) và địa chỉ chuyển hướng. Trang app hiện client ID.
-4. **Tạo token** cho `v-dev` (hiện một lần), viết `f-app.toml` (mẫu ở
+3. **Tạo app**: khi chưa có app, `/developer` cho chọn **Từ repo Git** (nút **Liên kết repo**, xem
+   bước 6) hoặc **Tự tải lên** (nút **Tạo app**). Hộp thoại tạo app chỉ cần mã và tên; loại
+   (desktop: client công khai dùng PKCE; có máy chủ riêng: có client secret, hiện một lần và xoay
+   vòng được) và địa chỉ chuyển hướng nằm trong phần "Thiết lập đăng nhập (không bắt buộc)". App
+   desktop để trống địa chỉ chuyển hướng thì nhận `http://127.0.0.1/callback`. Trang app hiện client ID.
+4. **Tạo token** cho `v-dev` trong mục "Công cụ dòng lệnh (v-dev)" (hiện một lần), viết `f-app.toml` (mẫu ở
    http://127.0.0.1:8080/developer/docs), rồi nộp phiên bản:
 
    ```bash
@@ -574,11 +577,14 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>" 
    ```
 
    Lệnh in "Chờ duyệt" và mã phiên bản. Gói Windows có tệp chạy chưa ký Authenticode bị từ chối;
-   gói macOS phải được ký Developer ID và đính vé notarize. Cũng nộp được qua trang app (dán
+   gói macOS phải được ký Developer ID và đính vé notarize. Gói Linux (`linux-x64`, `linux-arm64`)
+   không cần ký, nhưng tệp chạy phải là tệp ELF đúng kiến trúc. Cũng nộp được qua trang app (dán
    manifest, tải file `.zip` cho từng nền tảng, bấm **Gửi duyệt**).
 5. Kiểm duyệt. `veco-server` chạy hàng đợi kiểm tra tự động mỗi 10 giây (cũng chạy tay được bằng
-   `scan`). Bản đầu tiên của app, hoặc bản thêm scope hay quyền hệ thống, vào hàng chờ duyệt thủ
-   công; các bản khác qua kiểm tra thì được duyệt tự động. Cho tới khi có bảng quản trị (nhóm 14):
+   `scan`). Bản đầu tiên của app, hoặc bản so với bản đã duyệt gần nhất có thêm scope hay quyền hệ
+   thống, đổi `terminal` hay đổi tệp chạy, vào hàng chờ duyệt thủ công; các bản khác qua kiểm tra
+   thì được duyệt tự động. Người duyệt làm ở bảng quản trị (`/admin/reviews`), hoặc dùng
+   `veco-catalog`:
 
    ```bash
    cargo run -p feco-server --bin veco-catalog -- scan                     # chạy hàng đợi, xếp lịch quét lại 7 ngày
@@ -596,8 +602,13 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>" 
    mỗi lần từ chối). Không có ClamAV thì chỉ engine chữ ký của V-Eco chạy (đủ để thử với mẫu EICAR).
 
    **Quét mã nguồn.** Phiên bản kèm mã nguồn được quét sau khi gói sạch:
-   - bí mật lộ trong mã, như khóa riêng hay token, thì bị từ chối;
-   - thư viện có lỗ hổng đã công bố (tra OSV.dev) hoặc mã đáng ngờ thì chuyển duyệt tay;
+   - phát hiện mức `critical` thì bị từ chối: bí mật lộ trong mã, như khóa riêng hay token (trong
+     thư mục kiểm thử chỉ là `medium`), và mã độc hại như đào tiền ảo, móc bàn phím, tắt Defender,
+     đọc mật khẩu trình duyệt rồi gửi đi;
+   - mã nguồn không quét được (repo riêng tư, commit không có, quá 200 MB, zip hỏng) cũng bị từ chối;
+   - phát hiện mức `high` thì chuyển duyệt tay: thư viện có lỗ hổng mức HIGH hoặc CRITICAL trên
+     OSV.dev, mã đáng ngờ như tải rồi chạy ngay, giấy phép khác với `f-app.toml`; OSV.dev không trả
+     lời cũng chuyển duyệt tay;
    - báo cáo hiện ở trang app và trang duyệt.
 
    Kèm mã nguồn bằng một trong ba cách: tải `source.zip` hoặc nhập repo GitHub và commit ở trang app; khai `[source]` trong `f-app.toml`; hoặc dùng `--source`:
@@ -608,9 +619,19 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>" 
 
    `v-dev` bỏ `.git`, `target`, `node_modules` và tệp `.env` thật khi đóng gói mã nguồn.
 
-6. Trên trang app, chọn kênh `stable` hoặc `beta` và phần trăm (10%, 50%, 100%) rồi bấm **Phát
-   hành** (cần vai trò Quản trị hoặc Chủ sở hữu). App xuất hiện ở V-Store; scope và mục đích trên
-   màn hình đồng ý lấy từ manifest. **Dừng phát hành dần** để các máy chưa nhận không nhận nữa.
+6. Nhà phát triển không tự phát hành. Phiên bản qua kiểm duyệt vào hàng **Chờ phát hành** ở
+   `/admin/reviews`, và người duyệt (vai trò Người duyệt app, không thuộc tài khoản nhà phát triển
+   của app) bấm **Phát hành**. Phiên bản tới mọi người dùng: V-Store hiện bản mới, mọi launcher đang
+   cài app nhận bản cập nhật, nhà phát triển nhận email. Scope và mục đích trên màn hình đồng ý lấy
+   từ manifest. Bản lỗi thì người duyệt mở trang app `/admin/apps/<app>` và bấm **Quay lại bản
+   trước** (hoặc chọn một phiên bản), kèm lý do: các bản lớn hơn thành "Đã rút", launcher chuyển
+   người dùng về bản đích ở lần kiểm tra cập nhật kế tiếp.
+
+   **Nộp app từ repo.** Trên `/developer`, bấm **Liên kết repo**, dán URL repo GitHub hoặc GitLab, nhánh
+   đích, mẫu tên tệp release (ví dụ `{app}-{version}-{platform}.zip`), token chỉ đọc
+   nếu repo riêng tư, và gói cho bản đầu. Sau đó mỗi release có tên là phiên bản (ví dụ `v1.3.0`)
+   thành một phiên bản mới, qua cùng luồng kiểm duyệt. Cách tạo token và cài webhook: xem
+   http://127.0.0.1:8080/developer/docs#repo.
 7. Muốn launcher cài được bản vừa phát hành, chạy `veco-server` với kho TUF dev để máy chủ ký gói
    khi phát hành (đường dẫn do `scripts/dev-launcher.sh setup` tạo):
 
@@ -841,13 +862,13 @@ V-Coin là đơn vị thanh toán chỉ dùng trong V-Eco. Tỷ giá ban đầu 
    ```
 
 6. **Ứng dụng của tôi**: http://127.0.0.1:8080/library hiện app đã cài qua VietLauncher và app đã mua, kèm nhãn "Có bản mới". VietLauncher tự gợi ý cập nhật sau mỗi lần đồng bộ.
-   - "Có bản mới" chỉ tính bản phát hành trên kênh ổn định cho mọi thiết bị. Bản đang phát hành dần, bản beta và bản tạm dừng không tính.
+   - "Có bản mới" chỉ tính bản đang phát hành. Bản tạm dừng (từ trước khi bỏ phát hành dần) và bản đã rút không tính.
    - VietLauncher báo máy chủ sau khi cập nhật, quay lại bản trước hoặc gỡ app. Nhờ vậy, web và điện thoại thôi hiện "Có bản mới" sau khi bạn cập nhật trên máy tính.
    - Thông báo "có bản cập nhật" gửi một lần cho mỗi phiên bản, khi bản đó tới tay mọi người, và chỉ gửi cho người đang cài bản cũ hơn. Bản phát hành bằng `veco-catalog release` được báo trong vòng 10 phút.
    - Trên điện thoại: tab "Ứng dụng của tôi" có huy hiệu số app có bản mới, kèm dòng "Mở VietLauncher trên máy tính để cập nhật". App tải lại danh sách khi bạn quay lại từ nền.
 
 7. **Tin nhắn**: http://127.0.0.1:8080/messages.
-   - Khách hàng bấm **Nhắn nhà phát triển** ở trang app trong V-Store hoặc ở danh sách nhà phát triển trong Dự án.
+   - Khách hàng bấm **Nhắn nhà phát triển** ở trang app trong Store hoặc ở danh sách nhà phát triển trong Dự án.
    - Mỗi dự án có một hội thoại giữa khách hàng và người nhận việc; tin nhắn cũ của dự án được chuyển sang.
    - Tin đến ngay không cần tải lại trang (Server-Sent Events). Đính kèm một tệp tối đa 20 MB mỗi tin; tệp được quét mã độc trước khi tải được.
    - Nhà phát triển chặn được hội thoại trực tiếp; ai cũng báo cáo được. Quản trị Hỗ trợ xem báo cáo ở `/admin/chat-reports`.
@@ -882,11 +903,11 @@ Các API chính của `veco-server`:
 | `POST /oauth2/token` | Điểm nhận token: chuyển tiếp tới Hydra, ghi băm refresh token để phát hiện dùng lại. Tài liệu discovery của Hydra trỏ `token_endpoint` về đây |
 | `GET /auth/after-login?next=` | Đích sau đăng nhập và đăng ký: ghi nhật ký và báo thiết bị mới cho đăng nhập Google/GitHub, rồi chuyển tới `next` (chỉ trong V-Eco) |
 | `POST /v1/launch-codes` | Chỉ token của VietLauncher: `{"client_id"}` → mã khởi chạy dùng một lần, sống 60 giây |
-| `/store`, `/store/{id}` | V-Store: danh mục, tìm kiếm (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), trang chi tiết; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
+| `/store`, `/store/{id}` | Store: danh mục, tìm kiếm (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), trang chi tiết; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
 | `GET /v1/catalog`, `GET /v1/catalog/{id}` | Danh mục dạng JSON (cùng tham số tìm kiếm); chi tiết kèm scope, mục đích, phiên bản, nhận xét |
 | `POST /v1/catalog/installs` | Chỉ token của VietLauncher: `{"app_id", "version"}` ghi nhận đã cài, cập nhật hoặc quay lại một bản (điều kiện để đánh giá) |
 | `DELETE /v1/catalog/installs/{app}` | Chỉ token của VietLauncher: đã gỡ app; app rời "Ứng dụng của tôi" (trừ app đã mua) và không còn nhận thông báo cập nhật |
-| `GET /v1/catalog/{id}/update?platform=&device=&channel=` | Phiên bản một launcher nên dùng, theo kênh và phần trăm phát hành dần |
+| `GET /v1/catalog/{id}/update?platform=&device=&installed=` | Phiên bản một launcher nên dùng; có `rollback: true` khi bản `installed` đã bị quản trị rút |
 | `/developer`, `/developer/apps/{id}`, `/developer/docs` | Cổng nhà phát triển và tài liệu |
 | `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API cho CLI `v-dev` (token `fdev_...`): nộp `f-app.toml`, tải gói (header `X-Feco-Sha256`, tối đa 2 GB), gửi duyệt |
 | `/policy/content` | Chính sách nội dung (các điều khoản dùng khi từ chối phiên bản) |
@@ -937,7 +958,8 @@ Các API chính của `veco-server`:
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | không đặt | Dev/staging chỉ được trỏ tới sandbox của cổng thanh toán |
 | `FECO_MOBILE_CLIENT_ID` | | Client OAuth của VietLauncher di động (bên thứ nhất: không hỏi đồng ý, gọi được API dành cho launcher) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Dịch vụ tra lỗ hổng thư viện khi quét mã nguồn. Chỉ gửi hệ sinh thái, tên và phiên bản thư viện |
-| `FECO_OSV` | bật | `off` thì không tra lỗ hổng (phiên bản có mã nguồn chuyển duyệt tay) |
+| `FECO_REPO_AZURE_DEVOPS` | tắt | `true` thì nhận repo Azure DevOps khi nộp app từ repo. Đang tắt vì chưa kiểm thử với Azure DevOps thật; liên kết Azure DevOps có sẵn bị tạm dừng |
+| `FECO_OSV` | bật | `off` thì không tra lỗ hổng thư viện; báo cáo ghi OSV "bỏ qua" và việc này không tự chuyển phiên bản sang duyệt tay |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Nơi tải mã nguồn khai bằng repo GitHub và commit |
 | `FECO_GITLAB_URL` | `https://gitlab.com` | Nơi tải mã nguồn của đề xuất tích hợp khai bằng repo GitLab và commit |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email tài khoản quản trị viên mặc định; bắt buộc ngoài dev |

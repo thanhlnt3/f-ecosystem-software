@@ -65,7 +65,7 @@
 
 ## 4. Trang chi tiết app (`launcher`, `developer-portal`)
 
-- [x] 4.1 `TargetMeta` và manifest thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`; máy chủ ký các trường này và ghi `release_notes` vào lịch sử thay đổi V-Store; xác minh bằng unit test manifest và E2E phát hành
+- [x] 4.1 `TargetMeta` và manifest thêm `description`, `features`, `website`, `release_notes`, `license`, `released_at`; máy chủ ký các trường này và ghi `release_notes` vào lịch sử thay đổi Store; xác minh bằng unit test manifest và E2E phát hành
   - Đã xác minh:
     - unit test `website_features_release_notes`: 13 dòng `features` bị từ chối đúng thông báo của spec; `website` không phải https bị từ chối; dòng rỗng, quá 120 ký tự, sai kiểu đều báo lỗi;
     - unit test `display_fields_are_optional` của `veco-tuf`;

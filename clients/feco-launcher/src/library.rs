@@ -236,6 +236,13 @@ pub fn arrange<'a, T: Listed>(items: &'a [T], query: &Query) -> Vec<&'a T> {
     out
 }
 
+/// Mục khớp chuỗi tìm, giữ nguyên thứ tự (phần mềm sắp ra mắt theo thứ tự của máy chủ, thay đổi
+/// launcher-store-sync).
+pub fn search<'a, T: Listed>(items: &'a [T], text: &str) -> Vec<&'a T> {
+    let words: Vec<String> = fold(text).split_whitespace().map(str::to_owned).collect();
+    items.iter().filter(|i| matches(*i, &words)).collect()
+}
+
 /// Các nhóm có trong `items` (mã nhóm, tên hiển thị), theo tên hiển thị.
 pub fn categories<T: Listed>(items: &[T]) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
@@ -352,7 +359,7 @@ pub fn vnd(amount: i64) -> String {
     let digits = amount.abs().to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push('.');
         }
         out.push(c);
@@ -420,6 +427,19 @@ mod tests {
         let none = q("khong co app nay");
         assert!(arrange(&apps, &none).is_empty());
         assert!(none.is_filtered());
+    }
+
+    /// launcher-store-sync: tìm trong phần mềm sắp ra mắt giữ thứ tự của máy chủ.
+    #[test]
+    fn search_keeps_order() {
+        let apps = library();
+        assert_eq!(
+            titles(search(&apps, "")),
+            ["kibi", "Ghi chú", "Bấm giờ", "bottom"]
+        );
+        assert_eq!(titles(search(&apps, "mo ta")).len(), 4);
+        assert_eq!(titles(search(&apps, "bam GIO")), ["Bấm giờ"]);
+        assert!(search(&apps, "khong co").is_empty());
     }
 
     /// Scenario "Sắp xếp theo lần mở gần nhất": mở gần nhất trước, chưa mở xếp cuối theo tên.

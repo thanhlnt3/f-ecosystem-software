@@ -20,7 +20,7 @@
 <h1>{{ i18n.t("admin.dash.title") }}</h1>
 <p class="muted">{{ i18n.t("admin.intro") }}</p>
 {% if kpis.is_empty() %}<p class="muted" id="no-kpis">{{ i18n.t("admin.dash.no_cards") }}</p>{% endif %}
-<div class="kpis" id="kpis">
+<div class="kpis{% if kpis.len() > 5 %} kpis-3{% endif %}" id="kpis">
 {% for k in kpis %}
   <a class="kpi{% if k.attention %} attention{% endif %}" id="{{ k.id }}" href="{{ k.href }}">
     <span class="kpi-label">{{ k.label }}</span>
@@ -32,44 +32,162 @@
 {% if show_chart %}
 <section class="card chart" id="revenue-chart">
   <h2>{{ i18n.t("admin.dash.chart") }} <span class="muted">· {{ chart_total }}</span></h2>
-  <div class="bars" role="img" aria-label="{{ i18n.t("admin.dash.chart") }}">
+  {% if chart_empty %}<p class="chart-empty muted" id="revenue-chart-empty">{{ i18n.t("admin.dash.chart_empty") }}</p>
+  {% else %}<div class="bars" role="img" aria-label="{{ i18n.t("admin.dash.chart") }}">
   {% for b in chart %}<div class="bar" title="{{ b.day }}: {{ b.amount }}"><span style="height:{{ b.pct }}%"></span><small>{{ b.day }}</small></div>{% endfor %}
-  </div>
+  </div>{% endif %}
 </section>
 {% endif %}
 {% else %}
 <div class="card">
 {% if section == "reviews" %}
-<h2>{{ i18n.t("admin.nav.reviews") }}</h2>
-{% include "admin_toolbar.html" %}
-{% if reviews.is_empty() && !toolbar.active %}<p class="muted">{{ i18n.t("admin.queue_empty") }}</p>{% endif %}
-{% for r in reviews %}
-<div class="review queue-item" data-app="{{ r.app }}" data-version="{{ r.version }}">
-  <strong>{{ r.app }} {{ r.version }}</strong>{% if !r.developer.is_empty() %} · <span class="queue-developer">{{ r.developer }}</span>{% endif %} · <span class="muted">{{ i18n.t("admin.waited") }} {{ r.waited }} · {{ r.reason }}</span>
-  <h3>{{ i18n.t("admin.diff") }}</h3>
-  <ul class="diff">{% for d in r.diff %}<li>{{ d }}</li>{% endfor %}</ul>
-  {% if !r.checks.is_empty() %}<details><summary>{{ i18n.t("admin.checks") }}</summary><ul>{% for c in r.checks %}<li><code>{{ c }}</code></li>{% endfor %}</ul></details>{% endif %}
-  {% if let Some(s) = r.source %}{% include "source_report.html" %}{% endif %}
-  <p class="muted">{{ i18n.t("admin.vm_note") }}</p>
-  <form method="post" action="/admin/reviews/{{ r.version_id }}/approve" class="approve">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <input type="text" name="note" placeholder="{{ i18n.t("admin.note") }}" required>
-    <button type="submit">{{ i18n.t("admin.approve") }}</button>
-  </form>
-  <form method="post" action="/admin/reviews/{{ r.version_id }}/reject" class="reject">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <select name="clause">{% for (code, label) in clauses %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
-    <input type="text" name="note" placeholder="{{ i18n.t("admin.note") }}" required>
-    <button type="submit" class="danger">{{ i18n.t("admin.reject") }}</button>
-  </form>
+<div class="rq-head">
+  <h2>{{ i18n.t("admin.nav.reviews") }}</h2>
+  <p class="rq-counts" id="rq-counts"><a href="#ready-queue"><strong>{{ ready.len() }}</strong> {{ i18n.t("admin.ready.title") }}</a><a href="#manual-queue"><strong>{{ reviews.len() }}</strong> {{ i18n.t("admin.ready.manual_title") }}</a><a href="#admin-alerts-title"><strong>{{ alerts.len() }}</strong> {{ i18n.t("admin.alerts") }}</a></p>
+</div>
+<section id="ready-queue" class="rq-section" aria-labelledby="ready-title">
+<h3 id="ready-title">{{ i18n.t("admin.ready.title") }}</h3>
+{% if ready.is_empty() %}<p class="muted" id="ready-empty">{{ i18n.t("admin.ready.empty") }}</p>{% endif %}
+{% for r in ready %}
+<div class="review ready-item" data-app="{{ r.app }}" data-version="{{ r.version }}">
+  <div class="rq-item">
+    <div class="rq-evidence">
+      <p class="rq-title"><a href="/admin/apps/{{ r.app }}">{{ r.name }}</a> <span class="rq-ver">{{ r.version }}</span></p>
+      <p class="rq-appid"><code>{{ r.app }}</code></p>
+      {% include "review_facts.html" %}
+      <h4>{{ i18n.t("admin.checks") }}</h4>
+      <p class="ready-checks">{{ r.checks }}</p>
+      {% include "review_packages.html" %}
+      {% if let Some(s) = r.report %}{% include "source_report.html" %}{% endif %}
+    </div>
+    <div class="rq-decide">
+    {% if r.releasing %}<p class="muted">{{ i18n.t("dev.status.releasing") }}</p>{% else %}
+    <form method="post" action="/admin/reviews/{{ r.version_id }}/release" class="release">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <button type="submit" aria-label="{{ i18n.t("admin.ready.release") }} {{ r.name }} {{ r.version }}">{{ i18n.t("admin.ready.release") }} {{ r.version }}</button>
+    </form>
+    {% endif %}
+    </div>
+  </div>
 </div>
 {% endfor %}
+</section>
+<section id="manual-queue" class="rq-section" aria-labelledby="manual-title">
+<h3 id="manual-title">{{ i18n.t("admin.ready.manual_title") }}</h3>
+<div class="rq-filter">{% include "admin_toolbar.html" %}</div>
+{% if reviews.is_empty() && !toolbar.active %}<p class="muted">{{ i18n.t("admin.queue_empty") }}</p>{% endif %}
+{% if !reviews.is_empty() %}<p class="rq-note muted">{{ i18n.t("admin.vm_note") }}</p>{% endif %}
+{% for r in reviews %}
+<div class="review queue-item" data-app="{{ r.app }}" data-version="{{ r.version }}">
+  <div class="rq-item">
+    <div class="rq-evidence">
+      <p class="rq-title"><a href="/admin/apps/{{ r.app }}">{% if r.name.is_empty() %}{{ r.app }}{% else %}{{ r.name }}{% endif %}</a> <span class="rq-ver">{{ r.version }}</span></p>
+      <p class="rq-appid"><code>{{ r.app }}</code></p>
+      <p class="rq-reason"><span class="badge warn">{{ r.reason }}</span></p>
+      {% include "review_facts.html" %}
+      <h4>{{ i18n.t("admin.diff") }}</h4>
+      <ul class="diff">{% for d in r.diff %}<li>{{ d }}</li>{% endfor %}</ul>
+      {% if !r.packages.is_empty() || !r.checks.is_empty() %}<h4>{{ i18n.t("admin.checks") }}</h4>{% endif %}
+      {% include "review_packages.html" %}
+      {% if !r.checks.is_empty() %}<ul class="rq-checks">{% for c in r.checks %}<li><code>{{ c }}</code></li>{% endfor %}</ul>{% endif %}
+      {% if let Some(s) = r.source %}{% include "source_report.html" %}{% endif %}
+    </div>
+    <div class="rq-decide" role="group" aria-label="{{ i18n.t("admin.decision") }} {{ r.app }} {{ r.version }}">
+      <form method="post" action="/admin/reviews/{{ r.version_id }}/approve" class="approve">
+        <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+        <label for="approve-{{ r.version_id }}">{{ i18n.t("admin.approve_note") }}</label>
+        <input type="text" name="note" id="approve-{{ r.version_id }}" placeholder="{{ i18n.t("admin.note") }}" required>
+        <button type="submit">{{ i18n.t("admin.approve") }}</button>
+      </form>
+      <form method="post" action="/admin/reviews/{{ r.version_id }}/reject" class="reject">
+        <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+        <label for="clause-{{ r.version_id }}">{{ i18n.t("admin.reject_note") }}</label>
+        <select name="clause" id="clause-{{ r.version_id }}" aria-label="{{ i18n.t("policy.clause") }}">{% for (code, label) in clauses %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select>
+        <input type="text" name="note" placeholder="{{ i18n.t("admin.note") }}" aria-label="{{ i18n.t("admin.note") }}" required>
+        <button type="submit" class="danger-outline">{{ i18n.t("admin.reject") }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+</section>
+<section class="rq-section" aria-labelledby="admin-alerts-title">
 <h3 id="admin-alerts-title">{{ i18n.t("admin.alerts") }}</h3>
 {% if alerts.is_empty() %}<p class="muted" id="admin-alerts-empty">{{ i18n.t("admin.alerts_none") }}</p>{% endif %}
 <table id="admin-alerts">
-{% for a in alerts %}<tr class="admin-alert" data-kind="{{ a.kind }}" data-app="{{ a.app }}" data-version="{{ a.version }}"><td><span class="badge warn"{% if a.kind == "late_detection" %} style="color:var(--err)"{% endif %}>{{ a.kind_label }}</span> {{ a.message }}<br><span class="muted">{{ a.at }}</span>{% if !a.lines.is_empty() %}<ul class="alert-lines">{% for l in a.lines %}<li><code>{{ l }}</code></li>{% endfor %}</ul>{% endif %}</td></tr>{% endfor %}
+{% for a in alerts %}<tr class="admin-alert" data-kind="{{ a.kind }}" data-app="{{ a.app }}" data-version="{{ a.version }}"><td class="al-kind"><span class="badge {% if a.kind == "late_detection" %}error{% else %}warn{% endif %}">{{ a.kind_label }}</span></td><td class="al-msg">{{ a.message }}{% if !a.lines.is_empty() %}<ul class="alert-lines">{% for l in a.lines %}<li><code>{{ l }}</code></li>{% endfor %}</ul>{% endif %}</td><td class="al-at muted">{{ a.at }}</td></tr>{% endfor %}
 </table>
+</section>
 {% endif %}
+
+{% if section == "app" %}{% if let Some(a) = app %}
+<p><a href="/admin/reviews">← {{ i18n.t("admin.nav.reviews") }}</a></p>
+<h2>{{ a.name }} <span class="muted">{{ a.app_id }}</span></h2>
+<p>{{ i18n.t("admin.app.current") }}: <strong id="app-current">{% if a.current.is_empty() %}{{ i18n.t("admin.app.none") }}{% else %}{{ a.current }}{% endif %}</strong></p>
+{% if let Some(r) = a.repo %}
+<section id="admin-repo" aria-labelledby="admin-repo-title">
+<h3 id="admin-repo-title">{{ i18n.t("dev.repo") }}</h3>
+<div class="facts">
+  <span class="muted">{{ i18n.t("dev.repo_provider") }}</span><span>{{ r.provider }} · <a href="{{ r.repository }}" rel="noopener noreferrer">{{ r.repository }}</a></span>
+  <span class="muted">{{ i18n.t("dev.branch") }}</span><code id="admin-repo-branch">{{ r.branch }}</code>
+  <span class="muted">{{ i18n.t("dev.repo_state") }}</span><span id="admin-repo-state" data-state="{{ r.state }}">{% if r.state == "active" %}{{ i18n.t("dev.repo_state.active") }}{% else if r.state == "paused" %}{{ i18n.t("dev.repo_state.paused") }}{% else %}{{ i18n.t("dev.repo_state.token_invalid") }}{% endif %}</span>
+  <span class="muted">{{ i18n.t("dev.repo_last_commit") }}</span><code id="admin-repo-commit">{{ r.last_commit }}</code>
+  <span class="muted">{{ i18n.t("dev.repo_last_release") }}</span><code id="admin-repo-release">{{ r.last_release }}</code>
+  <span class="muted">{{ i18n.t("dev.repo_last_checked") }}</span><span id="admin-repo-checked">{{ r.last_checked }}</span>
+  {% if !r.last_error.is_empty() %}<span class="muted">{{ i18n.t("dev.repo_last_error") }}</span><span id="admin-repo-error" style="white-space:pre-line">{{ r.last_error }}</span>{% endif %}
+</div>
+{% if r.state == "active" %}
+<form method="post" action="/admin/apps/{{ a.app_id }}/repo-check" id="admin-repo-check">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <button type="submit" class="secondary">{{ i18n.t("admin.repo.check") }}</button>
+  <span class="muted">{{ i18n.t("admin.repo.check_hint") }}</span>
+</form>
+{% endif %}
+</section>
+{% endif %}
+<table id="app-versions">
+<thead><tr><th scope="col">{{ i18n.t("admin.app.version") }}</th><th scope="col">{{ i18n.t("admin.app.status") }}</th></tr></thead>
+<tbody>{% for (v, label, code) in a.versions %}<tr data-version="{{ v }}" data-status="{{ code }}"><td>{{ v }}</td><td>{{ label }}</td></tr>{% endfor %}</tbody>
+</table>
+{% match a.confirm %}{% when Some with (c) %}
+<section id="rollback-confirm" class="review" role="alertdialog" aria-labelledby="rollback-confirm-title" aria-describedby="rollback-confirm-body">
+  <h3 id="rollback-confirm-title">{{ i18n.t("admin.rollback.confirm_title") }} {{ c.target }}</h3>
+  <div id="rollback-confirm-body">
+    <p>{{ i18n.t("admin.rollback.will_withdraw") }}: <strong id="rollback-withdrawn">{% for w in c.withdrawn %}{% if !loop.first %}, {% endif %}{{ w }}{% endfor %}</strong></p>
+    {% if !c.missing.is_empty() %}<p id="rollback-missing">{{ i18n.t("admin.rollback.missing") }}: {% for m in c.missing %}{% if !loop.first %}, {% endif %}{{ m }}{% endfor %}</p>{% endif %}
+    <p>{{ i18n.t("admin.rollback.reason") }}: {{ c.reason }}</p>
+  </div>
+  <form method="post" action="/admin/apps/{{ a.app_id }}/rollback" id="rollback-confirm-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <input type="hidden" name="target" value="{{ c.target }}">
+    <input type="hidden" name="reason" value="{{ c.reason }}">
+    <input type="hidden" name="confirm" value="1">
+    <button type="submit" class="danger">{{ i18n.t("admin.rollback.confirm") }}</button>
+    <a href="/admin/apps/{{ a.app_id }}">{{ i18n.t("admin.rollback.cancel") }}</a>
+  </form>
+</section>
+{% when None %}
+{% if !a.older.is_empty() %}
+<h3>{{ i18n.t("admin.rollback.title") }}</h3>
+<p class="muted">{{ i18n.t("admin.rollback.hint") }}</p>
+<form method="post" action="/admin/apps/{{ a.app_id }}/rollback" id="rollback-previous">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <input type="hidden" name="target" value="previous">
+  <label for="rollback-reason-prev">{{ i18n.t("admin.rollback.reason") }}</label>
+  <input type="text" id="rollback-reason-prev" name="reason" required>
+  <button type="submit">{{ i18n.t("admin.rollback.previous") }}</button>
+</form>
+<form method="post" action="/admin/apps/{{ a.app_id }}/rollback" id="rollback-to">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <label for="rollback-target">{{ i18n.t("admin.rollback.to") }}</label>
+  <select id="rollback-target" name="target">{% for (v, platforms) in a.older %}<option value="{{ v }}">{{ v }} ({{ platforms }})</option>{% endfor %}</select>
+  <label for="rollback-reason-to">{{ i18n.t("admin.rollback.reason") }}</label>
+  <input type="text" id="rollback-reason-to" name="reason" required>
+  <button type="submit">{{ i18n.t("admin.rollback.to") }}</button>
+</form>
+{% else %}<p class="muted" id="rollback-none">{{ i18n.t("admin.rollback.none") }}</p>{% endif %}
+{% endmatch %}
+{% endif %}{% endif %}
 
 {% if section == "orders" %}
 {% match order %}{% when Some with (o) %}
@@ -126,6 +244,7 @@
 {% if section == "refunds" %}
 <h2>{{ i18n.t("admin.nav.refunds") }}</h2>
 {% include "admin_toolbar.html" %}
+{% if refunds.is_empty() %}<p class="muted" id="refunds-empty">{{ i18n.t("admin.refunds_empty") }}</p>{% endif %}
 <table id="open-refunds">
 {% for r in refunds %}<tr class="refund" data-id="{{ r.id }}" data-processing="{{ r.processing }}"><td>{{ r.amount }}</td><td>{{ r.status }}</td><td>{{ r.reason }}<br><span class="muted">{{ r.by }} · {{ r.created }}</span>{% if !r.failure.is_empty() %}<br><span class="muted refund-note">{{ r.failure }}</span>{% endif %}</td><td class="muted">{{ r.approvals }} / {{ r.needed }}</td>
   <td class="row-actions">{% if r.processing %}<form method="post" action="/admin/refunds/{{ r.id }}/resolve" class="resolve-form"><input type="hidden" name="feco_csrf" value="{{ csrf }}">
@@ -134,20 +253,26 @@
     <button type="submit" class="secondary">{{ i18n.t("admin.refund_resolve") }}</button></form>
   {% else %}<form method="post" action="/admin/refunds/{{ r.id }}/approve"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><button type="submit">{{ i18n.t("admin.approve") }}</button></form>{% endif %}</td></tr>{% endfor %}
 </table>
-<h3>{{ i18n.t("admin.new_refund") }}</h3>
-<form method="post" action="/admin/refunds" id="refund-form">
+<section class="admin-section" aria-labelledby="new-refund-title">
+<h3 id="new-refund-title">{{ i18n.t("admin.new_refund") }}</h3>
+{% if transactions.is_empty() %}<p class="muted" id="refund-no-tx">{{ i18n.t("admin.refund_no_tx") }}</p>{% endif %}
+<form method="post" action="/admin/refunds" id="refund-form" class="form-grid">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <select name="transaction">{% for t in transactions %}<option value="{{ t.id }}">{{ t.order }} · {{ t.provider }} · {{ t.amount }} ({{ i18n.t("admin.refunded") }} {{ t.refunded }})</option>{% endfor %}</select>
-  <input type="text" name="amount" placeholder="VND" required>
-  <input type="text" name="reason" placeholder="{{ i18n.t("admin.reason") }}" required>
-  <button type="submit">{{ i18n.t("admin.new_refund") }}</button>
+  <div class="field span-2"><label for="refund-tx">{{ i18n.t("admin.refund_tx") }}</label>
+  <select name="transaction" id="refund-tx"{% if transactions.is_empty() %} disabled{% endif %}>{% for t in transactions %}<option value="{{ t.id }}">{{ t.order }} · {{ t.provider }} · {{ t.amount }} ({{ i18n.t("admin.refunded") }} {{ t.refunded }})</option>{% endfor %}</select></div>
+  <div class="field"><label for="refund-amount">{{ i18n.t("admin.refund_amount") }}</label>
+  <input type="text" name="amount" id="refund-amount" inputmode="numeric" placeholder="1.000.000" required></div>
+  <div class="field"><label for="refund-reason">{{ i18n.t("admin.reason") }}</label>
+  <input type="text" name="reason" id="refund-reason" required></div>
+  <div class="form-actions span-2"><button type="submit"{% if transactions.is_empty() %} disabled{% endif %}>{{ i18n.t("admin.new_refund") }}</button></div>
 </form>
+</section>
 {% endif %}
 
 {% if section == "users" %}
 <h2>{{ i18n.t("admin.nav.users") }}</h2>
 <form method="get" action="/admin/users" class="filters">
-  <input type="search" name="q" value="{{ query }}" placeholder="{{ i18n.t("admin.user_search") }}">
+  <span class="search-field"><svg width="18" height="18" aria-hidden="true"><use href="#h-search"/></svg><input type="search" name="q" value="{{ query }}" placeholder="{{ i18n.t("admin.user_search") }}" aria-label="{{ i18n.t("admin.user_search") }}"></span>
   <button type="submit">{{ i18n.t("admin.search") }}</button>
 </form>
 {% for u in users %}
@@ -179,7 +304,8 @@
 <h2>{{ i18n.t("admin.nav.members") }}</h2>
 {% include "admin_toolbar.html" %}
 
-<h3>{{ i18n.t("role.requests") }}</h3>
+<section class="admin-section" aria-labelledby="role-requests-title">
+<h3 id="role-requests-title">{{ i18n.t("role.requests") }}</h3>
 {% if role_requests.is_empty() %}<p class="muted" id="role-requests-empty">{{ i18n.t("role.requests_empty") }}</p>{% endif %}
 {% for r in role_requests %}
 <div class="card role-request" data-request="{{ r.id }}">
@@ -199,24 +325,61 @@
   </form>
 </div>
 {% endfor %}
+</section>
 
-<h3>{{ i18n.t("role.holders") }}</h3>
-<table id="members">{% for m in members %}<tr data-subject="{{ m.subject }}"><td>{{ m.email }}</td><td class="platform-role">{{ m.platform }}</td><td>{{ m.roles }}</td></tr>{% endfor %}</table>
+<section class="admin-section" aria-labelledby="role-holders-title">
+<h3 id="role-holders-title">{{ i18n.t("role.holders") }}</h3>
+<table id="members" class="members">
+  <thead><tr><th scope="col">{{ i18n.t("admin.email") }}</th><th scope="col">{{ i18n.t("role.platform") }}</th><th scope="col">{{ i18n.t("role.duties") }}</th><th scope="col"><span class="sr">{{ i18n.t("role.edit") }}</span></th></tr></thead>
+  <tbody>{% for m in members %}<tr data-subject="{{ m.subject }}">
+    <td class="member-email">{{ m.email }}</td>
+    <td><span class="badge{% if m.platform_code == "admin" %} brand{% endif %} platform-role">{{ m.platform }}</span></td>
+    <td class="member-duties">{% if m.roles.is_empty() %}<span class="muted">—</span>{% else %}{% for r in m.roles %}<span class="badge">{{ r }}</span>{% endfor %}{% endif %}</td>
+    <td class="row-actions"><button type="button" class="secondary member-edit" data-email="{{ m.email }}" data-platform="{{ m.platform_code }}" data-roles="{{ m.role_codes }}">{{ i18n.t("role.edit") }}</button></td>
+  </tr>{% endfor %}</tbody>
+</table>
 <p class="muted">{{ i18n.t("role.holders_note") }}</p>
+</section>
 
-<h3>{{ i18n.t("role.change") }}</h3>
-<form method="post" action="/admin/members" id="member-form">
+<section class="admin-section" aria-labelledby="role-change-title">
+<h3 id="role-change-title">{{ i18n.t("role.change") }}</h3>
+<form method="post" action="/admin/members" id="member-form" class="form-grid member-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label>{{ i18n.t("admin.email") }}</label>
-  <input type="email" name="email" required>
-  <label>{{ i18n.t("role.platform") }}</label>
-  <select name="platform_role">{% for p in platform_options %}<option value="{{ p.code }}">{{ p.label }}</option>{% endfor %}</select>
-  <p class="muted">{{ i18n.t("role.admin_subroles") }}</p>
-  {% for r in role_options %}<div><input type="checkbox" name="role" value="{{ r.code }}" id="role-{{ r.code }}"> <label for="role-{{ r.code }}" style="display:inline;font-weight:400">{{ r.label }}</label></div>{% endfor %}
-  <label>{{ i18n.t("role.reason") }}</label>
-  <input type="text" name="reason" required>
-  <button type="submit">{{ i18n.t("admin.save") }}</button>
+  <div class="field"><label for="member-email">{{ i18n.t("admin.email") }}</label>
+  <input type="email" name="email" id="member-email" autocomplete="off" required></div>
+  <div class="field"><label for="member-platform">{{ i18n.t("role.platform") }}</label>
+  <select name="platform_role" id="member-platform">{% for p in platform_options %}<option value="{{ p.code }}">{{ p.label }}</option>{% endfor %}</select></div>
+  <fieldset class="duties span-2" id="member-duties">
+    <legend>{{ i18n.t("role.duties") }} <span class="muted">· {{ i18n.t("role.duties_hint") }}</span></legend>
+    {% for r in role_options %}<label class="duty" for="role-{{ r.code }}"><input type="checkbox" name="role" value="{{ r.code }}" id="role-{{ r.code }}"> {{ r.label }}</label>{% endfor %}
+  </fieldset>
+  <div class="field span-2"><label for="member-reason">{{ i18n.t("role.reason") }}</label>
+  <input type="text" name="reason" id="member-reason" required></div>
+  <div class="form-actions span-2"><button type="submit">{{ i18n.t("admin.save") }}</button></div>
 </form>
+</section>
+<script>
+  (function () {
+    var f = document.getElementById('member-form');
+    if (!f) return;
+    var platform = f.querySelector('#member-platform');
+    var duties = f.querySelector('#member-duties');
+    function sync() { duties.classList.toggle('is-off', platform.value !== 'admin'); }
+    platform.addEventListener('change', sync);
+    sync();
+    document.querySelectorAll('.member-edit').forEach(function (b) {
+      b.addEventListener('click', function () {
+        f.querySelector('#member-email').value = b.dataset.email;
+        platform.value = b.dataset.platform;
+        var have = (b.dataset.roles || '').split(' ');
+        duties.querySelectorAll('input[type=checkbox]').forEach(function (c) { c.checked = have.indexOf(c.value) >= 0; });
+        sync();
+        f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        f.querySelector('#member-reason').focus({ preventScroll: true });
+      });
+    });
+  })();
+</script>
 {% endif %}
 </div>
 {% endif %}

@@ -38,7 +38,7 @@
 
 {% if section == "providers" %}
 <form method="get" action="/projects/providers" class="filters" id="provider-search">
-  <input type="search" name="q" value="{{ query }}" placeholder="{{ i18n.t("proj.search") }}">
+  <span class="search-field"><svg width="18" height="18" aria-hidden="true"><use href="#h-search"/></svg><input type="search" name="q" value="{{ query }}" placeholder="{{ i18n.t("proj.search") }}" aria-label="{{ i18n.t("proj.search") }}"></span>
   <button type="submit">{{ i18n.t("store.search") }}</button>
 </form>
 {% if providers.is_empty() %}<p class="muted" id="no-providers">{{ i18n.t("proj.no_providers") }}</p>{% endif %}

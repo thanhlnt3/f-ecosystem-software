@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="VietMail">
+  <title>VietMail</title>
+  <rect width="64" height="64" rx="14" fill="#008FAF"/>
+  <rect x="8" y="17" width="48" height="33" rx="5" fill="#FFF"/>
+  <path d="m10 21 19 14a5 5 0 0 0 6 0l19-14" fill="none" stroke="#008FAF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="51" cy="17" r="7" fill="#B5FFFA" stroke="#008FAF" stroke-width="3"/>
+</svg>

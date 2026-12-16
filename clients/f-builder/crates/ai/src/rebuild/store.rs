@@ -35,16 +35,30 @@ pub const TOKEN_KEY: &str = "feco:developer";
 /// The order's file in its folder.
 pub const ORDER_FILE: &str = "order.json";
 pub const ORDER_VERSION: u32 = 1;
-/// The portal's address when none is given (a developer's own V-Eco while it's being built).
-const DEFAULT_SERVER: &str = "http://127.0.0.1:8080/";
+/// The portal's address when none is given and the build has none (a developer's own V-Eco while
+/// it's being built).
+const LOCAL_SERVER: &str = "http://127.0.0.1:8080/";
+
+/// The portal's address when neither the tool's `server` nor `FDEV_SERVER` gives one: the V-Eco
+/// server built into this release (`F_BUILDER_FECO_SERVER` when it was compiled, set by the
+/// release pipeline), else [`LOCAL_SERVER`]. Without it, a downloaded VietBuilder submitted to
+/// localhost and failed unless the person set `FDEV_SERVER` first.
+fn default_server() -> &'static str {
+    built_in_server(option_env!("F_BUILDER_FECO_SERVER"))
+}
+
+/// [`default_server`] for a given build-time value; an empty one counts as unset.
+fn built_in_server(compiled: Option<&'static str>) -> &'static str {
+    compiled.map(str::trim).filter(|s| !s.is_empty()).unwrap_or(LOCAL_SERVER)
+}
 
 pub fn specs() -> Vec<ToolSpec> {
     vec![
         ToolSpec {
             id: "project_store_submit",
-            title: "Submit to V-Store",
-            summary: "Submit a Ready project to V-Store through the V-Eco developer portal. The first call writes a draft app/f-app.toml (name, version, licence, privacy policy, platform, data it uses) for the person to review; once they've removed its first line (# VIETBUILDER-DRAFT), the next call checks it, packs the built program and submits the version, which then waits for review. Needs a developer token (the token parameter saves it in the system keychain, or FDEV_TOKEN). A project that used Deep mode is never submitted: what it learned from the original is for private use.",
-            beginner: "Sends a finished app to V-Store for review.",
+            title: "Submit to Store",
+            summary: "Submit a Ready project to Store through the V-Eco developer portal. The first call writes a draft app/f-app.toml (name, version, licence, privacy policy, platform, data it uses) for the person to review; once they've removed its first line (# VIETBUILDER-DRAFT), the next call checks it, packs the built program and submits the version, which then waits for review. Needs a developer token (the token parameter saves it in the system keychain, or FDEV_TOKEN). A project that used Deep mode is never submitted: what it learned from the original is for private use.",
+            beginner: "Sends a finished app to Store for review.",
             toolset: Toolset::Projects,
             effects: Effects::ACCESSES_NETWORK.union(Effects::WRITES_FILESYSTEM),
             requires: Requires::Nothing,
@@ -70,7 +84,8 @@ pub fn specs() -> Vec<ToolSpec> {
 pub struct SubmitParams {
     /// The project's folder.
     pub project: PathBuf,
-    /// The V-Eco server (default FDEV_SERVER, else a local one at http://127.0.0.1:8080/).
+    /// The V-Eco server (default FDEV_SERVER, else the one built into this release, else a local
+    /// one at http://127.0.0.1:8080/).
     #[serde(default)]
     pub server: Option<String>,
     /// A developer token from the developer portal; saved in the system keychain for next time.
@@ -106,8 +121,8 @@ fn project_store_submit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
             ErrorCode::ConsentRequired,
             say(
                 vi,
-                "Dự án này đã chạy ở chế độ đọc sâu, nên không nộp được lên V-Store: kết quả từ chế độ đọc sâu chỉ để dùng riêng.",
-                "This project ran in Deep mode, so it can't be submitted to V-Store: what Deep mode makes is for private use.",
+                "Dự án này đã chạy ở chế độ đọc sâu, nên không nộp được lên Store: kết quả từ chế độ đọc sâu chỉ để dùng riêng.",
+                "This project ran in Deep mode, so it can't be submitted to Store: what Deep mode makes is for private use.",
             ),
         )
         .with_remediation(say(
@@ -120,7 +135,7 @@ fn project_store_submit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
         return Err(ToolError::invalid(say(vi, "Chỉ nộp được dự án đã Sẵn sàng.", "Only a Ready project can be submitted.")));
     }
     let manifest_path = ws.app_dir().join(MANIFEST_FILE);
-    let platform = platform_here().ok_or_else(|| ToolError::unsupported("V-Store takes apps for Windows and macOS."))?;
+    let platform = platform_here().ok_or_else(|| ToolError::unsupported("Store takes apps for Windows and macOS."))?;
     let program = f_builder_engine::outputs::built_program(&ws.app_dir()).or_else(|| f_builder_engine::outputs::packaged_program(&ws.app_dir()));
     if !manifest_path.is_file() {
         let entry = program.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -173,7 +188,7 @@ fn project_store_submit(ctx: &mut Ctx<'_>, params: Value) -> Result<ToolOutput, 
     })))
 }
 
-/// This computer's platform as V-Store names it.
+/// This computer's platform as Store names it.
 fn platform_here() -> Option<feco_manifest::Platform> {
     let os = if cfg!(windows) {
         "windows"
@@ -271,7 +286,7 @@ fn token(given: &Option<String>) -> Result<String, ToolError> {
 }
 
 fn server(given: Option<&str>) -> Result<String, ToolError> {
-    let s = given.map(str::to_string).or_else(|| std::env::var("FDEV_SERVER").ok()).unwrap_or_else(|| DEFAULT_SERVER.into());
+    let s = given.map(str::to_string).or_else(|| std::env::var("FDEV_SERVER").ok()).unwrap_or_else(|| default_server().into());
     let s = format!("{}/", s.trim().trim_end_matches('/'));
     if s.starts_with("https://") || s.starts_with("http://127.0.0.1") || s.starts_with("http://localhost") {
         Ok(s)
@@ -546,6 +561,16 @@ mod tests {
         let e = submit(&server, "t", "x", "", &[]).unwrap_err();
         assert!(e.message.contains("thiếu license") && e.message.contains("422"), "{}", e.message);
         assert!(super::server(Some("http://feco.example/")).is_err(), "only HTTPS, or this computer");
+    }
+
+    /// A release built with `F_BUILDER_FECO_SERVER` submits there by default; a build without it
+    /// (or with an empty value) keeps the local server.
+    #[test]
+    fn the_built_in_server_is_the_default_for_releases() {
+        assert_eq!(built_in_server(Some("https://feco.example/")), "https://feco.example/");
+        assert_eq!(built_in_server(Some("  https://feco.example/ ")), "https://feco.example/");
+        assert_eq!(built_in_server(Some("")), LOCAL_SERVER);
+        assert_eq!(built_in_server(None), LOCAL_SERVER);
     }
 
     /// Spec scenario "Nhờ xây hộ": a draft order with the spec attached, waiting to be sent.

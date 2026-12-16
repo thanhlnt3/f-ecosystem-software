@@ -7,13 +7,15 @@
 //!   máy chủ tải `{FECO_SOURCE_FETCH_URL}/<owner>/<repo>/zip/<commit>` lúc duyệt.
 //!
 //! [`review`] chạy trong `review::run_submit` sau khi gói sạch và trước `manual_reason`:
-//! có phát hiện `critical` (bí mật lộ, mã đáng ngờ, giấy phép) thì từ chối (`reject_code =
-//! source_scan`); có `high`, lỗ hổng thư viện `critical` (thay đổi osv-critical-severity: lỗ hổng
-//! thư viện không tự từ chối app) hoặc OSV không trả lời thì duyệt tay; không kèm mã nguồn thì ghi "Không có mã nguồn"; tải repo lỗi mạng thì xếp
-//! hàng lại. Báo cáo đầy đủ ở `source_submissions.report` (bí mật đã che), tóm tắt ở
+//! có phát hiện `critical` (bí mật lộ, mã đáng ngờ, giấy phép), hoặc mã nguồn không quét được do lỗi
+//! của nhà phát triển (repo riêng tư, commit không có, quá 200 MB, zip hỏng), thì từ chối
+//! (`reject_code = source_scan`); có `high`, lỗ hổng thư viện `critical` (osv-critical-severity: lỗ
+//! hổng thư viện không tự từ chối app) hoặc OSV không trả lời thì duyệt tay; không kèm mã nguồn thì
+//! ghi "Không có mã nguồn"; lỗi tạm thời (tải repo lỗi mạng, không đọc được tệp đã lưu) thì xếp hàng
+//! lại. Báo cáo đầy đủ ở `source_submissions.report` (bí mật đã che), tóm tắt ở
 //! `app_versions.checks.source`.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use axum::http::StatusCode;
 use feco_codescan::{Category, FetchError, Finding, OsvClient, Report, ScanOptions, Severity};
@@ -32,7 +34,8 @@ use crate::{
 pub const MAX_SOURCE_BYTES: u64 = 200 * 1024 * 1024;
 /// Số dòng phát hiện tối đa ghi trong lý do từ chối và email.
 const MAX_NOTE_LINES: usize = 20;
-/// Tải repo lỗi mạng: chạy lại sau 5 phút.
+/// Lỗi tạm thời khi lấy mã nguồn (tải repo lỗi mạng, không đọc được tệp đã lưu): chạy lại sau
+/// 5 phút.
 pub const RETRY_SECS: i64 = 300;
 pub const NO_SOURCE: &str = "Không có mã nguồn";
 
@@ -56,17 +59,14 @@ async fn draft(db: &Db, m: &Membership, version_id: Uuid) -> DevResult<dev::Vers
     Ok(info)
 }
 
-/// Nơi lưu mã nguồn tải lên của một phiên bản.
-pub fn source_path(state: &AppState, app_id: &str, version: &str) -> PathBuf {
-    state
-        .package_dir
-        .join(app_id)
-        .join(version)
-        .join("source.zip")
+/// Khóa của mã nguồn tải lên của một phiên bản trong nơi lưu tệp riêng tư
+/// ([`crate::storage::files_store`], design B5): không nằm cạnh gói trong `downloads`.
+pub fn source_key(app_id: &str, version: &str) -> String {
+    format!("source/{app_id}/{version}/source.zip")
 }
 
-/// Ghi nhận tệp zip mã nguồn đã nhận vào file tạm: kiểm SHA-256 và cấu trúc zip, rồi chuyển vào
-/// kho gói.
+/// Ghi nhận tệp zip mã nguồn đã nhận vào file tạm: kiểm SHA-256 và cấu trúc zip, rồi lưu vào nơi
+/// lưu tệp riêng tư và xóa tệp tạm.
 pub async fn store_upload(
     state: &AppState,
     m: &Membership,
@@ -95,15 +95,14 @@ pub async fn store_upload(
             format!("The source code must be a valid zip file: {e}"),
         ));
     }
-    let dest = source_path(state, &info.app_id, &info.version);
-    if let Some(parent) = dest.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| DevError::Upstream(e.to_string()))?;
-    }
-    tokio::fs::rename(upload.path, &dest)
-        .await
-        .map_err(|e| DevError::Upstream(e.to_string()))?;
+    let stored = crate::storage::save_upload(
+        &crate::storage::files_store(state),
+        &source_key(&info.app_id, &info.version),
+        upload.path,
+        upload.sha256,
+    )
+    .await
+    .map_err(|e| DevError::Upstream(e.to_string()))?;
     sqlx::query(
         "INSERT INTO source_submissions (version_id, origin, storage_path, size_bytes, sha256)
          VALUES ($1, 'upload', $2, $3, $4)
@@ -112,7 +111,7 @@ pub async fn store_upload(
              scanned_at = NULL, submitted_at = now()",
     )
     .bind(version_id)
-    .bind(dest.to_string_lossy().into_owned())
+    .bind(stored.raw())
     .bind(upload.size as i64)
     .bind(upload.sha256)
     .execute(&state.db)
@@ -205,11 +204,13 @@ pub enum Outcome {
     NoSource(Value),
     /// Không có phát hiện `critical` hay `high`, OSV đã tra hoặc bị tắt.
     Clean(Value),
-    /// Phải duyệt tay: lý do "Quét mã nguồn: N phát hiện cần xem".
+    /// Phải duyệt tay: có phát hiện `high` ("Quét mã nguồn: N phát hiện cần xem"), hoặc OSV.dev
+    /// không trả lời.
     Manual { reason: String, summary: Value },
-    /// Từ chối theo điều khoản kỹ thuật (`reject_code = source_scan`).
+    /// Từ chối theo điều khoản kỹ thuật (`reject_code = source_scan`): có phát hiện `critical`,
+    /// hoặc mã nguồn không quét được.
     Reject { note: String, summary: Value },
-    /// Lỗi tạm thời (tải repo lỗi mạng): xếp hàng lại.
+    /// Lỗi tạm thời (tải repo lỗi mạng, không đọc được tệp đã lưu): xếp hàng lại.
     Retry(String),
 }
 
@@ -290,9 +291,10 @@ pub fn decide(origin: &str, report: &Report) -> Outcome {
 pub enum Scanned {
     /// Phiên bản không kèm mã nguồn.
     NoSource,
-    /// Lỗi mạng khi tải repo: thử lại sau.
+    /// Lỗi tạm thời (tải repo lỗi mạng, không đọc được tệp đã lưu): thử lại sau.
     Retry(String),
-    /// Lỗi của nhà phát triển (repo riêng tư, commit không có, zip hỏng).
+    /// Lỗi của nhà phát triển (repo không hợp lệ hay riêng tư, commit không có, quá 200 MB, zip
+    /// hỏng).
     Failed(String),
     Done {
         origin: String,
@@ -318,9 +320,63 @@ pub async fn scan_submission(
     let Some((origin, repository, commit, storage_path)) = row else {
         return Ok(Scanned::NoSource);
     };
-    // Mã nguồn git được tải vào file tạm, xóa sau khi quét.
-    let mut fetched: Option<PathBuf> = None;
+    // Mã nguồn git được tải vào tệp tạm (`fetched`), xóa khi bỏ giá trị, kể cả khi trả lỗi sớm.
+    // Mã nguồn tải lên đọc từ nơi lưu tệp riêng tư; khi ở Blob nó được chép ra tệp tạm (`local`),
+    // xóa khi bỏ giá trị.
+    let mut fetched: Option<crate::storage::TempFile> = None;
+    let mut local = None;
     let zip = match origin.as_str() {
+        "repo_link" => {
+            // Liên kết repo của app (thay đổi repo-linked-submission): GitHub, GitLab hoặc Azure
+            // DevOps, kèm token của liên kết nếu có.
+            let (repository, commit) = (repository.unwrap_or_default(), commit.unwrap_or_default());
+            let app_id: String =
+                sqlx::query_scalar("SELECT app_id FROM app_versions WHERE id = $1")
+                    .bind(version_id)
+                    .fetch_one(&state.db)
+                    .await
+                    .map_err(db_err)?;
+            let dir = crate::storage::temp_dir(state);
+            tokio::fs::create_dir_all(&dir)
+                .await
+                .map_err(|e| e.to_string())?;
+            let dest = dir.join(format!("source-{}.zip", Uuid::new_v4()));
+            let guard = crate::storage::TempFile::new(dest.clone());
+            match crate::repo_link::download_source(
+                state,
+                &app_id,
+                &repository,
+                &commit,
+                &dest,
+                MAX_SOURCE_BYTES,
+            )
+            .await
+            {
+                Ok(_) => {}
+                Err(FetchError::Network(e)) => {
+                    return Ok(Scanned::Retry(format!(
+                        "không tải được mã nguồn {repository}@{commit}: {e}"
+                    )));
+                }
+                Err(FetchError::Status(code)) => {
+                    return Ok(Scanned::Failed(format!(
+                        "Không tải được mã nguồn từ {repository} tại commit {commit} (HTTP {code}): kiểm tra token của liên kết repo và commit."
+                    )));
+                }
+                Err(FetchError::TooLarge(_)) => {
+                    return Ok(Scanned::Failed(format!(
+                        "Mã nguồn {repository}@{commit} lớn hơn 200 MB."
+                    )));
+                }
+                Err(FetchError::Io(e) | FetchError::Blocked(e)) => {
+                    return Ok(Scanned::Failed(format!(
+                        "Không tải được mã nguồn từ {repository}: {e}"
+                    )));
+                }
+            }
+            fetched = Some(guard);
+            dest
+        }
         "git" => {
             let (repository, commit) = (repository.unwrap_or_default(), commit.unwrap_or_default());
             let Some((owner, repo)) = feco_manifest::github_repo(&repository) else {
@@ -328,11 +384,12 @@ pub async fn scan_submission(
                     "Repo mã nguồn không hợp lệ: {repository}"
                 )));
             };
-            let dir = state.package_dir.join(".incoming");
+            let dir = crate::storage::temp_dir(state);
             tokio::fs::create_dir_all(&dir)
                 .await
                 .map_err(|e| e.to_string())?;
             let dest = dir.join(format!("source-{}.zip", Uuid::new_v4()));
+            let guard = crate::storage::TempFile::new(dest.clone());
             let http = reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(600))
                 .build()
@@ -351,32 +408,40 @@ pub async fn scan_submission(
             {
                 Ok(_) => {}
                 Err(FetchError::Network(e)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Ok(Scanned::Retry(format!(
                         "không tải được mã nguồn {repository}@{commit}: {e}"
                     )));
                 }
                 Err(FetchError::Status(code)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Ok(Scanned::Failed(format!(
                         "Không tải được mã nguồn từ {repository} tại commit {commit} (HTTP {code}): repo phải công khai trên GitHub và commit phải tồn tại."
                     )));
                 }
                 Err(FetchError::TooLarge(_)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Ok(Scanned::Failed(format!(
                         "Mã nguồn {repository}@{commit} lớn hơn 200 MB."
                     )));
                 }
                 Err(FetchError::Io(e)) => {
-                    let _ = tokio::fs::remove_file(&dest).await;
                     return Err(e);
                 }
+                Err(FetchError::Blocked(e)) => {
+                    return Ok(Scanned::Failed(format!("Không tải được mã nguồn: {e}")));
+                }
             }
-            fetched = Some(dest.clone());
+            fetched = Some(guard);
             dest
         }
-        _ => PathBuf::from(storage_path.unwrap_or_default()),
+        _ => {
+            let stored = crate::storage::Stored::new(
+                crate::storage::files_store(state),
+                &storage_path.unwrap_or_default(),
+            );
+            match stored.local(&crate::storage::temp_dir(state)).await {
+                Ok(copy) => local.insert(copy).path().to_path_buf(),
+                Err(e) => return Ok(Scanned::Retry(format!("không đọc được mã nguồn: {e}"))),
+            }
+        }
     };
     let opts = ScanOptions {
         osv: state.osv_url.as_ref().map(|u| OsvClient::new(u.as_str())),
@@ -384,9 +449,8 @@ pub async fn scan_submission(
         ..ScanOptions::default()
     };
     let scanned = feco_codescan::scan(Path::new(&zip), &opts).await;
-    if let Some(f) = fetched {
-        let _ = tokio::fs::remove_file(f).await;
-    }
+    drop(fetched);
+    drop(local);
     Ok(match scanned {
         Ok(report) => Scanned::Done { origin, report },
         Err(e) => Scanned::Failed(format!("Tệp mã nguồn không quét được: {e}")),
@@ -520,12 +584,22 @@ pub struct FindingRow {
     pub excerpt: String,
 }
 
+/// Số phát hiện của một mức nghiêm trọng.
+pub struct SevCount {
+    pub level: &'static str,
+    pub n: usize,
+}
+
 /// Báo cáo quét mã nguồn trên trang phiên bản (nhà phát triển) và trang duyệt (người duyệt).
 pub struct SourceView {
     /// Nguồn: `source.zip (12 KB)` hoặc `https://github.com/o/r @ abcdef0`.
     pub origin: String,
     /// "critical 0 · high 1 · medium 0 · info 0 · OSV: đã tra", hoặc trạng thái.
     pub summary: String,
+    /// Số phát hiện theo mức, từ cao tới thấp (rỗng khi chưa quét xong).
+    pub counts: Vec<SevCount>,
+    /// Trạng thái tra OSV.dev, đã dịch.
+    pub osv: String,
     pub findings: Vec<FindingRow>,
     pub scanned: bool,
 }
@@ -557,11 +631,13 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
         return Ok(none.then(|| SourceView {
             origin: String::new(),
             summary: lang.t("source.none").to_owned(),
+            counts: Vec::new(),
+            osv: String::new(),
             findings: Vec::new(),
             scanned: false,
         }));
     };
-    let origin = if origin == "git" {
+    let origin = if origin == "git" || origin == "repo_link" {
         let commit = commit.unwrap_or_default();
         format!(
             "{} @ {}",
@@ -569,16 +645,29 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
             commit.get(..10).unwrap_or(&commit)
         )
     } else {
-        format!("source.zip ({} KB)", size.unwrap_or(0) / 1024)
+        match size.unwrap_or(0) {
+            n if n < 1024 => format!("source.zip ({n} B)"),
+            n => format!("source.zip ({} KB)", n / 1024),
+        }
     };
     let status = status.unwrap_or_default();
     let parsed: Option<Report> = report
         .as_ref()
         .and_then(|r| serde_json::from_value(r.clone()).ok());
+    let mut levels = Vec::new();
+    let mut osv_status = String::new();
     let (summary, findings, scanned) = match (status.as_str(), parsed) {
         ("scanned", Some(r)) => {
             let counts = r.counts();
             let osv = lang.t(&format!("source.osv.{}", r.osv.as_str()));
+            levels = ["critical", "high", "medium", "info"]
+                .into_iter()
+                .map(|level| SevCount {
+                    level,
+                    n: counts.get(level).copied().unwrap_or(0),
+                })
+                .collect();
+            osv_status = osv.to_owned();
             let summary = format!(
                 "critical {} · high {} · medium {} · info {} · {}: {osv}",
                 counts["critical"],
@@ -620,6 +709,8 @@ pub async fn view(db: &Db, lang: Lang, version_id: Uuid) -> sqlx::Result<Option<
     Ok(Some(SourceView {
         origin,
         summary,
+        counts: levels,
+        osv: osv_status,
         findings,
         scanned,
     }))

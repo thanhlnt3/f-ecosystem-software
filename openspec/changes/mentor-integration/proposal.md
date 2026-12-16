@@ -2,7 +2,7 @@
 
 ## Why
 
-Chủ dự án muốn đưa Mentor (https://github.com/katD2707/agent-mentor-maximum-experience) vào V-Eco: V-Store, VietLauncher và bản web.
+Chủ dự án muốn đưa Mentor (https://github.com/katD2707/agent-mentor-maximum-experience) vào V-Eco: Store, VietLauncher và bản web.
 
 Mentor là ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Mentor gồm:
 - app React 19 + Vite, đóng gói thành app desktop bằng Tauri 2 (`apps/app`);
@@ -35,7 +35,7 @@ Hiện trạng:
   - `scripts/dev-apps.sh mentor`:
     - client OAuth phía máy chủ (scope `openid profile`, chuyển hướng về gateway Mentor);
     - target TUF `web` có `web_url` dẫn thẳng tới đăng nhập V-Eco của gateway;
-    - logo từ repo Mentor, mục V-Store;
+    - logo từ repo Mentor, mục Store;
     - target `windows-x64` khi có gói desktop.
   - **CI**: job `mentor-desktop` lấy Mentor đúng commit, áp bản vá, chạy pytest và vitest của Mentor, dựng app desktop Windows bằng Tauri (`--no-bundle`, tắt trình tự cập nhật của Mentor). `release.yml` đính kèm `mentor-<phiên bản>-windows-x64.zip`.
   - **Logo** `assets/logos/mentor-128.png`.
@@ -48,7 +48,7 @@ Hiện trạng:
 
 ### Modified Capabilities
 
-Không có. V-Store và launcher đã hỗ trợ app web và app có cả gói desktop lẫn bản web (thay đổi `launcher-sidebar-and-web-apps`).
+Không có. Store và launcher đã hỗ trợ app web và app có cả gói desktop lẫn bản web (thay đổi `launcher-sidebar-and-web-apps`).
 
 ## Impact
 

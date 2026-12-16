@@ -50,12 +50,12 @@ Manifest `f-app.toml` SHALL nhận thêm các trường không bắt buộc:
 - `features`: danh sách tối đa 12 dòng, mỗi dòng tối đa 120 ký tự;
 - `release_notes`: các thay đổi của phiên bản, tối đa 2.000 ký tự.
 
-Khi ký target, nền tảng SHALL ghi thêm vào metadata TUF: giới thiệu (`description`), tính năng, website, ghi chú phát hành, giấy phép và thời điểm phát hành. Ghi chú phát hành SHALL đồng thời là lịch sử thay đổi của phiên bản trên V-Store.
+Khi ký target, nền tảng SHALL ghi thêm vào metadata TUF: giới thiệu (`description`), tính năng, website, ghi chú phát hành, giấy phép và thời điểm phát hành. Ghi chú phát hành SHALL đồng thời là lịch sử thay đổi của phiên bản trên Store.
 
 #### Scenario: Phát hành có ghi chú
 - **GIVEN** manifest của "Ghi chú" 1.1.0 có `release_notes = "Thêm tìm kiếm"` và hai dòng `features`
 - **WHEN** phiên bản được duyệt và phát hành
-- **THEN** target TUF có `release_notes`, hai `features`, `license` và `released_at`, và trang V-Store của phiên bản hiện "Thêm tìm kiếm" trong lịch sử thay đổi
+- **THEN** target TUF có `release_notes`, hai `features`, `license` và `released_at`, và trang Store của phiên bản hiện "Thêm tìm kiếm" trong lịch sử thay đổi
 
 #### Scenario: Tính năng quá dài
 - **WHEN** manifest có 13 dòng `features`

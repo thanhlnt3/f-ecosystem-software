@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<title>All apps, VietSoft</title>
+<meta name="description" content="Every AI app on VietSoft. Filter by category, platform and price.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="assets/vietsoft.svg?v=20261130125805">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261130130431">
+<link rel="stylesheet" href="pages.css?v=20261130130431">
+<link rel="stylesheet" href="flat.css?v=202611301252">
+<script>
+  document.documentElement.classList.add('js');
+  try { const t = localStorage.getItem('vs-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M2 14h2M20 14h2"/></g></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></g></symbol>
+<symbol id="i-cap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></g></symbol>
+<symbol id="i-brief" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></g></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></g></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></g></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/></g></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></g></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z" style="fill:var(--fav-fill, none)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-web" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></g></symbol>
+<symbol id="i-win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10 4.5v7H3zM11 4.3 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></g></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="16" cy="13.5" r="1.4" fill="currentColor"/></g></symbol>
+<symbol id="i-lang" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-10 4 10M14.5 18h5"/></g></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></g></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/></g></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></g></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></g></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.5M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></g></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></g></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></g></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></g></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></g></symbol>
+<symbol id="i-net" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5v.01"/></g></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></g></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></g></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></g></symbol>
+<symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.5-1.8 3.100-.5 7.700 1.300 10.200.9 1.200 1.900 2.600 3.200 2.600 1.300-.1 1.800-.8 3.300-.8s2 .8 3.300.8c1.400 0 2.300-1.300 3.100-2.500 1-1.400 1.400-2.800 1.400-2.900-.1 0-2.800-1-2.800-4.200zM14 5.200c.7-.8 1.200-2 1-3.200-1 0-2.200.7-3 1.500-.6.700-1.200 1.900-1 3.100 1.100.1 2.300-.6 3-1.400z"/></symbol>
+<symbol id="i-linux" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-2.500 0-3.500 2-3.500 4.500 0 2-.5 3-2 5S4 16.500 5 18.500c1 1.800 4 2.500 7 2.500s6-.7 7-2.500c1-2-.5-4-2-6s-1.500-3-1.500-5C15.500 5 14.500 3 12 3z"/><path d="M10.500 8h.01M13.500 8h.01M10.500 10.500c1 .7 2 .7 3 0"/></g></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></g></symbol>
+</defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" data-nav>
+  <div class="container nav__row">
+    <a class="logo" href="index.html" aria-label="VietSoft, home">
+      <img src="assets/vietsoft.svg?v=20261130125805" width="38" height="38" alt="">
+      <span>VietSoft</span>
+    </a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="apps.html" aria-current="page">Explore</a>
+      <a href="index.html#categories">Categories</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#build">Custom builds</a>
+    </nav>
+    <div class="nav__actions">
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch to dark theme"><svg class="ico-moon" width="20" height="20"><use href="#i-moon"/></svg><svg class="ico-sun" width="20" height="20"><use href="#i-sun"/></svg></button>
+      <a class="btn btn--ghost" href="login.html" data-signin>Sign in</a>
+      <a class="btn btn--indigo" href="upload.html"><svg width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg>List your app</a>
+      <button class="icon-btn nav__toggle" type="button" aria-expanded="false" aria-controls="mobile-menu" data-menu aria-label="Open menu"><svg width="22" height="22"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="mobile-menu container" id="mobile-menu" aria-label="Mobile" hidden>
+    <a href="apps.html">Explore</a><a href="index.html#categories">Categories</a><a href="index.html#how">How it works</a><a href="index.html#build">Custom builds</a><a href="upload.html">List your app</a><a href="login.html" data-signin>Sign in</a>
+  </nav>
+</header>
+
+<main id="main" class="page">
+  <div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol><li><a href="index.html">Home</a></li><li aria-current="page">All apps</li></ol>
+    </nav>
+
+    <div class="cat-head">
+      <div>
+        <h1>All apps</h1>
+        <p class="head__sub" aria-live="polite" data-count-text></p>
+      </div>
+      <div class="field cat-sort">
+        <label for="sort">Sort by</label>
+        <div class="select">
+          <select id="sort" name="sort">
+            <option value="rec">Recommended</option>
+            <option value="new">Recently updated</option>
+            <option value="price-asc">Price, low to high</option>
+            <option value="price-desc">Price, high to low</option>
+            <option value="name">Name, A to Z</option>
+          </select>
+          <svg width="16" height="16" aria-hidden="true"><use href="#i-chev"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="catalog">
+      <!-- filters: left column on desktop, on top on phones -->
+      <aside class="filters-panel" aria-labelledby="flt-h">
+        <button class="flt-toggle" type="button" aria-expanded="false" aria-controls="flt-body" data-flt-toggle>
+          <svg width="20" height="20" aria-hidden="true"><use href="#i-sliders"/></svg>
+          <span>Filters</span><span class="flt-toggle__n" data-flt-n hidden></span>
+          <svg class="flt-toggle__chev" width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg>
+        </button>
+        <form class="panel flt" id="flt-body" role="search" aria-labelledby="flt-h" data-flt>
+          <div class="flt__head">
+            <h2 id="flt-h">Filters</h2>
+            <button class="link" type="reset" data-clear>Clear all</button>
+          </div>
+
+          <div class="field">
+            <label for="fq">Search</label>
+            <div class="search__row flt__search">
+              <svg width="20" height="20" aria-hidden="true"><use href="#i-search"/></svg>
+              <input id="fq" name="q" type="search" placeholder="Name, job or developer" autocomplete="off">
+            </div>
+          </div>
+
+          <fieldset class="flt__group">
+            <legend>Category</legend>
+            <ul data-opts="cat"></ul>
+          </fieldset>
+
+          <fieldset class="flt__group">
+            <legend>Platform</legend>
+            <ul data-opts="platform"></ul>
+          </fieldset>
+
+          <fieldset class="flt__group">
+            <legend>Price</legend>
+            <ul>
+              <li><label class="fopt"><input type="radio" name="price" value="any" checked><span>Any price</span></label></li>
+              <li><label class="fopt"><input type="radio" name="price" value="free"><span>Free</span><span class="fopt__n" data-n="free"></span></label></li>
+              <li><label class="fopt"><input type="radio" name="price" value="paid"><span>Paid</span><span class="fopt__n" data-n="paid"></span></label></li>
+            </ul>
+            <div class="field flt__range">
+              <div class="split-link"><label for="fmax">Up to</label><output for="fmax" data-max-out></output></div>
+              <input type="range" id="fmax" name="max" min="50000" max="200000" step="10000" value="200000">
+            </div>
+          </fieldset>
+
+          <fieldset class="flt__group">
+            <legend>More</legend>
+            <ul>
+              <li><label class="fopt"><input type="checkbox" name="fav" value="1"><svg width="16" height="16" aria-hidden="true"><use href="#i-heart"/></svg><span>My favorites</span><span class="fopt__n" data-n="fav"></span></label></li>
+              <li><label class="fopt"><input type="checkbox" name="trial" value="1"><span>Free trial</span><span class="fopt__n" data-n="trial"></span></label></li>
+              <li><label class="fopt"><input type="checkbox" name="oss" value="1"><span>Open source</span><span class="fopt__n" data-n="oss"></span></label></li>
+            </ul>
+          </fieldset>
+
+          <button class="btn btn--indigo btn--block flt__done" type="button" data-flt-done>Show <span data-done-n></span> apps</button>
+        </form>
+      </aside>
+
+      <section class="results" aria-labelledby="res-h">
+        <h2 id="res-h" class="sr-only">Results</h2>
+        <ul class="active-chips" aria-label="Active filters" data-chips></ul>
+        <ul class="grid" data-grid></ul>
+        <div class="empty empty--big" data-empty hidden>
+          <span class="card__plus" aria-hidden="true"><svg width="28" height="28"><use href="#i-search"/></svg></span>
+          <h3>No apps match these filters</h3>
+          <p data-empty-hint>Try removing a filter, or search for a different job.</p>
+          <div class="done__actions">
+            <button class="btn btn--indigo" type="button" data-clear>Clear all filters</button>
+            <a class="btn btn--soft" href="index.html#build">Request a custom build</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <nav aria-label="Marketplace"><h3>Marketplace</h3><a href="apps.html">Explore apps</a><a href="index.html#categories">Categories</a><a href="index.html#build">Custom builds</a><a href="index.html#launcher">VietSoft Launcher</a></nav>
+    <nav aria-label="Developers"><h3>Developers</h3><a href="upload.html">List your app</a><a href="#">VietSoft SDK</a><a href="#">Integration guide</a><a href="#">Content policy</a></nav>
+    <nav aria-label="Support"><h3>Support</h3><a href="payments.html">Payment history</a><a href="#">Help center</a><a href="#">Refunds</a><a href="#">Privacy</a><a href="#">System status</a></nav>
+    <div class="pay">
+      <h3>We accept</h3>
+      <ul class="pay__list">
+        <li class="pay__logo"><img src="assets/pay/vietqr.png" alt="" width="20" height="19"><span>VietQR</span></li>
+        <li class="pay__logo pay__logo--momo"><span>MoMo</span></li>
+        <li class="pay__logo"><img src="assets/pay/zalopay.svg" alt="ZaloPay" width="80" height="18"></li>
+        <li class="pay__logo"><img src="assets/pay/vnpay.svg" alt="VNPAY" width="76" height="21" class="pay__vnpay"></li>
+        <li class="pay__logo"><img src="assets/pay/visa.svg" alt="Visa" width="44" height="44" class="pay__visa"></li>
+      </ul>
+    </div>
+  </div>
+  <div class="container footer__base">
+    <p>App names and logos belong to their authors.</p>
+    <p>Tiếng Việt, English, Français, 日本語</p>
+  </div>
+</footer>
+<script src="data.js?v=20261130130431"></script>
+<script src="app.js?v=202611301249" defer></script>
+<script src="apps.js?v=20261130130431" defer></script>
+</body>
+</html>

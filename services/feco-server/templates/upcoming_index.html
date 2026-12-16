@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ i18n.t("upcoming.title") }}{% endblock %}
+{% block page %}
+<main class="wide up">
+  <ol class="crumbs"><li><a href="/">{{ i18n.t("home.title") }}</a></li><li aria-current="page">{{ i18n.t("upcoming.title") }}</li></ol>
+
+  <header class="up-head">
+    <p class="up-badge">{{ i18n.t("upcoming.badge") }}</p>
+    <h1>{{ i18n.t("upcoming.title") }}</h1>
+    <p>{{ i18n.t("upcoming.index_sub") }}</p>
+  </header>
+
+  {% if products.is_empty() %}
+  <p class="up-note">{{ i18n.t("upcoming.empty") }}</p>
+  {% else %}
+  <ul class="up-list">
+    {% for p in products %}<li class="up-item" style="--tint:{{ p.tint }}">
+      <div class="up-item__top">
+        <span class="up-item__logo">{{ p.logo()|safe }}</span>
+        <div>
+          <h2><a href="/upcoming/{{ p.slug }}">{{ p.name }}</a></h2>
+          <p class="up-item__tag">{{ p.tagline }}</p>
+        </div>
+      </div>
+      {% for para in p.intro %}{% if loop.first %}<p class="up-item__intro">{{ para }}</p>{% endif %}{% endfor %}
+      {% if !p.group_names().is_empty() %}<ul class="up-item__groups">
+        {% for g in p.group_names() %}<li>{{ g }}</li>{% endfor %}
+      </ul>{% endif %}
+      <p class="up-item__foot"><span><b>{{ p.feature_count() }}</b> {{ i18n.t("upcoming.feature_count") }}</span><span aria-hidden="true">{{ i18n.t("upcoming.view") }} →</span></p>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="up-note">{{ i18n.t("upcoming.note") }}</p>
+  {% endif %}
+</main>
+{% endblock %}

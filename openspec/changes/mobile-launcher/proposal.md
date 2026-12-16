@@ -18,7 +18,7 @@ Giới hạn của nền tảng di động:
 - Google Play hạn chế app tự cài app khác.
 - Các app V-Eco hiện là app desktop (Windows, macOS, Linux) hoặc app web.
 
-Vì vậy VietLauncher di động là **ứng dụng đồng hành**: đăng nhập V-Eco, xem V-Store, mở app web, ví V-Coin, mua app, xem "Ứng dụng của tôi" và thông báo. Bản di động không cài app desktop.
+Vì vậy VietLauncher di động là **ứng dụng đồng hành**: đăng nhập V-Eco, xem Store, mở app web, ví V-Coin, mua app, xem "Ứng dụng của tôi" và thông báo. Bản di động không cài app desktop.
 
 ## What Changes
 

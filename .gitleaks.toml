@@ -10,4 +10,6 @@ paths = [
     '''crates/feco-codescan/src/rules\.rs''',
     '''crates/feco-codescan/tests/scan\.rs''',
     '''services/feco-server/tests/e2e_source_scan\.rs''',
+    # Khóa mặc định của Azurite do Microsoft công bố (devstoreaccount1), chỉ dùng cho giả lập.
+    '''scripts/azurite\.sh''',
 ]

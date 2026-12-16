@@ -1,0 +1,21 @@
+{#- Thẻ ứng dụng dùng chung cho trang chủ và Store. Cần biến `c` (store_web::Card) và vòng lặp `loop`. -#}
+<li><a class="acard{% if c.upcoming %} acard--soon{% endif %}" href="{{ c.href }}" data-app="{{ c.id }}" style="--tint:{{ c.tint }}">
+  <div class="acard__cover" aria-hidden="true">
+    {% if c.has_icon %}<img class="acard__glow" src="/store/{{ c.id }}/icon.png" alt="" loading="lazy">{% endif %}
+    <span class="acard__num">{{ "{:02}"|format(loop.index) }}</span>
+    <span class="acard__kind">{{ c.platform_tags.join(" · ") }}</span>
+  </div>
+  <span class="acard__icon">{% if !c.logo_svg.is_empty() %}<span class="app-logo app-logo--svg">{{ c.logo_svg|safe }}</span>{% else if c.has_icon %}<img class="app-logo" src="/store/{{ c.id }}/icon.png" alt="" width="72" height="72" loading="lazy">{% else %}<span class="app-logo mono" style="background:{{ c.tint }}">{{ c.monogram }}</span>{% endif %}</span>
+  <div class="acard__body">
+    <h3>{{ c.name }}</h3>
+    <span class="acard__dev">{{ c.developer }}</span>
+    <p class="acard__desc" title="{{ c.summary }}">{{ c.summary }}</p>
+    <ul class="acard__tags">
+      {% if c.verified %}<li class="tag tag--ok">{{ i18n.t("store.verified") }}</li>{% endif %}
+      {% if c.first_party %}<li class="tag tag--info">{{ i18n.t("store.first_party") }}</li>{% endif %}
+      {% if c.upcoming %}<li class="tag tag--soon">{{ c.price }}</li>{% else %}<li class="tag tag--price">{{ c.price }}</li>{% endif %}
+      {% for p in c.platform_tags %}<li class="tag">{{ p }}</li>{% endfor %}
+    </ul>
+  </div>
+  <div class="acard__foot"><span class="acard__go">{% if c.upcoming %}{{ i18n.t("upcoming.view") }}{% else %}{{ i18n.t("home.view_app") }}{% endif %} <span aria-hidden="true">↗</span></span>{% if !c.upcoming %}<span class="acard__rating">{{ c.rating }}</span>{% endif %}</div>
+</a></li>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block main_class %}wide{% endblock %}
 {% block title %}{{ app.name }}{% endblock %}
+{% block head_extra %}{% if releasing %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
 {% block content %}
 <p><a href="/developer">← {{ i18n.t("dev.title") }}</a></p>
 <h1>{{ app.name }} <span class="muted">{{ app.app_id }}</span></h1>
@@ -41,11 +42,76 @@
 </form>
 {% endif %}
 
+{% if let Some(r) = repo %}
+<section id="repo" aria-labelledby="repo-title">
+<h2 id="repo-title">{{ i18n.t("dev.repo") }}</h2>
+<div class="facts">
+  <span class="muted">{{ i18n.t("dev.repo_provider") }}</span><span>{{ r.provider }} · <a href="{{ r.repository }}" rel="noopener noreferrer">{{ r.repository }}</a></span>
+  <span class="muted">{{ i18n.t("dev.branch") }}</span><code id="repo-branch">{{ r.branch }}</code>
+  {% if r.has_assets %}<span class="muted">{{ i18n.t("dev.asset_pattern") }}</span><code id="repo-pattern">{{ r.asset_pattern }}</code>{% endif %}
+  <span class="muted">{{ i18n.t("dev.repo_state") }}</span><span id="repo-state" data-state="{{ r.state }}">{% if r.state == "active" %}{{ i18n.t("dev.repo_state.active") }}{% else if r.state == "paused" %}{{ i18n.t("dev.repo_state.paused") }}{% else %}{{ i18n.t("dev.repo_state.token_invalid") }}{% endif %}</span>
+  <span class="muted">{{ i18n.t("dev.repo_token") }}</span><span id="repo-token">{% if r.token_saved %}{{ i18n.t("dev.repo_token_saved") }}{% else %}{{ i18n.t("dev.repo_token_none") }}{% endif %}</span>
+  <span class="muted">{{ i18n.t("dev.repo_last_commit") }}</span><code id="repo-commit">{{ r.last_commit }}</code>
+  <span class="muted">{{ i18n.t("dev.repo_last_release") }}</span><span id="repo-release">{{ r.last_release }}</span>
+  <span class="muted">{{ i18n.t("dev.repo_last_checked") }}</span><span>{{ r.last_checked }}</span>
+  {% if !r.last_error.is_empty() %}<span class="muted">{{ i18n.t("dev.repo_last_error") }}</span><span id="repo-error" style="white-space:pre-line">{{ r.last_error }}</span>{% endif %}
+  {% if !r.scan_commit.is_empty() %}<span class="muted">{{ i18n.t("dev.repo_scan") }}</span><span id="repo-scan"><code>{{ r.scan_commit }}</code> · {{ r.scan_critical }} / {{ r.scan_high }} {{ i18n.t("dev.repo_scan_counts") }}</span>{% endif %}
+  <span class="muted">{{ i18n.t("dev.repo_webhook") }}</span><code id="repo-webhook">{{ r.webhook_url }}</code>
+</div>
+{% if can_release %}
+<form method="post" action="/developer/apps/{{ app.app_id }}/repo-settings" id="repo-settings-form">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <label for="repo-branch-input">{{ i18n.t("dev.branch") }}</label>
+  <input type="text" name="branch" id="repo-branch-input" value="{{ r.branch }}" required>
+  {% if r.has_assets %}
+  <label for="repo-pattern-input">{{ i18n.t("dev.asset_pattern") }}</label>
+  <input type="text" name="asset_pattern" id="repo-pattern-input" value="{{ r.asset_pattern }}" required>
+  {% endif %}
+  <button type="submit" class="secondary">{{ i18n.t("dev.save") }}</button>
+</form>
+<form method="post" action="/developer/apps/{{ app.app_id }}/repo-token" id="repo-token-form">
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <label for="repo-token-input">{{ i18n.t("dev.repo_new_token") }}</label>
+  <input type="password" name="token" id="repo-token-input" autocomplete="off" required>
+  <button type="submit" class="secondary">{{ i18n.t("dev.repo_set_token") }}</button>
+</form>
+<style>
+  /* Các nút một dòng: mỗi nút là một form riêng, bỏ đường kẻ và khoảng cách của "form + form". */
+  .repo-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:24px; }
+  .repo-actions form { margin:0; padding:0; border:0; }
+</style>
+<div class="actions repo-actions" id="repo-actions">
+  {% if r.token_saved %}
+  <form method="post" action="/developer/apps/{{ app.app_id }}/repo-remove-token" id="repo-remove-token-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary">{{ i18n.t("dev.repo_remove_token") }}</button>
+  </form>
+  {% endif %}
+  {% if r.state == "paused" %}
+  <form method="post" action="/developer/apps/{{ app.app_id }}/repo-resume" id="repo-resume-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary">{{ i18n.t("dev.repo_resume") }}</button>
+  </form>
+  {% else %}
+  <form method="post" action="/developer/apps/{{ app.app_id }}/repo-pause" id="repo-pause-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary">{{ i18n.t("dev.repo_pause") }}</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/developer/apps/{{ app.app_id }}/repo-webhook-secret" id="repo-secret-form">
+    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+    <button type="submit" class="secondary">{{ i18n.t("dev.repo_new_secret") }}</button>
+  </form>
+</div>
+{% endif %}
+</section>
+{% endif %}
+
 <h2>{{ i18n.t("dev.versions") }}</h2>
 {% if versions.is_empty() %}<p class="muted">{{ i18n.t("dev.no_versions") }}</p>{% endif %}
 {% for v in versions %}
 <div class="review version" data-version="{{ v.version }}">
-  <div><strong>{{ v.version }}</strong> · <span class="status">{{ v.status }}</span>{% if !v.channel.is_empty() %} · {{ v.channel }} {{ v.percent }}%{% endif %} · <span class="muted">{{ v.platforms }}</span></div>
+  <div><strong>{{ v.version }}</strong> · <span class="status">{{ v.status }}</span> · <span class="muted">{{ v.platforms }}</span></div>
   {% if !v.note.is_empty() %}<p class="muted review-note" style="white-space:pre-line">{{ v.note }}</p>{% endif %}
   {% if let Some(s) = v.source %}{% include "source_report.html" %}{% endif %}
   {% if v.appealable && can_edit %}
@@ -92,22 +158,8 @@
   </form>
   {% endif %}
   {% endif %}
-  {% if v.releasable && can_release %}
-  <form method="post" action="/developer/versions/{{ v.id }}/release" class="release-form">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <label>{{ i18n.t("dev.channel") }}</label>
-    <select name="channel"><option value="stable">stable</option><option value="beta">beta</option></select>
-    <label>{{ i18n.t("dev.percent") }}</label>
-    <select name="percent"><option value="10">10%</option><option value="50">50%</option><option value="100">100%</option></select>
-    <button type="submit">{{ i18n.t("dev.release") }}</button>
-  </form>
-  {% endif %}
-  {% if v.released && can_release %}
-  <form method="post" action="/developer/versions/{{ v.id }}/pause" class="pause-form">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <button type="submit" class="secondary">{{ i18n.t("dev.pause") }}</button>
-  </form>
-  {% endif %}
+  {% if v.awaiting_release %}<p class="muted awaiting-release">{{ i18n.t("dev.awaiting_release") }}</p>{% endif %}
+  {% if !v.released_at.is_empty() %}<p class="muted released-at">{{ i18n.t("dev.released_at") }} {{ v.released_at }}</p>{% endif %}
 </div>
 {% endfor %}
 

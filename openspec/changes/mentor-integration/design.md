@@ -54,7 +54,7 @@ App Mentor (web hoặc desktop)            Gateway Mentor                       
   - `web`: `web_url` là `http://localhost:8100/api/auth/feco/login?return=http://localhost:5173` trong dev. Bấm "Mở" thì vào thẳng luồng đăng nhập V-Eco.
   - `windows-x64`: gói desktop.
 
-  Launcher trên Windows dùng gói desktop khi có. Launcher di động và V-Store trên web dùng bản web.
+  Launcher trên Windows dùng gói desktop khi có. Launcher di động và Store trên web dùng bản web.
 - **Target desktop không có `client_id`.** Launcher không cấp mã khởi chạy, vì app Mentor không dùng V-SDK. Trong app desktop, nút "Đăng nhập bằng V-Eco" đưa webview Tauri qua gateway và V-Eco rồi quay về `http://tauri.localhost/?feco_code=...`.
 - **Dựng app desktop trên CI**, vì crate Rust của Tauri chưa được phép tải về máy dev. Job `mentor-desktop` (Windows):
   1. tải Mentor đúng commit trong `integrations/mentor/MENTOR_COMMIT`, áp bản vá;
@@ -65,5 +65,5 @@ App Mentor (web hoặc desktop)            Gateway Mentor                       
 
 ## M4. Giấy phép
 
-- Repo Mentor chưa có LICENSE. Chủ dự án xác nhận tác giả cho phép tích hợp. V-Store ghi giấy phép "Chưa công bố giấy phép (tác giả cho phép V-Eco tích hợp)", giống ThesisAI.
+- Repo Mentor chưa có LICENSE. Chủ dự án xác nhận tác giả cho phép tích hợp. Store ghi giấy phép "Chưa công bố giấy phép (tác giả cho phép V-Eco tích hợp)", giống ThesisAI.
 - Mentor chứa mã DeepTutor (Apache-2.0) và tám tệp kỹ năng CC BY-SA 4.0. `integrations/mentor/NOTICE.md` và gói desktop ghi nguồn các phần này.

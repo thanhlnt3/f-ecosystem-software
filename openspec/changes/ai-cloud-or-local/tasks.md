@@ -7,7 +7,7 @@
 
 ## 2. Máy chủ
 
-- [x] 2.1 Bảng `ai_preferences` (migration 0027), xóa khi xóa tài khoản; `GET/PUT /v1/ai/preference`; `409 ai_local_only` khi chọn `local`; audit `ai.mode_changed`; xác minh bằng E2E, scenario "Tài khoản mới", "App con muốn đổi lựa chọn", "Chọn trên máy, app gọi API máy chủ"
+- [x] 2.1 Bảng `ai_preferences` (migration 0031), xóa khi xóa tài khoản; `GET/PUT /v1/ai/preference`; `409 ai_local_only` khi chọn `local`; audit `ai.mode_changed`; xác minh bằng E2E, scenario "Tài khoản mới", "App con muốn đổi lựa chọn", "Chọn trên máy, app gọi API máy chủ"
   - Đã xác minh 16/12/2026: E2E `local_ai_api_end_to_end` (Kratos gửi thư vào Mailpit): tài khoản mới đọc được `cloud` và tên mô hình; token thiếu scope `ai` bị 403; app gửi `PUT` bị 403; chọn `local` thì chat trả `409 ai_local_only` và máy suy luận giả không nhận yêu cầu nào; chọn lại `cloud` thì trả lời 200.
 - [x] 2.2 Trang `/account/ai` (vi/en/fr/ja), liên kết ở trang chủ tài khoản; xác minh bằng E2E, scenario "Đổi trên web"
   - Đã xác minh 16/12/2026: cùng E2E: trang `/account/ai` hiện lựa chọn `cloud`, gửi biểu mẫu (CSRF) đổi được lựa chọn; test i18n của máy chủ kiểm khóa dịch của `account_ai.html` ở vi/en/fr/ja.

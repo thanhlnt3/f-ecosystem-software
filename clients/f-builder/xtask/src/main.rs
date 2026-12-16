@@ -502,7 +502,7 @@ mod tests {
         let readme = std::fs::read_to_string(root.join("README.md")).unwrap();
         assert!(readme.contains("Craft Anything 0.6.0") && readme.contains("NOTICE"), "README must name its origin");
         let notice = std::fs::read_to_string(root.join("NOTICE")).unwrap();
-        assert!(notice.starts_with("VietBuilder\n"), "VietBuilder's notice comes first");
+        assert!(notice.starts_with("VietBuilder\n"), "the NOTICE keeps its original first line");
         assert!(notice.contains("Copyright (c) 2026 ArtCraft Team and the Craft Anything contributors."), "original NOTICE kept");
         assert!(!root.join("docs/brand").exists(), "the ArtCraft brand files are not part of VietBuilder");
     }

@@ -11,7 +11,7 @@ Quy ước logo:
 - `icon_from_png` kiểm chữ ký PNG và kích thước trước khi ký.
 - `set-icon` ghi `icon` vào mọi target của app rồi ký lại targets, snapshot, timestamp. Nhờ vậy gắn được logo cho phiên bản đã phát hành mà không phải phát hành lại.
 
-Danh mục V-Store:
+Danh mục Store:
 - Lưu cùng logo ở cột `icon` (base64).
 - Cập nhật app không kèm logo thì giữ logo cũ (`coalesce`).
 - Khi máy chủ ký phát hành từ Cổng nhà phát triển, logo trong danh mục được ký cùng target.

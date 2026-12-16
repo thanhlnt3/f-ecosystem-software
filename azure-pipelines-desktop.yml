@@ -1,0 +1,94 @@
+# Azure Pipelines: dựng ứng dụng desktop cho Windows x64, macOS (Apple Silicon) và Linux x64.
+#   - VietLauncher (clients/feco-launcher): chương trình kèm giấy phép, THIRD_PARTY_NOTICES và SBOM
+#     (veco-sbom). .zip trên mọi nền tảng (cũng là gói tự cập nhật qua TUF). Chưa có bộ cài (task 6.6).
+#   - VietBuilder (clients/f-builder, Cargo workspace riêng):
+#       Windows  MSI + portable zip   (packaging/windows/package.ps1, WiX v5)
+#       macOS    DMG + zip của CLI   (packaging/macos/package.sh; ký ad-hoc khi chưa có chứng thư)
+#       Linux    .tar.gz chương trình và CLI (chưa có script đóng gói Linux trong VietBuilder)
+#   - V-Devkit (cho nhà phát triển app bên ngoài): v-dev, V-SDK (thư viện C fsdk_c kèm header;
+#     Python, TypeScript, Rust dạng mã nguồn), hướng dẫn tích hợp (scripts/package-devkit.sh).
+#
+# Stage Build: kết quả là Pipeline Artifacts của lần chạy (trang lần chạy > "published"):
+#   f-launcher-*, f-devkit-*: windows-x64, macos-arm64, linux-x64; f-builder-*: windows-x64, macos-universal, linux-x64
+# Stage Publish (nhánh dev, releases, tag v*): tải lên Blob Storage, container "downloads"
+#   (scripts/upload-desktop-builds.sh).
+#
+# Môi trường (thay đổi desktop-release-environments):
+#   Build (dev) → Publish (dev)                       mọi lần chạy (vietsoft-dev)
+#   → Approve (prod) → Build (prod) → Publish (prod)  chỉ khi chạy từ tag, sau khi dev thành công
+#                                                     và người duyệt của môi trường vietsoft-prod
+#                                                     đồng ý (vietsoft-prod)
+# Cùng một tag phát hành cùng phiên bản cho cả hai. Stage Build và Publish ở ci/desktop-stages.yml.
+#
+# Chưa ký mã: Windows chưa có Authenticode, macOS chỉ ký ad-hoc (Gatekeeper chặn trên máy Mac
+# khác cho tới khi có Developer ID và notarize). Khi có chứng thư, thêm biến bí mật vào pipeline
+# và ánh xạ vào bước đóng gói (xem sign.ps1, import-cert.sh, package.sh của VietBuilder). Không đưa
+# chứng thư hay mật khẩu vào tệp này.
+
+trigger:
+  branches:
+    include: [releases]
+  tags:
+    include: ["v*"]
+
+pr: none
+
+# Sản phẩm được dựng (quyết định lúc lập danh sách job, theo tag hoặc ô đánh dấu):
+#   tag vX.Y.Z            VietLauncher + V-Devkit + VietBuilder
+#   tag vX.Y.Z.launcher   chỉ VietLauncher
+#   tag vX.Y.Z.builder    chỉ VietBuilder
+#   tag vX.Y.Z.fdev       chỉ V-Devkit
+#   không phải tag        VietLauncher, cộng V-Devkit / VietBuilder khi đánh dấu ô dưới đây
+# Tag sai dạng bị scripts/version-from-tag.sh từ chối.
+parameters:
+  - name: buildDevkit
+    displayName: Build V-Devkit (v-dev, V-SDK)
+    type: boolean
+    default: false
+  - name: buildBuilder
+    displayName: Build VietBuilder
+    type: boolean
+    default: false
+
+variables:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Thư viện hệ thống để dựng cửa sổ (eframe: Wayland, X11, OpenGL; GTK cho hộp thoại của VietBuilder).
+  LINUX_GUI_DEPS: libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev libgl1-mesa-dev libgtk-3-dev
+
+stages:
+  - template: ci/desktop-stages.yml
+    parameters:
+      env: dev
+      buildDevkit: ${{ parameters.buildDevkit }}
+      buildBuilder: ${{ parameters.buildBuilder }}
+
+  # Prod chỉ khi chạy từ tag: dựng lại với cấu hình của prod (máy chủ, client ID, root TUF khác dev),
+  # sau khi dev đã tải lên thành công và người duyệt đồng ý. Lần chạy không từ tag không nhắc tới
+  # tài nguyên của prod.
+  - ${{ if startsWith(variables['Build.SourceBranch'], 'refs/tags/') }}:
+    - stage: Approve_prod
+      displayName: Approve (prod)
+      dependsOn: Publish_dev
+      condition: succeeded()
+      jobs:
+        # Pipelines > Environments > vietsoft-prod > Approvals and checks: người duyệt và thời hạn.
+        - deployment: approve
+          displayName: Wait for approval
+          pool: { vmImage: ubuntu-latest }
+          timeoutInMinutes: 5
+          environment: vietsoft-prod
+          strategy:
+            runOnce:
+              deploy:
+                steps:
+                  - download: none
+                  - bash: echo "Đã duyệt; dựng bản prod."
+                    displayName: Approved
+
+    - template: ci/desktop-stages.yml
+      parameters:
+        env: prod
+        dependsOn: [Approve_prod]
+        buildDevkit: ${{ parameters.buildDevkit }}
+        buildBuilder: ${{ parameters.buildBuilder }}

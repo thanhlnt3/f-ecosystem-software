@@ -1,0 +1,10 @@
+{# Thông tin một phiên bản trong hàng duyệt (admin /admin/reviews); cần `r` có developer, waited, prov. #}
+<dl class="rq-facts">
+  <div><dt>{{ i18n.t("admin.fact.developer") }}</dt><dd class="queue-developer">{% if r.developer.is_empty() %}—{% else %}{{ r.developer }}{% endif %}</dd></div>
+  <div><dt>{{ i18n.t("admin.fact.source") }}</dt><dd class="ready-source">{{ r.prov.kind }}</dd></div>
+  {% if !r.prov.release.is_empty() %}<div><dt>{{ i18n.t("admin.fact.release") }}</dt><dd><code class="rq-release">{{ r.prov.release }}</code></dd></div>{% endif %}
+  {% if !r.prov.branch.is_empty() %}<div><dt>{{ i18n.t("admin.fact.branch") }}</dt><dd><code class="rq-branch">{{ r.prov.branch }}</code></dd></div>{% endif %}
+  {% if !r.prov.commit.is_empty() %}<div><dt>{{ i18n.t("admin.fact.commit") }}</dt><dd>{% if r.prov.commit_url.is_empty() %}<code class="rq-commit" title="{{ r.prov.commit_full }}">{{ r.prov.commit }}</code>{% else %}<a href="{{ r.prov.commit_url }}" rel="noopener noreferrer" title="{{ r.prov.commit_full }}"><code class="rq-commit">{{ r.prov.commit }}</code></a>{% endif %}</dd></div>{% endif %}
+  <div><dt>{{ i18n.t("admin.fact.waiting") }}</dt><dd class="rq-waited">{{ r.waited }}</dd></div>
+  {% if !r.prov.repository.is_empty() %}<div class="rq-wide"><dt>{{ i18n.t("admin.fact.repository") }}</dt><dd><a href="{{ r.prov.repository }}" rel="noopener noreferrer">{{ r.prov.repository.trim_start_matches("https://") }}</a></dd></div>{% endif %}
+</dl>

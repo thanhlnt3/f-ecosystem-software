@@ -92,7 +92,9 @@ impl Bundle {
 
 fn safe_relative(p: &str) -> bool {
     let path = Path::new(p);
+    // `C:/...` là đường dẫn tương đối trên Unix: chặn dấu hai chấm trên mọi hệ.
     !p.is_empty()
+        && !p.contains(':')
         && path.is_relative()
         && path
             .components()

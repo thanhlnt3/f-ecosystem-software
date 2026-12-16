@@ -67,7 +67,7 @@ Dự án mới (động lực: xem `proposal.md`, mục Why). Có ba ràng buộ
 - **Chọn**: phát triển VietBuilder từ mã nguồn của `storytold/craft-anything` (Apache-2.0).
   - Giữ `LICENSE` và `NOTICE`, ghi rõ nguồn gốc, đổi tên và giao diện.
   - Không dùng tên, logo hay tài sản của ArtCraft hay Craft Anything (`specs/app-review`, chính sách thương hiệu).
-  - Thêm: đăng nhập V-Eco qua V-SDK, tạo manifest và nộp lên V-Store, nút "Nhờ V-Eco xây hộ", và bộ giám sát chống treo im lặng.
+  - Thêm: đăng nhập V-Eco qua V-SDK, tạo manifest và nộp lên Store, nút "Nhờ V-Eco xây hộ", và bộ giám sát chống treo im lặng.
 - **Bài học từ lần dùng Craft Anything với dự án VPdf**:
   - CLI hai lần bị kẹt sau khi coding agent đã bàn giao xong, nên spec `app-builder` có yêu cầu "Không bị treo im lặng".
   - Kết quả cần được ghi vào chính thư mục dự án, không ghi vào một bản sao.
@@ -114,4 +114,4 @@ Không áp dụng, vì đây là dự án mới. Kế hoạch ra mắt:
 - Nhà cung cấp hóa đơn điện tử và cổng thanh toán cụ thể (cần so sánh phí và hợp đồng).
 - Nhà cung cấp đám mây tại Việt Nam.
 - Quy định mặc định về quyền sở hữu mã nguồn của đơn xây app: chuyển giao toàn bộ hay cấp license. Câu trả lời đi vào Điều khoản dịch vụ, không làm đổi spec.
-- Kiểm tra nhãn hiệu cho tên "V-EcoSystem-Software" và các tên VietLauncher, V-Store, VietBuilder trước khi công bố.
+- Kiểm tra nhãn hiệu cho tên "V-EcoSystem-Software" và các tên VietLauncher, Store, VietBuilder trước khi công bố.

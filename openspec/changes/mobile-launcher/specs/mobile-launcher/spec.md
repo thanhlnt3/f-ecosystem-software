@@ -2,7 +2,7 @@
 
 ## Purpose
 
-VietLauncher trên điện thoại (Android, iOS): ứng dụng đồng hành với tài khoản V-Eco, V-Store, app web, ví V-Coin, "Ứng dụng của tôi" và thông báo.
+VietLauncher trên điện thoại (Android, iOS): ứng dụng đồng hành với tài khoản V-Eco, Store, app web, ví V-Coin, "Ứng dụng của tôi" và thông báo.
 
 ## ADDED Requirements
 
@@ -37,7 +37,7 @@ App SHALL có năm tab: Ứng dụng của tôi, Cửa hàng, Ví, Thông báo, 
 - **THEN** tab Cửa hàng hiện danh mục, tab Ví hiện nút "Đăng nhập"
 
 ### Requirement: Cửa hàng trên điện thoại
-Tab Cửa hàng SHALL hiện danh mục V-Store: logo, tên, nhà phát triển, mô tả ngắn, giá V-Coin. Người dùng SHALL tìm được theo tên và lọc được theo nhóm.
+Tab Cửa hàng SHALL hiện danh mục Store: logo, tên, nhà phát triển, mô tả ngắn, giá V-Coin. Người dùng SHALL tìm được theo tên và lọc được theo nhóm.
 - App web SHALL có nút "Thêm" (ghi vào "Ứng dụng của tôi") và "Mở" (mở `web_url` bằng trình duyệt). `web_url` MUST là HTTPS, hoặc `localhost`, `127.0.0.1`, `10.0.2.2` trong môi trường dev.
 - App desktop SHALL ghi "Dùng trên máy tính qua VietLauncher" và không có nút cài.
 

@@ -21,15 +21,19 @@
   <div class="kpi" id="kpi-escrow"><span class="kpi-label">{{ i18n.t("aw.escrow") }}</span><span class="kpi-value">{{ escrow }}</span></div>
   <div class="kpi{% if open_withdrawals > 0 %} attention{% endif %}" id="kpi-pending"><span class="kpi-label">{{ i18n.t("aw.pending") }}</span><span class="kpi-value">{{ pending }}</span><span class="kpi-note">{{ open_withdrawals }} {{ i18n.t("aw.orders") }}</span></div>
   <div class="kpi" id="kpi-fees"><span class="kpi-label">{{ i18n.t("aw.fees") }}</span><span class="kpi-value">{{ fees }}</span></div>
-  <div class="kpi" id="kpi-topup"><span class="kpi-label">{{ i18n.t("aw.topup30") }}</span><span class="kpi-value" style="font-size:1.1rem">{{ topup }}</span></div>
-  <div class="kpi" id="kpi-withdraw"><span class="kpi-label">{{ i18n.t("aw.withdraw30") }}</span><span class="kpi-value" style="font-size:1.1rem">{{ withdraw }}</span></div>
 </div>
 <section class="card chart" id="wallet-chart">
-  <h2>{{ i18n.t("aw.chart") }}</h2>
-  <p class="muted"><span style="color:var(--ok)">■</span> {{ i18n.t("wallet.topup") }} · <span style="color:var(--accent)">■</span> {{ i18n.t("wallet.withdraw") }}</p>
-  <div class="bars" role="img" aria-label="{{ i18n.t("aw.chart") }}">
-  {% for d in days %}<div class="bar" title="{{ d.label }}: +{{ d.topup }} / −{{ d.withdraw }}"><div style="display:flex;gap:1px;align-items:flex-end;width:100%;height:100%"><span style="height:{{ d.topup_pct }}%;background:var(--ok)"></span><span style="height:{{ d.withdraw_pct }}%"></span></div><small>{{ d.label }}</small></div>{% endfor %}
+  <div class="chart-head">
+    <h2>{{ i18n.t("aw.chart") }}</h2>
+    <dl class="chart-totals">
+      <div id="kpi-topup"><dt><i class="legend-dot in" aria-hidden="true"></i>{{ i18n.t("aw.topup30") }}</dt><dd>{{ topup }}</dd><dd class="muted">{{ topup_vnd }}</dd></div>
+      <div id="kpi-withdraw"><dt><i class="legend-dot out" aria-hidden="true"></i>{{ i18n.t("aw.withdraw30") }}</dt><dd>{{ withdraw }}</dd><dd class="muted">{{ withdraw_vnd }}</dd></div>
+    </dl>
   </div>
+  {% if chart_empty %}<p class="chart-empty muted" id="wallet-chart-empty">{{ i18n.t("aw.chart_empty") }}</p>
+  {% else %}<div class="bars pair" role="img" aria-label="{{ i18n.t("aw.chart") }}">
+  {% for d in days %}<div class="bar" title="{{ d.label }}: +{{ d.topup }} / −{{ d.withdraw }}"><div class="pair-cols"><span class="in" style="height:{{ d.topup_pct }}%"></span><span class="out" style="height:{{ d.withdraw_pct }}%"></span></div><small>{% if loop.index0 % 5 == 0 || loop.last %}{{ d.label }}{% else %}&nbsp;{% endif %}</small></div>{% endfor %}
+  </div>{% endif %}
 </section>
 
 <h2 id="withdrawal-queue">{{ i18n.t("aw.queue") }}</h2>
@@ -136,7 +140,7 @@
 
 <h2>{{ i18n.t("aw.search") }}</h2>
 <form method="get" action="/admin/wallet" class="filters" id="txn-search">
-  <input type="search" name="q" value="{{ query }}" placeholder="GD-000001 · email">
+  <span class="search-field"><svg width="18" height="18" aria-hidden="true"><use href="#h-search"/></svg><input type="search" name="q" value="{{ query }}" placeholder="GD-000001 · email" aria-label="{{ i18n.t("aw.search") }}"></span>
   <button type="submit">{{ i18n.t("store.search") }}</button>
 </form>
 <table id="admin-lines">

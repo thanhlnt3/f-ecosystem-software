@@ -290,17 +290,54 @@ pub fn css() -> &'static str {
     })
 }
 
-/// GET /favicon.svg: logo VietLauncher / V-Eco (assets/logos/f-launcher.svg), dùng làm biểu tượng
-/// trang và logo trên thanh trên cùng.
+/// GET /favicon.svg: logo VietSoft (assets/logos/vietsoft.svg), cùng logo trên thanh trên cùng, dùng làm biểu tượng
+/// trang.
 pub async fn favicon() -> Response {
     (
         [
             (header::CONTENT_TYPE, "image/svg+xml"),
             (header::CACHE_CONTROL, "public, max-age=86400"),
         ],
-        include_str!("../../../assets/logos/f-launcher.svg"),
+        include_str!("../../../assets/logos/vietsoft.svg"),
     )
         .into_response()
+}
+
+/// Phông Be Vietnam Pro (OFL-1.1, assets/fonts/be-vietnam-pro) tự phục vụ, không gọi dịch vụ
+/// phông bên ngoài: tên tệp và nội dung cố định lúc dựng.
+macro_rules! fonts {
+    ($($name:literal),* $(,)?) => {
+        &[$(($name, include_bytes!(concat!("../../../assets/fonts/be-vietnam-pro/", $name)) as &[u8])),*]
+    };
+}
+const FONTS: &[(&str, &[u8])] = fonts![
+    "be-vietnam-pro-vietnamese-400-normal.woff2",
+    "be-vietnam-pro-vietnamese-500-normal.woff2",
+    "be-vietnam-pro-vietnamese-700-normal.woff2",
+    "be-vietnam-pro-vietnamese-800-normal.woff2",
+    "be-vietnam-pro-latin-400-normal.woff2",
+    "be-vietnam-pro-latin-500-normal.woff2",
+    "be-vietnam-pro-latin-700-normal.woff2",
+    "be-vietnam-pro-latin-800-normal.woff2",
+    "be-vietnam-pro-latin-ext-400-normal.woff2",
+    "be-vietnam-pro-latin-ext-500-normal.woff2",
+    "be-vietnam-pro-latin-ext-700-normal.woff2",
+    "be-vietnam-pro-latin-ext-800-normal.woff2",
+];
+
+/// GET /fonts/{name}: một trong các tệp phông ở [`FONTS`], cache lâu vì tên tệp cố định.
+pub async fn font(axum::extract::Path(name): axum::extract::Path<String>) -> Response {
+    match FONTS.iter().find(|(n, _)| *n == name) {
+        Some((_, bytes)) => (
+            [
+                (header::CONTENT_TYPE, "font/woff2"),
+                (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            ],
+            *bytes,
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 /// GET /ui.css
@@ -574,6 +611,21 @@ fn urlencode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Phông tự phục vụ: tệp đã khai báo trả về woff2, tên khác (kể cả "../") trả 404.
+    #[tokio::test]
+    async fn serves_only_bundled_fonts() {
+        use axum::extract::Path;
+        let ok = font(Path("be-vietnam-pro-vietnamese-700-normal.woff2".into())).await;
+        assert_eq!(ok.status(), StatusCode::OK);
+        assert_eq!(ok.headers()[header::CONTENT_TYPE], "font/woff2");
+        for bad in ["../Cargo.toml", "nope.woff2", ""] {
+            assert_eq!(font(Path(bad.into())).await.status(), StatusCode::NOT_FOUND);
+        }
+        for (name, bytes) in FONTS {
+            assert!(bytes.starts_with(b"wOF2"), "{name} không phải woff2");
+        }
+    }
 
     /// Scenario "Cookie hỏng".
     #[test]

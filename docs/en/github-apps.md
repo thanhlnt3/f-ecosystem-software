@@ -3,7 +3,7 @@
 > English translation of [the Vietnamese original](../github-apps.md). If they differ, the Vietnamese version is authoritative.
 
 This guide is for people who want to bring an existing open-source app (usually on GitHub) into
-V-Store, so users can install and open it with VietLauncher. The app goes through exactly the same
+Store, so users can install and open it with VietLauncher. The app goes through exactly the same
 process as every other sub-app: manifest, package submission, review, TUF signing. The differences
 are in three places:
 - it is built from someone else's source code;
@@ -144,7 +144,7 @@ A windowed app (eframe template): drop `terminal`; the remaining fields are simi
 
 Explanation of the fields:
 - **`source`**:
-  - appears as the "Source" button in VietLauncher and V-Store;
+  - appears as the "Source" button in VietLauncher and Store;
   - enables the check for the original license in the package;
   - is where reviewers cross-check the license.
 - **`terminal = true`**:
@@ -245,7 +245,7 @@ The script does the following in order:
 2. builds with `cargo build --release --locked`;
 3. packages `bin/`, `licenses/`, `SOURCE.txt`;
 4. signs into the dev TUF repository;
-5. writes the app into the dev V-Store catalog.
+5. writes the app into the dev Store catalog.
 
 Reopen the dev VietLauncher (or click Sync) to see the app in the Store. The script is for dev only. Real releases always go through `v-dev`, review, and server signing.
 

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="VietCell"><title>VietCell</title><rect x="16" y="16" width="480" height="480" rx="112" fill="#16A34A"/>
+  <rect x="96" y="104" width="320" height="304" rx="28" fill="#FFFFFF"/>
+  <path d="M96 168v-36a28 28 0 0 1 28-28h264a28 28 0 0 1 28 28v36Z" fill="#BBF7D0"/>
+  <path d="M96 168h64v212a28 28 0 0 1-28 28h-8a28 28 0 0 1-28-28Z" fill="#DCFCE7"/>
+  <path d="M96 168h320M96 228h320M96 288h320M96 348h320M160 104v304M248 104v304M336 104v304" fill="none" stroke="#16A34A" stroke-width="10"/>
+  <rect x="248" y="228" width="88" height="60" fill="#FBBF24" stroke="#14532D" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="322" y="274" width="28" height="28" rx="6" fill="#FBBF24" stroke="#14532D" stroke-width="10"/>
+</svg>

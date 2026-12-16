@@ -1,0 +1,37 @@
+/* Flat look (trial).
+ * Loaded after styles.css / pages.css on every page. Removes the hard offset shadows and soft drop
+ * shadows, and drops the heavy ink outlines from coloured blocks. Focus rings and the inset
+ * "current page" indicators are kept: they are state, not decoration.
+ * To go back to the block-shadow look, remove the <link href="flat.css"> line from each page. */
+
+:root, [data-theme="light"], [data-theme="dark"] {
+  --shadow-sm: none; --shadow-md: none; --shadow-lg: none; --shadow-xl: none; --shadow-block: none;
+}
+
+/* shadows written as literal values */
+:root a.block:hover, :root .code, :root .fav, :root .toast, :root .auth__apps span,
+:root .flt-toggle, :root .flt-toggle:active, :root .btn--cta:hover { box-shadow: none; }
+@media (max-width: 640px) { :root .search, :root .block, :root .pd-art { box-shadow: none; } }
+
+/* coloured surfaces: no ink outline */
+:root .block, :root .build, :root .seller, :root .auth__art, :root .pd-art, :root .sum-app__art,
+:root .auth__apps span, :root .code, :root .fav { border-color: transparent; }
+/* white surfaces: the normal light border instead of the ink one */
+:root .search, :root .window, :root .gallery__main, :root .panel--strong, :root .flt-toggle,
+:root .step--active, :root .icon-up__prev.has-img, :root .qr__code { border-color: var(--color-border); }
+
+/* hover feedback without shadows: a small lift and a colour change */
+:root a.block:hover { transform: translateY(-4px); }
+:root .card:hover, :root .cat:not(:disabled):hover { border-color: var(--color-primary); }
+:root .card:hover .card__art { border-color: var(--color-primary); }
+:root .step--active { border-color: var(--color-primary-strong); }
+:root .flt-toggle:active { transform: translateY(1px); }
+
+/* selected tab used a shadow to lift it; use a border instead */
+:root .tabs button[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--color-border); }
+
+/* exception: app icons sitting on a screenshot get a soft shadow so they stand off busy, light images */
+:root .card__art .card__icon img, :root .card__art .card__icon .card__mono,
+:root .block--shot > img:not(.block__shot), :root .block--shot .block__mono {
+  box-shadow: 0 8px 20px rgba(14, 12, 41, .28), 0 2px 4px rgba(14, 12, 41, .18);
+}

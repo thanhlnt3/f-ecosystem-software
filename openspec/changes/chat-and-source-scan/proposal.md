@@ -27,7 +27,7 @@ Chủ dự án chọn:
 ### Chat
 
 - **Hội thoại** giữa một khách hàng và một nhà phát triển, có hai loại:
-  - **trực tiếp**: khách hàng bấm "Nhắn nhà phát triển" ở trang app trong V-Store hoặc ở hồ sơ nhà phát triển trong Dự án;
+  - **trực tiếp**: khách hàng bấm "Nhắn nhà phát triển" ở trang app trong Store hoặc ở hồ sơ nhà phát triển trong Dự án;
   - **dự án**: mỗi dự án có một hội thoại. Tin nhắn cũ trong `project_messages` được chuyển sang; bên quản lý dự án vẫn xem và nhắn được khi giải quyết tranh chấp.
 - **Tin nhắn**:
   - văn bản tối đa 5.000 ký tự;

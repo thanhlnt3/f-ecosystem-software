@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, system-ui, sans-serif">
+  <!-- Mock screenshot: Mentor practice question (design preview) -->
+  <rect width="1280" height="800" fill="#4C1D95"/>
+  <circle cx="1180" cy="80" r="220" fill="#5B21B6"/><circle cx="80" cy="760" r="160" fill="#5B21B6"/>
+  <text x="80" y="76" font-size="18" font-weight="600" fill="#DDD6FE">Algebra practice</text>
+  <g fill="#7C3AED"><rect x="80" y="96" width="70" height="8" rx="4" fill="#A3E635"/><rect x="158" y="96" width="70" height="8" rx="4" fill="#A3E635"/><rect x="236" y="96" width="70" height="8" rx="4" fill="#A3E635"/><rect x="314" y="96" width="70" height="8" rx="4" fill="#FFFFFF"/><rect x="392" y="96" width="70" height="8" rx="4"/><rect x="470" y="96" width="70" height="8" rx="4"/></g>
+  <text x="1200" y="76" text-anchor="end" font-size="18" fill="#DDD6FE">4 of 12</text>
+
+  <rect x="80" y="140" width="700" height="600" rx="28" fill="#FFFFFF"/>
+  <text x="124" y="206" font-size="17" font-weight="600" fill="#7C3AED">Question 4</text>
+  <text x="124" y="262" font-size="38" font-weight="700" fill="#1E1B4B">Solve for x:  2x + 6 = 14</text>
+  <g font-size="22">
+    <rect x="124" y="310" width="612" height="72" rx="16" fill="#F5F3FF"/><text x="156" y="355" font-weight="700" fill="#7C3AED">A</text><text x="200" y="355" fill="#1E1B4B">x = 3</text>
+    <rect x="124" y="398" width="612" height="72" rx="16" fill="#DCFCE7" stroke="#16A34A" stroke-width="3"/><text x="156" y="443" font-weight="700" fill="#15803D">B</text><text x="200" y="443" font-weight="600" fill="#14532D">x = 4</text>
+    <circle cx="698" cy="434" r="16" fill="#16A34A"/><path d="m690 434 6 6 10-12" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="124" y="486" width="612" height="72" rx="16" fill="#F5F3FF"/><text x="156" y="531" font-weight="700" fill="#7C3AED">C</text><text x="200" y="531" fill="#1E1B4B">x = 8</text>
+    <rect x="124" y="574" width="612" height="72" rx="16" fill="#F5F3FF"/><text x="156" y="619" font-weight="700" fill="#7C3AED">D</text><text x="200" y="619" fill="#1E1B4B">x = 10</text>
+  </g>
+  <rect x="556" y="670" width="180" height="48" rx="14" fill="#7C3AED"/><text x="602" y="701" font-size="18" font-weight="600" fill="#FFFFFF">Next</text>
+
+  <rect x="820" y="140" width="380" height="380" rx="28" fill="#FFFFFF"/>
+  <rect x="852" y="174" width="44" height="44" rx="12" fill="#DCFCE7"/><path d="m863 196 7 7 13-14" fill="none" stroke="#16A34A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="910" y="204" font-size="21" font-weight="700" fill="#1E1B4B">Correct!</text>
+  <g font-size="17" fill="#374151">
+    <text x="852" y="258">Take 6 from both sides:</text>
+    <text x="852" y="292" font-weight="700" fill="#1E1B4B">2x = 8</text>
+    <text x="852" y="332">Then divide both sides by 2:</text>
+    <text x="852" y="366" font-weight="700" fill="#1E1B4B">x = 4</text>
+  </g>
+  <rect x="852" y="404" width="316" height="84" rx="16" fill="#F5F3FF"/>
+  <text x="872" y="438" font-size="15" fill="#6D28D9">Tip: whatever you do to one side,</text>
+  <text x="872" y="462" font-size="15" fill="#6D28D9">do to the other side too.</text>
+
+  <rect x="820" y="540" width="380" height="200" rx="28" fill="#6D28D9"/>
+  <text x="852" y="590" font-size="17" fill="#DDD6FE">Your accuracy today</text>
+  <text x="852" y="650" font-size="52" font-weight="700" fill="#FFFFFF">88%</text>
+  <text x="852" y="694" font-size="16" fill="#C4B5FD">Up 9% from last week</text>
+</svg>

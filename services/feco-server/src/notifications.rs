@@ -37,8 +37,8 @@ pub enum Category {
     Newsletter,
     /// Tin nhắn chat (thay đổi chat-and-source-scan): tùy chọn, bật mặc định.
     Messages,
-    /// Việc của nhà phát triển, ví dụ kết quả duyệt đề xuất tích hợp (bắt buộc; thay đổi
-    /// integration-proposals).
+    /// Việc của nhà phát triển: kiểm duyệt, liên kết repo (repo-linked-submission), kết quả duyệt
+    /// đề xuất tích hợp (integration-proposals). Bắt buộc.
     Developer,
 }
 

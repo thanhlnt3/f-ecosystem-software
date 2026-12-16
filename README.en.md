@@ -30,9 +30,9 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 >   - shows the platform role, with role-based shortcuts to the Developer Portal and the Admin Console;
 >   - app detail page (introduction, features, what's new, version info, platform, the
 >     install, open and uninstall buttons), switching to the previous or next app with a button or the arrow keys.
-> - V-Store (`/store`): catalog of approved apps, search that ignores Vietnamese diacritics, filter by category, operating system, price, verified developer; the detail page shows data scopes with their purpose, license, privacy policy, change history; reviews only from people who installed the app, developer replies, abuse reports.
+> - Store (`/store`): catalog of approved apps, search that ignores Vietnamese diacritics, filter by category, operating system, price, verified developer; the detail page shows data scopes with their purpose, license, privacy policy, change history; reviews only from people who installed the app, developer replies, abuse reports.
 >
-> - Developer Portal (`/developer`): individual or organization registration (requires a verified email and TOTP), Developer Agreement, domain verification via DNS TXT, teams and roles, client ID and redirect URIs, the `f-app.toml` manifest, package submission via the web or the `v-dev` CLI, code-signature checks, stable/beta channels and percentage-based gradual rollout, aggregate metrics.
+> - Developer Portal (`/developer`): individual or organization registration (requires a verified email and TOTP), Developer Agreement, domain verification via DNS TXT, teams and roles, client ID and redirect URIs, the `f-app.toml` manifest, package submission via the web or the `v-dev` CLI, code-signature checks, app submission from a GitHub or GitLab repository (each release becomes a version), aggregate metrics. V-Eco reviewers release versions to every user and roll an app back to an earlier version when needed.
 > - Moderation: automated check queue (malware scanning with the V-Eco signature engine and ClamAV, code signature, architecture, packer), manual or automatic review rules, content policy (`/policy/content`), rejections that cite the clause and how to fix it, appeals, emergency takedown, 7-day rescan (both packages and library vulnerabilities in the submitted source; new vulnerabilities are reported to the developer and listed under "Review alerts" on the review queue page).
 > - V-SDK for Rust, C (stable ABI), Python and TypeScript/Node.js: sign-in with the launcher's launch code or through the browser (PKCE), automatic token refresh, `/v1/me`, entitlement checks (`/v1/entitlements`), runtime error reporting, webhook signature verification. Apps that use a standard OIDC library do not need V-SDK. Unified error codes, listed at `/developer/docs`.
 >
@@ -261,7 +261,7 @@ You need:
 
 | Tool | Version | Notes |
 |---|---|---|
-| [Rust](https://rustup.rs) | 1.85 or later | Run `rustc --version` to check |
+| [Rust](https://rustup.rs) | 1.88 or later | Run `rustc --version` to check |
 | Git | any | On Windows, use Git Bash for the bash commands below |
 | **Option A:** [Docker](https://docs.docker.com/get-docker/) | Docker Compose v2 | Simplest: one command starts the whole infrastructure |
 | **Option B:** native programs | PostgreSQL 17, [Ory Kratos v1.3.1](https://github.com/ory/kratos/releases/tag/v1.3.1), [Ory Hydra v2.3.0](https://github.com/ory/hydra/releases/tag/v2.3.0), [Mailpit](https://github.com/axllent/mailpit/releases), Python 3 | When Docker is not available. On Windows, download the `windows_sqlite_64bit` build of Kratos and Hydra |
@@ -324,7 +324,7 @@ In the `dev` environment, every address has a default value pointing to the infr
 
 ### 4. Try the account features
 
-Open http://127.0.0.1:8080 in a browser. When you are not signed in, the home page is a landing page introducing V-Store, the Developer Portal and privacy, with **Sign up** and **Sign in** buttons. The UI follows the browser language; change it with the **VI · EN · FR · 日本語** button in the top-right corner. The **Appearance** (Giao diện) button next to it opens the customization page: style (Plain, Elegant, Parchment, Fresco, Starry night, Lotus pond, Cubist, Lily, Old quarter, Lacquer), light/dark theme, accent color, density, font size. Customizations are stored in the browser (cookie `feco_ui`).
+Open http://127.0.0.1:8080 in a browser. When you are not signed in, the home page is a landing page introducing Store, the Developer Portal and privacy, with **Sign up** and **Sign in** buttons. The UI follows the browser language; change it with the **VI · EN · FR · 日本語** button in the top-right corner. The **Appearance** (Giao diện) button next to it opens the customization page: style (Plain, Elegant, Parchment, Fresco, Starry night, Lotus pond, Cubist, Lily, Old quarter, Lacquer), light/dark theme, accent color, density, font size. Customizations are stored in the browser (cookie `feco_ui`).
 
 1. **Sign up** at http://127.0.0.1:8080/registration. The password must be at least 10 characters long and must not appear in known data breaches, so for example `Password123!` will be rejected.
    - Choose a **Role**: General user (default), Individual customer, Business customer, Individual developer or Software company.
@@ -544,7 +544,7 @@ Launcher variables: `FECO_LAUNCHER_SERVER` (default `http://127.0.0.1:8080/` in 
 (the trusted root.json; by default `metadata/1.root.json` of the local repository), `FECO_LAUNCHER_FONT` (a `.ttf`
 font if the machine has no Segoe UI/Arial). Outside dev, the addresses must be HTTPS.
 
-V-Store: `scripts/dev-apps.sh` also puts the apps into the catalog; see them at
+Store: `scripts/dev-apps.sh` also puts the apps into the catalog; see them at
 http://127.0.0.1:8080/store. After installing an app with the launcher (signed in), you can write a
 review on its detail page. Until the Developer Portal and Admin Console exist (groups 8 and 14), manage the
 catalog with the command-line tool (it reads the same configuration as `veco-server`):
@@ -564,9 +564,12 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # r
 2. Open http://127.0.0.1:8080/developer, register as an **Individual** or an **Organization** and tick to accept the Developer
    Agreement. An organization is issued a DNS TXT record to verify its domain; the dev build has
    no real DNS, so this step is skipped (apps can still be released, they just lack the "Verified" badge).
-3. **Create a new app**: app ID, name, type (desktop: a public client using PKCE; with its own server: has a
-   client secret, shown once and rotatable) and redirect URIs. The app page shows the client ID.
-4. **Create a token** for `v-dev` (shown once), write `f-app.toml` (a template is at
+3. **Create the app**: with no apps yet, `/developer` offers **From a Git repo** (the **Link a repo** button, see
+   step 6) or **Upload yourself** (the **Create app** button). The create dialog only needs the ID and name; the type
+   (desktop: a public client using PKCE; with its own server: has a client secret, shown once and rotatable) and
+   redirect URIs are under "Sign-in settings (optional)". A desktop app with no redirect URI gets
+   `http://127.0.0.1/callback`. The app page shows the client ID.
+4. **Create a token** for `v-dev` under "Command-line tool (v-dev)" (shown once), write `f-app.toml` (a template is at
    http://127.0.0.1:8080/developer/docs), then submit a version:
 
    ```bash
@@ -575,11 +578,14 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # r
    ```
 
    The command prints "Pending review" and the version ID. A Windows package with an executable that is not Authenticode-signed is rejected;
-   a macOS package must be signed with a Developer ID and have the notarization ticket attached. You can also submit through the app page (paste the
+   a macOS package must be signed with a Developer ID and have the notarization ticket attached. A Linux package (`linux-x64`, `linux-arm64`)
+   needs no signature, but the executable must be an ELF file for the declared architecture. You can also submit through the app page (paste the
    manifest, upload a `.zip` file for each platform, click **Submit for review**).
 5. Moderation. `veco-server` runs the automated check queue every 10 seconds (it can also be run manually with
-   `scan`). An app's first version, or a version that adds scopes or system permissions, goes into the manual
-   review queue; other versions that pass the checks are approved automatically. Until the Admin Console exists (group 14):
+   `scan`). An app's first version, or a version that, compared with the last approved version, adds scopes or
+   system permissions, changes `terminal` or changes an entry file, goes into the manual review queue; other
+   versions that pass the checks are approved automatically. Reviewers work in the Admin Console
+   (`/admin/reviews`), or use `veco-catalog`:
 
    ```bash
    cargo run -p feco-server --bin veco-catalog -- scan                     # run the queue, schedule a 7-day rescan
@@ -597,8 +603,13 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # r
    rejection). Without ClamAV only the V-Eco signature engine runs (enough to try with an EICAR sample).
 
    **Source code scan.** A version that comes with source code is scanned after its packages pass:
-   - secrets in the code, such as a private key or a token, get the version rejected;
-   - libraries with published vulnerabilities (looked up on OSV.dev) or suspicious code send it to manual review;
+   - `critical` findings get the version rejected: secrets in the code, such as a private key or a token
+     (only `medium` inside test folders), and malicious code such as crypto mining, keyboard hooks, turning
+     off Defender, or reading browser passwords and sending them out;
+   - source that can't be scanned (private repository, missing commit, over 200 MB, broken zip) is also rejected;
+   - `high` findings send it to manual review: libraries with a HIGH or CRITICAL vulnerability on OSV.dev,
+     suspicious code such as download-and-run, a license that differs from `f-app.toml`; OSV.dev not
+     answering also sends it to manual review;
    - the report shows on the app page and the review page.
 
    Attach the source in one of three ways: upload `source.zip` or enter a GitHub repository and commit on the app page; declare `[source]` in `f-app.toml`; or use `--source`:
@@ -609,9 +620,21 @@ cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # r
 
    `v-dev` leaves out `.git`, `target`, `node_modules` and real `.env` files when it packs the source.
 
-6. On the app page, choose the `stable` or `beta` channel and a percentage (10%, 50%, 100%), then click **Release**
-   (requires the Admin or Owner role). The app appears in V-Store; the scopes and purposes on the
-   consent screen come from the manifest. **Stop gradual rollout** so machines that have not yet received it no longer receive it.
+6. Developers don't release versions themselves. A version that passes review goes to the
+   **Ready to release** queue on `/admin/reviews`, and a reviewer (App reviewer role, not a member
+   of the app's developer account) clicks **Release**. The version reaches every user: V-Store shows
+   it, every launcher with the app installed gets the update, and the developer gets an email. The
+   scopes and purposes on the consent screen come from the manifest. If a version is broken, the
+   reviewer opens the app page `/admin/apps/<app>` and clicks **Roll back to the previous version**
+   (or picks a version), with a reason: newer versions become "Withdrawn", and launchers move users
+   to the target version at their next update check.
+
+   **Submit an app from a repository.** On `/developer`, click **Link a repo**, paste a GitHub or
+   GitLab repository URL, the target branch, the release file name pattern (for
+   example `{app}-{version}-{platform}.zip`), a read-only token if the repository is private, and
+   the packages for the first version. After that, each release named after a version (for example
+   `v1.3.0`) becomes a new version and goes through the same review. How to create the token and set
+   up the webhook: see http://127.0.0.1:8080/developer/docs#repo.
 7. For the launcher to be able to install the version you just released, run `veco-server` with the dev TUF repository so that the server signs the package
    on release (the path is created by `scripts/dev-launcher.sh setup`):
 
@@ -844,13 +867,13 @@ V-Coin is a payment unit used only inside V-Eco. The initial rate is 1 V-Coin = 
    ```
 
 6. **My apps**: http://127.0.0.1:8080/library lists apps installed through VietLauncher and apps you bought, with an "Update available" label. VietLauncher suggests updates after every sync.
-   - "Update available" only counts versions released on the stable channel to every device. Staged, beta and paused versions do not count.
+   - "Update available" only counts released versions. Paused versions (from before staged rollout was removed) and withdrawn versions do not count.
    - VietLauncher tells the server after updating, rolling back or uninstalling an app. The web and the phone then stop showing "Update available" once you have updated on the computer.
    - The "update available" notification goes out once per version, when it reaches everyone, and only to people on an older version. Versions released with `veco-catalog release` are announced within 10 minutes.
    - On the phone, the "My apps" tab shows a badge with the number of apps that have an update, plus a line "Open VietLauncher on your computer to update". The app reloads the list when you come back to it.
 
 7. **Messages**: http://127.0.0.1:8080/messages.
-   - A customer clicks **Message the developer** on an V-Store app page or on the developer list in Projects.
+   - A customer clicks **Message the developer** on an Store app page or on the developer list in Projects.
    - Each project has one conversation between the customer and the provider; old project messages are moved into it.
    - Messages arrive without reloading the page (Server-Sent Events). Each message can carry one file of up to 20 MB, scanned for malware before it can be downloaded.
    - Developers can block a direct conversation; anyone can report one. Support admins review reports at `/admin/chat-reports`.
@@ -885,11 +908,11 @@ The main `veco-server` APIs:
 | `POST /oauth2/token` | Token endpoint: forwards to Hydra and records refresh token hashes to detect reuse. Hydra's discovery document points `token_endpoint` here |
 | `GET /auth/after-login?next=` | Destination after sign-in and sign-up: records the audit log and new-device check for Google/GitHub sign-ins, then redirects to `next` (inside V-Eco only) |
 | `POST /v1/launch-codes` | VietLauncher tokens only: `{"client_id"}` → a one-time launch code, valid for 60 seconds |
-| `/store`, `/store/{id}` | V-Store: catalog, search (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), detail page; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
+| `/store`, `/store/{id}` | Store: catalog, search (`?q=&category=&os=windows\|macos&price=free\|paid&verified=1`), detail page; `POST /store/{id}/reviews`, `/store/{id}/reviews/{rid}/reply`, `/store/{id}/report` |
 | `GET /v1/catalog`, `GET /v1/catalog/{id}` | The catalog as JSON (same search parameters); the detail includes scopes, purposes, versions, reviews |
 | `POST /v1/catalog/installs` | VietLauncher tokens only: `{"app_id", "version"}` records an install, update or rollback (a prerequisite for reviewing) |
 | `DELETE /v1/catalog/installs/{app}` | VietLauncher tokens only: the app was uninstalled; it leaves "My apps" (unless bought) and no longer gets update notifications |
-| `GET /v1/catalog/{id}/update?platform=&device=&channel=` | The version a launcher should use, by channel and gradual rollout percentage |
+| `GET /v1/catalog/{id}/update?platform=&device=&installed=` | The version a launcher should use; includes `rollback: true` when the `installed` version was withdrawn by an admin |
 | `/developer`, `/developer/apps/{id}`, `/developer/docs` | The Developer Portal and its documentation |
 | `POST /v1/dev/apps/{app}/versions`, `PUT /v1/dev/versions/{id}/packages/{platform}`, `POST /v1/dev/versions/{id}/submit` | API for the `v-dev` CLI (token `fdev_...`): submit `f-app.toml`, upload a package (header `X-Feco-Sha256`, up to 2 GB), submit for review |
 | `/policy/content` | Content policy (the clauses cited when rejecting a version) |
@@ -940,7 +963,8 @@ The main `veco-server` APIs:
 | `FECO_VNPAY_*`, `FECO_MOMO_*` | not set | Dev/staging may only point to the payment gateway's sandbox |
 | `FECO_MOBILE_CLIENT_ID` | | OAuth client of the mobile VietLauncher (first party: no consent screen, may call launcher APIs) |
 | `FECO_OSV_URL` | `https://api.osv.dev` | Service used to look up library vulnerabilities when scanning source code. Only the ecosystem, name and version of each library are sent |
-| `FECO_OSV` | on | `off` skips the vulnerability lookup (versions with source code go to manual review) |
+| `FECO_REPO_AZURE_DEVOPS` | off | `true` accepts Azure DevOps repositories when submitting an app from a repository. Off because it has not been tested against a real Azure DevOps organization; existing Azure DevOps links are paused |
+| `FECO_OSV` | on | `off` skips the library vulnerability lookup; the report shows OSV as "skipped", which does not by itself send the version to manual review |
 | `FECO_SOURCE_FETCH_URL` | `https://codeload.github.com` | Where source code declared as a GitHub repository and commit is downloaded from |
 | `FECO_GITLAB_URL` | `https://gitlab.com` | Where source code of integration proposals declared as a GitLab repository and commit is downloaded |
 | `FECO_ADMIN_EMAIL` | dev: `admin@f-eco.local` | Email of the default administrator account; required outside dev |

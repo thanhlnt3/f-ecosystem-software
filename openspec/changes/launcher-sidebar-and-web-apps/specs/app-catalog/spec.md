@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Bổ sung cho capability `app-catalog`: app web trên V-Store và đăng nhập một lần bằng tài khoản V-Eco cho app web.
+Bổ sung cho capability `app-catalog`: app web trên Store và đăng nhập một lần bằng tài khoản V-Eco cho app web.
 
 ## ADDED Requirements
 
-### Requirement: App web trên V-Store
+### Requirement: App web trên Store
 Danh mục SHALL lưu địa chỉ của app web (`web_url`). Trang app web SHALL có nút "Mở ứng dụng web" tới địa chỉ đó và ghi nền tảng "Web". Bộ lọc nền tảng (Windows, macOS, Linux) SHALL vẫn hiện app web, vì app web chạy trên mọi hệ điều hành. Trang "Ứng dụng của tôi" SHALL có nút "Mở" cho app web đã thêm qua launcher. API danh mục SHALL trả `web_url` (rỗng với app desktop).
 
 #### Scenario: Trang app web
@@ -15,7 +15,7 @@ Danh mục SHALL lưu địa chỉ của app web (`web_url`). Trang app web SHAL
 - **THEN** trang có nút "Mở ứng dụng web" tới `http://localhost:3000/auth/feco` và dòng nền tảng ghi "Web"
 
 #### Scenario: Lọc theo Windows
-- **WHEN** người dùng lọc V-Store theo Windows
+- **WHEN** người dùng lọc Store theo Windows
 - **THEN** danh sách có ThesisAI
 
 #### Scenario: Ứng dụng của tôi

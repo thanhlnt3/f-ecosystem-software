@@ -16,7 +16,7 @@
 //! - Xoay khóa bằng root mới được ký bởi đủ ngưỡng của cả root cũ lẫn root mới
 //!   ([`Repo::draft_root_update`], [`Repo::rotate`]).
 //!
-//! Bố cục kho trên đĩa (consistent snapshot):
+//! Bố cục kho (consistent snapshot), trong một thư mục hay một container Blob ([`Repo::on_store`]):
 //!
 //! ```text
 //! <kho>/metadata/N.root.json      mọi phiên bản root; client đi theo chuỗi 1 → 2 → ...
@@ -30,12 +30,14 @@ pub mod client;
 mod error;
 pub mod keys;
 pub mod repo;
+pub mod transport;
 
 pub use client::{Client, SyncState, TargetInfo};
 pub use error::{Error, Result};
+pub use feco_storage;
 pub use repo::{
-    Expiry, InitKeys, Maintenance, Repo, Revocation, RootChange, RootDraft, TargetMeta,
-    TargetStatus, REVOCATIONS_TARGET,
+    Change, Expiry, InitKeys, Maintenance, Outcome, Repo, Revocation, RootChange, RootDraft,
+    TargetMeta, TargetStatus, REVOCATIONS_TARGET,
 };
 pub use tough::schema::key::Key;
 pub use tough::schema::RoleType;

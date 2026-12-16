@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Bổ sung cho capability `app-catalog`: app desktop VPdf trong V-Store, dựng từ mã nguồn đã quét.
+Bổ sung cho capability `app-catalog`: app desktop VPdf trong Store, dựng từ mã nguồn đã quét.
 
 ## ADDED Requirements
 
 ### Requirement: App desktop VPdf
-V-Store SHALL có app desktop VPdf cho Windows x64. Gói MUST được V-Eco dựng từ mã nguồn tại commit đã quét. Thư viện native trong gói MUST khớp SHA-256 ghim trong repo VPdf. Gói MUST kèm giấy phép của VPdf và của mọi thành phần bên thứ ba. Thành phần có giấy phép ngoài danh sách cho phép MUST có ngoại lệ đã duyệt, ghi người duyệt và ngày duyệt.
+Store SHALL có app desktop VPdf cho Windows x64. Gói MUST được V-Eco dựng từ mã nguồn tại commit đã quét. Thư viện native trong gói MUST khớp SHA-256 ghim trong repo VPdf. Gói MUST kèm giấy phép của VPdf và của mọi thành phần bên thứ ba. Thành phần có giấy phép ngoài danh sách cho phép MUST có ngoại lệ đã duyệt, ghi người duyệt và ngày duyệt.
 
 #### Scenario: Cài và mở VPdf
 - **GIVEN** VPdf đã được ký vào kho

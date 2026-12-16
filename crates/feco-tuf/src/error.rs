@@ -21,6 +21,9 @@ pub enum Error {
     },
     #[error("JSON: {0}")]
     Json(#[from] serde_json::Error),
+    /// Lỗi đọc ghi kho ([`feco_storage::Store`]); thông báo không chứa SAS.
+    #[error("{0}")]
+    Storage(#[from] feco_storage::Error),
     #[error("{0}")]
     Invalid(String),
 }
@@ -44,6 +47,15 @@ impl Error {
             Error::Tuf(e) => Some(e),
             _ => None,
         }
+    }
+
+    /// Lỗi lưu trữ của một lần ghi bị bên khác ghi trước (`timestamp.json` đã đổi, hay tệp có số
+    /// phiên bản đã có): đọc lại kho rồi thử lại.
+    pub fn is_conflict(&self) -> bool {
+        matches!(
+            self,
+            Error::Storage(feco_storage::Error::Changed(_) | feco_storage::Error::AlreadyExists(_))
+        )
     }
 }
 

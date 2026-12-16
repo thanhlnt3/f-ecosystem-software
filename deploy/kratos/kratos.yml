@@ -1,0 +1,117 @@
+# Cấu hình Ory Kratos cho dev và production (deploy/docker-compose.yml).
+# Giống infra/kratos/kratos.yml (dev) về hành vi; khác ở chỗ không có địa chỉ, bí mật hay SMTP
+# trong tệp: các giá trị đó đến từ biến môi trường do compose đặt theo FECO_DOMAIN và deploy/.env
+# (SERVE_PUBLIC_BASE_URL, SELFSERVICE_FLOWS_*_UI_URL, SECRETS_COOKIE, SECRETS_CIPHER, DSN,
+# COURIER_SMTP_CONNECTION_URI, ...).
+version: v1.3.1
+
+selfservice:
+  methods:
+    password:
+      enabled: true
+      config:
+        # Spec: mật khẩu tối thiểu 10 ký tự, chặn mật khẩu đã bị lộ.
+        min_password_length: 10
+        haveibeenpwned_enabled: true
+    totp:
+      enabled: true
+      config:
+        issuer: V-Eco
+    lookup_secret:
+      enabled: true
+    link:
+      enabled: true
+      config:
+        lifespan: 24h
+    code:
+      enabled: true
+      config:
+        lifespan: 30m
+    # Nhà cung cấp Google/GitHub: KRATOS_OIDC_PROVIDERS trong deploy/.env.
+    oidc:
+      enabled: true
+      config:
+        providers: []
+    webauthn:
+      enabled: true
+      config:
+        passwordless: false
+        rp:
+          display_name: V-Eco
+  flows:
+    settings:
+      privileged_session_max_age: 15m
+      required_aal: highest_available
+      after:
+        password:
+          hooks:
+            - hook: revoke_active_sessions
+    recovery:
+      enabled: true
+      use: code
+      lifespan: 30m
+      after:
+        hooks:
+          - hook: revoke_active_sessions
+    verification:
+      enabled: true
+      use: link
+      lifespan: 24h
+    login:
+      lifespan: 10m
+    registration:
+      lifespan: 10m
+      enable_legacy_one_step: true
+      after:
+        oidc:
+          hooks:
+            - hook: session
+
+session:
+  whoami:
+    required_aal: highest_available
+
+log:
+  level: info
+  format: json
+  leak_sensitive_values: false
+
+hashers:
+  algorithm: argon2
+
+identity:
+  default_schema_id: default
+  schemas:
+    - id: default
+      url: file:///etc/config/kratos/identity.schema.json
+
+courier:
+  templates:
+    verification:
+      valid:
+        email:
+          subject: file:///etc/config/kratos/templates/verification/valid/email.subject.gotmpl
+          body:
+            html: file:///etc/config/kratos/templates/verification/valid/email.body.gotmpl
+            plaintext: file:///etc/config/kratos/templates/verification/valid/email.body.plaintext.gotmpl
+      invalid:
+        email:
+          subject: file:///etc/config/kratos/templates/verification/invalid/email.subject.gotmpl
+          body:
+            html: file:///etc/config/kratos/templates/verification/invalid/email.body.gotmpl
+            plaintext: file:///etc/config/kratos/templates/verification/invalid/email.body.plaintext.gotmpl
+    recovery_code:
+      valid:
+        email:
+          subject: file:///etc/config/kratos/templates/recovery_code/valid/email.subject.gotmpl
+          body:
+            html: file:///etc/config/kratos/templates/recovery_code/valid/email.body.gotmpl
+            plaintext: file:///etc/config/kratos/templates/recovery_code/valid/email.body.plaintext.gotmpl
+      invalid:
+        email:
+          subject: file:///etc/config/kratos/templates/recovery_code/invalid/email.subject.gotmpl
+          body:
+            html: file:///etc/config/kratos/templates/recovery_code/invalid/email.body.gotmpl
+            plaintext: file:///etc/config/kratos/templates/recovery_code/invalid/email.body.plaintext.gotmpl
+  smtp:
+    from_name: V-Eco
