@@ -336,10 +336,10 @@ vietmail() {
 }
 
 vietmeet() {
-  # libwebrtc dựng sẵn của LiveKit có FFmpeg (LGPL-2.1+) liên kết tĩnh: chưa phát hành cho tới khi
-  # chủ dự án quyết định (QUESTIONS.md 193).
+  # libwebrtc dựng sẵn của LiveKit có FFmpeg (LGPL-2.1+) liên kết tĩnh: ngoại lệ đã duyệt (QUESTIONS.md 193,
+  # third_party/license-exceptions.toml). Biến xác nhận tránh phát hành nhầm khi đổi bản libwebrtc.
   if [ "${VIETMEET_ALLOW_LGPL_FFMPEG:-}" != 1 ]; then
-    echo "VietMeet chờ quyết định về FFmpeg LGPL trong libwebrtc (QUESTIONS.md 193); đặt VIETMEET_ALLOW_LGPL_FFMPEG=1 khi đã được duyệt" >&2
+    echo "VietMeet có FFmpeg LGPL liên kết tĩnh (ngoại lệ QUESTIONS.md 193): đặt VIETMEET_ALLOW_LGPL_FFMPEG=1 để xác nhận phát hành" >&2
     exit 2
   fi
   need_repo

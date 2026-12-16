@@ -769,3 +769,5 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      trong libwebrtc (liên kết tĩnh thì phải cho người dùng liên kết lại, ví dụ phát kèm tệp đối tượng), (b) tự dựng
      libwebrtc với `rtc_use_h264 = false` (cần depot_tools, rất lâu; mất H.264, còn VP8/VP9/AV1), hay (c) đề nghị
      nhóm VietMeet hoặc LiveKit cung cấp bản không có FFmpeg?
+     **Đã trả lời (16/12/2026):** chọn (a). Ngoại lệ LGPL-2.1-or-later cho FFmpeg trong libwebrtc ghi ở
+     `third_party/license-exceptions.toml`; VietMeet đã ký vào Cửa hàng dev.

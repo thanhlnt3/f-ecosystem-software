@@ -30,5 +30,5 @@ scripts/dev-apps.sh vietmeet
   ```
 
   `build.sh` chạy cargo trong thư mục mã nguồn để cargo đọc `.cargo/config.toml` của VietMeet (`+crt-static`, cùng runtime tĩnh với libwebrtc); thiếu cấu hình này thì liên kết lỗi `LNK2005` (trùng `libcpmt.lib` và `msvcprt.lib`).
-- **Chưa phát hành vào Cửa hàng.** libwebrtc dựng sẵn bật H.264 qua FFmpeg của Chromium (`rtc_use_h264 = true`), giấy phép LGPL-2.1+, liên kết tĩnh vào `VietMeet.exe`; LGPL chưa có trong danh sách giấy phép được phép (QUESTIONS.md 193). `scripts/dev-apps.sh vietmeet` dừng với mã 2 cho tới khi đặt `VIETMEET_ALLOW_LGPL_FFMPEG=1`. Gói đã dựng ở `$FECO_EXT_DIR/vietmeet/pkg`.
+- **FFmpeg LGPL.** libwebrtc dựng sẵn bật H.264 qua FFmpeg của Chromium (`rtc_use_h264 = true`), giấy phép LGPL-2.1+, liên kết tĩnh vào `VietMeet.exe`. Chủ dự án duyệt ngoại lệ ngày 16/12/2026 (`third_party/license-exceptions.toml`, QUESTIONS.md 193); phát hành bằng `VIETMEET_ALLOW_LGPL_FFMPEG=1 scripts/dev-apps.sh vietmeet` (thiếu biến này thì dừng với mã 2, để không phát hành nhầm khi đổi bản libwebrtc).
 - Repo chưa có giấy phép và chưa có tag phát hành; ghim commit `main` mới nhất.
