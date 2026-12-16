@@ -232,7 +232,7 @@ ENVEOF
 vietpdf() {
   need_repo
   build
-  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.1}" client
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.2}" client
   local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
   [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
   # VietSoft AI (fsdk::ai): VietPDF đổi mã khởi chạy lấy phiên, scope ai; cổng 47281 riêng (QUESTIONS.md 192).
@@ -249,7 +249,7 @@ vietpdf() {
   FEATURES="Tìm tiếng Việt không dấu (gõ bach dang ra Bạch Đằng)|Trợ lý AI hỏi đáp tài liệu, trích dẫn số trang|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
   local shots_base="${VIETPDF_SHOTS_BASE:-https://raw.githubusercontent.com/Qaci-Vietsoft/VietPDF/mvp-wave1/docs/store}"
   local SCREENSHOTS="$shots_base/1-man-hinh-chinh.png|$shots_base/2-tim-khong-dau.png|$shots_base/3-tro-ly-ai.png|$shots_base/4-ky-ten.png|$shots_base/5-sap-xep-trang.png"
-  NOTES="VietPDF 0.2.1 (WBS 4.2 đến 4.18): Trợ lý AI (VietSoft AI hoặc khóa API của bạn), nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi mất chữ không dấu khi tìm trong một số PDF; dữ liệu trong thư mục của VietLauncher; giao diện không còn tên PdfCraft."
+  NOTES="VietPDF 0.2.2 (WBS 4.2 đến 4.18): giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon, Trợ lý AI dạng chat), Trợ lý AI (VietSoft AI hoặc khóa API của bạn), nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi mất chữ không dấu khi tìm trong một số PDF; dữ liệu trong thư mục của VietLauncher."
   publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "$client"     "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI"     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "$client"
 }
 
