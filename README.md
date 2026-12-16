@@ -532,9 +532,10 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 
     ```bash
     integrations/vietslide/build.sh && scripts/dev-apps.sh vietslide    # tương tự: vietmail, vietnotion, vietword, vietcalendar
+    RUSTUP_TOOLCHAIN=1.100.1 integrations/vietcell/build.sh && scripts/dev-apps.sh vietcell
     ```
 
-    VietCell cần Rust 1.100 và VietMeet cần thư viện libwebrtc dựng sẵn: chưa dựng trên máy dev, chờ chủ dự án cho phép tải (QUESTIONS.md 189, 190). VietBrowser chưa có mã nguồn công khai nên chưa tích hợp.
+    VietCell cần Rust 1.100 (`rustup toolchain install 1.100.1 --profile minimal`). VietMeet cần thư viện libwebrtc dựng sẵn: chưa dựng trên máy dev, chờ chủ dự án cho phép tải (QUESTIONS.md 190). VietBrowser chưa có mã nguồn công khai nên chưa tích hợp.
 
 Biến của launcher: `FECO_LAUNCHER_SERVER` (mặc định `http://127.0.0.1:8080/` chỉ ở bản debug; bản release bắt buộc đặt, trừ khi `FECO_LAUNCHER_DEV=1`), `FECO_LAUNCHER_HYDRA`
 (`http://127.0.0.1:4444/`, cùng quy tắc), `FECO_LAUNCHER_DATA_DIR` (thư mục dữ liệu), `FECO_LAUNCHER_TRUSTED_ROOT`

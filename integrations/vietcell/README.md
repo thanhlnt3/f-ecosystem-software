@@ -24,6 +24,6 @@ scripts/dev-apps.sh vietcell
 ## Lưu ý
 
 - Ghim bản phát hành thử `preview-2026.12.10-27e0ce0`, không ghim `main`: `main` thêm in ấn qua `winprint` kéo theo `aws-lc-sys` và `cmake`.
-- **Chưa dựng trên máy dev**: Rust trên máy là 1.99.1, VietCell khai `rust-version = "1.100"`; cần chủ dự án cho phép tải bộ công cụ Rust 1.100.1 (QUESTIONS.md).
+- **Cần Rust 1.100**: VietCell khai `rust-version = "1.100"`; chủ dự án cho phép tải bộ công cụ Rust 1.100.1 ngày 16/12/2026 (`rustup toolchain install 1.100.1 --profile minimal`), dựng bằng `RUSTUP_TOOLCHAIN=1.100.1 integrations/vietcell/build.sh`. Đã dựng và ký vào kho dev bản `0.1.0-preview.20261210` (QUESTIONS.md 189).
 - Repo chưa có tệp LICENSE ở gốc; chỉ có trường `license` trong `Cargo.toml` (QUESTIONS.md).
 - Chưa có tệp biểu tượng (biểu tượng cửa sổ vẽ bằng mã); danh mục dùng biểu tượng mặc định.

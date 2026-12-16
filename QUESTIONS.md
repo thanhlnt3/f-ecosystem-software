@@ -751,6 +751,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 189. **Rust 1.100.1 cho VietCell.** VietCell khai `rust-version = "1.100"`; máy dev có Rust 1.99.1. Có cho phép tải
      bộ công cụ Rust 1.100.1 (rustup, bản chính thức) để dựng VietCell không? VietSlide và VietMail cũng ghim 1.100.1
      trong `rust-toolchain.toml` nhưng dựng được bằng stable.
+     **Đã trả lời (16/12/2026):** chủ dự án cho phép tải Rust 1.100.1; VietCell đã dựng và ký vào kho dev.
 190. **libwebrtc cho VietMeet.** Crate `livekit` tải thư viện libwebrtc dựng sẵn (của LiveKit, trên GitHub) khi dựng.
      Có cho phép tải bản dựng sẵn đó, hay cần tự dựng libwebrtc từ mã nguồn (rất lâu, cần depot_tools)? VietMeet còn
      cần máy chủ riêng (api-rs, PostgreSQL, LiveKit): có dựng máy chủ dev cho VietMeet không?
