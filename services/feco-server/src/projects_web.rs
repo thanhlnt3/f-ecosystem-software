@@ -1209,7 +1209,7 @@ mod tests {
     }
 
     /// Bước chào sau lần đầu đăng ký bằng Google: tiêu đề riêng, nút bỏ qua về đích ban đầu, form
-    /// mang theo `welcome` và `next`; trang Vai trò thường không có các phần này (QUESTIONS 216).
+    /// mang theo `welcome` và `next`; trang Vai trò thường không có các phần này (QUESTIONS 226).
     #[test]
     fn role_page_welcome_step() {
         let page = role_page(true, None);

@@ -2,7 +2,7 @@
 {% block title %}{{ i18n.t("dl.title") }}{% endblock %}
 {% block page %}
 {#- Trang tải VietLauncher (openspec launcher-open-from-web). Tệp duy nhất tải từ web; app cài qua VietLauncher.
-    Nút tải trỏ tới /download/{os}: trang đó tự tải tệp và hướng dẫn cài (QUESTIONS 213). Dưới nút là mọi bản
+    Nút tải trỏ tới /download/{os}: trang đó tự tải tệp và hướng dẫn cài (QUESTIONS 222). Dưới nút là mọi bản
     khác trong kho TUF, mỗi bản ghi loại máy và trỏ tới /download/{nền tảng}.
     Bố cục: hero giữa trang (CTA theo hệ điều hành) > khung minh họa VietLauncher > 3 bước > lý do. -#}
 <main class="dlpage">
@@ -64,7 +64,7 @@
   {% match open %}
   {% when Some with (app) %}
   {#- Đến từ trang app (/download?app={id}): sau khi cài và mở VietLauncher lần đầu (VietLauncher đăng ký
-      scheme khi chạy), bấm để mở đúng trang app (QUESTIONS 215). -#}
+      scheme khi chạy), bấm để mở đúng trang app (QUESTIONS 224). -#}
   <section class="dl-open" id="dl-open" aria-labelledby="dl-open-title">
     <div>
       <h2 id="dl-open-title">{{ i18n.t("dl.open_title") }}</h2>

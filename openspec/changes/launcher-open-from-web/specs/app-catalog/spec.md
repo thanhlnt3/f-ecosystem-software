@@ -32,7 +32,7 @@ Trang `/download` SHALL cho tải VietLauncher cho Windows, macOS và Linux, ch�
 - **THEN** trang báo "Chưa có bản cho hệ điều hành này" và vẫn có liên kết cho Windows, macOS nếu có bản
 
 ### Requirement: Tệp VietLauncher lấy từ kho TUF
-Tệp tải của mỗi nền tảng SHALL là bản `custom.app = feco-launcher` mới nhất (semver) trong kho TUF của máy chủ, không riêng tư, chưa thu hồi, tải qua `/tuf/targets/{sha256}.{tên target}`. Máy chủ MUST đọc kho qua `tough` (xác minh chữ ký), không tự phân tích metadata, và MUST không có cấu hình địa chỉ tải riêng (QUESTIONS 213).
+Tệp tải của mỗi nền tảng SHALL là bản `custom.app = feco-launcher` mới nhất (semver) trong kho TUF của máy chủ, không riêng tư, chưa thu hồi, tải qua `/tuf/targets/{sha256}.{tên target}`. Máy chủ MUST đọc kho qua `tough` (xác minh chữ ký), không tự phân tích metadata, và MUST không có cấu hình địa chỉ tải riêng (QUESTIONS 222).
 
 #### Scenario: Bản mới nhất trong kho phân phối
 - **GIVEN** kho TUF có VietLauncher `0.0.9` và `0.0.10` cho `windows-x64`
@@ -48,7 +48,7 @@ Dưới nút chính, trang SHALL liệt kê mọi bản VietLauncher khác trong
 - **THEN** dưới nút chính có "macOS (Apple Silicon)" trỏ tới `/download/macos-arm64` và "macOS (Intel)" trỏ tới `/download/macos-x64`; mở `/download/macos-x64` thì tải đúng bản Intel
 
 ### Requirement: Ghi chú bản macOS cho chip Apple
-Khi kho có bản `macos-arm64` mà không có bản macOS nào khác, trang `/download` và trang "Đang tải" của macOS SHALL ghi chú rằng bản macOS chỉ chạy trên Mac dùng chip Apple (M1 trở lên) (QUESTIONS 217).
+Khi kho có bản `macos-arm64` mà không có bản macOS nào khác, trang `/download` và trang "Đang tải" của macOS SHALL ghi chú rằng bản macOS chỉ chạy trên Mac dùng chip Apple (M1 trở lên) (QUESTIONS 227).
 
 #### Scenario: Bản macOS chỉ cho chip Apple
 - **GIVEN** kho TUF chỉ có bản macOS `macos-arm64`
@@ -71,7 +71,7 @@ Nút tải VietLauncher (header, trang app, `/download`) SHALL trỏ tới `/dow
 - **THEN** trình duyệt bắt đầu tải tệp Windows và trang hiện "Đang tải VietLauncher" cùng các bước cài cho Windows
 
 ### Requirement: Về trang chọn khi chưa có bản
-Không nhận ra hệ điều hành, `{os}` lạ hoặc chưa có bản thì `/download/{os}` MUST chuyển hướng (303) về `/download`, giữ `?app={id}` khi mã hợp lệ (QUESTIONS 213).
+Không nhận ra hệ điều hành, `{os}` lạ hoặc chưa có bản thì `/download/{os}` MUST chuyển hướng (303) về `/download`, giữ `?app={id}` khi mã hợp lệ (QUESTIONS 222).
 
 #### Scenario: Bấm tải nhưng chưa có bản
 - **GIVEN** người xem dùng điện thoại, hoặc chưa có bản VietLauncher `linux-x64`
@@ -79,7 +79,7 @@ Không nhận ra hệ điều hành, `{os}` lạ hoặc chưa có bản thì `/d
 - **THEN** máy chủ chuyển hướng về `/download`
 
 ### Requirement: Mở lại app sau khi tải VietLauncher
-Khi `/download` có `?app={id}` mà `{id}` đúng dạng mã danh mục `^[a-z0-9][a-z0-9._-]{0,62}$` (không chứa `..`), đang hiện trong Store và không phải app web, trang SHALL thêm khối "Đã cài và mở VietLauncher?" với nút "Mở trong VietLauncher · {tên app}" trỏ tới `vn.feco.launcher://store/{id}` (QUESTIONS 215). Mã sai dạng, không có trong Store hoặc là app web thì trang MUST bỏ qua tham số và hiện như `/download`, không báo lỗi.
+Khi `/download` có `?app={id}` mà `{id}` đúng dạng mã danh mục `^[a-z0-9][a-z0-9._-]{0,62}$` (không chứa `..`), đang hiện trong Store và không phải app web, trang SHALL thêm khối "Đã cài và mở VietLauncher?" với nút "Mở trong VietLauncher · {tên app}" trỏ tới `vn.feco.launcher://store/{id}` (QUESTIONS 224). Mã sai dạng, không có trong Store hoặc là app web thì trang MUST bỏ qua tham số và hiện như `/download`, không báo lỗi.
 
 #### Scenario: Mở lại app sau khi tải VietLauncher
 - **GIVEN** app `soundlab` đang hiện trong Store

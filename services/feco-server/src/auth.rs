@@ -840,7 +840,7 @@ pub async fn after_login(
         Err(e) => tracing::error!(error = %e, "không kiểm tra được yêu cầu xóa tài khoản"),
     }
     // Đăng ký bằng Google/GitHub không hỏi vai trò: lần đầu (tài khoản mới, vai trò mặc định,
-    // chưa từng xin vai trò) mời chọn vai trò, có nút bỏ qua (QUESTIONS 216).
+    // chưa từng xin vai trò) mời chọn vai trò, có nút bỏ qua (QUESTIONS 226).
     if new_identity(&session, std::time::SystemTime::now())
         && crate::roles::role_of(&state.db, subject).await.ok()
             == Some(crate::roles::PlatformRole::User)

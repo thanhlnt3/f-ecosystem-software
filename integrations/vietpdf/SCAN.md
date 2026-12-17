@@ -1,17 +1,18 @@
 # Quét VietPDF trước khi tích hợp
 
-Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
+Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3).
 
-- **Ngày quét**: 14/12/2026
-- **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, nhánh `mvp-wave1`
-- **Commit**: `8ede511e7e5d0305bc45b15a557da021880ac029`
+- **Ngày quét**: 17/12/2026
+- **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, `mvp-wave1`
+- **Commit**: `75c8f9790052346295323502e94311a40ce63675`
+- **Bản trước**: `mvp-wave1` tại `8ede511`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 8ede511e7e5d0305bc45b15a557da021880ac029 integrations/vietpdf/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 75c8f9790052346295323502e94311a40ce63675 integrations/vietpdf/scan-allow.toml
   ```
 
-- **Phạm vi**: 1.718 tệp, 831 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
+- **Phạm vi**: 1746 (48675 KB) tệp, thư viện đọc từ lockfile: 844 (crates.io 844); đã tra OSV.dev.
 
 ## Số phát hiện
 
@@ -19,31 +20,31 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 |---|---|---|
 | critical | 0 | 1 |
 | high | 0 | 0 |
-| medium | 9 | 0 |
+| medium | 10 | 0 |
 | info | 0 | 0 |
 
-## Phát hiện đã cho phép
+## Phát hiện
 
-| Luật | Tệp | Lý do |
-|---|---|---|
-| `secret.assignment` | `crates/engine/src/tests.rs:17303` | Mật khẩu mẫu `MậtKhẩu@2026` trong test kiểm tra tệp mã hóa AES-256 với mật khẩu tiếng Việt. Không phải bí mật thật, không nằm trong gói. |
+| Mức | Luật | Tệp | Mô tả | Trích đoạn |
+|---|---|---|---|---|
+| medium | `vulnerability.osv` | `Cargo.lock:1108` | chrono 0.4.45 (crates.io): RUSTSEC-2026-0543 [không rõ mức] chrono is unmaintained |  |
+| medium | `vulnerability.osv` | `Cargo.lock:6140` | p521 0.14.0 (crates.io): RUSTSEC-2026-0662 [không rõ mức] `p521` can potentially leak private keys used with digest/prehash signing APIs |  |
+| medium | `vulnerability.osv` | `Cargo.lock:7252` | proc-macro-error 1.0.4 (crates.io): RUSTSEC-2024-0370 [không rõ mức] proc-macro-error is unmaintained |  |
+| medium | `vulnerability.osv` | `Cargo.lock:7828` | rsa 0.10.0-rc.18 (crates.io): GHSA-c38w-74pg-36hr [MODERATE] Marvin Attack: potential key recovery through timing sidechannels |  |
+| medium | `vulnerability.osv` | `Cargo.lock:7828` | rsa 0.10.0-rc.18 (crates.io): RUSTSEC-2023-0071 [MODERATE] Marvin Attack: potential key recovery through timing sidechannels |  |
+| medium | `vulnerability.osv` | `Cargo.lock:9245` | tokio 1.53.1 (crates.io): RUSTSEC-2026-0386 [không rõ mức] `AsyncFd::new` and related constructors violate I/O safety |  |
+| medium | `vulnerability.osv` | `Cargo.lock:11033` | zbus_names 4.3.4 (crates.io): RUSTSEC-2026-0371 [không rõ mức] `zbus_names` is unmaintained |  |
+| medium | `vulnerability.osv` | `Cargo.lock:11224` | zvariant 5.15.0 (crates.io): RUSTSEC-2026-0370 [không rõ mức] `zvariant` is unmaintained |  |
+| medium | `vulnerability.osv` | `Cargo.lock:11239` | zvariant_derive 5.15.0 (crates.io): RUSTSEC-2026-0372 [không rõ mức] `zvariant_derive` is unmaintained |  |
+| medium | `secret.assignment` | `crates/ai/tests/it.rs:125` | Gán bí mật bằng chuỗi cố định (api_key) (trong thư mục kiểm thử: có thể là khóa giả) | `khoa****` |
 
-## Phát hiện medium (thư viện trong `Cargo.lock`)
+## Đã xem xét và cho phép
 
-| Thư viện | Phiên bản | Mã | Nội dung |
+| Mức | Luật | Tệp | Lý do |
 |---|---|---|---|
-| `rsa` | 0.10.0-rc.18 | RUSTSEC-2023-0071, GHSA-c38w-74pg-36hr | Marvin Attack: có thể lộ khóa qua kênh thời gian; chưa có bản vá ở crate `rsa` |
-| `p521` | 0.14.0 | RUSTSEC-2026-0662 | có thể lộ khóa riêng khi ký với API digest/prehash |
-| `tokio` | 1.53.1 | RUSTSEC-2026-0386 | `AsyncFd::new` và các hàm dựng liên quan vi phạm an toàn I/O |
-| `chrono` | 0.4.45 | RUSTSEC-2026-0543 | ngừng bảo trì |
-| `proc-macro-error` | 1.0.4 | RUSTSEC-2024-0370 | ngừng bảo trì |
-| `zbus_names` | 4.3.4 | RUSTSEC-2026-0371 | ngừng bảo trì |
-| `zvariant` | 5.15.0 | RUSTSEC-2026-0370 | ngừng bảo trì |
-| `zvariant_derive` | 5.15.0 | RUSTSEC-2026-0372 | ngừng bảo trì |
+| critical | `secret.assignment` | `crates/engine/src/tests.rs:17303` | Mật khẩu mẫu "MậtKhẩu@2026" trong test của VietPDF (initials_on_three_pages_undo_one_at_a_time_and_an_encrypted_file_stays_encrypted, aes256_vietnamese_passwords_open_precomposed_or_decomposed): kiểm tra tệp mã hóa AES-256 với mật khẩu tiếng Việt. Không phải bí mật thật, không nằm trong gói phát hành. |
 
-Các thư viện này đến từ pdfcraft (upstream) và thư viện phụ thuộc của nó; VietPDF không thêm thư viện nào trong số đó. `rsa` và `p521` dùng cho ký số và kiểm chữ ký PDF; VietPDF chạy offline, không phải máy chủ ký, nhưng cần theo dõi bản vá và nâng phiên bản ở repo VietPDF. Medium không làm hỏng lần quét.
-
-## Rà tay (14/12/2026, trước khi gộp vào nhánh chính)
+## Rà tay (14/12/2026, bản trước tại commit `8ede511`)
 
 Đọc mã nguồn tại commit trên và thư viện git của nó (craft-libs `9888a58`); không chạy app.
 

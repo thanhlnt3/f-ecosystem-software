@@ -6,7 +6,7 @@ VietSlide là ứng dụng soạn thảo và trình chiếu bài thuyết trình
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop (`deckcraft-base/apps/deckcraft`) | https://github.com/Qaci-Vietsoft/VietSlide | `v0.1-beta` | `cc09518ef0bcb3fcb9882103519336ad8763235b` |
+| App desktop (`deckcraft-base/apps/deckcraft`) | https://github.com/Qaci-Vietsoft/VietSlide | `v0.2-beta` | `ced7a75dfefecaaa8dbab446d802742a809f22e1` |
 
 Chưa đăng nhập bằng V-Eco (không dùng `fsdk`); VietLauncher cài, mở, cập nhật và gỡ như mọi app.
 

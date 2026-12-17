@@ -1,9 +1,9 @@
 //! Trang tải VietLauncher `/download` (openspec launcher-open-from-web, spec app-catalog "Trang tải
 //! VietLauncher"). Web không phục vụ gói cài của app; người dùng cài app qua VietLauncher, nên đây là
 //! tệp duy nhất tải từ web. Địa chỉ tệp là bản VietLauncher mới nhất trong kho TUF của máy chủ
-//! (`/tuf/targets/{sha256}.{tên}`, QUESTIONS 213); không có cấu hình địa chỉ riêng.
+//! (`/tuf/targets/{sha256}.{tên}`, QUESTIONS 222); không có cấu hình địa chỉ riêng.
 //!
-//! Bấm tải là tải ngay (QUESTIONS 213, 16/12/2026): nút tải trỏ tới `/download/{os}` (`auto` thì
+//! Bấm tải là tải ngay (QUESTIONS 222, 16/12/2026): nút tải trỏ tới `/download/{os}` (`auto` thì
 //! nhận diện hệ điều hành ở máy chủ). Trang này bắt đầu tải bằng `<meta http-equiv="refresh">`,
 //! không cần JavaScript, và hiện các bước cài cho hệ điều hành đó. Không nhận ra hệ điều hành hoặc
 //! chưa có bản thì chuyển về trang chọn `/download`.
@@ -53,7 +53,7 @@ struct DownloadPage {
     /// Kho chỉ có bản macOS cho chip Apple: ghi chú cạnh bản macOS.
     mac_arm_only: bool,
     /// App người dùng đang xem trước khi tải (`/download?app={id}`), để mở lại trong VietLauncher
-    /// sau khi cài (QUESTIONS 215).
+    /// sau khi cài (QUESTIONS 224).
     open: Option<OpenApp>,
     /// `?app={id}` (mã đã kiểm) nối vào liên kết `/download/{os}`, hoặc rỗng.
     app_qs: String,
@@ -178,7 +178,7 @@ async fn published(state: &AppState) -> Arc<Vec<Published>> {
 
 /// Mọi bản VietLauncher trong kho TUF: bản mới nhất (semver) của từng nền tảng Windows, macOS,
 /// Linux, bỏ target riêng tư; xếp theo hệ điều hành rồi nền tảng. Tải qua
-/// `/tuf/targets/{sha256}.{tên}` (QUESTIONS 213).
+/// `/tuf/targets/{sha256}.{tên}` (QUESTIONS 222).
 fn builds(published: &[Published]) -> Vec<Build> {
     let mut newest: std::collections::BTreeMap<&str, &Published> = Default::default();
     for p in published
@@ -427,7 +427,7 @@ mod tests {
         let html = page(Lang::Vi, all(), Some("windows"), None)
             .render()
             .unwrap();
-        // Nút tải trỏ tới trang "Đang tải" của máy chủ, không trỏ thẳng tới tệp (QUESTIONS 213).
+        // Nút tải trỏ tới trang "Đang tải" của máy chủ, không trỏ thẳng tới tệp (QUESTIONS 222).
         assert!(
             html.contains(r#"id="dl-main" href="/download/windows""#),
             "{html}"

@@ -2,6 +2,31 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `hide-mentor` (chủ dự án yêu cầu ngày 17/12/2026): **tạm ẩn Mentor** (web và desktop) khỏi V-Store, tìm kiếm, Thư viện của VietLauncher, Ứng dụng của tôi và app di động, như BinhAI Office. `FECO_HIDDEN_APPS` mặc định thành `binhai-office,mentor`; `/store/mentor` trả 404. Gói Mentor trong kho không bị thu hồi; đặt `FECO_HIDDEN_APPS=binhai-office` để hiện lại.
+
+Bỏ Mentor khỏi job quét CI (chủ dự án yêu cầu ngày 17/12/2026): repo nguồn `katD2707/agent-mentor-maximum-experience` trả 404 nên `integration-scan` (CI và hằng tuần) không tải được mã Mentor và luôn đỏ. `scripts/scan-integrations-all.sh` không quét Mentor nữa; Mentor vẫn ở Cửa hàng (QUESTIONS.md 220).
+
+Quét BinhAI Office (chủ dự án yêu cầu ngày 17/12/2026): `integrations/binhai-office/scan-allow.toml` cho phép thêm hai lỗ hổng HIGH của `cross-spawn` 7.0.6 (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) theo đúng mã, cùng lý do với mục CRITICAL ngày 09/12: thư viện chỉ là công cụ Node khi dựng, bản dựng tĩnh không chứa nó, và tác giả chưa có commit mới. Báo cáo quét nay không còn phát hiện nào chưa xử lý (SCAN.md, QUESTIONS.md 142).
+
+Thay đổi OpenSpec `hide-local-ai-and-binhai` (chủ dự án yêu cầu ngày 17/12/2026): tạm ẩn Local AI và BinhAI Office trên web, VietLauncher và điện thoại.
+
+- **Công tắc `FECO_LOCAL_AI`** (mặc định `false`) và **`FECO_HIDDEN_APPS`** (mã app cách nhau bằng dấu phẩy, `*` ở cuối là tiền tố; mặc định `binhai-office`; `none` là không ẩn gì). Khi Local AI ẩn, gói `veco-local-ai` và `veco-local-ai-*` cũng bị ẩn.
+- **Web và API**: app bị ẩn không có trong V-Store, kết quả tìm, Ứng dụng của tôi, `GET /v1/catalog`, `/v1/library`, `/v1/catalog/private`; `/store/{id}` trả 404 và `/v1/catalog/{id}` trả `404 app_hidden`. Khi Local AI ẩn: Trang chủ không có liên kết "AI cho app", `/account/ai` trả 404, mọi tài khoản dùng AI đám mây (không trả `409 ai_local_only`), `PUT /v1/ai/preference` với `"local"` trả `404 local_ai_hidden`. `GET /v1/catalog` có thêm `local_ai` và `hidden_apps`.
+- **VietLauncher**: Cửa hàng và Thư viện không có app bị ẩn (danh sách lưu cùng trạng thái, dùng được khi ngoại tuyến); Cài đặt không có mục "AI cho app"; app con nhận `ai_mode=cloud`. Máy chủ cũ không có hai trường mới thì không ẩn gì.
+- **Điện thoại**: phần Tài khoản không có lựa chọn nơi chạy AI; dữ liệu mẫu ẩn BinhAI Office như máy chủ.
+- Không đổi: lựa chọn AI đã lưu, app đã cài, gói trong kho TUF, bảng quản trị, Developer Portal, API AI đám mây.
+
+Cập nhật app con trong Cửa hàng (chủ dự án yêu cầu ngày 17/12/2026). Mỗi bản được quét bằng `veco-codescan` ở commit mới (không có phát hiện critical), dựng từ mã nguồn, kiểm giấy phép thư viện theo danh sách cho phép rồi ký vào kho TUF dev:
+
+- **VietSlide 0.2.0-beta** (tag `v0.2-beta`, `ced7a75`): thiết kế bài từ câu mô tả, thêm bố cục và chủ đề, lịch sử phiên bản, ghi hình màn hình.
+- **VietNotion 1.4.0** (tag `VietNotion-v1.4`, `7f33833`): không gian làm việc dùng chung, bảng vẽ viết tay, công thức KaTeX, nâng thư viện vá lỗ hổng.
+- **VietWord 0.1.1** (`main` `fa5a0d3`): ribbon, công cụ ảnh, thẻ Thiết kế, trợ lý AI. `build.sh` tìm giấy phép font ở `vw-layout` (đã chuyển từ `vw-app`).
+- **VietPDF 0.2.2** (`mvp-wave1` `75c8f97`): nén nhiều tệp, trợ lý AI dùng khóa riêng, giao diện VietSoft mới.
+- **VietCell 0.1.0-preview.20261217** (tag `handoff-2026.12.17-4cd98e8`): ghi chú ô, định dạng có điều kiện, biểu đồ, in và xuất PDF, trợ lý công thức AI. 21 phát hiện high là npm `tar` của công cụ OpenSpec, không vào gói (QUESTIONS.md 213).
+- **VietMeet 0.1.1** (`main` `47cdc5c`, mốc MVP M1–M10): cùng bản libwebrtc (`webrtc-sys` 0.4.0) với ngoại lệ FFmpeg LGPL đã duyệt.
+- Không đổi: VietCalendar (không có bản mới), VietMail (chưa có ZIP phát hành mới, QUESTIONS.md 215), VietBrowser (vẫn chưa tích hợp, QUESTIONS.md 216).
+- Định dạng lại mã Local AI theo `cargo fmt` (CI của `main` báo lỗi từ commit `4f67044`).
+
 Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
 
 - **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.

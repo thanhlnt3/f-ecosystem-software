@@ -865,7 +865,7 @@ impl Repo {
 
     /// Các target đang phát hành, đọc và xác minh chữ ký như [`Repo::load`] (không kiểm hạn). Bỏ
     /// danh sách thu hồi, target đã thu hồi và target không có `custom` hợp lệ. Dùng cho trang tải
-    /// VietLauncher trên web (thay đổi launcher-open-from-web, QUESTIONS 213).
+    /// VietLauncher trên web (thay đổi launcher-open-from-web, QUESTIONS 222).
     pub async fn published(&self) -> Result<Vec<Published>> {
         let repo = self.load().await?;
         let revoked = read_revocations(&repo).await?;

@@ -481,7 +481,7 @@ async fn publish_launcher(
     name
 }
 
-/// Scenario "Bản mới nhất trong kho phân phối" (thay đổi launcher-open-from-web, QUESTIONS 213):
+/// Scenario "Bản mới nhất trong kho phân phối" (thay đổi launcher-open-from-web, QUESTIONS 222):
 /// `/download/windows` tải bản VietLauncher mới nhất trong kho TUF của máy chủ, không cần cấu
 /// hình địa chỉ; phát hành bản mới thì trang tải đổi theo ngay; nền tảng chưa có bản
 /// thì chuyển về `/download`.

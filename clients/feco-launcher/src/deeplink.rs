@@ -7,7 +7,7 @@
 //!
 //! - [`parse`]: lấy mã app từ đường dẫn, mã phải đúng dạng mã danh mục.
 //! - [`register`]: đăng ký scheme cho người dùng hiện tại mỗi lần chạy (Windows: `HKCU\Software\Classes`
-//!   qua `reg.exe`; Linux: tệp `.desktop` + `xdg-mime`). macOS cần gói `.app` (QUESTIONS 214).
+//!   qua `reg.exe`; Linux: tệp `.desktop` + `xdg-mime`). macOS cần gói `.app` (QUESTIONS 223).
 //! - [`forward`] / [`listen`]: VietLauncher đang chạy nhận mã app qua `127.0.0.1:47202`, để tiến
 //!   trình mới mở bởi đường dẫn chuyển mã rồi thoát thay vì mở thêm một cửa sổ.
 
@@ -178,7 +178,7 @@ fn register_for(exe: &str) -> Result<(), String> {
 #[cfg(target_os = "macos")]
 fn register_for(_exe: &str) -> Result<(), String> {
     // macOS đăng ký scheme qua Info.plist của gói .app; bản phát hành hiện là tệp chạy trong zip
-    // (QUESTIONS 214).
+    // (QUESTIONS 223).
     Ok(())
 }
 

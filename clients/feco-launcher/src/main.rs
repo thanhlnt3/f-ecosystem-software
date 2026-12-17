@@ -518,6 +518,9 @@ struct Shared {
     prices: std::sync::Mutex<std::collections::HashMap<String, i64>>,
     /// V-Coin có bật trên máy chủ (hide-fcoin); `false` tới khi hỏi được `/v1/catalog`.
     fcoin: std::sync::atomic::AtomicBool,
+    /// Local AI có hiện trên máy chủ (hide-local-ai-and-binhai); `false` tới khi hỏi được
+    /// `/v1/catalog`. Khi ẩn: không có mục "AI cho app", app con luôn dùng AI đám mây.
+    local_ai_shown: std::sync::atomic::AtomicBool,
     /// Giá bằng ₫ của app có giá (vnd-prices-and-device-licenses).
     prices_vnd: std::sync::Mutex<std::collections::HashMap<String, i64>>,
     /// Mã máy này (giấy phép cài theo máy); `None` khi không đọc được.
@@ -576,6 +579,8 @@ struct View {
     upcoming: Vec<UpcomingApp>,
     /// Mô hình Local AI đã cài, để chọn trong Cài đặt (thay đổi local-ai-model-choice).
     ai_models: Vec<feco_launcher::local_ai::ModelChoice>,
+    /// Local AI có hiện (hide-local-ai-and-binhai): `false` thì ẩn mục "AI cho app".
+    ai_shown: bool,
 }
 
 async fn snapshot(shared: &Shared) -> View {
@@ -589,10 +594,11 @@ async fn snapshot(shared: &Shared) -> View {
             .map(|p| p.working_dir)
     };
     let model_dirs = l
-        .my_apps()
-        .iter()
-        .filter(|a| a.app.starts_with(feco_launcher::local_ai::MODEL_APP_PREFIX))
-        .filter_map(|a| dir(&a.app))
+        .installed()
+        .into_iter()
+        .map(|(a, _)| a)
+        .filter(|a| a.starts_with(feco_launcher::local_ai::MODEL_APP_PREFIX))
+        .filter_map(|a| dir(&a))
         .collect();
     shared
         .local_ai
@@ -627,6 +633,9 @@ async fn snapshot(shared: &Shared) -> View {
         ai_local: shared.local_ai.is_enabled(),
         upcoming,
         ai_models: shared.local_ai.models(),
+        ai_shown: shared
+            .local_ai_shown
+            .load(std::sync::atomic::Ordering::Relaxed),
     }
 }
 
@@ -1030,6 +1039,7 @@ impl LauncherApp {
             wallet: std::sync::Mutex::new(None),
             prices: std::sync::Mutex::new(Default::default()),
             fcoin: std::sync::atomic::AtomicBool::new(false),
+            local_ai_shown: std::sync::atomic::AtomicBool::new(false),
             prices_vnd: std::sync::Mutex::new(Default::default()),
             device,
             config,
@@ -5739,81 +5749,84 @@ impl LauncherApp {
                     });
                 });
 
-                settings_card(ui, t("AI cho app"), |ui| {
-                    card_body(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = 8.0;
-                        for (local, text) in [
-                            (
-                                false,
-                                t("Đám mây (mặc định): máy chủ V-Eco trả lời, dùng được trên mọi thiết bị"),
-                            ),
-                            (
-                                true,
-                                t("Trên máy này: câu hỏi không rời khỏi máy (cần gói Local AI)"),
-                            ),
-                        ] {
-                            if choice_card(ui, text, prefs.local_ai == local) {
-                                prefs.local_ai = local;
+                // Local AI bị ẩn trên máy chủ (hide-local-ai-and-binhai): không có mục này.
+                if self.view.ai_shown {
+                    settings_card(ui, t("AI cho app"), |ui| {
+                        card_body(ui, |ui| {
+                            ui.spacing_mut().item_spacing.y = 8.0;
+                            for (local, text) in [
+                                (
+                                    false,
+                                    t("Đám mây (mặc định): máy chủ V-Eco trả lời, dùng được trên mọi thiết bị"),
+                                ),
+                                (
+                                    true,
+                                    t("Trên máy này: câu hỏi không rời khỏi máy (cần gói Local AI)"),
+                                ),
+                            ] {
+                                if choice_card(ui, text, prefs.local_ai == local) {
+                                    prefs.local_ai = local;
+                                }
                             }
-                        }
-                        // Chọn mô hình Local AI đã cài (thay đổi local-ai-model-choice).
-                        if prefs.local_ai && !self.view.ai_models.is_empty() {
-                            local_ai_model_picker(ui, &mut prefs.local_ai_model, &self.view.ai_models);
-                        }
-                        ui.add_space(4.0);
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(if self.signed_in() {
-                                    t("Lựa chọn lưu vào tài khoản: mọi app con, web và app di động dùng cùng lựa chọn.")
-                                } else {
-                                    t("Chưa đăng nhập: chỉ AI trên máy này dùng được. Đăng nhập để dùng AI đám mây.")
-                                })
-                                .size(12.5)
-                                .color(vs::MUTED_FG),
-                            )
-                            .wrap(),
-                        );
-                        use feco_launcher::local_ai::Status as AiStatus;
-                        let hw = self.view.ai_hardware;
-                        let line = match &self.view.ai_status {
-                            AiStatus::Off => t("App dùng AI đám mây của V-Eco.").to_owned(),
-                            AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"Local AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
-                            AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: hãy chọn Đám mây.").to_owned(),
-                            AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
-                            AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
-                            AiStatus::Running { model } => tf("Đang chạy: {}", &[model]),
-                            AiStatus::Failed(e) => tf("Lỗi: {}", &[e]),
-                        };
-                        // Trạng thái AI tại chỗ: khung xám nhạt, chi tiết phụ chữ mờ.
-                        egui::Frame::new()
-                            .fill(vs::BG)
-                            .corner_radius(f32::from(vs::R))
-                            .inner_margin(egui::Margin::symmetric(12, 10))
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.spacing_mut().item_spacing.y = 2.0;
-                                ui.add(
-                                    egui::Label::new(egui::RichText::new(line).color(vs::HEADING))
-                                        .wrap(),
-                                );
-                                ui.label(
-                                    egui::RichText::new(tf(
-                                        "Máy này: RAM {} GB, GPU {} GB",
-                                        &[&hw.ram_gb, &hw.vram_gb],
-                                    ))
+                            // Chọn mô hình Local AI đã cài (thay đổi local-ai-model-choice).
+                            if prefs.local_ai && !self.view.ai_models.is_empty() {
+                                local_ai_model_picker(ui, &mut prefs.local_ai_model, &self.view.ai_models);
+                            }
+                            ui.add_space(4.0);
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(if self.signed_in() {
+                                        t("Lựa chọn lưu vào tài khoản: mọi app con, web và app di động dùng cùng lựa chọn.")
+                                    } else {
+                                        t("Chưa đăng nhập: chỉ AI trên máy này dùng được. Đăng nhập để dùng AI đám mây.")
+                                    })
                                     .size(12.5)
                                     .color(vs::MUTED_FG),
-                                );
-                                for (app, n) in &self.view.ai_usage {
-                                    ui.label(
-                                        egui::RichText::new(tf("{}: {} lượt", &[app, n]))
-                                            .size(12.5)
-                                            .color(vs::MUTED_FG),
+                                )
+                                .wrap(),
+                            );
+                            use feco_launcher::local_ai::Status as AiStatus;
+                            let hw = self.view.ai_hardware;
+                            let line = match &self.view.ai_status {
+                                AiStatus::Off => t("App dùng AI đám mây của V-Eco.").to_owned(),
+                                AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"Local AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
+                                AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: hãy chọn Đám mây.").to_owned(),
+                                AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
+                                AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
+                                AiStatus::Running { model } => tf("Đang chạy: {}", &[model]),
+                                AiStatus::Failed(e) => tf("Lỗi: {}", &[e]),
+                            };
+                            // Trạng thái AI tại chỗ: khung xám nhạt, chi tiết phụ chữ mờ.
+                            egui::Frame::new()
+                                .fill(vs::BG)
+                                .corner_radius(f32::from(vs::R))
+                                .inner_margin(egui::Margin::symmetric(12, 10))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.spacing_mut().item_spacing.y = 2.0;
+                                    ui.add(
+                                        egui::Label::new(egui::RichText::new(line).color(vs::HEADING))
+                                            .wrap(),
                                     );
-                                }
-                            });
+                                    ui.label(
+                                        egui::RichText::new(tf(
+                                            "Máy này: RAM {} GB, GPU {} GB",
+                                            &[&hw.ram_gb, &hw.vram_gb],
+                                        ))
+                                        .size(12.5)
+                                        .color(vs::MUTED_FG),
+                                    );
+                                    for (app, n) in &self.view.ai_usage {
+                                        ui.label(
+                                            egui::RichText::new(tf("{}: {} lượt", &[app, n]))
+                                                .size(12.5)
+                                                .color(vs::MUTED_FG),
+                                        );
+                                    }
+                                });
+                        });
                     });
-                });
+                }
 
                 settings_card(ui, t("Cập nhật"), |ui| {
                     setting_row(
@@ -8352,6 +8365,11 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             *s.prices.lock().expect("khóa") = p.coin;
             *s.prices_vnd.lock().expect("khóa") = p.vnd;
             s.fcoin.store(p.fcoin, std::sync::atomic::Ordering::Relaxed);
+            s.local_ai_shown
+                .store(p.local_ai, std::sync::atomic::Ordering::Relaxed);
+            if let Err(e) = l.set_hidden_apps(p.hidden_apps) {
+                eprintln!("không lưu được danh sách app bị ẩn: {e}");
+            }
         }
         Err(e) => eprintln!("không lấy được giá app: {e}"),
     }
@@ -8728,7 +8746,9 @@ async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
     // Nơi chạy AI theo tài khoản (thay đổi ai-cloud-or-local). Chọn "trên máy này" thì app nhận AI
     // tại chỗ khi máy dùng được (spec local-ai, design D4, D5); không thì app báo bận, không gửi
     // câu hỏi lên máy chủ.
-    let local = s.local_ai.is_enabled();
+    // Local AI bị ẩn (hide-local-ai-and-binhai): app dùng AI đám mây, lựa chọn đã lưu giữ nguyên.
+    let local =
+        s.local_ai.is_enabled() && s.local_ai_shown.load(std::sync::atomic::Ordering::Relaxed);
     let ai_key = if local {
         s.local_ai_url
             .as_ref()

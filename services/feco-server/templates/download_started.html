@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ i18n.t("dl.started") }}{% endblock %}
-{#- Bấm tải là tải ngay (QUESTIONS 213): trình duyệt tải tệp sau 1 giây và vẫn ở lại trang hướng dẫn này.
+{#- Bấm tải là tải ngay (QUESTIONS 222): trình duyệt tải tệp sau 1 giây và vẫn ở lại trang hướng dẫn này.
     Không dùng JavaScript; liên kết "Tải lại" cho trình duyệt chặn chuyển hướng tự động. -#}
 {% block head_extra %}<meta http-equiv="refresh" content="1;url={{ build.url }}">{% endblock %}
 {% block page %}
