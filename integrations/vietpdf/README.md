@@ -7,8 +7,10 @@ mã nguồn của pdfcraft (storytold/pdfcraft, MIT OR Apache-2.0). Các tính n
 - sắp xếp trang, nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh;
 - bảo vệ bằng mật khẩu AES-256; JavaScript và XFA trong PDF tắt mặc định khi app khởi động, bật được
   trong Tùy chọn (xem `SCAN.md`);
-- Trợ lý AI hỏi đáp có trích dẫn trang: VietSoft AI bằng tài khoản VietSoft (V-SDK `fsdk::ai`), hoặc
-  khóa API Claude, OpenAI, Gemini của người dùng.
+- Trợ lý AI hỏi đáp có trích dẫn trang bằng khóa API Gemini, Claude hoặc OpenAI của người dùng (khóa
+  giữ trong Windows Credential Manager / macOS Keychain); AI bên ngoài điều khiển VietPDF qua MCP
+  (`pdfcraft-cli mcp`). Phạm vi PIC chốt 17/12/2026: bỏ VietSoft AI (`fsdk::ai`) vì không app hay spec
+  nào khác dùng.
 
 VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
@@ -16,19 +18,18 @@ VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
 | Phần | Repo | Nhánh | Commit đã dùng |
 |---|---|---|---|
-| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `bef4b52239bc58e17407de891a4e63579c60b16d` |
+| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `75c8f9790052346295323502e94311a40ce63675` |
 
 - Font chữ Hán, Nhật, Hàn, Thái, Ả Rập lấy từ https://github.com/storytold/craft-fonts tại commit
   `b076417b5880bd4154bd22f00695b1d28c6bea83` (commit upstream pdfcraft ghim).
-- Bản hiện tại chỉ có gói Windows 10/11 x64; mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử.
+- Gói Windows 10/11 x64 dựng bằng `build.sh` dưới đây. Gói macOS (VietPDF.app, zip cho VietLauncher) dựng bằng
+  workflow **macOS** chạy tay trong repo VietPDF, đang chờ tester kiểm thử.
+- Hướng dẫn sử dụng: `docs/huong-dan-su-dung.md` trong repo VietPDF.
 - Trong V-Eco, VietPDF là **app desktop**: VietLauncher cài, mở, cập nhật và gỡ như mọi app con.
   VietPDF không tự cập nhật (không hỏi kho phát hành của pdfcraft).
 - Khi VietLauncher mở app, VietPDF lưu cài đặt, khôi phục, nhật ký, từ điển và bộ nhớ đệm clipboard trong
   `FECO_APP_DATA_DIR` (QUESTIONS.md 172, đã sửa ở 0.2.1).
-- Đăng nhập V-Eco chỉ cho Trợ lý AI: client OAuth công khai, scope `openid offline_access ai` (scope `ai`
-  không bắt buộc), địa chỉ chuyển hướng `http://127.0.0.1:47281/callback` (khác cổng 47280 của VietMail
-  và VietCalendar, QUESTIONS.md 192). VietPDF đổi mã khởi chạy lấy phiên ở lần hỏi AI đầu tiên; mở PDF
-  không cần tài khoản. `scripts/dev-apps.sh vietpdf` đăng ký client này.
+- VietPDF không đăng nhập V-Eco và không cần client OAuth: mọi tính năng chạy không cần tài khoản.
 - Ảnh màn hình cửa hàng nằm ở repo VietPDF (`docs/store/`), danh mục trỏ URL tới đó.
 
 ## Dựng gói

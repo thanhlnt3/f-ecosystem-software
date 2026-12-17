@@ -232,25 +232,18 @@ ENVEOF
 vietpdf() {
   need_repo
   build
-  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.2}" client
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.2}"
   local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
   [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
-  # VietSoft AI (fsdk::ai): VietPDF đổi mã khởi chạy lấy phiên, scope ai; cổng 47281 riêng (QUESTIONS.md 192).
-  ensure_client "$id-client-id" "{\"client_name\":$(json_str "$name"),\"grant_types\":[\"authorization_code\",\"refresh_token\"],
-    \"response_types\":[\"code\"],\"scope\":\"openid offline_access ai\",
-    \"redirect_uris\":[\"http://127.0.0.1:47281/callback\"],\"token_endpoint_auth_method\":\"none\",
-    \"subject_type\":\"pairwise\",\"policy_uri\":\"https://vietsoft.vn/privacy/vietpdf\",
-    \"metadata\":{\"developer\":\"Qaci-Vietsoft\",\"scopes\":{
-      \"ai\":{\"required\":false,\"purpose_vi\":\"Trợ lý AI trả lời câu hỏi về tài liệu bạn đang mở, chỉ gửi tối đa 5 trang liên quan\",\"purpose_en\":\"The AI assistant answers questions about the open document, sending at most 5 relevant pages\"}}}}"
-  client="$(cat "$DEV/$id-client-id")"
   ICON="$ROOT/assets/logos/vietpdf-128.png"
   WEBSITE="https://github.com/Qaci-Vietsoft/VietPDF"
-  DESCRIPTION="VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft, chạy offline: tìm tiếng Việt không dấu, chú thích và ký bằng chữ có dấu, điền biểu mẫu, sắp xếp trang, nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh, bảo vệ bằng mật khẩu AES-256, JavaScript trong PDF tắt mặc định. Trợ lý AI hỏi đáp có trích dẫn trang: VietSoft AI bằng tài khoản VietSoft, hoặc khóa API Claude, OpenAI, Gemini của bạn."
+  DESCRIPTION="VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft, chạy offline: tìm tiếng Việt không dấu, chú thích và ký bằng chữ có dấu, điền biểu mẫu, sắp xếp trang, nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh, bảo vệ bằng mật khẩu AES-256, JavaScript trong PDF tắt mặc định. Trợ lý AI hỏi đáp có trích dẫn trang bằng khóa API Gemini, Claude hoặc OpenAI của bạn (khóa giữ trong kho bảo mật của máy); AI bên ngoài điều khiển VietPDF qua MCP."
   FEATURES="Tìm tiếng Việt không dấu (gõ bach dang ra Bạch Đằng)|Trợ lý AI hỏi đáp tài liệu, trích dẫn số trang|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
   local shots_base="${VIETPDF_SHOTS_BASE:-https://raw.githubusercontent.com/Qaci-Vietsoft/VietPDF/mvp-wave1/docs/store}"
   local SCREENSHOTS="$shots_base/1-man-hinh-chinh.png|$shots_base/2-tim-khong-dau.png|$shots_base/3-tro-ly-ai.png|$shots_base/4-ky-ten.png|$shots_base/5-sap-xep-trang.png"
-  NOTES="VietPDF 0.2.2 (WBS 4.2 đến 4.18): giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon, Trợ lý AI dạng chat), Trợ lý AI (VietSoft AI hoặc khóa API của bạn), nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi mất chữ không dấu khi tìm trong một số PDF; dữ liệu trong thư mục của VietLauncher."
-  publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "$client"     "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI"     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "$client"
+  NOTES="VietPDF 0.2.2 (WBS 4.2 đến 4.18): giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon, Trợ lý AI dạng chat), Trợ lý AI bằng khóa API của bạn, khóa giữ trong kho bảo mật của máy, nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi mất chữ không dấu khi tìm trong một số PDF; dữ liệu trong thư mục của VietLauncher."
+  publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
+    "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "$id"
 }
 
 # Gói AI tại chỗ (spec local-ai): runtime llama-server và mô hình, dựng và sắp trong repo VietAI
