@@ -314,7 +314,54 @@ on_both_stores!(
     publish_from_package_store,
     signing_keys_never_reach_the_store,
     older_version_stays_available_after_a_new_release,
+    published_lists_live_targets_without_revoked_ones,
 );
+
+/// `Repo::published` (trang tải VietLauncher): liệt kê target đang phát hành kèm độ dài, SHA-256
+/// đã ký và `custom`; bỏ target đã thu hồi và danh sách thu hồi.
+async fn published_lists_live_targets_without_revoked_ones(backend: Backend) {
+    let fixture = Fixture::new(backend).await;
+    assert!(fixture.repo.published().await.unwrap().is_empty());
+    let old = "vietlauncher-0.0.9-windows-x64.zip";
+    let new = "vietlauncher-0.0.10-windows-x64.zip";
+    fixture
+        .publish(old, "feco-launcher", "0.0.9", b"L 0.0.9")
+        .await;
+    fixture
+        .publish(new, "feco-launcher", "0.0.10", b"L 0.0.10")
+        .await;
+
+    let mut all = fixture.repo.published().await.unwrap();
+    all.sort_by(|a, b| a.name.cmp(&b.name));
+    assert_eq!(all.len(), 2);
+    let p = all.iter().find(|p| p.name == new).unwrap();
+    assert_eq!(p.length, 8);
+    assert_eq!(p.sha256, sha256_hex(b"L 0.0.10"));
+    assert_eq!(p.meta, meta("feco-launcher", "0.0.10"));
+    // Đường dẫn trả về trỏ đúng tệp trong kho.
+    assert_eq!(&fixture.raw(&p.key()).await[..], b"L 0.0.10");
+
+    fixture
+        .repo
+        .revoke(
+            new,
+            "Lỗi nghiêm trọng",
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    let names: Vec<_> = fixture
+        .repo
+        .published()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|p| p.name)
+        .collect();
+    assert_eq!(names, [old]);
+}
 
 const SOUNDLAB: &str = "soundlab-1.2.0-windows-x64.zip";
 

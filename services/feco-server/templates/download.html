@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ i18n.t("dl.title") }}{% endblock %}
+{% block page %}
+{#- Trang tải VietLauncher (openspec launcher-open-from-web). Tệp duy nhất tải từ web; app cài qua VietLauncher.
+    Nút tải trỏ tới /download/{os}: trang đó tự tải tệp và hướng dẫn cài (QUESTIONS 213). Dưới nút là mọi bản
+    khác trong kho TUF, mỗi bản ghi loại máy và trỏ tới /download/{nền tảng}.
+    Bố cục: hero giữa trang (CTA theo hệ điều hành) > khung minh họa VietLauncher > 3 bước > lý do. -#}
+<main class="dlpage">
+  <section class="dl-hero" aria-labelledby="dl-title">
+    <span class="kicker dl-hero__kicker"><img src="/images/vietlauncher.svg" alt="" width="22" height="22"><b>VietLauncher</b><span class="kicker__sep" aria-hidden="true">·</span>{{ i18n.t("dl.kicker") }}</span>
+    <h1 id="dl-title">{{ i18n.t("dl.title") }}</h1>
+    <p class="dl-hero__lede">{{ i18n.t("dl.lede") }}</p>
+
+    <div class="dl-get" aria-labelledby="dl-for">
+      {% match mine %}
+      {% when Some with (b) %}
+      <h2 id="dl-for" class="sr">{{ i18n.t("dl.for") }} {{ b.label }}</h2>
+      {% if b.url.is_empty() %}
+      <div id="dl-missing" class="dl-missing" role="status">
+        <span class="dl-missing__icon" aria-hidden="true"><svg width="22" height="22"><use href="#h-device"/></svg></span>
+        <div>
+          <p class="dl-missing__title">{{ i18n.t("dl.for") }} {{ b.label }}</p>
+          <p class="dl-missing__d">{{ i18n.t("dl.missing") }} {{ i18n.t("dl.missing_d") }}</p>
+        </div>
+        <a class="button secondary dl-missing__act" href="/store">{{ i18n.t("dl.missing_store") }}</a>
+      </div>
+      {% else %}
+      <a class="button cta dl-get__btn" id="dl-main" href="/download/{{ b.os }}{{ app_qs }}"><svg width="20" height="20" aria-hidden="true"><use href="#h-download"/></svg>{{ i18n.t("dl.button") }} · {{ b.label }}</a>
+      <p class="dl-get__meta">{{ i18n.t("dl.meta") }}</p>
+      {% endif %}
+      {% when None %}
+      <h2 id="dl-for" class="dl-get__choose">{{ i18n.t("dl.choose") }}</h2>
+      <p class="dl-get__meta">{{ i18n.t("dl.desktop_only") }}</p>
+      {% endmatch %}
+      {% if !others.is_empty() %}
+      <div class="dl-get__others">
+        <span>{{ i18n.t("dl.others") }}</span>
+        <ul aria-label="{{ i18n.t("dl.others") }}">
+          {% for b in others %}<li><a class="chip dl-chip" href="/download/{{ b.platform }}{{ app_qs }}"><svg width="16" height="16" aria-hidden="true"><use href="#h-download"/></svg>{{ b.label }}</a></li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if mac_arm_only %}<p class="dl-get__meta" id="dl-mac-arm">{{ i18n.t("dl.mac_arm") }}</p>{% endif %}
+    </div>
+
+    {#- Khung minh họa VietLauncher bằng CSS (không phải ảnh chụp màn hình), chỉ để trang trí. -#}
+    <div class="dl-shot" aria-hidden="true">
+      <div class="dl-shot__bar"><i></i><i></i><i></i><span>VietLauncher</span></div>
+      <div class="dl-shot__body">
+        <div class="dl-shot__side"><img src="/images/vietlauncher.svg" alt="" width="28" height="28"><b></b><b></b><b></b><b></b></div>
+        <div class="dl-shot__main">
+          <div class="dl-shot__head"><b></b><em></em></div>
+          <div class="dl-shot__grid">
+            <span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+      <span class="dl-shot__badge dl-shot__badge--a"><svg width="16" height="16"><use href="#h-shield"/></svg>{{ i18n.t("dl.why1_t") }}</span>
+      <span class="dl-shot__badge dl-shot__badge--b"><svg width="16" height="16"><use href="#h-download"/></svg>{{ i18n.t("dl.why2_t") }}</span>
+    </div>
+  </section>
+
+  {% match open %}
+  {% when Some with (app) %}
+  {#- Đến từ trang app (/download?app={id}): sau khi cài và mở VietLauncher lần đầu (VietLauncher đăng ký
+      scheme khi chạy), bấm để mở đúng trang app (QUESTIONS 215). -#}
+  <section class="dl-open" id="dl-open" aria-labelledby="dl-open-title">
+    <div>
+      <h2 id="dl-open-title">{{ i18n.t("dl.open_title") }}</h2>
+      <p>{{ i18n.t("dl.open_d") }}</p>
+    </div>
+    <a class="button secondary" id="dl-open-btn" href="vn.feco.launcher://store/{{ app.id }}">{{ i18n.t("store.open_launcher") }} · {{ app.name }}</a>
+  </section>
+  {% when None %}
+  {% endmatch %}
+
+  <section class="dl-section" aria-labelledby="dl-steps-title">
+    <h2 id="dl-steps-title">{{ i18n.t("dl.steps_title") }}</h2>
+    <ol class="dl-flow">
+      <li><span class="dl-flow__n" aria-hidden="true">1</span><h3>{{ i18n.t("dl.step1_t") }}</h3><p>{{ i18n.t("dl.step1") }}</p></li>
+      <li><span class="dl-flow__n" aria-hidden="true">2</span><h3>{{ i18n.t("dl.step2_t") }}</h3><p>{{ i18n.t("dl.step2") }}</p></li>
+      <li><span class="dl-flow__n" aria-hidden="true">3</span><h3>{{ i18n.t("dl.step3_t") }}</h3><p>{{ i18n.t("dl.step3") }}</p></li>
+    </ol>
+  </section>
+
+  <section class="dl-section dl-why-band" aria-labelledby="dl-why-title">
+    <h2 id="dl-why-title">{{ i18n.t("dl.why_title") }}</h2>
+    <ul class="dl-why">
+      <li><span class="dl-why__icon" aria-hidden="true"><svg width="22" height="22"><use href="#h-shield"/></svg></span><h3>{{ i18n.t("dl.why1_t") }}</h3><p>{{ i18n.t("dl.why1_d") }}</p></li>
+      <li><span class="dl-why__icon" aria-hidden="true"><svg width="22" height="22"><use href="#h-download"/></svg></span><h3>{{ i18n.t("dl.why2_t") }}</h3><p>{{ i18n.t("dl.why2_d") }}</p></li>
+      <li><span class="dl-why__icon" aria-hidden="true"><svg width="22" height="22"><use href="#h-user"/></svg></span><h3>{{ i18n.t("dl.why3_t") }}</h3><p>{{ i18n.t("dl.why3_d") }}</p></li>
+    </ul>
+  </section>
+</main>
+{% endblock %}
