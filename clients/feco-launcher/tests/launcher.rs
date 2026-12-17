@@ -1280,6 +1280,7 @@ echo hi
         ),
         0o644
     );
+}
 
 /// Thay đổi hide-local-ai-and-binhai, "Tạm ẩn app khỏi Cửa hàng": app máy chủ ẩn (`hidden_apps`
 /// của `GET /v1/catalog`) không có trong Cửa hàng và Thư viện, kể cả khi đã cài; danh sách được

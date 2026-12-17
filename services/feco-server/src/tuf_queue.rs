@@ -91,9 +91,19 @@ impl Queue {
     }
 
     fn take_fault(&self) -> bool {
-        self.fail_next
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
-            .is_ok()
+        // Giảm 1 nếu còn lượt lỗi. Không dùng `fetch_update` (đã ngừng dùng) hay `try_update`
+        // (cần Rust 1.95, MSRV của workspace là 1.88).
+        let mut n = self.fail_next.load(Ordering::SeqCst);
+        while n > 0 {
+            match self
+                .fail_next
+                .compare_exchange_weak(n, n - 1, Ordering::SeqCst, Ordering::SeqCst)
+            {
+                Ok(_) => return true,
+                Err(actual) => n = actual,
+            }
+        }
+        false
     }
 }
 
