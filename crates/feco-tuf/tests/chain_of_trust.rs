@@ -293,6 +293,7 @@ macro_rules! on_both_stores {
 }
 
 on_both_stores!(
+    listing_changes_keep_the_signed_file,
     init_requires_two_of_three_root_keys,
     published_target_is_verified_and_downloaded,
     tampered_package_is_rejected,
@@ -1842,4 +1843,54 @@ async fn older_version_stays_available_after_a_new_release(backend: Backend) {
     assert!(state.revocations.is_empty());
     assert_eq!(client.download(SOUNDLAB).await.unwrap(), b"SoundLab 1.2.0");
     assert_eq!(client.download(v130).await.unwrap(), b"SoundLab 1.3.0");
+}
+
+/// Đổi tên hiển thị sau khi phát hành (thay đổi local-ai-model-choice, "VietLauncher AI" thành
+/// "Local AI"): hash và độ dài giữ nguyên, launcher thấy tên mới; trường khác bị từ chối.
+async fn listing_changes_keep_the_signed_file(backend: Backend) {
+    let fixture = Fixture::new(backend).await;
+    fixture
+        .publish(SOUNDLAB, "soundlab", "1.2.0", b"SoundLab 1.2.0")
+        .await;
+    let client = fixture.client("launcher").await;
+    let before = client.sync().await.unwrap().targets[SOUNDLAB].clone();
+    let fields = std::collections::HashMap::from([
+        ("title".to_owned(), serde_json::json!("Local AI")),
+        ("features".to_owned(), serde_json::json!(["Chạy trên máy"])),
+    ]);
+    let n = fixture
+        .repo
+        .set_listing(
+            "soundlab",
+            fields,
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(n, 1);
+    let after = client.sync().await.unwrap().targets[SOUNDLAB].clone();
+    let meta = after.meta.as_ref().unwrap();
+    assert_eq!(meta.title.as_deref(), Some("Local AI"));
+    assert_eq!(meta.features, ["Chạy trên máy"]);
+    assert_eq!(meta.version, "1.2.0");
+    assert_eq!(
+        after.sha256, before.sha256,
+        "tệp không đổi: máy đã cài không tải lại"
+    );
+    assert_eq!(after.length, before.length);
+
+    let bad = std::collections::HashMap::from([("version".to_owned(), serde_json::json!("9.9.9"))]);
+    assert!(fixture
+        .repo
+        .set_listing(
+            "soundlab",
+            bad,
+            &fixture.release_keys(),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .is_err());
 }

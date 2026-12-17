@@ -574,17 +574,29 @@ struct View {
     ai_local: bool,
     /// Phần mềm sắp ra mắt (launcher-store-sync).
     upcoming: Vec<UpcomingApp>,
+    /// Mô hình Local AI đã cài, để chọn trong Cài đặt (thay đổi local-ai-model-choice).
+    ai_models: Vec<feco_launcher::local_ai::ModelChoice>,
 }
 
 async fn snapshot(shared: &Shared) -> View {
     let l = shared.launcher.lock().await;
-    // Gói AI tại chỗ đã cài (và chưa bị thu hồi) là bản hiện tại của app `veco-local-ai`.
-    shared.local_ai.set_bundle(
-        l.prepare_launch(feco_launcher::local_ai::APP_ID)
+    // Gói Local AI đã cài (và chưa bị thu hồi) là bản hiện tại của app `veco-local-ai`; gói mô
+    // hình là app `veco-local-ai-<mô hình>` (thay đổi local-ai-model-choice).
+    let dir = |app: &str| {
+        l.prepare_launch(app)
             .ok()
             .filter(|p| p.web_url.is_none())
-            .map(|p| p.working_dir),
-    );
+            .map(|p| p.working_dir)
+    };
+    let model_dirs = l
+        .my_apps()
+        .iter()
+        .filter(|a| a.app.starts_with(feco_launcher::local_ai::MODEL_APP_PREFIX))
+        .filter_map(|a| dir(&a.app))
+        .collect();
+    shared
+        .local_ai
+        .set_bundles(dir(feco_launcher::local_ai::APP_ID), model_dirs);
     let catalog: Vec<_> = l.catalog_latest().into_iter().cloned().collect();
     // Bỏ phần mềm đã ra mắt (đã có trong danh mục TUF), launch-upcoming-app D6.
     let upcoming = library::not_yet_released(&l.state().upcoming, &catalog);
@@ -614,6 +626,7 @@ async fn snapshot(shared: &Shared) -> View {
         ai_usage: shared.local_ai.usage(),
         ai_local: shared.local_ai.is_enabled(),
         upcoming,
+        ai_models: shared.local_ai.models(),
     }
 }
 
@@ -990,6 +1003,7 @@ impl LauncherApp {
             prefs.local_ai,
             events.clone(),
         );
+        local_ai.set_preferred(Some(prefs.local_ai_model.clone()));
         let local_ai_url = match rt.block_on(local_ai.serve()) {
             Ok(a) => Some(format!("http://{a}/v1")),
             Err(e) => {
@@ -3390,6 +3404,12 @@ impl LauncherApp {
             let _rt = self.rt.enter();
             self.shared.local_ai.set_enabled(prefs.local_ai);
         }
+        if prefs.local_ai_model != self.prefs.local_ai_model {
+            let _rt = self.rt.enter();
+            self.shared
+                .local_ai
+                .set_preferred(Some(prefs.local_ai_model.clone()));
+        }
         self.prefs = prefs;
         if ai_changed && self.signed_in() {
             self.save_ai_mode(self.prefs.local_ai);
@@ -5729,12 +5749,16 @@ impl LauncherApp {
                             ),
                             (
                                 true,
-                                t("Trên máy này: câu hỏi không rời khỏi máy (cần gói VietLauncher AI)"),
+                                t("Trên máy này: câu hỏi không rời khỏi máy (cần gói Local AI)"),
                             ),
                         ] {
                             if choice_card(ui, text, prefs.local_ai == local) {
                                 prefs.local_ai = local;
                             }
+                        }
+                        // Chọn mô hình Local AI đã cài (thay đổi local-ai-model-choice).
+                        if prefs.local_ai && !self.view.ai_models.is_empty() {
+                            local_ai_model_picker(ui, &mut prefs.local_ai_model, &self.view.ai_models);
                         }
                         ui.add_space(4.0);
                         ui.add(
@@ -5753,7 +5777,7 @@ impl LauncherApp {
                         let hw = self.view.ai_hardware;
                         let line = match &self.view.ai_status {
                             AiStatus::Off => t("App dùng AI đám mây của V-Eco.").to_owned(),
-                            AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"VietLauncher AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
+                            AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"Local AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
                             AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: hãy chọn Đám mây.").to_owned(),
                             AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
                             AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
@@ -8597,6 +8621,53 @@ fn skip_unlicensed(s: &Shared, l: &Launcher) -> std::collections::BTreeMap<Strin
     skipped
 }
 
+/// Chọn mô hình Local AI: "Tự động" hoặc một mô hình đã cài; mô hình máy không chạy được thì
+/// không chọn được (thay đổi local-ai-model-choice, scenario "Chọn mô hình đã cài").
+fn local_ai_model_picker(
+    ui: &mut egui::Ui,
+    chosen: &mut String,
+    models: &[feco_launcher::local_ai::ModelChoice],
+) {
+    let label = |m: &feco_launcher::local_ai::ModelChoice| {
+        if m.min_vram_gb > 0 {
+            tf(
+                "{} ({}, cần GPU {} GB)",
+                &[&m.name, &m.license, &m.min_vram_gb],
+            )
+        } else {
+            tf(
+                "{} ({}, cần RAM {} GB)",
+                &[&m.name, &m.license, &m.min_ram_gb],
+            )
+        }
+    };
+    let current = models
+        .iter()
+        .find(|m| &m.id == chosen)
+        .map_or_else(|| t("Tự động theo phần cứng").to_owned(), label);
+    ui.horizontal(|ui| {
+        ui.label(t("Mô hình"));
+        egui::ComboBox::from_id_salt("local-ai-model")
+            .selected_text(current)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(chosen, String::new(), t("Tự động theo phần cứng"));
+                for m in models {
+                    let r =
+                        ui.add_enabled(m.fits, egui::Button::selectable(chosen == &m.id, label(m)));
+                    let r = if m.fits {
+                        r
+                    } else {
+                        r.on_disabled_hover_text(t("Máy này không đủ RAM hoặc GPU cho mô hình này"))
+                    };
+                    if r.clicked() {
+                        *chosen = m.id.clone();
+                    }
+                }
+            });
+    });
+    ui.weak(t("Thêm mô hình trong Cửa hàng (gói \"Mô hình cho Local AI\"); đổi mô hình có hiệu lực từ câu hỏi tiếp theo."));
+}
+
 async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
     let plan = s
         .launcher
@@ -8612,9 +8683,12 @@ async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
         }
         return Ok(tf("Đã mở {} trong trình duyệt", &[&plan.title]));
     }
-    if app == feco_launcher::local_ai::APP_ID {
-        // Gói AI tại chỗ không phải app mở được: runtime chạy khi app con cần AI.
-        return Ok(t("AI tại chỗ chạy tự động khi app cần; xem trạng thái trong Cài đặt.").into());
+    if feco_launcher::local_ai::is_package(app) {
+        // Gói Local AI và gói mô hình không phải app mở được: runtime chạy khi app con cần AI.
+        return Ok(t(
+            "AI tại chỗ chạy tự động khi app cần; chọn mô hình và xem trạng thái trong Cài đặt.",
+        )
+        .into());
     }
     // Giấy phép cài theo máy: bản cài chép từ máy khác không mở được.
     check_license(s, &*s.launcher.lock().await, app)?;

@@ -416,8 +416,8 @@ export async function aiMode(session: Session): Promise<AiMode> {
 function localNotReady(): FsdkError {
   return new FsdkError(
     "ai_busy",
-    "AI on this computer is not ready (install VietLauncher AI, or choose cloud AI in your V-Eco account).",
-    "AI trên máy này chưa sẵn sàng (cài VietLauncher AI, hoặc chọn AI đám mây trong tài khoản V-Eco).",
+    "AI on this computer is not ready (install Local AI, or choose cloud AI in your V-Eco account).",
+    "AI trên máy này chưa sẵn sàng (cài Local AI, hoặc chọn AI đám mây trong tài khoản V-Eco).",
     "",
     503,
   );

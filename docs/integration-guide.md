@@ -285,7 +285,7 @@ VietLauncher, app di động), và mọi app theo cùng lựa chọn:
 - **Đám mây** (mặc định khi đã đăng nhập): app gọi `POST /v1/ai/chat/completions` và
   `GET /v1/ai/models` của máy chủ với access token có scope `ai` (khai trong `f-app.toml`). Mặc định
   mỗi người dùng 20 yêu cầu/phút, 2 yêu cầu cùng lúc, tối đa 4.096 token trả lời.
-- **Trên máy này**: VietLauncher chạy mô hình trên máy người dùng (gói "VietLauncher AI", cần 12 GB
+- **Trên máy này**: VietLauncher chạy mô hình trên máy người dùng (gói "Local AI", cần 12 GB
   RAM) và đặt `FECO_AI_URL` (gốc API, chỉ nghe trên `127.0.0.1`) cùng `FECO_AI_KEY` (khóa riêng của
   lần mở này, hết hiệu lực khi app đóng) cho app desktop. Máy chủ không trả lời thay: API trả
   `409 ai_local_only`, nên app web và di động không có AI khi người dùng chọn mục này.
