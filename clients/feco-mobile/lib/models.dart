@@ -8,7 +8,7 @@ String _s(Object? v) => v is String ? v : '';
 int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
 bool _b(Object? v) => v == true;
 
-/// Một app trong danh mục V-Store.
+/// Một app trong danh mục Store.
 class CatalogApp {
   const CatalogApp({
     required this.id,

@@ -1,7 +1,7 @@
 # Đưa app mã nguồn mở từ GitHub vào V-Eco
 
 Hướng dẫn này dành cho người muốn đưa một app mã nguồn mở có sẵn (thường là trên GitHub) vào
-V-Store, để người dùng cài và mở bằng VietLauncher. App đi qua đúng quy trình như mọi app con khác:
+Store, để người dùng cài và mở bằng VietLauncher. App đi qua đúng quy trình như mọi app con khác:
 manifest, nộp gói, kiểm duyệt, ký TUF. Phần khác biệt nằm ở ba chỗ:
 - dựng từ mã nguồn của người khác;
 - giữ giấy phép gốc;
@@ -140,7 +140,7 @@ App cửa sổ (eframe template): bỏ `terminal`, các trường còn lại tư
 
 Giải thích các trường:
 - **`source`**:
-  - hiện thành nút "Mã nguồn" trong VietLauncher và V-Store;
+  - hiện thành nút "Mã nguồn" trong VietLauncher và Store;
   - bật kiểm tra giấy phép gốc trong gói;
   - là nơi người duyệt đối chiếu giấy phép.
 - **`terminal = true`**:
@@ -241,7 +241,7 @@ Script làm lần lượt các việc sau:
 2. dựng bằng `cargo build --release --locked`;
 3. đóng gói `bin/`, `licenses/`, `SOURCE.txt`;
 4. ký vào kho TUF dev;
-5. ghi app vào danh mục V-Store dev.
+5. ghi app vào danh mục Store dev.
 
 Mở lại VietLauncher dev (hoặc bấm Đồng bộ) để thấy app trong Cửa hàng. Script chỉ dành cho dev. Bản phát hành thật luôn đi qua `v-dev`, kiểm duyệt, và máy chủ ký.
 

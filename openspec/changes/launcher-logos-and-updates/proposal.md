@@ -4,13 +4,13 @@
 
 Chủ dự án muốn bốn việc cho VietLauncher và web:
 
-1. **Logo.** App nào cũng có logo, nhận ra ngay ở launcher và V-Store. Logo lấy từ repo của app nếu có, nếu không thì tự thiết kế. VietLauncher có logo riêng, cách điệu theo nhận diện của Tập đoàn FPT.
+1. **Logo.** App nào cũng có logo, nhận ra ngay ở launcher và Store. Logo lấy từ repo của app nếu có, nếu không thì tự thiết kế. VietLauncher có logo riêng, cách điệu theo nhận diện của Tập đoàn FPT.
 2. **Cửa sổ.** Cửa sổ con của launcher (Cài đặt, chi tiết app) hiện ở giữa màn hình và là cửa sổ chặn. Launcher khi mở cũng nằm giữa màn hình.
 3. **Đồng bộ tính năng.** Launcher và web có cùng tính năng.
 4. **Gợi ý cập nhật.** Launcher phát hiện phiên bản mới của các app con nó quản lý và gợi ý người dùng cập nhật.
 
 Hiện trạng:
-- Launcher và V-Store chỉ vẽ ô chữ cái đầu.
+- Launcher và Store chỉ vẽ ô chữ cái đầu.
 - Cửa sổ con mở ở vị trí hệ điều hành chọn, không chặn cửa sổ chính.
 - Launcher có nút "Cập nhật" nhưng không chủ động báo khi có bản mới.
 - Web không có trang tương ứng Thư viện của launcher; launcher không có lối tới ví, dự án, đơn hàng trên web.
@@ -51,7 +51,7 @@ Không có.
 ### Modified Capabilities
 
 - `launcher`: logo app và logo launcher; cửa sổ giữa màn hình và cửa sổ chặn; gợi ý cập nhật; menu web.
-- `app-catalog`: logo app trên V-Store; trang "Ứng dụng của tôi" trên web.
+- `app-catalog`: logo app trên Store; trang "Ứng dụng của tôi" trên web.
 
 ## Impact
 

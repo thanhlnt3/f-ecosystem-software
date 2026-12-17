@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Mentor (ứng dụng học tập cho học sinh và giáo viên) trong V-Eco: đăng nhập bằng tài khoản V-Eco, app web trong V-Store và VietLauncher, app desktop Windows.
+Mentor (ứng dụng học tập cho học sinh và giáo viên) trong V-Eco: đăng nhập bằng tài khoản V-Eco, app web trong Store và VietLauncher, app desktop Windows.
 
 ## ADDED Requirements
 
@@ -48,12 +48,12 @@ Gateway SHALL chỉ quay về origin nằm trong danh sách origin được phé
 - **WHEN** quản trị chạy `set-role --role teacher` cho tài khoản đó
 - **THEN** phiên cũ hết hiệu lực, và lần đăng nhập V-Eco sau vào giao diện giáo viên
 
-### Requirement: Mentor trong V-Store và VietLauncher
+### Requirement: Mentor trong Store và VietLauncher
 `scripts/dev-apps.sh mentor` SHALL:
 - tạo client OAuth phía máy chủ cho Mentor (scope `openid profile`, chuyển hướng về `/api/auth/feco/callback` của gateway);
 - ký target `web` có `web_url` dẫn tới đăng nhập V-Eco của gateway;
 - ký thêm target `windows-x64` khi có gói desktop;
-- ghi mục V-Store kèm logo Mentor và nguồn.
+- ghi mục Store kèm logo Mentor và nguồn.
 
 #### Scenario: Mở bản web từ launcher
 - **GIVEN** Mentor có trong kho TUF dev với target `web`

@@ -173,7 +173,11 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             let mut pts = Vec::new();
             for i in 0..teeth * 4 {
                 let a = i as f32 / (teeth * 4) as f32 * TAU;
-                let rad = if (i / 2) % 2 == 0 { outer } else { inner };
+                let rad = if (i / 2usize).is_multiple_of(2) {
+                    outer
+                } else {
+                    inner
+                };
                 pts.push(c + vec2(a.cos(), a.sin()) * rad);
             }
             pts.push(pts[0]);

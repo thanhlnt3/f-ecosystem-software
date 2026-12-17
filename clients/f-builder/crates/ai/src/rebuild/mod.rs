@@ -1486,12 +1486,12 @@ impl Worker {
         let (title, detail) = if vi {
             (
                 format!("Bạn có quyền phân tích {target} không?"),
-                "Chế độ đọc sâu đọc mã, giải nén và dịch ngược phần mềm tham khảo. Chỉ dùng với phần mềm của bạn hoặc phần mềm bạn có quyền phân tích. Kết quả chỉ để dùng riêng: dự án này sẽ không nộp được lên V-Store.".to_string(),
+                "Chế độ đọc sâu đọc mã, giải nén và dịch ngược phần mềm tham khảo. Chỉ dùng với phần mềm của bạn hoặc phần mềm bạn có quyền phân tích. Kết quả chỉ để dùng riêng: dự án này sẽ không nộp được lên Store.".to_string(),
             )
         } else {
             (
                 format!("May you analyse {target}?"),
-                "Deep mode reads the reference's code, unpacks and decompiles it. Use it only on your own software or software you may analyse. What it makes is for private use: this project can't be submitted to V-Store.".to_string(),
+                "Deep mode reads the reference's code, unpacks and decompiles it. Use it only on your own software or software you may analyse. What it makes is for private use: this project can't be submitted to Store.".to_string(),
             )
         };
         let id = self.inbox.post(RequestKind::Approval, &title, &detail, Vec::new(), false, None)?;

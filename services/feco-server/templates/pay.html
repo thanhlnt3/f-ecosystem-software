@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ i18n.t("pay.title") }}{% endblock %}
 {% block content %}
-<p><a href="{{ back }}">← {{ order_code }}</a></p>
+<ol class="crumbs"><li><a href="{{ back }}">← {{ order_code }}</a></li><li aria-current="page">{{ i18n.t("pay.title") }}</li></ol>
 <h1>{{ i18n.t("pay.title") }}</h1>
 {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
 <div class="facts">
   <span class="muted">{{ i18n.t("pay.order") }}</span><span>{{ order_code }} · {{ order_title }}</span>
   <span class="muted">{{ i18n.t("pay.for") }}</span><span id="pay-what">{{ what }}</span>
-  <span class="muted">{{ i18n.t("pay.amount") }}</span><strong id="pay-amount">{{ amount }}</strong>
 </div>
+<div class="co-amount"><span>{{ i18n.t("pay.amount") }}</span><strong id="pay-amount">{{ amount }}</strong></div>
 {% if paid %}
 <div class="msg success" id="pay-done">{{ i18n.t("pay.already_paid") }}</div>
 {% else if !payable %}
@@ -16,14 +16,17 @@
 {% else if !gateway_ready %}
 <div class="msg error">{{ i18n.t("pay.unavailable") }}</div>
 {% else %}
-<form method="post" action="/payments/{{ request }}/pay" id="pay-form">
+<form method="post" action="/payments/{{ request }}/pay" id="pay-form" class="pay-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label>{{ i18n.t("pay.method") }}</label>
+  <fieldset style="border:0;padding:0;margin:16px 0 0">
+  <legend class="tile-label">{{ i18n.t("pay.method") }}</legend>
+  <div class="tiles">
   {% for m in methods %}
-  <div><input type="radio" name="method" value="{{ m.code }}" id="m-{{ m.code }}" required{% if loop.first %} checked{% endif %}>
-    <label for="m-{{ m.code }}" style="display:inline;font-weight:400">{{ m.label }}</label></div>
+  <label class="tile" for="m-{{ m.code }}"><input type="radio" name="method" value="{{ m.code }}" id="m-{{ m.code }}" required{% if loop.first %} checked{% endif %}><span class="tile__box"><span>{{ m.label }}</span><span class="tile__mark" aria-hidden="true"></span></span></label>
   {% endfor %}
-  <p class="muted">{{ i18n.t("pay.gateway_note") }} {{ minutes }} {{ i18n.t("pay.minutes") }}.</p>
+  </div>
+  </fieldset>
+  <p class="note" style="margin-top:16px">{{ i18n.t("pay.gateway_note") }} {{ minutes }} {{ i18n.t("pay.minutes") }}.</p>
   <button type="submit">{{ i18n.t("pay.continue") }} {{ amount }}</button>
 </form>
 {% endif %}

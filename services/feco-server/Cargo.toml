@@ -18,7 +18,7 @@ path = "src/main.rs"
 feco-core.workspace = true
 feco-config.workspace = true
 axum = { workspace = true, features = ["multipart"] }
-tokio = { workspace = true, features = ["time", "fs", "io-util", "sync"] }
+tokio = { workspace = true, features = ["time", "fs", "io-util", "sync", "process"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -43,6 +43,7 @@ aes-gcm = "0.11.1"
 feco-manifest = { path = "../../crates/feco-manifest" }
 feco-codescan = { path = "../../crates/feco-codescan" }
 feco-tuf = { path = "../../crates/feco-tuf" }
+feco-storage = { path = "../../crates/feco-storage" }
 semver = "1.0.28"
 futures-util = "0.3"
 jiff = "0.2"

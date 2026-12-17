@@ -171,6 +171,18 @@ pub struct Launcher {
     distribution_error: Option<&'static str>,
 }
 
+/// Kết quả một lần chuyển app về bản quản trị chỉ định.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Downgrade {
+    pub app: String,
+    pub title: String,
+    pub version: String,
+    /// Dùng lại bản trên máy, không tải.
+    pub reused: bool,
+    /// Lần đầu chuyển về bản này: báo người dùng.
+    pub notify: bool,
+}
+
 impl Launcher {
     pub fn open(
         paths: Paths,
@@ -379,6 +391,18 @@ impl Launcher {
         self.save()
     }
 
+    /// Phần mềm sắp ra mắt máy chủ đang giới thiệu (thay đổi launcher-store-sync).
+    pub fn set_upcoming(
+        &mut self,
+        apps: Vec<crate::auth::UpcomingApp>,
+    ) -> Result<(), LauncherError> {
+        if self.state.upcoming == apps {
+            return Ok(());
+        }
+        self.state.upcoming = apps;
+        self.save()
+    }
+
     pub fn revocation(&self, target: &str) -> Option<&Revocation> {
         self.state
             .revocations
@@ -420,6 +444,123 @@ impl Launcher {
             None => self.state.rollout.remove(app),
         };
         self.save()
+    }
+
+    /// Máy chủ báo bản đang cài của `app` đã bị quản trị rút (`rollback: true`): ghi phiên bản đích
+    /// để chuyển về ở lần kiểm tra cập nhật kế tiếp; `None` thì bỏ ghi (thay đổi
+    /// repo-linked-submission, spec launcher "Quay về phiên bản do quản trị chỉ định").
+    pub fn set_rollback(&mut self, app: &str, target: Option<String>) -> Result<(), LauncherError> {
+        if self.state.rollback.get(app) == target.as_ref() {
+            return Ok(());
+        }
+        match target {
+            Some(v) => self.state.rollback.insert(app.to_owned(), v),
+            None => self.state.rollback.remove(app),
+        };
+        self.save()
+    }
+
+    /// Bản đích đã ký mà `app` phải chuyển về: chỉ khi máy chủ đã báo `rollback` và bản đích nhỏ
+    /// hơn bản đang cài. Không bao giờ hạ phiên bản vì lý do khác.
+    pub fn downgrade_for(&self, app: &str) -> Option<&CatalogEntry> {
+        let target = self.state.rollback.get(app)?;
+        let current = &self.state.apps.get(app)?.current;
+        if compare(target, &current.version) != Ordering::Less {
+            return None;
+        }
+        self.state
+            .catalog
+            .iter()
+            .find(|e| e.app == app && &e.version == target)
+    }
+
+    /// Chuyển `app` về bản đích quản trị chỉ định: dùng lại bản trước trên máy nếu đúng bản đó và
+    /// còn tệp, nếu không thì tải và xác minh qua TUF như cài thường (nguyên tử: lỗi thì bản đang
+    /// cài vẫn mở được, lần kiểm tra sau thử lại). Dữ liệu cục bộ của app giữ nguyên.
+    pub async fn downgrade(
+        &mut self,
+        app: &str,
+        now: Timestamp,
+    ) -> Result<Downgrade, LauncherError> {
+        let entry = self
+            .downgrade_for(app)
+            .cloned()
+            .ok_or_else(|| LauncherError::Other(format!("{app} không có bản cần chuyển về")))?;
+        let installed = self
+            .state
+            .apps
+            .get(app)
+            .cloned()
+            .ok_or_else(|| LauncherError::NotInstalled(app.to_owned()))?;
+        let from = installed.current.version.clone();
+        let reused = installed.previous.as_ref().is_some_and(|p| {
+            p.version == entry.version
+                && self.paths.version(app, &p.version).join(&p.entry).is_file()
+        });
+        if reused {
+            self.rollback(app)?;
+        } else {
+            self.install(&entry, now).await?;
+        }
+        self.state.rollback.remove(app);
+        let notify = self
+            .state
+            .downgrade_notices
+            .insert(format!("{app}@{}", entry.version));
+        self.save()?;
+        self.events.record(
+            "downgraded",
+            json!({ "app": app, "from": from, "to": entry.version, "reused": reused }),
+        );
+        Ok(Downgrade {
+            app: app.to_owned(),
+            title: entry.title.clone(),
+            version: entry.version.clone(),
+            reused,
+            notify,
+        })
+    }
+
+    /// Chuyển mọi app có bản đích quản trị chỉ định, trừ app đang chạy (`running`): chúng được
+    /// chuyển sau khi đóng. Không phụ thuộc tự động cập nhật.
+    pub async fn downgrade_all(
+        &mut self,
+        now: Timestamp,
+        running: &std::collections::BTreeSet<String>,
+    ) -> Vec<(String, Result<Downgrade, LauncherError>)> {
+        // Đã ở bản đích (hoặc nhỏ hơn): không còn gì để làm.
+        let done: Vec<String> = self
+            .state
+            .rollback
+            .iter()
+            .filter(|(app, target)| {
+                self.state
+                    .apps
+                    .get(*app)
+                    .is_none_or(|a| compare(target, &a.current.version) != Ordering::Less)
+            })
+            .map(|(app, _)| app.clone())
+            .collect();
+        if !done.is_empty() {
+            for app in &done {
+                self.state.rollback.remove(app);
+            }
+            let _ = self.save();
+        }
+        let apps: Vec<String> = self
+            .state
+            .rollback
+            .keys()
+            .filter(|app| !running.contains(*app))
+            .filter(|app| self.downgrade_for(app).is_some())
+            .cloned()
+            .collect();
+        let mut out = Vec::new();
+        for app in apps {
+            let result = self.downgrade(&app, now).await;
+            out.push((app, result));
+        }
+        out
     }
 
     /// Các app đã cài cùng phiên bản hiện tại.
@@ -598,10 +739,19 @@ impl Launcher {
         );
         tokio::task::spawn_blocking(move || {
             extract_zip(&archive, &dest)?;
-            if !dest.join(&program).is_file() {
+            let path = dest.join(&program);
+            if !path.is_file() {
                 return Err(LauncherError::InvalidPackage(format!(
                     "gói không có file chạy {program}"
                 )));
+            }
+            // Zip tạo trên Windows không mang quyền Unix: tệp chạy chính vẫn phải chạy được
+            // (linux-app-packages). Không cấp quyền ghi cho nhóm hay người khác.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
+                    .map_err(io(&path))?;
             }
             Ok(())
         })

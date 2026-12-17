@@ -37,7 +37,7 @@ Launcher bỏ qua `web_url` không hợp lệ: app đó không mở được và
 
 **Đăng nhập.** App web là client OAuth phía máy chủ: `token_endpoint_auth_method = client_secret_basic`, `subject_type = pairwise`, luồng authorization code + PKCE, chuyển hướng về backend của app. Người dùng đã đăng nhập V-Eco trong trình duyệt (launcher đăng nhập qua trình duyệt mặc định) thì Hydra không hỏi lại mật khẩu, chỉ hỏi đồng ý chia sẻ dữ liệu lần đầu.
 
-**V-Store** (máy chủ):
+**Store** (máy chủ):
 - `catalog_apps.web_url` (migration `0017_web_apps.sql`, cột mới; không sửa migration cũ).
 - `Listing::web_url`. Trang app: nút "Mở ứng dụng web" (`rel="noopener"`), dòng nền tảng ghi "Web".
 - Bộ lọc nền tảng `os=windows` (hoặc `macos`, `linux`) vẫn hiện app có phiên bản nền tảng `web`.
@@ -82,5 +82,5 @@ Mã của ThesisAI không được chép vào repo V-Eco, chỉ có bản vá. B
 - Thanh bên: unit test `sidebar_width`, `badge_text`, prefs cũ không có trường mới; chạy thử hai chế độ trên Windows.
 - `veco-tuf`: test `web_url` được ký cùng target; địa chỉ `http://` lạ, `javascript:`, có `user:pass@` bị từ chối.
 - Launcher: unit test catalog nhận target `web` trên mọi nền tảng và ưu tiên gói desktop; `prepare_launch` của app web trả địa chỉ, không cần tệp chạy.
-- Máy chủ: E2E app web trên V-Store (trang app, bộ lọc nền tảng, trang "Ứng dụng của tôi") và luồng OIDC của client phía máy chủ kiểu ThesisAI (secret, PKCE, email qua `/v1/me`, sai secret bị từ chối, chuyển hướng lạ bị chặn).
+- Máy chủ: E2E app web trên Store (trang app, bộ lọc nền tảng, trang "Ứng dụng của tôi") và luồng OIDC của client phía máy chủ kiểu ThesisAI (secret, PKCE, email qua `/v1/me`, sai secret bị từ chối, chuyển hướng lạ bị chặn).
 - Bản vá ThesisAI: `python -m py_compile` các tệp Python; chạy thật cần thư viện của ThesisAI (QUESTIONS.md).

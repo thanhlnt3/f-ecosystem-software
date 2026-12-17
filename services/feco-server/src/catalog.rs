@@ -1,4 +1,4 @@
-//! Dữ liệu danh mục V-Store (spec app-catalog).
+//! Dữ liệu danh mục Store (spec app-catalog).
 //!
 //! - Chỉ hiện app ở trạng thái `listed` có ít nhất một phiên bản `released` (đã qua kiểm duyệt).
 //! - Tìm theo tên, mô tả, nhà phát triển, không phân biệt dấu tiếng Việt và hoa thường
@@ -486,6 +486,19 @@ pub async fn release_version(
     app: &str,
     v: &VersionInput,
 ) -> sqlx::Result<()> {
+    let mut conn = db.acquire().await?;
+    release_version_in(&mut conn, app, v).await?;
+    cache.clear();
+    Ok(())
+}
+
+/// Như [`release_version`] nhưng trong một giao dịch có sẵn (hàng đợi ký, thay đổi
+/// blob-storage-for-distribution); người gọi xóa bộ nhớ đệm sau khi commit.
+pub async fn release_version_in(
+    conn: &mut sqlx::PgConnection,
+    app: &str,
+    v: &VersionInput,
+) -> sqlx::Result<()> {
     sqlx::query(
         "INSERT INTO catalog_versions (app_id, version, platform, size_bytes, tuf_target, changelog)
          VALUES ($1, $2, $3, $4, $5, $6)
@@ -498,9 +511,8 @@ pub async fn release_version(
     .bind(v.size_bytes as i64)
     .bind(&v.tuf_target)
     .bind(&v.changelog)
-    .execute(db)
+    .execute(&mut *conn)
     .await?;
-    cache.clear();
     Ok(())
 }
 
@@ -583,7 +595,7 @@ pub async fn record_install(
 ) -> sqlx::Result<bool> {
     let n = sqlx::query(
         "INSERT INTO catalog_installs (subject, app_id, version)
-         SELECT $1, id, $3 FROM catalog_apps WHERE id = $2
+         SELECT $1, id, $3 FROM catalog_apps WHERE id = $2 AND status <> 'upcoming'
          ON CONFLICT (subject, app_id) DO UPDATE SET version = COALESCE($3, catalog_installs.version)",
     )
     .bind(subject)

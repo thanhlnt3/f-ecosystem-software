@@ -3,10 +3,11 @@
 //! - `POST {base}/v1/querybatch`, mỗi lô 500 thư viện; mỗi truy vấn chỉ gồm hệ sinh thái, tên và
 //!   phiên bản.
 //! - Mỗi mã lỗ hổng: `GET {base}/v1/vulns/{id}` (có bộ nhớ đệm) để lấy mức nghiêm trọng từ
-//!   `database_specific.severity`, hoặc tính điểm CVSS v3 từ vector.
+//!   `database_specific.severity`, rồi `affected[].database_specific`/`ecosystem_specific`, cuối
+//!   cùng tính điểm CVSS v3 từ vector.
 //! - CRITICAL thành phát hiện `critical`, HIGH thành `high`; MODERATE, LOW và không rõ thành
 //!   `medium` (thay đổi osv-critical-severity). Duyệt app vẫn không tự từ chối vì lỗ hổng thư viện
-//!   (`veco-server` `source_scan::decide`).
+//!   (`veco-server` `source_scan::decide`). Lỗ hổng đã rút (`withdrawn`) bị bỏ qua.
 
 use std::{
     collections::{BTreeMap, HashMap},

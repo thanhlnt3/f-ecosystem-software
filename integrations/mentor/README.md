@@ -13,7 +13,7 @@ Trong V-Eco, Mentor có cả **app web** và **app desktop**, ở hai phiên b�
 | App web | 0.2.2 (`MENTOR_COMMIT`) | Mentor gốc áp bản vá của repo Mentor-VEco (`E:\F-Eco\Mentor-VEco`) | Tài khoản V-Eco (OIDC), giữ cả mật khẩu Mentor |
 | App desktop Windows | 0.2.4 (`DESKTOP_PACKAGE`) | Gói tự chứa do tác giả dựng, V-Eco ghim mã băm | Tài khoản Mentor tạo ngay trên máy; **chưa** đăng nhập bằng V-Eco |
 
-- V-Store có trang Mentor với nút "Mở ứng dụng web".
+- Store có trang Mentor với nút "Mở ứng dụng web".
 - VietLauncher trên Windows cài và mở app desktop `Mentor.exe`. Trên máy khác, và trên VietLauncher di động, Mentor là app web.
 
 Thư mục này chỉ có commit ghim, cấu hình quét, script lấy gói và ghi chép; không có mã hay bản vá Mentor (NOTICE.md). Bản vá đăng nhập V-Eco (`mentor-gateway.patch`, `mentor-app.patch`), `tauri.feco.conf.json` và `build-desktop.sh` nằm ở repo riêng **Mentor-VEco** (`E:\F-Eco\Mentor-VEco`, tách ngày 16/12/2026, thay đổi OpenSpec `subapp-code-independence`); README của repo đó có cách áp bản vá, luồng đăng nhập, vai trò giáo viên và kiểm thử.
@@ -43,7 +43,7 @@ Thư mục này chỉ có commit ghim, cấu hình quét, script lấy gói và 
    - tạo client OAuth phía máy chủ (scope `openid profile`, chuyển hướng `http://localhost:8100/api/auth/feco/callback`). Client ID và secret lưu trong `.dev/mentor-client-id` và `.dev/mentor-client-secret` (không commit);
    - ký target `web` của Mentor, `web_url` là `http://localhost:8100/api/auth/feco/login?return=http://localhost:5173`;
    - có `MENTOR_DESKTOP_ZIP` (gói `mentor-<phiên bản>-windows-x64.zip`, lấy bằng `fetch-desktop.sh`) thì ký thêm target `windows-x64`, với phiên bản `MENTOR_DESKTOP_VERSION` (mặc định bằng bản web). `MENTOR_SKIP_WEB=1` chỉ đăng bản desktop;
-   - ghi mục V-Store kèm logo;
+   - ghi mục Store kèm logo;
    - in các biến cần đặt cho gateway Mentor.
 3. Chạy gateway và app web Mentor (Mentor gốc đã áp bản vá Mentor-VEco) với các biến script in ra, theo README của Mentor-VEco, mục "Chạy cùng V-Eco dev".
 4. Trong VietLauncher: Cửa hàng → Mentor → Thêm → Mở. Hoặc mở http://localhost:5173 rồi bấm "Đăng nhập bằng V-Eco".

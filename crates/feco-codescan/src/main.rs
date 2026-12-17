@@ -6,8 +6,8 @@
 //! ```
 //!
 //! Mã thoát: 0 khi không có phát hiện từ ngưỡng `--fail-on` (mặc định `critical`) trở lên, 2 khi
-//! có, 1 khi lỗi. Đây là nơi duy nhất gửi dữ liệu ra ngoài: tải zip của GitHub (chỉ gửi tên repo
-//! và commit) và tra OSV.dev (chỉ gửi hệ sinh thái, tên và phiên bản thư viện).
+//! có, 1 khi lỗi. Lệnh chỉ gửi dữ liệu ra ngoài ở hai chỗ: tải zip của GitHub (chỉ gửi chủ repo,
+//! tên repo và commit) và tra OSV.dev (chỉ gửi hệ sinh thái, tên và phiên bản thư viện).
 //!
 //! Biến môi trường: `FECO_OSV_URL` (mặc định <https://api.osv.dev>), `FECO_OSV=off`,
 //! `FECO_CODESCAN_GITHUB_URL` (mặc định <https://codeload.github.com>, đổi được để kiểm thử).

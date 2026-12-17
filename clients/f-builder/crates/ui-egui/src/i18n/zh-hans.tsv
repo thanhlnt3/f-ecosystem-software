@@ -1470,5 +1470,5 @@ Installing packages	安装软件包
 Network commands	网络命令
 Running the app	运行应用
 Installing packages, network commands and running the app ask first, even in Auto mode, unless you allow them here.	安装软件包、网络命令和运行应用都会先询问，即使在自动模式下也是如此，除非你在这里允许。
-Submit to V-Store	提交到 V-Store
+Submit to Store	提交到 Store
 Ask V-Eco to build it	请 V-Eco 代为构建

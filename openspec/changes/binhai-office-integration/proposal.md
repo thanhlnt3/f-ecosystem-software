@@ -18,7 +18,7 @@ BinhAI Office là web app tĩnh (React, Vite, three.js), chạy hoàn toàn tron
 - **CI**:
   - job `binhai-office` dựng và kiểm `dist`;
   - `scripts/scan-integrations-all.sh` thêm BinhAI Office, nên job `integration-scan` và workflow hằng tuần quét lại.
-- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (địa chỉ `http://localhost:5180/`) vào kho TUF và ghi danh mục V-Store.
+- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (địa chỉ `http://localhost:5180/`) vào kho TUF và ghi danh mục Store.
 
 ## Capabilities
 

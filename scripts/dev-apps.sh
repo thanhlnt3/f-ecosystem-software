@@ -53,7 +53,7 @@ zip_dir() {
 }
 
 # JSON an toàn cho một chuỗi.
-json_str() { "$PY" -I -c 'import json,sys; print(json.dumps(sys.argv[1], ensure_ascii=False))' "$1"; }
+json_str() { "$PY" -X utf8 -I -c 'import json,sys; print(json.dumps(sys.argv[1], ensure_ascii=False))' "$1"; }
 
 # Nội dung trang chi tiết của app sắp phát hành (đặt trước khi gọi publish_app). WEB_URL khác rỗng
 # thì app là app web: target nền tảng `web`, launcher mở địa chỉ này bằng trình duyệt.
@@ -111,7 +111,7 @@ publish_app() {
   catalog_entry
 }
 
-# Ghi app và phiên bản vào danh mục V-Store (dùng biến cục bộ của publish_app).
+# Ghi app và phiên bản vào danh mục Store (dùng biến cục bộ của publish_app).
 catalog_entry() {
   local json="$DEV/catalog-$id.json" extra=""
   # Trường tùy chọn dựng trước: trong heredoc, dấu nháy bên trong ${VAR:+...} bị bash bỏ đi.
@@ -207,7 +207,7 @@ binhai() {
   local pkg="$EXT/pkg/$id"
   rm -rf "$pkg"
   mkdir -p "$pkg"
-  "$PY" -I -c 'import json,sys; json.dump({"name": sys.argv[1], "url": sys.argv[2]}, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)' \
+  "$PY" -X utf8 -I -c 'import json,sys; json.dump({"name": sys.argv[1], "url": sys.argv[2]}, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)' \
     "$name" "$front" "$pkg/webapp.json"
   printf 'BinhAI Office: https://github.com/binhtran89/Demo_CraftAnything\nGói này chỉ chứa thông tin app web; ứng dụng chạy trong trình duyệt.\n' > "$pkg/NOTICE.txt"
   WEB_URL="$front"
@@ -419,7 +419,7 @@ mentor() {
   local front="${MENTOR_WEB:-http://localhost:5173}" back="${MENTOR_API:-http://localhost:8100}"
   local secret_file="$DEV/mentor-client-secret" id_file="$DEV/mentor-client-id" client
   # Client phía máy chủ: secret do script tạo, chỉ lưu trong .dev/ (không commit).
-  [[ -s "$secret_file" ]] || "$PY" -I -c 'import secrets; print(secrets.token_urlsafe(32))' > "$secret_file"
+  [[ -s "$secret_file" ]] || "$PY" -X utf8 -I -c 'import secrets; print(secrets.token_urlsafe(32))' > "$secret_file"
   client="$(cat "$id_file" 2>/dev/null || true)"
   if [[ -z "$client" ]] || ! curl -sf -o /dev/null "$HYDRA_ADMIN/admin/clients/$client"; then
     create_client "{\"client_name\":\"Mentor\",\"client_secret\":$(json_str "$(cat "$secret_file" | tr -d '\r\n')"),
@@ -448,7 +448,7 @@ mentor() {
     [[ -f "$MENTOR_DESKTOP_ZIP" ]] || { echo "không thấy $MENTOR_DESKTOP_ZIP" >&2; exit 1; }
     rm -rf "$pkg"
     mkdir -p "$pkg"
-    "$PY" -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$MENTOR_DESKTOP_ZIP" "$pkg"
+    "$PY" -X utf8 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$MENTOR_DESKTOP_ZIP" "$pkg"
     [[ -f "$pkg/Mentor.exe" ]] || { echo "gói desktop thiếu Mentor.exe" >&2; exit 1; }
     WEB_URL=""
     local web_notes="$NOTES"
@@ -464,7 +464,7 @@ mentor() {
   rm -rf "$pkg"
   mkdir -p "$pkg"
   WEB_URL="$back/api/auth/feco/login?return=$front"
-  "$PY" -I -c 'import json,sys; json.dump({"name": sys.argv[1], "url": sys.argv[2]}, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)' \
+  "$PY" -X utf8 -I -c 'import json,sys; json.dump({"name": sys.argv[1], "url": sys.argv[2]}, open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)' \
     "$name" "$WEB_URL" "$pkg/webapp.json"
   printf 'Mentor: %s\nGói này chỉ chứa thông tin app web; ứng dụng chạy trong trình duyệt.\n' "$source" > "$pkg/NOTICE.txt"
   publish_app "$id" "$name" "$version" "$pkg" "webapp.json" "" "$summary" education "katD2707" \

@@ -33,6 +33,7 @@ use crate::{
     connected::{current_subject, format_time},
     csrf,
     i18n::Lang,
+    kratos::Whoami,
     listing::{self, Item, ListQuery as AdminListQuery, Toolbar},
     views::Msg,
     wallet_web::{form, get, render, see_other},
@@ -54,17 +55,21 @@ pub fn remember_viewer(subject: Uuid) {
 /// Chỗ trong `base.html` được thay bằng số tin chưa đọc.
 const MARKER: &[u8] = b"<!--feco-unread-->";
 
-/// Thêm số tin chưa đọc vào mục "Tin nhắn" của trang HTML khi người xem đã đăng nhập.
+/// Trang HTML của người đã đăng nhập: bật phần header cần đăng nhập và thêm số tin chưa
+/// đọc vào mục "Tin nhắn".
 pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: Next) -> Response {
+    let cookie = req
+        .headers()
+        .get(header::COOKIE)
+        .and_then(|v| v.to_str().ok())
+        .filter(|c| c.contains("ory_kratos_session="))
+        .map(str::to_owned);
     let (res, viewer) = VIEWER
         .scope(Cell::new(None), async move {
             let res = next.run(req).await;
             (res, VIEWER.with(Cell::get))
         })
         .await;
-    let Some(subject) = viewer else {
-        return res;
-    };
     let is_html = res
         .headers()
         .get(header::CONTENT_TYPE)
@@ -73,10 +78,20 @@ pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: N
     if !is_html {
         return res;
     }
-    let n = chat::unread_total(&state.db, subject).await.unwrap_or(0);
-    if n <= 0 {
+    // Trang công khai (cửa hàng, tài liệu...) không đọc phiên; hỏi Kratos khi trình duyệt có
+    // cookie phiên để header vẫn hiện phần của người đã đăng nhập.
+    let viewer = match (viewer, cookie) {
+        (Some(s), _) => Some(s),
+        (None, Some(c)) => match state.kratos.whoami(Some(&c)).await {
+            Ok(Whoami::Session(s)) => s["identity"]["id"].as_str().and_then(|id| id.parse().ok()),
+            _ => None,
+        },
+        (None, None) => None,
+    };
+    let Some(subject) = viewer else {
         return res;
-    }
+    };
+    let n = chat::unread_total(&state.db, subject).await.unwrap_or(0);
     let (mut parts, body) = res.into_parts();
     let bytes = match axum::body::to_bytes(body, 16 * 1024 * 1024).await {
         Ok(b) => b,
@@ -85,20 +100,45 @@ pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: N
             return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         }
     };
-    let out = match bytes.windows(MARKER.len()).position(|w| w == MARKER) {
-        Some(i) => {
-            let mut out = Vec::with_capacity(bytes.len() + 64);
-            out.extend_from_slice(&bytes[..i]);
-            out.extend_from_slice(
-                format!(" <span class=\"badge brand\" id=\"nav-unread\">{n}</span>").as_bytes(),
-            );
-            out.extend_from_slice(&bytes[i + MARKER.len()..]);
-            Bytes::from(out)
-        }
-        None => bytes,
-    };
+    let out = Bytes::from(mark_signed_in(&bytes, n));
     parts.headers.remove(header::CONTENT_LENGTH);
     Response::from_parts(parts, Body::from(out))
+}
+
+/// Dấu trong `base.html` cho biết người xem chưa đăng nhập; đổi thành `MEMBER` khi đã đăng nhập.
+const GUEST: &[u8] = b"data-feco-auth=\"guest\"";
+const MEMBER: &[u8] = b"data-feco-auth=\"member\"";
+
+/// Đánh dấu trang là của người đã đăng nhập và gắn số tin chưa đọc (nếu có).
+fn mark_signed_in(page: &[u8], unread: i64) -> Vec<u8> {
+    let page = replace_first(page, GUEST, MEMBER);
+    if unread <= 0 {
+        return page;
+    }
+    let badge = format!(" <span class=\"badge brand\" id=\"nav-unread\">{unread}</span>");
+    replace_first(&page, MARKER, badge.as_bytes())
+}
+
+fn replace_first(page: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
+    match page.windows(from.len()).position(|w| w == from) {
+        Some(i) => [&page[..i], to, &page[i + from.len()..]].concat(),
+        None => page.to_vec(),
+    }
+}
+
+#[cfg(test)]
+mod nav_tests {
+    use super::mark_signed_in;
+
+    #[test]
+    fn signed_in_page_shows_member_header_and_unread() {
+        let page = b"<body data-feco-auth=\"guest\"><a>Tin<!--feco-unread--></a>";
+        let out = String::from_utf8(mark_signed_in(page, 3)).unwrap();
+        assert!(out.contains(r#"data-feco-auth="member""#));
+        assert!(out.contains(r#"<span class="badge brand" id="nav-unread">3</span>"#));
+        let none = String::from_utf8(mark_signed_in(page, 0)).unwrap();
+        assert!(none.contains(r#"data-feco-auth="member""#) && !none.contains("nav-unread"));
+    }
 }
 
 // ---------- Hiển thị tin ----------
@@ -655,7 +695,10 @@ pub async fn download(
         chat::for_participant(&state.db, id, subject).await?;
         let a = chat::attachment(&state.db, id, att).await?;
         chat::downloadable(&a)?;
-        let bytes = tokio::fs::read(&a.path).await?;
+        let bytes = crate::storage::Stored::new(crate::storage::files_store(&state), &a.path)
+            .read()
+            .await?
+            .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::NotFound))?;
         Ok::<_, ChatError>((a, bytes))
     }
     .await;

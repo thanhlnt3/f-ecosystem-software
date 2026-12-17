@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VietSoft">
+  <!-- C · "Block V": two solid blocks with the site's hard offset shadow -->
+  <g fill="#1E1B4B" transform="translate(3 3)">
+    <path d="M6 8h13l15 46h-11z"/><path d="M45 8h13L41 54H30z"/>
+  </g>
+  <g stroke="#1E1B4B" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M6 8h13l15 46h-11z" fill="#4F46E5"/>
+    <path d="M45 8h13L41 54H30z" fill="#FBBF24"/>
+  </g>
+</svg>

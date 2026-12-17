@@ -46,7 +46,7 @@ Khi có nguồn tham khảo, VietBuilder SHALL mặc định chỉ dùng những
 
 #### Scenario: Nộp kết quả từ chế độ đọc sâu
 - **GIVEN** dự án có lượt chạy ở chế độ đọc sâu
-- **WHEN** người dùng chọn Nộp lên V-Store
+- **WHEN** người dùng chọn Nộp lên Store
 - **THEN** VietBuilder chặn và giải thích rằng kết quả từ chế độ đọc sâu chỉ dùng riêng
 
 ### Requirement: Không sao chép thương hiệu và tài sản
@@ -74,7 +74,7 @@ Coding agent SHALL chỉ ghi file trong thư mục dự án. Việc cài thư vi
 Khi dự án ở trạng thái Sẵn sàng, người dùng SHALL chạy thử app ngay trong VietBuilder, và tạo được `f-app.toml` cùng gói cài đặt để nộp qua cổng nhà phát triển. Nộp lên danh mục MUST đi qua đủ quy trình của capability `app-review`.
 
 #### Scenario: Nộp app tự xây
-- **WHEN** người dùng là nhà phát triển chọn Nộp lên V-Store cho một dự án đã Sẵn sàng
+- **WHEN** người dùng là nhà phát triển chọn Nộp lên Store cho một dự án đã Sẵn sàng
 - **THEN** VietBuilder tạo manifest nháp để người dùng xem lại, rồi nộp phiên bản ở trạng thái "Chờ duyệt"
 
 ### Requirement: Chuyển thành đơn xây app theo yêu cầu

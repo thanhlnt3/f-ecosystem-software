@@ -9,7 +9,7 @@ CREATE TABLE conversations (
   customer UUID NOT NULL,           -- người bắt đầu (trực tiếp) hoặc khách hàng của dự án
   developer UUID NOT NULL,          -- nhà phát triển (trực tiếp) hoặc bên nhận dự án
   project_id UUID UNIQUE REFERENCES projects(id) ON DELETE CASCADE,  -- chỉ loại project
-  app_id TEXT,                      -- app trong V-Store mà khách hàng bấm "Nhắn nhà phát triển" (ngữ cảnh)
+  app_id TEXT,                      -- app trong Store mà khách hàng bấm "Nhắn nhà phát triển" (ngữ cảnh)
   blocked_at TIMESTAMPTZ,           -- nhà phát triển chặn (chỉ loại direct)
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   last_message_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -53,7 +53,7 @@ CREATE TABLE chat_reports (
   - `customer_read` và `developer_read` đặt bằng tin cuối, để tin cũ không thành "chưa đọc".
 
   Bảng `project_messages` giữ lại, nhưng không ghi thêm.
-- **Ai là "nhà phát triển" trong hội thoại trực tiếp**: người có vai trò `developer` hoặc `dev_company` (`can_take_projects`), hoặc chủ (owner đang hoạt động) của tài khoản nhà phát triển sở hữu app trong V-Store.
+- **Ai là "nhà phát triển" trong hội thoại trực tiếp**: người có vai trò `developer` hoặc `dev_company` (`can_take_projects`), hoặc chủ (owner đang hoạt động) của tài khoản nhà phát triển sở hữu app trong Store.
 - **Ai bắt đầu hội thoại**: người dùng đăng nhập, email đã xác minh. Người bắt đầu là phía `customer`. Không nhắn cho chính mình.
 
 ## C2. Quy tắc
@@ -130,7 +130,7 @@ Message = {"id": 42, "side": "customer|developer|admin|system", "mine": true, "b
   - Phía nhà phát triển có nút "Chặn" và "Bỏ chặn" (`POST /messages/{id}/block`, `/unblock`).
   - Có nút "Báo cáo" (`POST /messages/{id}/report`).
   - Tệp đính kèm tải qua `GET /messages/{id}/files/{att}`.
-- **`POST /messages/start`** (`developer` hoặc `app_id`): tạo hoặc mở hội thoại trực tiếp. Nút "Nhắn nhà phát triển" ở trang app V-Store và ở danh sách nhà phát triển trong Dự án.
+- **`POST /messages/start`** (`developer` hoặc `app_id`): tạo hoặc mở hội thoại trực tiếp. Nút "Nhắn nhà phát triển" ở trang app Store và ở danh sách nhà phát triển trong Dự án.
 - **Trang dự án**: luồng tin thay bằng hội thoại dự án, dùng cùng mẫu.
 - **Thanh trên cùng**: mục "Tin nhắn" kèm số chưa đọc.
 - **Quản trị**: `/admin/chat-reports` (support) xem báo cáo, mở hội thoại bị báo cáo ở chế độ chỉ đọc, đánh dấu đã xử lý.

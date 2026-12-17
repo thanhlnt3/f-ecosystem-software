@@ -8,7 +8,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 use axum::http::StatusCode;
@@ -28,6 +28,7 @@ use crate::{
     listing::fold,
     notifications::{self, Category, Note},
     source_scan::MAX_SOURCE_BYTES,
+    storage::{self, LocalCopy, Stored, TempFile},
     store::Db,
     AppState,
 };
@@ -630,15 +631,15 @@ pub struct Draft {
 }
 
 /// Nguồn mã gửi kèm.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub enum Source {
     Git {
         repository: String,
         commit: String,
     },
-    /// Tệp zip đã nhận vào file tạm.
+    /// Tệp zip đã nhận vào file tạm (tự xóa khi bỏ giá trị).
     Upload {
-        path: PathBuf,
+        path: crate::storage::TempFile,
         sha256: String,
         size: u64,
     },
@@ -743,12 +744,22 @@ pub fn parse_git(repository: &str, commit: &str) -> DevResult<(&'static str, Str
     Ok((origin, repo, commit))
 }
 
-fn upload_dir(state: &AppState, id: Uuid) -> PathBuf {
-    state.package_dir.join("integrations").join(id.to_string())
+/// Khóa của zip mã nguồn trong nơi lưu tệp riêng tư ([`storage::files_store`]: Blob khi triển khai,
+/// đĩa ở máy dev).
+fn upload_key(id: Uuid) -> String {
+    format!("integrations/{id}/source.zip")
 }
 
-/// Kiểm tệp zip đã nhận rồi chuyển vào `package_dir/integrations/<id>/source.zip`.
-async fn store_zip(state: &AppState, id: Uuid, path: &Path) -> DevResult<String> {
+/// Xóa zip đã lưu của đề xuất; không xóa được thì chỉ ghi log.
+async fn drop_upload(state: &AppState, id: Uuid) {
+    let stored = Stored::new(storage::files_store(state), &upload_key(id));
+    if let Err(e) = stored.delete().await {
+        tracing::warn!(error = %e, proposal = %id, "không xóa được mã nguồn của đề xuất");
+    }
+}
+
+/// Kiểm tệp zip đã nhận rồi lưu vào nơi lưu tệp riêng tư; trả giá trị cột `storage_path`.
+async fn store_zip(state: &AppState, id: Uuid, path: &Path, sha256: &str) -> DevResult<String> {
     let p = path.to_path_buf();
     let checked = tokio::task::spawn_blocking(move || {
         feco_codescan::archive::validate(&p, feco_codescan::MAX_FILES)
@@ -756,21 +767,15 @@ async fn store_zip(state: &AppState, id: Uuid, path: &Path) -> DevResult<String>
     .await
     .map_err(|e| DevError::Upstream(e.to_string()))?;
     if let Err(e) = checked {
-        let _ = tokio::fs::remove_file(path).await;
         return Err(invalid(
             format!("Mã nguồn phải là tệp zip hợp lệ: {e}"),
             format!("The source code must be a valid zip file: {e}"),
         ));
     }
-    let dir = upload_dir(state, id);
-    tokio::fs::create_dir_all(&dir)
+    storage::save_upload(&storage::files_store(state), &upload_key(id), path, sha256)
         .await
-        .map_err(|e| DevError::Upstream(e.to_string()))?;
-    let dest = dir.join("source.zip");
-    tokio::fs::rename(path, &dest)
-        .await
-        .map_err(|e| DevError::Upstream(e.to_string()))?;
-    Ok(dest.to_string_lossy().into_owned())
+        .map(|stored| stored.raw())
+        .map_err(|e| DevError::Upstream(e.to_string()))
 }
 
 fn not_found() -> DevError {
@@ -812,16 +817,7 @@ pub async fn submit(
     d: &Draft,
     source: Source,
 ) -> DevResult<Uuid> {
-    let cleanup = |s: &Source| {
-        if let Source::Upload { path, .. } = s {
-            let _ = std::fs::remove_file(path);
-        }
-    };
-    let result = submit_inner(state, m, d, &source).await;
-    if result.is_err() {
-        cleanup(&source);
-    }
-    result
+    submit_inner(state, m, d, &source).await
 }
 
 async fn submit_inner(
@@ -856,7 +852,7 @@ async fn submit_inner(
             (o, Some(r), Some(c), None, None, None)
         }
         Source::Upload { path, sha256, size } => {
-            let dest = store_zip(state, id, path).await?;
+            let dest = store_zip(state, id, path, sha256).await?;
             (
                 "upload",
                 None,
@@ -900,7 +896,7 @@ async fn submit_inner(
     .execute(&state.db)
     .await;
     if let Err(e) = inserted {
-        let _ = tokio::fs::remove_dir_all(upload_dir(state, id)).await;
+        drop_upload(state, id).await;
         return Err(open_app_conflict(e));
     }
     event(&state.db, id, &m.email, "submitted", None, false).await?;
@@ -924,13 +920,7 @@ pub async fn resubmit(
     d: &Draft,
     source: Source,
 ) -> DevResult<()> {
-    let result = resubmit_inner(state, m, id, d, &source).await;
-    if result.is_err() {
-        if let Source::Upload { path, .. } = &source {
-            let _ = tokio::fs::remove_file(path).await;
-        }
-    }
-    result
+    resubmit_inner(state, m, id, d, &source).await
 }
 
 async fn resubmit_inner(
@@ -961,7 +951,7 @@ async fn resubmit_inner(
             (o.to_owned(), Some(r), Some(c), None, None, None)
         }
         Source::Upload { path, sha256, size } => {
-            let dest = store_zip(state, id, path).await?;
+            let dest = store_zip(state, id, path, sha256).await?;
             (
                 "upload".to_owned(),
                 None,
@@ -1017,7 +1007,7 @@ async fn resubmit_inner(
     }
     // Đổi từ zip sang repo: xóa tệp zip cũ.
     if storage.is_none() {
-        let _ = tokio::fs::remove_dir_all(upload_dir(state, id)).await;
+        drop_upload(state, id).await;
     }
     event(&state.db, id, &m.email, "resubmitted", None, false).await?;
     Ok(())
@@ -1058,14 +1048,16 @@ enum Scanned {
 }
 
 async fn fetch_and_scan(state: &AppState, p: &Proposal) -> Scanned {
-    let mut fetched: Option<PathBuf> = None;
+    let mut fetched: Option<TempFile> = None;
+    let mut local: Option<LocalCopy> = None;
     let zip = match (p.origin.as_str(), &p.repository, &p.commit) {
         (origin @ ("github" | "gitlab"), Some(repository), Some(commit)) => {
-            let dir = state.package_dir.join(".incoming");
+            let dir = storage::temp_dir(state);
             if let Err(e) = tokio::fs::create_dir_all(&dir).await {
                 return Scanned::Retry(e.to_string(), e.to_string());
             }
             let dest = dir.join(format!("integration-{}.zip", Uuid::new_v4()));
+            let guard = TempFile::new(dest.clone());
             let http = match reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(600))
                 .build()
@@ -1106,7 +1098,6 @@ async fn fetch_and_scan(state: &AppState, p: &Proposal) -> Scanned {
                 }
             };
             if let Err(e) = got {
-                let _ = tokio::fs::remove_file(&dest).await;
                 return match e {
                     FetchError::Status(code) => Scanned::Failed(
                         format!("Không tải được mã nguồn từ {repository} tại commit {commit} (HTTP {code}): repo phải công khai và commit phải tồn tại."),
@@ -1116,17 +1107,32 @@ async fn fetch_and_scan(state: &AppState, p: &Proposal) -> Scanned {
                         "Mã nguồn lớn hơn 200 MB.".to_owned(),
                         "The source code is larger than 200 MB.".to_owned(),
                     ),
+                    FetchError::Blocked(e) => Scanned::Failed(
+                        format!("Địa chỉ mã nguồn bị chặn: {e}"),
+                        format!("The source address is blocked: {e}"),
+                    ),
                     FetchError::Network(e) | FetchError::Io(e) => Scanned::Retry(
                         format!("Chưa tải được mã nguồn ({e}); sẽ thử lại."),
                         format!("The source could not be downloaded yet ({e}); will retry."),
                     ),
                 };
             }
-            fetched = Some(dest.clone());
+            fetched = Some(guard);
             dest
         }
         _ => match &p.storage_path {
-            Some(path) => PathBuf::from(path),
+            Some(raw) => {
+                let stored = Stored::new(storage::files_store(state), raw);
+                match stored.local(&storage::temp_dir(state)).await {
+                    Ok(copy) => local.insert(copy).path().to_path_buf(),
+                    Err(e) => {
+                        return Scanned::Retry(
+                            format!("Không đọc được mã nguồn đã lưu ({e}); sẽ thử lại."),
+                            format!("The stored source could not be read ({e}); will retry."),
+                        )
+                    }
+                }
+            }
             None => {
                 return Scanned::Failed(
                     "Đề xuất không có nguồn mã.".to_owned(),
@@ -1140,9 +1146,8 @@ async fn fetch_and_scan(state: &AppState, p: &Proposal) -> Scanned {
         ..ScanOptions::default()
     };
     let scanned = feco_codescan::scan(&zip, &opts).await;
-    if let Some(f) = fetched {
-        let _ = tokio::fs::remove_file(f).await;
-    }
+    drop(fetched);
+    drop(local);
     match scanned {
         Ok(report) => Scanned::Done(report),
         Err(e) => Scanned::Failed(

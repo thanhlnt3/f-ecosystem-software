@@ -52,8 +52,11 @@ pub mod profile;
 pub mod projects;
 pub mod projects_web;
 pub mod ratelimit;
+pub mod repo_link;
 pub mod status;
+pub mod storage;
 pub mod ui_prefs;
+pub mod upcoming;
 
 pub mod apps_buy;
 pub mod fcoin;
@@ -68,6 +71,9 @@ pub mod store;
 pub mod store_web;
 pub mod throttle;
 pub mod token_proxy;
+pub mod tuf_files;
+pub mod tuf_queue;
+pub mod tuf_web;
 pub mod views;
 pub mod vnpay;
 pub mod wallet;
@@ -131,7 +137,10 @@ pub struct AppState {
     pub package_dir: std::path::PathBuf,
     /// Kho TUF để ký target khi phát hành (không cấu hình thì bỏ qua bước ký).
     pub tuf: Option<feco_config::TufConfig>,
-    pub tuf_lock: tokio::sync::Mutex<()>,
+    /// Hàng đợi ký kho phân phối (thay đổi blob-storage-for-distribution, design B3).
+    pub tuf_queue: tuf_queue::Queue,
+    /// Container Blob khi `FECO_STORAGE=blob` (design B7); `None` thì dùng thư mục trên đĩa.
+    pub blob: Option<storage::BlobStores>,
     /// ClamAV, engine quét thứ hai của khâu kiểm duyệt.
     pub clamd: Option<std::net::SocketAddr>,
     /// Địa chỉ nhận cảnh báo kiểm duyệt.
@@ -142,6 +151,10 @@ pub struct AppState {
     pub source_fetch_url: Url,
     /// Nơi tải mã nguồn GitLab tại một commit (gitlab.com) cho đề xuất tích hợp.
     pub gitlab_url: Url,
+    /// Liên kết repo (thay đổi repo-linked-submission).
+    pub repo: feco_config::RepoConfig,
+    /// Client gọi máy repo: DNS và URL chỉ trỏ tới địa chỉ công cộng (repo_link::fetcher).
+    pub repo_fetcher: feco_codescan::fetch::Fetcher,
     /// Bảng quản trị không bắt buộc passkey (chỉ dev; feco-config đã kiểm).
     pub admin_passkey_optional: bool,
     /// Số người dùng đếm gần nhất cho dashboard quản trị (QUESTIONS 80): (lúc đếm, số).
@@ -198,6 +211,10 @@ pub enum StartError {
     Database(#[from] sqlx::Error),
     #[error("khóa mã hóa dữ liệu không hợp lệ: {0}")]
     DataKey(#[from] crypto::CryptoError),
+    #[error("Blob Storage: {0}")]
+    Storage(#[from] feco_storage::Error),
+    #[error("client repo: {0}")]
+    Repo(String),
 }
 
 impl AppState {
@@ -276,12 +293,15 @@ impl AppState {
             dns_servers: config.developer.dns_servers.clone(),
             package_dir: config.developer.package_dir.clone(),
             tuf: config.developer.tuf.clone(),
-            tuf_lock: tokio::sync::Mutex::new(()),
+            tuf_queue: tuf_queue::Queue::default(),
+            blob: storage::BlobStores::from_config(&config.developer.storage)?,
             clamd: config.developer.clamd,
             admin_emails: config.developer.admin_emails.clone(),
             osv_url: config.developer.osv_url.clone(),
             source_fetch_url: config.developer.source_fetch_url.clone(),
             gitlab_url: config.developer.gitlab_url.clone(),
+            repo: config.developer.repo.clone(),
+            repo_fetcher: repo_link::fetcher(&config.developer.repo).map_err(StartError::Repo)?,
             admin_passkey_optional: config.security.admin_passkey_optional,
             user_count: std::sync::Mutex::new(None),
             zalopay: config.payments.zalopay.as_ref().map(zalopay::ZaloPay::new),
@@ -380,6 +400,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/v1/entitlements", get(entitlements::api_list))
         .route("/v1/catalog", get(store_web::api_list))
+        .route("/v1/upcoming", get(upcoming::api_list))
         .route("/v1/catalog/installs", post(store_web::api_install))
         .route(
             "/v1/licenses",
@@ -403,9 +424,14 @@ pub fn router(state: Arc<AppState>) -> Router {
             axum::routing::put(dev_web::api_source),
         )
         .route("/v1/dev/versions/{id}/submit", post(dev_web::api_submit))
+        .route("/v1/repo-hooks/{id}", post(repo_link::webhook))
         .route("/developer", get(dev_web::home))
         .route("/developer/docs", get(dev_web::docs))
         .route("/policy/content", get(dev_web::content_policy))
+        .route(
+            "/developer/submit-app",
+            post(dev_web::submit_app).layer(axum::extract::DefaultBodyLimit::disable()),
+        )
         .route("/developer/register", post(dev_web::register))
         .route("/developer/role-request", post(dev_web::request_role))
         .route("/developer/apps/{id}", get(dev_web::app_page))
@@ -468,6 +494,9 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/admin/integrations/{id}/{action}",
             post(integrations_web::admin_action),
         )
+        .route("/admin/apps/{app}", get(admin::app_page))
+        .route("/admin/apps/{app}/rollback", post(admin::app_rollback))
+        .route("/admin/apps/{app}/repo-check", post(admin::app_repo_check))
         .route(
             "/admin/reviews/{version}/{action}",
             post(admin::review_action),
@@ -536,6 +565,11 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/store/{id}/pay", post(store_web::pay_app))
         .route("/favicon.svg", get(ui_prefs::favicon))
+        // Kho TUF cho VietLauncher (blob-storage-for-distribution, design B4); `get` nhận cả HEAD.
+        .route("/tuf/{*path}", get(tuf_files::serve))
+        .route("/admin/tuf-jobs", get(tuf_web::page))
+        .route("/admin/tuf-jobs/{id}/cancel", post(tuf_web::cancel))
+        .route("/fonts/{name}", get(ui_prefs::font))
         .route("/admin/wallet", get(wallet_web::admin_page))
         .route("/admin/wallet/{action}", post(wallet_web::admin_action))
         .route(
@@ -566,6 +600,9 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(projects_web::admin_resolve),
         )
         .route("/store", get(store_web::list))
+        .route("/upcoming", get(upcoming::index))
+        .route("/upcoming/{slug}", get(upcoming::show))
+        .route("/upcoming/{slug}/shots/{n}", get(upcoming::shot))
         .route("/store/{id}", get(store_web::show))
         .route("/store/{id}/reviews", post(store_web::submit_review))
         .route(
@@ -686,12 +723,22 @@ mod tests {
             dns_servers: Vec::new(),
             package_dir: std::env::temp_dir(),
             tuf: None,
-            tuf_lock: tokio::sync::Mutex::new(()),
+            tuf_queue: tuf_queue::Queue::default(),
+            blob: None,
             clamd: None,
             admin_emails: Vec::new(),
             osv_url: None,
             source_fetch_url: url("http://127.0.0.1:9/"),
             gitlab_url: url("http://127.0.0.1:9/"),
+            repo: feco_config::RepoConfig {
+                github_api_url: url("http://127.0.0.1:9/"),
+                azure_devops_url: url("http://127.0.0.1:9/"),
+                github_token: None,
+                allow_loopback: true,
+                azure_devops: true,
+            },
+            repo_fetcher: feco_codescan::fetch::http_client(std::time::Duration::from_secs(5))
+                .unwrap(),
             admin_passkey_optional: false,
             user_count: std::sync::Mutex::new(None),
             zalopay: None,

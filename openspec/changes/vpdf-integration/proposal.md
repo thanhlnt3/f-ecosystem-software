@@ -20,7 +20,7 @@ Chủ dự án chọn dựng gói từ mã nguồn, và duyệt tám ngoại l�
 - **CI**:
   - job `vpdf` (Windows) dựng gói và kiểm gói đủ tệp;
   - `scan-integrations-all.sh` thêm VPdf, nên quét lại ở mỗi lần CI và mỗi thứ Hai.
-- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop vào kho TUF và ghi V-Store.
+- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop vào kho TUF và ghi Store.
 
 ## Capabilities
 

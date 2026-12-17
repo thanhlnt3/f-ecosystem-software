@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+Gộp PR #6, nhánh dev từ Azure DevOps (chủ dự án yêu cầu sửa cho an toàn rồi gộp ngày 17/12/2026): migration mới của nhánh dev đổi số thành `0028_upcoming_apps`, `0029_upcoming_screenshots`, `0030_tuf_jobs`, `0031_repo_links` để giữ nguyên 0023–0027 của `main`; `tuf_queue.rs` không dùng `fetch_update` đã ngừng dùng; tách các yêu cầu OpenSpec quá dài; `f-dev` đóng gói Linux trên Windows giữ quyền chạy; `storage-migrate files` chuyển cả tệp cũ có đường dẫn Windows. CSDL đã chạy số migration cũ của nhánh dev cần sửa trước khi nâng (QUESTIONS.md 212).
+
 Thay đổi OpenSpec `hide-mentor` (chủ dự án yêu cầu ngày 17/12/2026): **tạm ẩn Mentor** (web và desktop) khỏi V-Store, tìm kiếm, Thư viện của VietLauncher, Ứng dụng của tôi và app di động, như BinhAI Office. `FECO_HIDDEN_APPS` mặc định thành `binhai-office,mentor`; `/store/mentor` trả 404. Gói Mentor trong kho không bị thu hồi; đặt `FECO_HIDDEN_APPS=binhai-office` để hiện lại.
 
 Bỏ Mentor khỏi job quét CI (chủ dự án yêu cầu ngày 17/12/2026): repo nguồn `katD2707/agent-mentor-maximum-experience` trả 404 nên `integration-scan` (CI và hằng tuần) không tải được mã Mentor và luôn đỏ. `scripts/scan-integrations-all.sh` không quét Mentor nữa; Mentor vẫn ở Cửa hàng (QUESTIONS.md 220).
@@ -43,7 +45,7 @@ Thay đổi OpenSpec `subapp-code-independence` (chủ dự án yêu cầu ngày
 
 Thay đổi OpenSpec `ai-cloud-or-local` (chủ dự án yêu cầu ngày 16/12/2026): người dùng chọn AI chạy trên đám mây hay trên máy, mặc định đám mây; mọi app con dùng cùng một mô hình theo lựa chọn đó.
 
-- **Lựa chọn theo tài khoản** `cloud` (mặc định) hoặc `local`: trang web `/account/ai` (liên kết "AI cho app" ở trang chủ tài khoản, vi/en/fr/ja), Cài đặt > AI cho app trong VietLauncher (hai lựa chọn thay cho ô bật/tắt), tab Tài khoản của app di động. API `GET /v1/ai/preference` (scope `ai` hoặc VietLauncher), `PUT` chỉ cho VietLauncher. Bảng `ai_preferences` (migration 0027) xóa cùng tài khoản; mỗi lần đổi ghi audit `ai.mode_changed`.
+- **Lựa chọn theo tài khoản** `cloud` (mặc định) hoặc `local`: trang web `/account/ai` (liên kết "AI cho app" ở trang chủ tài khoản, vi/en/fr/ja), Cài đặt > AI cho app trong VietLauncher (hai lựa chọn thay cho ô bật/tắt), tab Tài khoản của app di động. API `GET /v1/ai/preference` (scope `ai` hoặc VietLauncher), `PUT` chỉ cho VietLauncher. Bảng `ai_preferences` (migration 0031) xóa cùng tài khoản; mỗi lần đổi ghi audit `ai.mode_changed`.
 - **Không tự chuyển nơi chạy**: chọn `local` thì `POST /v1/ai/chat/completions` trả `409 ai_local_only`, máy chủ không gọi máy suy luận; chọn `cloud` thì VietLauncher không cấp `FECO_AI_URL`, `FECO_AI_KEY`. VietLauncher truyền `FECO_AI_MODE` cho app desktop.
 - **V-SDK** `ai()` (Rust, C, Python, TypeScript) theo `FECO_AI_MODE` hoặc lựa chọn của tài khoản; chọn `local` mà AI tại chỗ chưa sẵn sàng thì báo `ai_busy`, không gửi lên máy chủ. Thêm `fsdk::ai_mode`, `aiMode`.
 - **Repo VietAI ở `E:\F-Eco\VietAI`** (như VietShield): script dựng runtime, sắp gói và `serve-cloud.sh` (máy suy luận đám mây chạy cùng runtime và mô hình); mô hình 5,3 GB và runtime chuyển khỏi ổ C. `integrations/local-ai/` bị bỏ; `scripts/dev-apps.sh local-ai` đọc gói từ `E:/F-Eco/VietAI/dist/0.1.0` (`VIETAI_DIR`, `LOCAL_AI_PKG`).
@@ -58,6 +60,66 @@ Thay đổi OpenSpec `local-ai` (chủ dự án yêu cầu ngày 15/12/2026): AI
 - **V-SDK**: `ai()` trong Rust, C, Python, TypeScript chọn AI tại chỗ nếu có, không thì máy chủ; AI tại chỗ bận thì báo `ai_busy`, không chuyển lên máy chủ. App mẫu `sdk/python/examples/ask_ai.py`; hướng dẫn tích hợp mục 6.1.
 - **`integrations/local-ai/`** (nay là repo VietAI, xem trên): dựng `llama-server` từ llama.cpp v1.1.1 (MIT, chỉ CPU), sắp gói với Qwen3.5-9B Q4_K_M (Apache-2.0, SHA-256 ghim); `scripts/dev-apps.sh local-ai` ký vào kho dev. `scripts/zip-dir.py` ghi tệp lớn theo luồng (zip64, không nén).
 - Muse Spark Open không dùng (816B, Muse Model License, QUESTIONS.md 176). Chờ chủ dự án: máy suy luận cho máy chủ (175), ngoại lệ giấy phép Unlicense, MIT-0, public domain trong runtime (179), bản dựng GPU (180).
+
+Trang `/admin/reviews` (hàng chờ duyệt) dễ đọc hơn:
+
+- Mỗi phiên bản có tên app, mã app, và một dải thông tin tách ô: nhà phát triển, nguồn, release, nhánh, commit (liên kết tới trang commit trên GitHub, GitLab hoặc Azure DevOps), thời gian chờ, repo. Trước đây tất cả nằm trên một dòng.
+- Hàng "Cần duyệt tay" hiện tên app như hàng "Chờ phát hành", không chỉ mã app.
+- Kết quả kiểm tra gói thành bảng: nền tảng, số tệp, kết quả (Sạch, Không đạt, Chưa kết luận) kèm mã độc hoặc lỗi; trước đây là JSON thô.
+- Quét mã nguồn hiện số phát hiện theo mức thành nhãn riêng, mức có phát hiện được tô màu. Repo liên kết hiện `repo @ commit` thay vì `source.zip (0 B)`.
+- Nút phát hành ngắn lại ("Phát hành 1.3.0"); tên đầy đủ vẫn có cho trình đọc màn hình.
+
+Thay đổi OpenSpec `launcher-store-sync`: Store trong VietLauncher hiện như Store trên web.
+
+- **Xóa app trên cổng nhà phát triển gỡ app khỏi launcher.** Việc xóa giờ xếp thêm `REMOVE_APP` vào hàng đợi TUF, nên app biến khỏi metadata đã ký và khỏi Store của launcher ở lần đồng bộ kế tiếp.
+  - App đã xóa trước bản này vẫn còn trong TUF; gỡ một lần bằng `veco-catalog tuf-enqueue remove`.
+- **Phần mềm sắp ra mắt trong launcher.** API công khai mới `GET /v1/upcoming` trả tên, nhà phát triển, câu giới thiệu, màu, liên kết trang giới thiệu và logo PNG 128 px.
+  - VietLauncher hiện chúng trong Store sau các app đã phát hành, có nhãn "Sắp ra mắt"; bấm vào mở trang giới thiệu trên web. Không mua hay cài được; ẩn khi lọc theo nhóm.
+  - Danh sách được lưu cục bộ để xem khi ngoại tuyến. Liên kết chỉ mở khi cùng máy chủ với nền tảng.
+  - Logo `assets/logos/upcoming/*-128.png` dựng từ SVG có sẵn.
+
+Thay đổi OpenSpec `repo-linked-submission`: nộp app từ repo, quản trị phát hành và quay lại phiên bản.
+
+- **Nhà phát triển không còn tự phát hành.** Nút Phát hành, Tạm dừng, ô chọn kênh và phần trăm đã gỡ khỏi trang app. `POST /developer/versions/{id}/release` và `/pause` trả 403 `release_by_admin`.
+- **Hàng "Chờ phát hành"** ở `/admin/reviews`: người duyệt phát hành bằng một nút, luôn kênh `stable` 100%, tới mọi người dùng.
+  - Người duyệt là thành viên tài khoản nhà phát triển của app thì bị từ chối.
+  - Mỗi lần phát hành ghi nhật ký kiểm toán `release`, và nhà phát triển nhận email.
+  - Người duyệt nhận cảnh báo "… chờ phát hành" khi bản qua kiểm tra tự động, hoặc "… cần duyệt tay"; duyệt xong không báo lần hai.
+- **Bỏ phát hành dần.** Migration `0031` nâng bản đang phát hành dưới 100% (hay kênh beta) lên 100% `stable`. Bản đang tạm dừng giữ nguyên.
+- **Nộp app từ repo**: hộp thoại "Nộp app" trên `/developer`, cho GitHub, GitLab và Azure DevOps.
+  - Mỗi release có tên là phiên bản SemVer thành một phiên bản và qua cùng luồng kiểm duyệt. Commit mới trên nhánh đích được quét sớm.
+  - Token chỉ đọc được mã hóa và không bao giờ hiện lại. Webhook ký bằng khóa riêng của liên kết, khóa chỉ hiện một lần.
+  - Trang app có mục "Repo": Chủ sở hữu và Quản trị sửa nhánh, mẫu tên tệp, token; tạm dừng hoặc tiếp tục; tạo lại khóa webhook.
+- **Quay lại phiên bản trước**: trang app quản trị `/admin/apps/{app}` có "Quay lại bản trước" và "Quay lại phiên bản…", kèm hộp xác nhận và lý do.
+  - Các bản lớn hơn thành "Đã rút" (`withdrawn`): ẩn khỏi Store, không thu hồi trong TUF, không phát hành lại được.
+  - `GET /v1/catalog/{app}/update` nhận `installed` và trả `rollback: true` khi bản đang cài đã rút.
+  - VietLauncher chuyển về bản đích ở lần kiểm tra kế tiếp, kể cả khi tắt tự cập nhật. Nó dùng lại bản trên máy nếu còn, đợi app đóng, giữ dữ liệu cục bộ và báo một lần.
+- **Tài liệu**: `/developer/docs#repo` hướng dẫn tạo token chỉ đọc, cài webhook cho từng nhà cung cấp, mẫu tên tệp release, và giữ dữ liệu tương thích ngược khi app có thể bị quay lại.
+- Câu hỏi mở: QUESTIONS.md 204–210.
+
+Thay đổi OpenSpec `developer-portal-start`: trang bắt đầu của cổng nhà phát triển.
+
+- Khi chưa có app, `/developer` cho chọn "Từ repo Git" (nút "Liên kết repo") hoặc "Tự tải lên" (nút "Tạo app"), kèm liên kết tới hướng dẫn. Khi đã có app, danh sách đứng đầu và dòng "App mới" có hai nút.
+- Hộp thoại tạo app chỉ cần mã và tên; loại app và địa chỉ chuyển hướng ở phần "Thiết lập đăng nhập (không bắt buộc)". App desktop không nhập địa chỉ chuyển hướng nhận `http://127.0.0.1/callback`.
+- Token cho `v-dev` ở phần gập "Công cụ dòng lệnh (v-dev)", chỉ hiện khi đã có app.
+
+Thay đổi OpenSpec `linux-app-packages`: nộp app cho Linux.
+
+- `f-app.toml` nhận `os = "linux"`; nền tảng `linux-x64`, `linux-arm64`. Hộp thoại "Nộp app", `v-dev publish` và repo liên kết nhận gói Linux.
+- Gói Linux không cần chữ ký mã; tệp chạy phải là tệp ELF. Kiểm tra tự động so kiến trúc ELF (x86-64, AArch64) với manifest.
+- VietLauncher đặt quyền `0755` cho tệp chạy chính sau khi cài, kể cả khi zip nén trên Windows.
+- Cửa hàng web có bộ lọc "Linux".
+
+Thay đổi OpenSpec `disable-azure-devops-repos`: tạm tắt repo Azure DevOps.
+
+- Nộp app từ repo chỉ nhận GitHub và GitLab. URL Azure DevOps bị từ chối với lỗi "Tạm chưa nhận repo Azure DevOps; dùng repo GitHub hoặc GitLab."
+- Liên kết Azure DevOps có sẵn chuyển "Tạm dừng" ở lần hỏi kế tiếp, nhà phát triển nhận một thông báo; "Tiếp tục theo dõi" bị từ chối (`repo_provider_disabled`).
+- Biến mới `FECO_REPO_AZURE_DEVOPS` (mặc định tắt) bật lại Azure DevOps.
+
+Thay đổi OpenSpec `desktop-release-environments`: bản dựng desktop cho dev và prod.
+
+- Pipeline desktop dựng và tải lên dev trước. Lần chạy từ tag đi tiếp tới prod sau khi dev thành công và người duyệt của môi trường `vietsoft-prod` đồng ý: dựng lại với cấu hình của prod (variable group `vietsoft-prod`, secure file `vietsoft-prod-1.root.json`) và tải lên Blob của prod.
+- Một tag phát hành cùng phiên bản cho cả hai môi trường. Lần chạy không từ tag chỉ có dev.
 
 ## 1.25.3 (15/12/2026)
 
@@ -87,7 +149,7 @@ Thay đổi OpenSpec `replace-vpdf-with-vietpdf` (chủ dự án đồng ý ngà
 
 Rà soát bảo mật thanh toán qua cổng (ZaloPay, VNPAY, MoMo), 12/12/2026. Không tìm thấy cách giả mạo thanh toán (chữ ký callback, ràng buộc số tiền, quyền truy cập đều đúng); sửa các lỗi về tiền:
 
-- **Hoàn đủ tiền đơn mua app thì thu lại app**: xóa bản ghi đã mua, thu hồi giấy phép cài theo máy và quyền `license` (app con nhận webhook), đơn `MUA-` chuyển "Đã hoàn tiền" (migration 0025). Hoàn khoản trả thừa hoặc khoản trả khi đã có app nhờ đơn khác không thu lại app.
+- **Hoàn đủ tiền đơn mua app thì thu lại app**: xóa bản ghi đã mua, thu hồi giấy phép cài theo máy và quyền `license` (app con nhận webhook), đơn `MUA-` chuyển "Đã hoàn tiền" (migration 0029). Hoàn khoản trả thừa hoặc khoản trả khi đã có app nhờ đơn khác không thu lại app.
 - **Không tách nhỏ lệnh hoàn để né người duyệt thứ hai**: ngưỡng 10.000.000 ₫ tính trên tổng các lệnh hoàn chưa thất bại của cùng giao dịch, không chỉ lệnh đang tạo (`refunds.two_approvals`).
 - **Hủy đơn trong lúc đang ghi nhận khoản đã thu**: cổng đã thu khoản đặt cọc nhưng chưa ghi xong vào đơn thì khách chưa hủy được (trước đây đơn bị hủy, tiền cọc không có lệnh hoàn); ghi nhận "đã thu" khóa khoản phải thu nên không chuyển mốc và gửi email hai lần.
 - **Khoản đã thu nhưng ghi nhận dừng giữa chừng được làm nốt**: worker thanh toán tìm giao dịch thành công mà khoản phải thu vẫn "Chờ" quá 2 phút (ví dụ MoMo nhận 204 dù xử lý lỗi nên không gửi lại IPN), cấp app, cộng V-Coin hoặc bắt đầu mốc; lỗi thì báo quản trị viên một lần.
@@ -122,7 +184,7 @@ Thay đổi OpenSpec `rename-to-v-eco` (chủ dự án yêu cầu ngày 11/12/20
 
 Thay đổi OpenSpec `vnd-prices-and-device-licenses` (chủ dự án yêu cầu ngày 10/12/2026): giá app bằng Việt Nam Đồng, mua qua cổng thanh toán, bản cài chỉ có giá trị trên máy đã cài.
 
-- **Giá bằng ₫**: `developer_apps.price_vnd` và `catalog_apps.price_vnd` là giá chính (migration 0023 đổi giá V-Coin cũ theo 1 V-Coin = 1.000 ₫). Cổng nhà phát triển đặt giá bằng ₫ (0 đến 100.000.000 ₫); V-Store, trang app, bộ lọc giá, `/v1/catalog` (`price_vnd`), V-Launcher và điện thoại hiện giá bằng ₫. Bộ lọc giá và ô đặt giá không còn bị ẩn cùng V-Coin.
+- **Giá bằng ₫**: `developer_apps.price_vnd` và `catalog_apps.price_vnd` là giá chính (migration 0023 đổi giá V-Coin cũ theo 1 V-Coin = 1.000 ₫). Cổng nhà phát triển đặt giá bằng ₫ (0 đến 100.000.000 ₫); V-Store, trang app, bộ lọc giá, `/v1/catalog` (`price_vnd`), VietLauncher và điện thoại hiện giá bằng ₫. Bộ lọc giá và ô đặt giá không còn bị ẩn cùng V-Coin.
 - **Mua app qua cổng**: `POST /store/{id}/pay` tạo đơn mua app (`app_orders`, mã `MUA-000001`) và khoản phải thu `payment_requests.app_order_id`, rồi sang trang chọn ZaloPay, VNPAY, MoMo. Cổng xác nhận đã thu thì ghi `app_purchases` (`price_vnd`, `app_order_id`) và quyền `license` (`vnd:MUA-...`) trong một giao dịch, gửi thông báo và email. Bấm Mua lần nữa khi chưa trả thì dùng lại đơn đang chờ; trả hai lần thì khoản sau được hoàn tự động. Lịch sử thanh toán, trang kết quả ("Về trang app") và danh sách giao dịch trong trang quản trị có đơn mua app. Chưa có hóa đơn điện tử cho đơn mua app (QUESTIONS.md 148). Mua bằng V-Coin vẫn còn khi `FECO_FCOIN=true`.
 - **Giấy phép cài theo máy**: `POST /v1/licenses` (token của V-Launcher) cấp giấy phép ký Ed25519 (`ring`, khóa dẫn xuất từ `FECO_DATA_KEY`) cho (người dùng, app, mã máy); app có giá chưa mua trả `402 purchase_required`. `GET /v1/licenses?device=` và `GET /v1/licenses/key`. Mã khởi chạy của app desktop trong danh mục cần trường `device` có giấy phép còn hiệu lực, không thì `403 license_required`. Trang Ứng dụng của tôi có mục "Máy đã cài" và nút "Gỡ máy này".
 - **V-Launcher**: mã máy từ hệ điều hành (băm SHA-256, không bao giờ thay bằng mã ngẫu nhiên); cài app cần đăng nhập ("Đăng nhập để cài") và xin giấy phép trước khi tải; chỉ mở và cập nhật app có giấy phép đúng máy, bản cài chép từ máy khác hiện "Bản cài này không thuộc máy này" với nút Cài lại; bản cài có từ trước được kích hoạt ở lần đăng nhập đầu tiên; giấy phép của máy bị gỡ trên web bị bỏ khi đồng bộ. App có giá bằng ₫ hiện nút "Mua · 49.000 ₫" mở trang app trên web.
@@ -251,7 +313,7 @@ Thay đổi OpenSpec `mentor-desktop-0.2.4`: app desktop Mentor 0.2.4.
 Gộp PR [#1](https://github.com/thanhlnt3/f-ecosystem-software/pull/1) "Polish UI across V-Eco apps" (`87abdb6`, đóng góp của collaborator), và cập nhật README.
 
 - **Web**:
-  - người chưa đăng nhập thấy trang chào mới, giới thiệu V-Store, cổng nhà phát triển, quyền riêng tư, kèm nút Đăng ký và Đăng nhập;
+  - người chưa đăng nhập thấy trang chào mới, giới thiệu Store, cổng nhà phát triển, quyền riêng tư, kèm nút Đăng ký và Đăng nhập;
   - thanh trên cùng, chữ và khoảng cách được làm lại (`base.html`);
   - chuỗi mới có đủ tiếng Việt, Anh, Pháp, Nhật.
 - **V-Launcher**:
@@ -280,7 +342,7 @@ Thay đổi OpenSpec `vpdf-integration`: đưa app desktop VPdf (https://github.
 - **CI**:
   - job mới `vpdf` (Windows) dựng gói và kiểm gói đủ tệp;
   - `integration-scan` quét lại VPdf ở mỗi lần CI và mỗi thứ Hai.
-- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop và ghi V-Store.
+- **Danh mục dev**: `scripts/dev-apps.sh vpdf` ký gói desktop và ghi Store.
 - **CI Android**: job `mobile-android` dọn dung lượng đĩa trước khi cài trình giả lập. Máy CI đã hết đĩa khi cài ảnh hệ thống.
 
 ## 1.18.0 (23/11/2026)
@@ -297,7 +359,7 @@ Thay đổi OpenSpec `binhai-office-integration`: đưa app web BinhAI Office (h
 - **CI**:
   - job mới `binhai-office` dựng và so `dist`;
   - `integration-scan` (mỗi lần CI và mỗi thứ Hai) quét lại BinhAI Office cùng Mentor và ThesisAI.
-- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (`http://localhost:5180/`) và ghi V-Store.
+- **Danh mục dev**: `scripts/dev-apps.sh binhai` ký gói app web (`http://localhost:5180/`) và ghi Store.
 - **Giấy phép**: repo chưa có giấy phép; chủ dự án xác nhận tác giả cho phép V-Eco tích hợp (`NOTICE.md`).
 
 ## 1.17.0 (23/11/2026)
@@ -511,7 +573,7 @@ Thay đổi OpenSpec `chat-and-source-scan`: chat giữa khách hàng và nhà p
 ### Chat
 
 - **Hội thoại trực tiếp**:
-  - nút **Nhắn nhà phát triển** ở trang app trong V-Store và ở danh sách nhà phát triển trong Dự án;
+  - nút **Nhắn nhà phát triển** ở trang app trong Store và ở danh sách nhà phát triển trong Dự án;
   - mỗi cặp khách hàng và nhà phát triển có một hội thoại;
   - nhà phát triển chặn được; ai cũng báo cáo được (Hỗ trợ xử lý ở `/admin/chat-reports`).
 - **Hội thoại dự án** thay luồng tin nhắn cũ; tin cũ được chuyển sang và tính là đã đọc. Quản lý dự án gửi tin trong hội thoại khi xử lý tranh chấp.
@@ -557,15 +619,15 @@ Thay đổi OpenSpec `chat-and-source-scan`: chat giữa khách hàng và nhà p
 
 Thay đổi OpenSpec `mentor-integration`: Mentor trong V-Eco.
 
-- **Mentor** (https://github.com/katD2707/agent-mentor-maximum-experience), ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Mentor vào V-Store và V-Launcher dưới hai dạng:
-  - app web (mọi máy, kể cả V-Launcher di động);
+- **Mentor** (https://github.com/katD2707/agent-mentor-maximum-experience), ứng dụng học tập cho học sinh từ lớp 1 tới đại học và cho giáo viên. Mentor vào Store và VietLauncher dưới hai dạng:
+  - app web (mọi máy, kể cả VietLauncher di động);
   - app desktop Windows.
 - **Đăng nhập Mentor bằng tài khoản V-Eco** (`integrations/mentor/`, bản vá cho gateway và app Mentor):
   - OIDC authorization code + PKCE, client phía máy chủ, thư viện Authlib;
   - chỉ quay về địa chỉ app được phép, trả mã dùng một lần sống 120 giây; token phiên không nằm trong địa chỉ;
   - lần đầu đăng nhập tạo tài khoản học sinh; giáo viên do quản trị Mentor nâng vai trò (`set-role`);
   - đăng nhập bằng mật khẩu của Mentor vẫn giữ.
-- **`scripts/dev-apps.sh mentor`**: client OAuth, target web (mở thẳng đăng nhập V-Eco), target desktop khi có `MENTOR_DESKTOP_ZIP`, logo, danh mục V-Store.
+- **`scripts/dev-apps.sh mentor`**: client OAuth, target web (mở thẳng đăng nhập V-Eco), target desktop khi có `MENTOR_DESKTOP_ZIP`, logo, danh mục Store.
 - **CI và bản phát hành**:
   - job `mentor-desktop` lấy Mentor đúng commit, áp bản vá, chạy pytest và vitest của Mentor, rồi dựng app desktop bằng Tauri;
   - bản phát hành kèm `mentor-<phiên bản>-windows-x64.zip`.
@@ -702,7 +764,7 @@ Thay đổi OpenSpec `launcher-sidebar-and-web-apps`.
   - hiện app web trên mọi hệ điều hành, nhãn "App web";
   - "Thêm" ghi app vào Thư viện; "Mở" mở địa chỉ bằng trình duyệt, không cấp mã khởi chạy;
   - app có gói cho máy đang dùng thì dùng gói đó.
-- **V-Store**:
+- **Store**:
   - cột `catalog_apps.web_url` (migration `0017_web_apps.sql`);
   - trang app có nút "Mở ứng dụng web", nền tảng ghi "Web";
   - bộ lọc Windows, macOS, Linux vẫn hiện app web;
@@ -711,7 +773,7 @@ Thay đổi OpenSpec `launcher-sidebar-and-web-apps`.
 
 ### ThesisAI
 
-- ThesisAI (luyện bảo vệ đồ án tốt nghiệp với hội đồng AI) có trong V-Store và V-Launcher dưới dạng app web, kèm logo của ThesisAI.
+- ThesisAI (luyện bảo vệ đồ án tốt nghiệp với hội đồng AI) có trong Store và VietLauncher dưới dạng app web, kèm logo của ThesisAI.
 - `integrations/thesisai/`: bản vá "Đăng nhập bằng V-Eco" cho hai repo ThesisAI.
   - Backend: Authlib, cột `feco_subject`.
   - Frontend: trang `/auth/feco` và nút đăng nhập.
@@ -750,7 +812,7 @@ Gồm hai thay đổi OpenSpec: `fcoin-wallet-and-marketplace` và `launcher-log
   - lịch sử có lọc và phân trang; thống kê thu chi 12 tháng.
 - **Mua app bằng V-Coin**:
   - nhà phát triển đặt giá ở Cổng nhà phát triển;
-  - V-Store hiện giá V-Coin kèm số tiền quy đổi;
+  - Store hiện giá V-Coin kèm số tiền quy đổi;
   - người mua nhận quyền sử dụng `license`; người bán nhận V-Coin trừ phí nền tảng (mặc định 0).
 - **Dự án phần mềm**:
   - hồ sơ nhận việc, khách hàng gửi yêu cầu, thương lượng giá và thời hạn;
@@ -964,7 +1026,7 @@ Thay đổi OpenSpec `improve-launcher-experience`. Gồm cả các bản sửa 
   (tối đa 12 dòng) và `release_notes`.
 - Máy chủ ký vào target TUF các trường mô tả ngắn, giới thiệu, tính năng, nhóm, nhà phát triển,
   mã nguồn, website, ghi chú phát hành, giấy phép, thời điểm phát hành, terminal. `release_notes`
-  cũng là lịch sử thay đổi của phiên bản trên V-Store. App không khai scope thì target không có
+  cũng là lịch sử thay đổi của phiên bản trên Store. App không khai scope thì target không có
   `client_id`.
 - `v-dev pack` đóng gói và kiểm tra trước khi nộp. Gói của app có `source` phải kèm giấy phép gốc.
 - App mẫu dùng V-SDK: Ghi chú (`examples/apps/f-notes`) và Bấm giờ (`examples/apps/f-timer`).
@@ -985,8 +1047,8 @@ Bản vá cho V-Launcher.
 
 ## 1.0.0 (13/11/2026)
 
-Bản 1.0 đầu tiên của V-Eco: nền tảng tài khoản, đăng nhập một lần, V-Store và V-Launcher để
-cài và mở các app con, cổng nhà phát triển kèm kiểm duyệt, V-SDK, V-Builder, đơn xây app theo yêu
+Bản 1.0 đầu tiên của V-Eco: nền tảng tài khoản, đăng nhập một lần, Store và VietLauncher để
+cài và mở các app con, cổng nhà phát triển kèm kiểm duyệt, V-SDK, VietBuilder, đơn xây app theo yêu
 cầu, thanh toán, bảng quản trị và thông báo.
 
 ### Tích hợp app con
@@ -1014,8 +1076,8 @@ cầu, thanh toán, bảng quản trị và thông báo.
 
 ### Sản phẩm và vận hành
 
-- V-Store: tìm kiếm không dấu, bộ lọc, đánh giá, báo cáo vi phạm.
-- V-Builder: tạo app từ mô tả hoặc OpenSpec, bộ giám sát chống treo, clean room, nộp lên V-Store.
+- Store: tìm kiếm không dấu, bộ lọc, đánh giá, báo cáo vi phạm.
+- VietBuilder: tạo app từ mô tả hoặc OpenSpec, bộ giám sát chống treo, clean room, nộp lên Store.
 - Đơn xây app theo yêu cầu: báo giá theo mốc, bàn giao dưới dạng app riêng tư, nghiệm thu, tranh
   chấp, hủy đơn.
 - Thanh toán qua ZaloPay, VNPAY, MoMo (sandbox), hoàn tiền có hai người duyệt, đối soát, hóa đơn

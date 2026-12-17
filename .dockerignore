@@ -1,0 +1,16 @@
+# Ngữ cảnh build của services/feco-server/Dockerfile (thư mục gốc repo).
+.git
+target
+**/target
+**/node_modules
+.dev
+.claude
+.env
+.env.*
+infra/.data
+dist
+deploy
+# Không thuộc workspace Cargo gốc.
+clients/f-builder
+clients/feco-mobile
+integrations

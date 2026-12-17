@@ -6,6 +6,7 @@ use crate::error::{io_err, Error, Result};
 use crate::repo::{
     read_revocations, target_meta, Repo, Revocation, TargetMeta, REVOCATIONS_TARGET,
 };
+use crate::transport::StoreTransport;
 use jiff::Timestamp;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -52,6 +53,8 @@ pub struct Client {
     metadata_url: Url,
     targets_url: Url,
     datastore: PathBuf,
+    /// Đọc thẳng từ store của một kho (test, công cụ); `None` thì dùng HTTP hay tệp theo URL.
+    transport: Option<StoreTransport>,
 }
 
 impl Client {
@@ -66,10 +69,24 @@ impl Client {
             metadata_url,
             targets_url,
             datastore: datastore.into(),
+            transport: None,
         }
     }
 
-    /// Client đọc thẳng một kho trên đĩa (test, công cụ dòng lệnh).
+    /// Client đọc thẳng store của một kho (thư mục hay Blob), với root tin cậy `trusted_root`.
+    pub fn for_repo(repo: &Repo, trusted_root: Vec<u8>, datastore: impl Into<PathBuf>) -> Self {
+        Self {
+            transport: Some(repo.transport()),
+            ..Self::new(
+                trusted_root,
+                repo.metadata_url(),
+                repo.targets_url(),
+                datastore,
+            )
+        }
+    }
+
+    /// Như [`Client::for_repo`], root tin cậy đọc từ tệp `trusted_root`.
     pub async fn for_local_repo(
         repo: &Repo,
         trusted_root: &Path,
@@ -78,27 +95,24 @@ impl Client {
         let root = tokio::fs::read(trusted_root)
             .await
             .map_err(io_err(trusted_root))?;
-        Ok(Self::new(
-            root,
-            repo.metadata_url()?,
-            repo.targets_url()?,
-            datastore,
-        ))
+        Ok(Self::for_repo(repo, root, datastore))
     }
 
     async fn load(&self) -> Result<Repository> {
         tokio::fs::create_dir_all(&self.datastore)
             .await
             .map_err(io_err(&self.datastore))?;
-        Ok(RepositoryLoader::new(
+        let mut loader = RepositoryLoader::new(
             &self.trusted_root,
             self.metadata_url.clone(),
             self.targets_url.clone(),
         )
         .datastore(&self.datastore)
-        .expiration_enforcement(ExpirationEnforcement::Safe)
-        .load()
-        .await?)
+        .expiration_enforcement(ExpirationEnforcement::Safe);
+        if let Some(transport) = &self.transport {
+            loader = loader.transport(transport.clone());
+        }
+        Ok(loader.load().await?)
     }
 
     /// Đồng bộ: tải và xác minh metadata mới nhất. Lỗi nếu metadata bị sửa, cũ hơn bản đã tin

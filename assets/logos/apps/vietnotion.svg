@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="VietNotion"><title>VietNotion</title><rect x="16" y="16" width="480" height="480" rx="112" fill="#334155"/>
+  <rect x="136" y="120" width="264" height="72" rx="22" fill="#FFFFFF"/>
+  <rect x="168" y="220" width="248" height="72" rx="22" fill="#FBBF24"/>
+  <rect x="136" y="320" width="196" height="72" rx="22" fill="#FFFFFF"/>
+  <g fill="#FFFFFF" fill-opacity=".7">
+    <circle cx="112" cy="240" r="9"/><circle cx="140" cy="240" r="9"/>
+    <circle cx="112" cy="272" r="9"/><circle cx="140" cy="272" r="9"/>
+  </g>
+  <path d="M196 256h112" stroke="#0F172A" stroke-width="16" stroke-linecap="round" stroke-opacity=".35"/>
+</svg>
