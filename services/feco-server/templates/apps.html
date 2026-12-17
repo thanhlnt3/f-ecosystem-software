@@ -1,28 +1,45 @@
 {% extends "base.html" %}
 {% block title %}{{ i18n.t("apps.title") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("apps.title") }}</h1>
-{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-{% if rows.is_empty() %}
-<p class="muted" id="no-apps">{{ i18n.t("apps.none") }}</p>
-{% else %}
-<table id="apps">
-{% for r in rows %}
-  <tr data-client="{{ r.client_id }}">
-    <td>
-      <strong><a href="/apps/{{ r.client_id }}">{{ r.name }}</a></strong>{% if !r.developer.is_empty() %} · <span class="muted">{{ r.developer }}</span>{% endif %}<br>
-      <span class="muted">{{ i18n.t("apps.scopes") }}: {% for s in r.scopes %}{{ s }}{% if !loop.last %}, {% endif %}{% endfor %}<br>
-      {{ i18n.t("apps.granted_at") }}: {{ r.granted_at }} · {{ i18n.t("apps.last_access") }}: <span class="last-access">{{ r.last_access }}</span></span>
-    </td>
-    <td class="row-actions">
-      <form method="post" action="/apps/{{ r.client_id }}/revoke">
-        <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-        <button type="submit">{{ i18n.t("apps.revoke") }}</button>
-      </form>
-    </td>
-  </tr>
-{% endfor %}
-</table>
-{% endif %}
-<div class="links"><a href="/">{{ i18n.t("link.back_home") }}</a></div>
+{% block page %}
+<main class="acct">
+{% let acct_active = "apps" %}
+{% include "account_nav.html" %}
+<div class="acct-body">
+  <header class="acct-head">
+    <div>
+      <h1>{{ i18n.t("apps.title") }}</h1>
+      <p>{{ i18n.t("apps.intro") }}</p>
+    </div>
+  </header>
+  {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+  {% if rows.is_empty() %}
+  <div class="acct-empty">
+    <span class="acct-ico" aria-hidden="true"><svg><use href="#h-apps"/></svg></span>
+    <p id="no-apps">{{ i18n.t("apps.none") }}</p>
+  </div>
+  {% else %}
+  <table id="apps" class="acct-list" role="list">
+  {% for r in rows %}
+    <tr role="listitem" data-client="{{ r.client_id }}">
+      <td><span class="acct-ico" aria-hidden="true"><svg><use href="#h-apps"/></svg></span></td>
+      <td>
+        <p class="acct-item__title"><a href="/apps/{{ r.client_id }}">{{ r.name }}</a>{% if !r.developer.is_empty() %}<span class="muted" style="font-weight:500;font-size:.9rem">{{ r.developer }}</span>{% endif %}</p>
+        <ul class="acct-meta">
+          <li><svg aria-hidden="true"><use href="#h-shield"/></svg><span>{{ i18n.t("apps.scopes") }}: <b>{% for s in r.scopes %}{{ s }}{% if !loop.last %}, {% endif %}{% endfor %}</b></span></li>
+          <li><span>{{ i18n.t("apps.granted_at") }}: <b>{{ r.granted_at }}</b></span></li>
+          <li><span>{{ i18n.t("apps.last_access") }}: <b class="last-access">{{ r.last_access }}</b></span></li>
+        </ul>
+      </td>
+      <td class="row-actions">
+        <form method="post" action="/apps/{{ r.client_id }}/revoke">
+          <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+          <button type="submit" class="danger-outline">{{ i18n.t("apps.revoke") }}</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </table>
+  {% endif %}
+</div>
+</main>
 {% endblock %}

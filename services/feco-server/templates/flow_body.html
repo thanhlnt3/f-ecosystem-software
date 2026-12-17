@@ -1,8 +1,10 @@
 <h1>{{ view.title }}</h1>
+{% if view.entry %}<p class="auth__sub">{% if view.is_login() %}{{ i18n.t("flow.login_sub") }}{% else %}{{ i18n.t("flow.registration_sub") }}{% endif %}</p>{% endif %}
 {% for m in view.messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
 {% for form in view.forms %}
-<form method="post" action="{{ form.action }}" novalidate data-group="{{ form.group }}">
-  {% if view.forms.len() > 1 && !form.title.is_empty() %}<h2>{{ form.title }}</h2>{% endif %}
+{% if view.entry && form.group == "oidc" && !loop.first %}<p class="auth__or"><span>{{ i18n.t("flow.or") }}</span></p>{% endif %}
+<form method="post" action="{{ form.action }}" novalidate data-group="{{ form.group }}"{% if view.entry %} class="auth-form"{% endif %}>
+  {% if view.forms.len() > 1 && !form.title.is_empty() && !view.entry %}<h2>{{ form.title }}</h2>{% endif %}
   {% for (name, value) in form.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
   {% for src in form.images %}<img class="qr" src="{{ src }}" alt="QR">{% endfor %}
   {% for t in form.texts %}
@@ -14,8 +16,27 @@
     {% endif %}
   {% endfor %}
   {% for f in form.fields %}
-    <label for="f-{{ form.group }}-{{ f.name }}">{{ f.label }}</label>
-    {% if f.options.is_empty() %}
+    {% if view.entry && f.name == "feco_legal_name" %}
+    {#- Thông tin doanh nghiệp: chỉ hiện khi vai trò cần (JavaScript bên dưới); không có JavaScript thì luôn hiện. -#}
+    <fieldset class="reg-org" data-reg-org data-roles="business_customer dev_company">
+      <legend>{{ i18n.t("reg.org_title") }}</legend>
+      <p class="reg-org__note">{{ i18n.t("reg.org_note") }}</p>
+    {% endif %}
+    {% if view.entry && f.name == "traits.locale" %}
+    <input type="hidden" name="{{ f.name }}" value="{% if f.value.is_empty() %}{{ i18n.code() }}{% else %}{{ f.value }}{% endif %}">
+    {% else if view.entry && f.input_type == "password" %}
+    {#- Ô mật khẩu ở màn đăng nhập/đăng ký: "Quên mật khẩu?" cạnh nhãn, nút hiện/ẩn mật khẩu. -#}
+    <div class="auth__label-row"><label for="f-{{ form.group }}-{{ f.name }}">{{ f.label }}</label>{% if view.is_login() %}<a href="/recovery">{{ i18n.t("link.forgot") }}</a>{% endif %}</div>
+    <div class="pw">
+      <input id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}" type="password" value="{{ f.value }}"{% if f.required %} required{% endif %}{% if !view.is_login() %} aria-describedby="hint-{{ form.group }}-{{ f.name }}"{% endif %}{% if !f.autocomplete.is_empty() %} autocomplete="{{ f.autocomplete }}"{% endif %}>
+      <button type="button" class="pw__toggle" data-reveal aria-pressed="false" aria-label="{{ i18n.t("flow.show_password") }}" title="{{ i18n.t("flow.show_password") }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    {% if !view.is_login() %}<p class="field-hint" id="hint-{{ form.group }}-{{ f.name }}">{{ i18n.t("reg.password_hint") }}</p>{% endif %}
+    {% else %}
+    <label for="f-{{ form.group }}-{{ f.name }}">{{ f.label }}{% if view.entry && !f.required && f.name.starts_with("traits.") %} <span class="opt">{{ i18n.t("form.optional") }}</span>{% endif %}</label>
+    {% endif %}
+    {% if view.entry && (f.input_type == "password" || f.name == "traits.locale") %}
+    {% else if f.options.is_empty() %}
       <input id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}" type="{{ f.input_type }}" value="{{ f.value }}"{% if f.required %} required{% endif %}{% if !f.autocomplete.is_empty() %} autocomplete="{{ f.autocomplete }}"{% endif %}>
     {% else %}
       <select id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}">
@@ -23,6 +44,7 @@
       </select>
     {% endif %}
     {% for m in f.messages %}<div class="field-msg {{ m.kind }}">{{ m.text }}</div>{% endfor %}
+    {% if view.entry && f.name == "feco_tax_code" %}</fieldset>{% endif %}
   {% endfor %}
   {% if form.group == "password" %}{% if let Some(c) = challenge %}
     {% match c.site_key %}{% when Some with (k) %}
@@ -35,10 +57,29 @@
     </div>
     {% endmatch %}
   {% endif %}{% endif %}
-  {% for b in form.buttons %}<button type="{{ b.button_type }}" name="{{ b.name }}" value="{{ b.value }}"{% if !b.onclick.is_empty() %} onclick="{{ b.onclick }}"{% endif %}>{{ b.label }}</button>{% endfor %}
+  {% for b in form.buttons %}<button type="{{ b.button_type }}" name="{{ b.name }}" value="{{ b.value }}"{% if view.entry && form.group == "oidc" %} class="secondary auth__alt"{% endif %}{% if !b.onclick.is_empty() %} onclick="{{ b.onclick }}"{% endif %}>{% if view.entry && form.group == "oidc" %}<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>{% endif %}{{ b.label }}</button>{% endfor %}
 </form>
 {% endfor %}
 {% for s in view.scripts %}<script src="{{ s.src }}"{% if !s.id.is_empty() %} id="{{ s.id }}"{% endif %}{% if !s.integrity.is_empty() %} integrity="{{ s.integrity }}"{% endif %}{% if !s.crossorigin.is_empty() %} crossorigin="{{ s.crossorigin }}"{% endif %}{% if !s.referrerpolicy.is_empty() %} referrerpolicy="{{ s.referrerpolicy }}"{% endif %}{% if s.is_async %} async{% endif %}></script>{% endfor %}
 <div class="links">
   {% for (href, label) in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
 </div>
+{% if view.entry %}<script>
+(function () {
+  var sel = document.querySelector('select[name="feco_role"]');
+  var org = document.querySelector('[data-reg-org]');
+  if (!sel || !org) return;
+  var roles = org.getAttribute('data-roles').split(' ');
+  function sync() { org.hidden = roles.indexOf(sel.value) < 0; }
+  sel.addEventListener('change', sync);
+  sync();
+})();
+document.querySelectorAll('[data-reveal]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var i = b.parentNode.querySelector('input');
+    var show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.setAttribute('aria-pressed', show ? 'true' : 'false');
+  });
+});
+</script>{% endif %}

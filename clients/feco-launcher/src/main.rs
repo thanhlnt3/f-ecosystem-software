@@ -11,6 +11,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod icons;
+mod vs;
 
 use eframe::egui;
 use feco_launcher::auth::{
@@ -21,8 +22,7 @@ use feco_launcher::chat::{self, ChatError, Conversation, Due, Message, Thread};
 use feco_launcher::i18n::{self, t, tf, Language};
 use feco_launcher::launch::{command, LaunchEnv};
 use feco_launcher::library::{self, SortKey};
-use feco_launcher::prefs::{Accent, Layout, Prefs, StartPage, Theme, TileSize};
-use feco_launcher::style::{self as ui_style, StyleText, UiStyle};
+use feco_launcher::prefs::{Layout, Prefs, StartPage, TileSize};
 use feco_launcher::{
     AppStatus, CatalogEntry, Config, Launcher, LauncherError, MyApp, Paths, TrustedRoot,
     ISOLATION_NOTICE,
@@ -138,21 +138,6 @@ fn icon_texture(ctx: &egui::Context, app_id: &str) -> Option<egui::TextureHandle
     texture
 }
 
-/// Vị trí để cửa sổ cỡ `size` nằm giữa màn hình hiện tại (None nếu chưa biết cỡ màn hình).
-fn centered_position(ctx: &egui::Context, size: egui::Vec2) -> Option<egui::Pos2> {
-    let monitor = ctx.input(|i| i.viewport().monitor_size)?;
-    centered_in(monitor, size)
-}
-
-fn centered_in(monitor: egui::Vec2, size: egui::Vec2) -> Option<egui::Pos2> {
-    (monitor.x > 0.0 && monitor.y > 0.0).then(|| {
-        egui::pos2(
-            ((monitor.x - size.x) / 2.0).max(0.0).round(),
-            ((monitor.y - size.y) / 2.0).max(0.0).round(),
-        )
-    })
-}
-
 fn main() -> eframe::Result {
     STARTED.get_or_init(Instant::now);
     let config = match Config::from_env() {
@@ -182,10 +167,22 @@ fn main() -> eframe::Result {
             Err(e) => eprintln!("không cài được bản VietLauncher mới (vẫn dùng bản cũ): {e}"),
         }
     }
+    // Mở từ đường dẫn web `vn.feco.launcher://store/{id}` (thay đổi launcher-open-from-web): VietLauncher
+    // đang chạy thì chuyển mã app cho nó rồi thoát, không mở cửa sổ thứ hai.
+    let link = feco_launcher::deeplink::from_args(std::env::args_os().skip(1));
+    if let Some(id) = &link {
+        if feco_launcher::deeplink::forward(id) {
+            std::process::exit(0);
+        }
+    }
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("VietLauncher")
         .with_inner_size([1280.0, 800.0])
-        .with_min_inner_size([720.0, 480.0]);
+        .with_min_inner_size([720.0, 480.0])
+        // Không dùng thanh tiêu đề của hệ điều hành: header của app là thanh tiêu đề (kéo để di
+        // chuyển, nút thu nhỏ/phóng to/đóng, kéo mép để đổi cỡ).
+        .with_decorations(false)
+        .with_resizable(true);
     if let Some(icon) = window_icon() {
         viewport = viewport.with_icon(icon);
     }
@@ -197,13 +194,14 @@ fn main() -> eframe::Result {
         Box::new(move |cc| {
             install_fonts(&cc.egui_ctx)?;
             // Lỗi lúc mở (ví dụ root.json hỏng) hiện trong cửa sổ, không thoát im lặng.
-            let app: Box<dyn eframe::App> = match LauncherApp::new(cc.egui_ctx.clone(), config) {
-                Ok(app) => Box::new(app),
-                Err(e) => {
-                    eprintln!("VietLauncher: {e}");
-                    Box::new(StartupError(e))
-                }
-            };
+            let app: Box<dyn eframe::App> =
+                match LauncherApp::new(cc.egui_ctx.clone(), config, link) {
+                    Ok(app) => Box::new(app),
+                    Err(e) => {
+                        eprintln!("VietLauncher: {e}");
+                        Box::new(StartupError(e))
+                    }
+                };
             Ok(app)
         }),
     )
@@ -280,13 +278,174 @@ fn show_startup_error(message: String) {
     }
 }
 
-/// Dùng phông chữ có sẵn của hệ điều hành (có dấu tiếng Việt); không đóng gói phông chữ.
+/// Họ phông đậm cho tiêu đề (design system VietSoft: tiêu đề, nút, tên app).
+const BOLD_FAMILY: &str = "bold";
+
+/// Phông Inter (SIL OFL 1.1, `assets/fonts/inter`), phông chữ của design system VietSoft, nhúng vào
+/// chương trình: ba tập con Latin, Latin mở rộng và tiếng Việt của độ đậm 400 và 700 (chuyển từ
+/// `woff2` sang `ttf` vì egui chỉ đọc `ttf`/`otf`).
+const INTER_REGULAR: [(&str, &[u8]); 3] = [
+    (
+        "inter-400-latin",
+        include_bytes!("../../../assets/fonts/inter/inter-latin-400-normal.ttf"),
+    ),
+    (
+        "inter-400-latin-ext",
+        include_bytes!("../../../assets/fonts/inter/inter-latin-ext-400-normal.ttf"),
+    ),
+    (
+        "inter-400-vietnamese",
+        include_bytes!("../../../assets/fonts/inter/inter-vietnamese-400-normal.ttf"),
+    ),
+];
+const INTER_BOLD: [(&str, &[u8]); 3] = [
+    (
+        "inter-700-latin",
+        include_bytes!("../../../assets/fonts/inter/inter-latin-700-normal.ttf"),
+    ),
+    (
+        "inter-700-latin-ext",
+        include_bytes!("../../../assets/fonts/inter/inter-latin-ext-700-normal.ttf"),
+    ),
+    (
+        "inter-700-vietnamese",
+        include_bytes!("../../../assets/fonts/inter/inter-vietnamese-700-normal.ttf"),
+    ),
+];
+
+/// Bộ phông của launcher: Inter (nhúng sẵn) trước, rồi phông hệ thống làm dự phòng cho ký tự Inter
+/// không có (ví dụ chữ Nhật, mũi tên). `custom` là phông người dùng chỉ định
+/// (`FECO_LAUNCHER_FONT`), đứng trước Inter.
+/// Độ cao phần trên chữ (ascent, bảng `hhea`) theo em của phông TrueType/OpenType, kể cả tập
+/// phông `.ttc` (phông đầu tiên). `None` nếu không đọc được.
+fn font_ascent(bytes: &[u8]) -> Option<f32> {
+    let u16_at = |o: usize| Some(u16::from_be_bytes([*bytes.get(o)?, *bytes.get(o + 1)?]));
+    let u32_at = |o: usize| {
+        Some(u32::from_be_bytes([
+            *bytes.get(o)?,
+            *bytes.get(o + 1)?,
+            *bytes.get(o + 2)?,
+            *bytes.get(o + 3)?,
+        ]))
+    };
+    let dir = if bytes.get(0..4)? == b"ttcf" {
+        u32_at(12)? as usize
+    } else {
+        0
+    };
+    let tables = u16_at(dir + 4)? as usize;
+    let mut head = None;
+    let mut hhea = None;
+    for i in 0..tables {
+        let rec = dir + 12 + i * 16;
+        let tag = bytes.get(rec..rec + 4)?;
+        let offset = u32_at(rec + 8)? as usize;
+        match tag {
+            b"head" => head = Some(offset),
+            b"hhea" => hhea = Some(offset),
+            _ => {}
+        }
+    }
+    let upem = f32::from(u16_at(head? + 18)?);
+    let ascent = f32::from(u16_at(hhea? + 4)? as i16);
+    (upem > 0.0).then(|| ascent / upem)
+}
+
+/// Phông dự phòng (phông hệ thống, phông tiếng Nhật): dịch chữ xuống cho cùng đường chân chữ với
+/// Inter. egui đặt đường chân chữ theo ascent của từng phông, nên phông có ascent nhỏ hơn Inter
+/// (Yu Gothic 0,88 em so với 0,97 em) bị nhô lên trên dòng.
+/// `extra`: dịch thêm (em), cho chữ CJK vốn canh giữa khung chữ nên trông cao hơn chữ Latin.
+fn fallback_font(bytes: Vec<u8>, extra: f32) -> egui::FontData {
+    let shift = baseline_shift(&bytes, extra);
+    let mut data = egui::FontData::from_owned(bytes);
+    data.tweak.y_offset_factor = shift;
+    data
+}
+
+/// Như [`fallback_font`], cho phông nhúng sẵn.
+fn fallback_static(bytes: &'static [u8], extra: f32) -> egui::FontData {
+    let mut data = egui::FontData::from_static(bytes);
+    data.tweak.y_offset_factor = baseline_shift(bytes, extra);
+    data
+}
+
+/// Độ dịch xuống (em) để phông có cùng đường chân chữ với Inter.
+fn baseline_shift(bytes: &[u8], extra: f32) -> f32 {
+    let inter = font_ascent(INTER_REGULAR[0].1).unwrap_or(0.969);
+    let own = font_ascent(bytes).unwrap_or(inter);
+    inter - own + extra
+}
+
+/// Noto Sans JP (SIL OFL 1.1, `assets/fonts/noto-sans-jp`), phông chữ Nhật nhúng sẵn: chữ Nhật giống
+/// nhau trên mọi máy, không phụ thuộc Yu Gothic hay Meiryo của hệ điều hành.
+const NOTO_JP_REGULAR: &[u8] =
+    include_bytes!("../../../assets/fonts/noto-sans-jp/NotoSansJP-Regular.ttf");
+const NOTO_JP_BOLD: &[u8] =
+    include_bytes!("../../../assets/fonts/noto-sans-jp/NotoSansJP-Bold.ttf");
+
+/// Dịch thêm cho phông tiếng Nhật (đo trên Yu Gothic cạnh Inter ở cỡ 13–15 px).
+const CJK_SHIFT: f32 = 0.05;
+
+fn font_definitions(
+    custom: Option<Vec<u8>>,
+    system: Option<Vec<u8>>,
+    japanese: Option<Vec<u8>>,
+    japanese_bold: Option<Vec<u8>>,
+) -> egui::FontDefinitions {
+    let mut fonts = egui::FontDefinitions::empty();
+    let add = |fonts: &mut egui::FontDefinitions, name: &str, data: egui::FontData| {
+        fonts.font_data.insert(name.into(), Arc::new(data));
+        name.to_owned()
+    };
+    let mut regular: Vec<String> = Vec::new();
+    if let Some(bytes) = custom {
+        regular.push(add(&mut fonts, "custom", egui::FontData::from_owned(bytes)));
+    }
+    for (name, bytes) in INTER_REGULAR {
+        regular.push(add(&mut fonts, name, egui::FontData::from_static(bytes)));
+    }
+    let mut fallback: Vec<String> = Vec::new();
+    if let Some(bytes) = system {
+        fallback.push(add(&mut fonts, "ui", fallback_font(bytes, 0.0)));
+    }
+    // Chữ Nhật: phông người dùng chỉ định (FECO_LAUNCHER_JA_FONT) nếu có, không thì Noto Sans JP.
+    let ja = match japanese {
+        Some(bytes) => fallback_font(bytes, CJK_SHIFT),
+        None => fallback_static(NOTO_JP_REGULAR, CJK_SHIFT),
+    };
+    fallback.push(add(&mut fonts, "ja", ja));
+    let mut bold: Vec<String> = INTER_BOLD
+        .iter()
+        .map(|(name, bytes)| add(&mut fonts, name, egui::FontData::from_static(bytes)))
+        .collect();
+    // Chữ Nhật in đậm: phông đậm của hệ điều hành (Yu Gothic Bold), trước phông thường.
+    let ja_bold = match japanese_bold {
+        Some(bytes) => fallback_font(bytes, CJK_SHIFT),
+        None => fallback_static(NOTO_JP_BOLD, CJK_SHIFT),
+    };
+    bold.push(add(&mut fonts, "ja-bold", ja_bold));
+    regular.extend(fallback.iter().cloned());
+    bold.extend(regular.iter().cloned());
+    // Chữ đơn cách (mã, đường dẫn): phông hệ thống trước nếu có.
+    let mut mono = fallback;
+    mono.extend(regular.iter().cloned());
+    fonts
+        .families
+        .insert(egui::FontFamily::Name(BOLD_FAMILY.into()), bold);
+    fonts
+        .families
+        .insert(egui::FontFamily::Proportional, regular);
+    fonts.families.insert(egui::FontFamily::Monospace, mono);
+    fonts
+}
+
+/// Nạp phông: Inter nhúng sẵn, phông hệ thống (có dấu tiếng Việt) và phông tiếng Nhật làm dự phòng.
 fn install_fonts(ctx: &egui::Context) -> Result<(), String> {
     let windir = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
+    let custom = std::env::var("FECO_LAUNCHER_FONT")
+        .ok()
+        .and_then(|p| std::fs::read(p).ok());
     let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-    if let Ok(p) = std::env::var("FECO_LAUNCHER_FONT") {
-        candidates.push(p.into());
-    }
     for name in ["segoeui.ttf", "arial.ttf", "tahoma.ttf"] {
         candidates.push(std::path::Path::new(&windir).join("Fonts").join(name));
     }
@@ -299,58 +458,13 @@ fn install_fonts(ctx: &egui::Context) -> Result<(), String> {
     ] {
         candidates.push(p.into());
     }
-    let bytes = candidates
-        .iter()
-        .find_map(|p| std::fs::read(p).ok())
-        .ok_or(t(
-            "không tìm thấy phông chữ hệ thống; đặt FECO_LAUNCHER_FONT=<đường dẫn .ttf>",
-        ))?;
-    let mut fonts = egui::FontDefinitions::empty();
-    fonts
-        .font_data
-        .insert("ui".into(), Arc::new(egui::FontData::from_owned(bytes)));
-    let mut family: Vec<String> = vec!["ui".into()];
-    // Chữ tiếng Nhật: phông của hệ điều hành làm phông dự phòng (spec "Tiếng Nhật trong launcher";
-    // không đóng gói phông). Không có thì vẫn chạy, chữ Nhật hiện ô trống.
-    if let Some(bytes) = japanese_font_candidates(&windir)
-        .iter()
-        .find_map(|p| std::fs::read(p).ok())
-    {
-        fonts
-            .font_data
-            .insert("ja".into(), Arc::new(egui::FontData::from_owned(bytes)));
-        family.push("ja".into());
-    }
-    fonts
-        .families
-        .insert(egui::FontFamily::Proportional, family.clone());
-    fonts.families.insert(egui::FontFamily::Monospace, family);
-    ctx.set_fonts(fonts);
+    let system = candidates.iter().find_map(|p| std::fs::read(p).ok());
+    // Chữ tiếng Nhật: Noto Sans JP nhúng sẵn; `FECO_LAUNCHER_JA_FONT` thay được bản thường.
+    let japanese = std::env::var("FECO_LAUNCHER_JA_FONT")
+        .ok()
+        .and_then(|p| std::fs::read(p).ok());
+    ctx.set_fonts(font_definitions(custom, system, japanese, None));
     Ok(())
-}
-
-/// Phông chữ tiếng Nhật có sẵn: Windows (Yu Gothic, Meiryo, MS Gothic), macOS (Hiragino),
-/// Linux (Noto CJK, IPA). `FECO_LAUNCHER_JA_FONT` được ưu tiên.
-fn japanese_font_candidates(windir: &str) -> Vec<std::path::PathBuf> {
-    let mut out: Vec<std::path::PathBuf> = Vec::new();
-    if let Ok(p) = std::env::var("FECO_LAUNCHER_JA_FONT") {
-        out.push(p.into());
-    }
-    for name in ["YuGothM.ttc", "YuGothR.ttc", "meiryo.ttc", "msgothic.ttc"] {
-        out.push(std::path::Path::new(windir).join("Fonts").join(name));
-    }
-    for p in [
-        // ヒラギノ角ゴシック W3
-        "/System/Library/Fonts/\u{30d2}\u{30e9}\u{30ae}\u{30ce}\u{89d2}\u{30b4}\u{30b7}\u{30c3}\u{30af} W3.ttc",
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf",
-    ] {
-        out.push(p.into());
-    }
-    out
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -489,12 +603,15 @@ async fn snapshot(shared: &Shared) -> View {
     shared
         .local_ai
         .set_bundles(dir(feco_launcher::local_ai::APP_ID), model_dirs);
+    let catalog: Vec<_> = l.catalog_latest().into_iter().cloned().collect();
+    // Bỏ phần mềm đã ra mắt (đã có trong danh mục TUF), launch-upcoming-app D6.
+    let upcoming = library::not_yet_released(&l.state().upcoming, &catalog);
     View {
         online: l.is_online(),
         distribution_error: l.distribution_error(),
         self_update_ready: l.pending_self_update(),
         my_apps: l.my_apps(),
-        catalog: l.catalog_latest().into_iter().cloned().collect(),
+        catalog,
         auto_update: l.state().auto_update,
         user: l.state().user_name.clone(),
         role: l.state().account_role.clone(),
@@ -514,7 +631,7 @@ async fn snapshot(shared: &Shared) -> View {
         ai_hardware: shared.local_ai.hardware(),
         ai_usage: shared.local_ai.usage(),
         ai_local: shared.local_ai.is_enabled(),
-        upcoming: l.state().upcoming.clone(),
+        upcoming,
         ai_models: shared.local_ai.models(),
         ai_shown: shared
             .local_ai_shown
@@ -729,8 +846,6 @@ enum Action {
     AskBuy(Box<CatalogEntry>, i64),
     /// Mua bằng V-Coin rồi cài ngay.
     Buy(Box<CatalogEntry>, i64),
-    /// Mở hộp thoại gợi ý cập nhật.
-    ShowUpdates,
     /// Không gợi ý phiên bản này của app nữa.
     SkipUpdate(String, String),
     Update(String),
@@ -745,8 +860,8 @@ enum Action {
     /// Mở cửa sổ chi tiết của app (kèm thứ tự đang hiển thị để chuyển trước/sau).
     ShowDetail(Detail),
     /// Chuyển cửa sổ chi tiết `key` sang app khác trong cùng thứ tự.
-    MoveDetail(u64, String),
-    CloseDetail(u64),
+    MoveDetail(String),
+    CloseDetail,
     /// Mở (hoặc đưa lên trước) cửa sổ Cài đặt.
     OpenSettings,
     /// Thu gọn hoặc mở rộng thanh bên (lưu vào cài đặt).
@@ -755,7 +870,9 @@ enum Action {
 
 /// Độ rộng thanh bên đầy đủ và thu gọn; cửa sổ hẹp hơn [`NARROW_WINDOW`] thì thanh bên thu gọn.
 const SIDEBAR_FULL: f32 = 236.0;
-const SIDEBAR_COMPACT: f32 = 64.0;
+// 72: tâm icon (36 px) trùng với icon của thanh bên đầy đủ (lề 12 + 12 + 12), nên lúc thu gọn hay
+// mở rộng icon không xê dịch.
+const SIDEBAR_COMPACT: f32 = 72.0;
 const NARROW_WINDOW: f32 = 840.0;
 
 /// Thanh bên đang thu gọn: người dùng đã chọn, hoặc cửa sổ hẹp (không đổi lựa chọn đã lưu).
@@ -771,13 +888,6 @@ fn sidebar_width(collapsed: bool) -> f32 {
     }
 }
 
-/// Số cửa sổ chi tiết mở cùng lúc; mở thêm thì cửa sổ cũ nhất đóng lại.
-const MAX_DETAIL_WINDOWS: usize = 6;
-
-fn settings_viewport() -> egui::ViewportId {
-    egui::ViewportId::from_hash_of("feco-settings")
-}
-
 struct LauncherApp {
     rt: tokio::runtime::Runtime,
     shared: Arc<Shared>,
@@ -790,19 +900,31 @@ struct LauncherApp {
     prefs_path: std::path::PathBuf,
     library_filter: Filter,
     store_filter: Filter,
+    /// Thư viện chỉ hiện app có bản mới (bộ lọc "Có bản mới").
+    updates_only: bool,
     /// Các cửa sổ chi tiết app đang mở.
-    details: Vec<Detail>,
-    next_detail_key: u64,
+    /// Trang giới thiệu app đang mở trong vùng chính (thay cho cửa sổ chi tiết riêng).
+    detail: Option<Detail>,
+    /// Trang giới thiệu vừa mở hoặc vừa chuyển app: khung hình kế tiếp cuộn về đầu trang.
+    detail_scroll_top: bool,
+    /// Ảnh chụp màn hình theo app (tải khi mở trang giới thiệu).
+    shots: std::collections::HashMap<String, Shots>,
+    shots_tx: mpsc::Sender<(String, Result<Vec<feco_launcher::shots::Decoded>, String>)>,
+    shots_rx: mpsc::Receiver<(String, Result<Vec<feco_launcher::shots::Decoded>, String>)>,
+    /// Trình chiếu ở đầu trang Khám phá.
+    hero: Hero,
+    /// Icon menu vừa bấm và thời điểm bấm (chuyển động riêng của từng icon).
+    nav_anim: Option<(Icon, f64)>,
+    /// Ảnh đang xem lớn: mã app và vị trí ảnh.
+    lightbox: Option<(String, usize)>,
     settings_open: bool,
     /// Cửa sổ hiện hộp thoại xác nhận (cài, gỡ): cửa sổ nơi người dùng bấm nút.
     dialog_viewport: egui::ViewportId,
     busy: Option<String>,
     notice: Option<(bool, String)>,
+    /// Thông báo đang hiện dạng toast và lúc nó bắt đầu hiện (để tự ẩn thông báo thường).
+    toast_since: Option<(String, Instant)>,
     confirm_install: Option<CatalogEntry>,
-    /// Vị trí giữa màn hình đã tính cho từng cửa sổ con.
-    child_positions: std::collections::HashMap<egui::ViewportId, egui::Pos2>,
-    /// Cửa sổ chính đang được focus (để chuyển focus sang cửa sổ con đang chặn).
-    root_focused: bool,
     /// Hộp thoại gợi ý cập nhật đang mở.
     update_prompt: bool,
     /// Bản cập nhật đã gợi ý trong phiên này (`app@phiên bản`), để không hỏi lại mỗi lần đồng bộ.
@@ -816,10 +938,16 @@ struct LauncherApp {
     chat: ChatState,
     chat_tx: mpsc::Sender<ChatDone>,
     chat_rx: mpsc::Receiver<ChatDone>,
+    /// App cần mở từ đường dẫn web, chờ danh mục (thay đổi launcher-open-from-web).
+    pending_link: Option<String>,
+    /// Mã app do tiến trình VietLauncher mới chuyển sang.
+    link_rx: mpsc::Receiver<String>,
+    /// Đã đồng bộ danh mục ít nhất một lần trong phiên này.
+    synced_once: bool,
 }
 
 impl LauncherApp {
-    fn new(ctx: egui::Context, config: Config) -> Result<Self, String> {
+    fn new(ctx: egui::Context, config: Config, link: Option<String>) -> Result<Self, String> {
         let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
         let paths = Paths::new(&config.data_dir);
         let prefs_path = paths.settings_file();
@@ -930,6 +1058,22 @@ impl LauncherApp {
         register_upcoming_icons(&view.upcoming);
         let (tx, rx) = mpsc::channel();
         let (chat_tx, chat_rx) = mpsc::channel();
+        let (shots_tx, shots_rx) = mpsc::channel();
+        // Đường dẫn web: đăng ký scheme (nền, không chặn khởi động) và nhận mã app từ tiến trình mới.
+        std::thread::spawn(|| {
+            if let Err(e) = feco_launcher::deeplink::register() {
+                let scheme = feco_launcher::deeplink::SCHEME;
+                eprintln!("không đăng ký được đường dẫn {scheme}: {e}");
+            }
+        });
+        let (link_tx, link_rx) = mpsc::channel();
+        let link_ctx = ctx.clone();
+        if let Err(e) = feco_launcher::deeplink::listen(move |id| {
+            let _ = link_tx.send(id);
+            link_ctx.request_repaint();
+        }) {
+            eprintln!("không mở được cổng nhận đường dẫn: {e}");
+        }
         let mut app = Self {
             rt,
             shared,
@@ -939,21 +1083,27 @@ impl LauncherApp {
             view,
             page: match prefs.start_page {
                 StartPage::Library => Page::Library,
-                StartPage::Store => Page::Store,
+                StartPage::Store => Page::Discover,
             },
             prefs,
             prefs_path,
             library_filter: Filter::default(),
             store_filter: Filter::default(),
-            details: Vec::new(),
-            next_detail_key: 1,
+            updates_only: false,
+            detail: None,
+            detail_scroll_top: false,
+            shots: std::collections::HashMap::new(),
+            shots_tx,
+            shots_rx,
+            lightbox: None,
+            hero: Hero::default(),
+            nav_anim: None,
             settings_open: false,
             dialog_viewport: egui::ViewportId::ROOT,
             busy: None,
             notice: None,
+            toast_since: None,
             confirm_install: None,
-            child_positions: Default::default(),
-            root_focused: false,
             confirm_buy: None,
             update_prompt: false,
             prompted: Default::default(),
@@ -963,6 +1113,9 @@ impl LauncherApp {
             chat: ChatState::default(),
             chat_tx,
             chat_rx,
+            pending_link: link,
+            link_rx,
+            synced_once: false,
         };
         app.run(t("Đang đăng nhập lại và đồng bộ..."), true, startup);
         Ok(app)
@@ -990,6 +1143,36 @@ impl LauncherApp {
         });
     }
 
+    /// Đường dẫn web `vn.feco.launcher://store/{id}`: đưa cửa sổ chính lên trước và mở trang chi
+    /// tiết app khi danh mục đã có app đó. Chỉ mở trang, không cài hay mua (spec launcher, "Mở app
+    /// từ đường dẫn web").
+    fn poll_links(&mut self, ctx: &egui::Context) -> Option<Action> {
+        while let Ok(id) = self.link_rx.try_recv() {
+            self.pending_link = Some(id);
+            ctx.send_viewport_cmd_to(
+                egui::ViewportId::ROOT,
+                egui::ViewportCommand::Minimized(false),
+            );
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
+        }
+        let id = self.pending_link.clone()?;
+        if self.view.catalog.iter().any(|e| e.app == id) {
+            self.pending_link = None;
+            self.page = Page::Discover;
+            return Some(Action::ShowDetail(Detail {
+                app: id.clone(),
+                order: vec![id],
+            }));
+        }
+        // Chưa đồng bộ xong (hoặc đang ngoại tuyến): giữ lại, mở khi có danh mục.
+        if self.synced_once && self.view.online {
+            self.pending_link = None;
+            self.page = Page::Discover;
+            self.notice = Some((true, t("Không tìm thấy app trong Cửa hàng").to_owned()));
+        }
+        None
+    }
+
     fn drain(&mut self) {
         while let Ok(done) = self.rx.try_recv() {
             self.busy = None;
@@ -1007,6 +1190,7 @@ impl LauncherApp {
                 Err(text) => self.notice = Some((true, text)),
             }
             if done.synced {
+                self.synced_once = true;
                 self.next_sync = Instant::now()
                     + if self.view.online {
                         SYNC_ONLINE
@@ -1206,50 +1390,29 @@ impl LauncherApp {
                     .map_err(|e| e.to_string())?;
                 Ok(String::new())
             }),
-            Action::ShowDetail(mut detail) => {
-                if let Some(open) = self.details.iter().find(|d| d.app == detail.app) {
-                    self.ctx
-                        .send_viewport_cmd_to(open.viewport(), egui::ViewportCommand::Focus);
-                } else {
-                    if self.details.len() >= MAX_DETAIL_WINDOWS {
-                        self.details.remove(0);
-                    }
-                    detail.key = self.next_detail_key;
-                    self.next_detail_key += 1;
-                    self.details.push(detail);
-                }
+            Action::ShowDetail(detail) => {
+                self.lightbox = None;
+                self.detail = Some(detail);
+                self.detail_scroll_top = true;
             }
-            Action::MoveDetail(key, app) => {
-                if let Some(d) = self.details.iter_mut().find(|d| d.key == key) {
+            Action::MoveDetail(app) => {
+                self.lightbox = None;
+                if let Some(d) = &mut self.detail {
                     d.app = app;
+                    self.detail_scroll_top = true;
                 }
             }
-            Action::CloseDetail(key) => {
-                if let Some(d) = self.details.iter().find(|d| d.key == key) {
-                    if self.dialog_viewport == d.viewport() {
-                        self.dialog_viewport = egui::ViewportId::ROOT;
-                        self.confirm_install = None;
-                        self.confirm_buy = None;
-                        self.confirm_uninstall = None;
-                    }
-                }
-                self.details.retain(|d| d.key != key);
+            Action::CloseDetail => {
+                self.lightbox = None;
+                self.detail = None;
             }
-            Action::OpenSettings => {
-                if self.settings_open {
-                    self.ctx
-                        .send_viewport_cmd_to(settings_viewport(), egui::ViewportCommand::Focus);
-                } else {
-                    self.settings_open = true;
-                }
-            }
+            Action::OpenSettings => self.settings_open = true,
             Action::CloseDialog => {
                 self.confirm_install = None;
                 self.confirm_buy = None;
                 self.confirm_uninstall = None;
                 self.update_prompt = false;
             }
-            Action::ShowUpdates => self.update_prompt = true,
             Action::SkipUpdate(app, version) => {
                 self.prefs.skipped_updates.insert(app, version);
                 *self.shared.skipped.lock().expect("khóa") = self.prefs.skipped_updates.clone();
@@ -1265,42 +1428,53 @@ impl LauncherApp {
 
     /// Trung tâm thông báo: bấm "Mở" để mở đúng màn hình trên web (ví dụ trang báo giá).
     fn notifications(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        ui.heading(t("Thông báo"));
-        ui.add_space(6.0);
-        if self.view.notifications.is_empty() {
-            ui.label(t("Chưa có thông báo nào. Đăng nhập để nhận thông báo về đơn hàng, thanh toán, cập nhật app."));
-            return;
-        }
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            for n in &self.view.notifications {
-                card_frame(ui).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        if n.read {
-                            ui.label(&n.title);
-                        } else {
-                            ui.strong(&n.title);
-                        }
-                        // Máy chủ trả thời điểm UTC (RFC 3339): hiện theo giờ của máy.
-                        let when = n
-                            .created_at
-                            .parse::<Timestamp>()
-                            .map(|t| {
-                                t.to_zoned(jiff::tz::TimeZone::system())
-                                    .strftime("%H:%M %d/%m/%Y")
-                                    .to_string()
-                            })
-                            .unwrap_or_else(|_| n.created_at.chars().take(16).collect());
-                        ui.weak(when);
-                    });
-                    ui.label(&n.body);
-                    if !n.link.is_empty() && ui.button(t("Mở")).clicked() {
-                        actions.push(Action::OpenLink(n.link.clone()));
-                    }
-                });
-                ui.add_space(6.0);
+        let empty = self.view.notifications.is_empty();
+        page_pad(ui, |ui| {
+            ui.label(
+                egui::RichText::new(t("Thông báo"))
+                    .font(bold(34.0))
+                    .color(vs::HEADING),
+            );
+            ui.add_space(6.0);
+            if empty {
+                ui.label(t("Chưa có thông báo nào. Đăng nhập để nhận thông báo về đơn hàng, thanh toán, cập nhật app."));
             }
         });
+        if empty {
+            return;
+        }
+        egui::ScrollArea::vertical()
+            .content_margin(page_margin())
+            .show(ui, |ui| {
+                for n in &self.view.notifications {
+                    card_frame(ui).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            if n.read {
+                                ui.label(&n.title);
+                            } else {
+                                ui.strong(&n.title);
+                            }
+                            // Máy chủ trả thời điểm UTC (RFC 3339): hiện theo giờ của máy.
+                            let when = n
+                                .created_at
+                                .parse::<Timestamp>()
+                                .map(|t| {
+                                    t.to_zoned(jiff::tz::TimeZone::system())
+                                        .strftime("%H:%M %d/%m/%Y")
+                                        .to_string()
+                                })
+                                .unwrap_or_else(|_| n.created_at.chars().take(16).collect());
+                            ui.weak(when);
+                        });
+                        ui.label(&n.body);
+                        if !n.link.is_empty() && ui.button(t("Mở")).clicked() {
+                            actions.push(Action::OpenLink(n.link.clone()));
+                        }
+                    });
+                    ui.add_space(6.0);
+                }
+            });
     }
 
     /// Sau mỗi lần đồng bộ: có bản mới chưa gợi ý thì mở hộp thoại gợi ý cập nhật (trừ khi đang
@@ -1322,7 +1496,7 @@ impl LauncherApp {
 
     /// Hộp thoại "Có bản cập nhật mới".
     fn update_dialog(&mut self, ctx: &egui::Context, actions: &mut Vec<Action>) {
-        if !self.update_prompt || self.open_child().is_some() {
+        if !self.update_prompt || self.settings_open {
             return;
         }
         let suggestions = update_suggestions(&self.view.my_apps, &self.prefs.skipped_updates);
@@ -1331,44 +1505,83 @@ impl LauncherApp {
             return;
         }
         let idle = self.busy.is_none() && self.view.online;
-        egui::Modal::new(egui::Id::unique("update-suggestions")).show(ctx, |ui| {
-            ui.set_max_width(560.0);
-            ui.heading(t("Có bản cập nhật mới"));
-            ui.weak(t(
-                "Bản mới được V-Eco ký và kiểm tra trước khi cài. Dữ liệu của app được giữ nguyên.",
-            ));
-            ui.add_space(6.0);
-            egui::ScrollArea::vertical()
-                .max_height(360.0)
-                .show(ui, |ui| {
-                    for s in &suggestions {
-                        ui.horizontal(|ui| {
-                            app_icon(ui, &s.app, &s.title, 32.0);
-                            ui.vertical(|ui| {
-                                ui.strong(&s.title);
-                                ui.label(format!("{} \u{2192} {}", s.from, s.to));
+        let response = modal(ctx, "update-suggestions", 560.0, |ui| {
+            if modal_header(
+                ui,
+                None,
+                t("Có bản cập nhật mới"),
+                Some(t(
+                    "Bản mới được V-Eco ký và kiểm tra trước khi cài. Dữ liệu của app được giữ nguyên.",
+                )),
+            ) {
+                actions.push(Action::CloseDialog);
+            }
+            modal_body(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .max_height(360.0)
+                    .show(ui, |ui| {
+                        for (n, s) in suggestions.iter().enumerate() {
+                            if n > 0 {
+                                section_rule(ui);
+                            }
+                            ui.add_space(10.0);
+                            ui.horizontal(|ui| {
+                                app_icon(ui, &s.app, &s.title, 44.0);
+                                let text_w = (ui.available_width() - 230.0).max(120.0);
+                                ui.allocate_ui_with_layout(
+                                    egui::vec2(text_w, 44.0),
+                                    egui::Layout::top_down(egui::Align::Min)
+                                        .with_main_align(egui::Align::Center),
+                                    |ui| {
+                                        ui.set_width(text_w);
+                                        ui.spacing_mut().item_spacing.y = 1.0;
+                                        ui.add(egui::Label::new(tile_title(&s.title)).truncate());
+                                        ui.label(
+                                            egui::RichText::new(tf("{} → {}", &[&s.from, &s.to]))
+                                                .size(12.5)
+                                                .color(vs::MUTED_FG),
+                                        );
+                                    },
+                                );
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        tonal(ui, |ui| {
+                                            if primary_button(
+                                                ui,
+                                                idle,
+                                                Icon::ArrowUp,
+                                                t("Cập nhật"),
+                                            ) {
+                                                actions.push(Action::Update(s.app.clone()));
+                                            }
+                                        });
+                                        if text_button(ui, t("Bỏ qua bản này"), vs::MUTED_FG, true)
+                                        {
+                                            actions.push(Action::SkipUpdate(
+                                                s.app.clone(),
+                                                s.to.clone(),
+                                            ));
+                                        }
+                                    },
+                                );
                             });
-                        });
-                        if let Some(notes) = &s.notes {
-                            ui.weak(notes);
+                            if let Some(notes) = &s.notes {
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(notes).size(12.5).color(vs::FG),
+                                    )
+                                    .wrap(),
+                                );
+                            }
+                            ui.add_space(10.0);
                         }
-                        ui.horizontal(|ui| {
-                            if primary_button(ui, &self.prefs, idle, Icon::ArrowUp, t("Cập nhật"))
-                            {
-                                actions.push(Action::Update(s.app.clone()));
-                            }
-                            if ui.button(t("Bỏ qua bản này")).clicked() {
-                                actions.push(Action::SkipUpdate(s.app.clone(), s.to.clone()));
-                            }
-                        });
-                        ui.separator();
-                    }
-                });
-            ui.horizontal(|ui| {
+                    });
+            });
+            modal_footer(ui, |ui| {
                 if suggestions.len() > 1
                     && primary_button(
                         ui,
-                        &self.prefs,
                         idle,
                         Icon::ArrowUp,
                         &tf("Cập nhật tất cả ({})", &[&suggestions.len()]),
@@ -1376,52 +1589,83 @@ impl LauncherApp {
                 {
                     actions.push(Action::UpdateAll);
                 }
-                if ui.button(t("Để sau")).clicked() {
+                if secondary_button(ui, t("Để sau"), true) {
                     actions.push(Action::CloseDialog);
                 }
             });
         });
+        if response.should_close() {
+            actions.push(Action::CloseDialog);
+        }
     }
 
     fn dialogs(&mut self, ctx: &egui::Context, actions: &mut Vec<Action>) {
         if let Some(entry) = &self.confirm_install {
-            egui::Modal::new(egui::Id::unique("confirm-install")).show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    app_icon(ui, &entry.app, &entry.title, 40.0);
-                    ui.heading(if entry.is_web() {
-                        tf("Thêm {} vào Thư viện?", &[&entry.title])
-                    } else {
-                        tf("Cài {} {}?", &[&entry.title, &entry.version])
-                    });
-                });
-                if let Some(summary) = &entry.info.summary {
-                    ui.label(summary);
-                }
-                ui.weak(byline(&entry.info));
-                if let Some(source) = &entry.info.source {
-                    ui.hyperlink_to(t("Mã nguồn"), source);
-                }
-                if let Some(url) = entry.info.web_url.as_deref().filter(|_| entry.is_web()) {
-                    ui.label(tf(
-                        "App web mở bằng trình duyệt tại {} và đăng nhập bằng tài khoản V-Eco.",
-                        &[&url],
-                    ));
+            let response = modal(ctx, "confirm-install", 480.0, |ui| {
+                let title = if entry.is_web() {
+                    tf("Thêm {} vào Thư viện?", &[&entry.title])
                 } else {
-                    ui.label(tf(
-                        "Dung lượng tải về: {} MB. Gói được kiểm tra chữ ký của V-Eco trước khi cài.",
-                        &[&format!("{:.1}", entry.length as f64 / 1_048_576.0)],
-                    ));
-                    ui.colored_label(egui::Color32::from_rgb(200, 120, 0), t(ISOLATION_NOTICE));
+                    tf("Cài {}?", &[&entry.title])
+                };
+                if modal_header(
+                    ui,
+                    Some((&entry.app, &entry.title)),
+                    &title,
+                    entry.info.summary.as_deref(),
+                ) {
+                    actions.push(Action::CloseDialog);
                 }
-                ui.horizontal(|ui| {
-                    if ui.button(install_label(entry)).clicked() {
+                modal_body(ui, |ui| {
+                    let mut rows: Vec<(&str, String)> = vec![
+                        (t("Phiên bản"), entry.version.clone()),
+                        (t("Nhà phát triển"), byline(&entry.info)),
+                    ];
+                    match entry.info.web_url.as_deref().filter(|_| entry.is_web()) {
+                        Some(url) => rows.push((t("App web"), url.to_owned())),
+                        None => {
+                            rows.push((t("Dung lượng tải về"), size_mb(entry.length)));
+                            rows.push((t("Bảo mật"), t("Kiểm trước khi cài").to_owned()));
+                        }
+                    }
+                    info_rows(ui, &rows);
+                    if let Some(source) = &entry.info.source {
+                        ui.add_space(8.0);
+                        ui.hyperlink_to(
+                            egui::RichText::new(format!("{} ›", t("Mã nguồn")))
+                                .font(bold(13.0))
+                                .color(vs::ACCENT),
+                            source,
+                        );
+                    }
+                    ui.add_space(12.0);
+                    if let Some(url) = entry.info.web_url.as_deref().filter(|_| entry.is_web()) {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(tf(
+                                    "App web mở bằng trình duyệt tại {} và đăng nhập bằng tài khoản V-Eco.",
+                                    &[&url],
+                                ))
+                                .size(12.5)
+                                .color(vs::MUTED_FG),
+                            )
+                            .wrap(),
+                        );
+                    } else {
+                        notice_box(ui, t(ISOLATION_NOTICE));
+                    }
+                });
+                modal_footer(ui, |ui| {
+                    if primary_button(ui, true, Icon::Download, install_label(entry)) {
                         actions.push(Action::Install(Box::new(entry.clone())));
                     }
-                    if ui.button(t("Hủy")).clicked() {
+                    if secondary_button(ui, t("Hủy"), true) {
                         actions.push(Action::CloseDialog);
                     }
                 });
             });
+            if response.should_close() {
+                actions.push(Action::CloseDialog);
+            }
         }
         if let Some((entry, price)) = &self.confirm_buy {
             let balance = self.view.wallet.as_ref().map(|w| w.balance).unwrap_or(0);
@@ -1438,75 +1682,144 @@ impl LauncherApp {
                         .map(|u| u.to_string())
                         .unwrap_or_default()
                 });
-            egui::Modal::new(egui::Id::unique("confirm-buy")).show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    app_icon(ui, &entry.app, &entry.title, 40.0);
-                    ui.heading(tf("Mua {}?", &[&entry.title]));
-                });
-                egui::Grid::new("buy-grid").num_columns(2).show(ui, |ui| {
-                    ui.label(t("Giá"));
-                    ui.strong(coins(*price));
-                    ui.end_row();
-                    ui.label(t("Số dư hiện tại"));
-                    ui.label(coins(balance));
-                    ui.end_row();
-                    if shortfall(balance, *price).is_none() {
-                        ui.label(t("Số dư sau khi mua"));
-                        ui.label(coins(balance - price));
-                        ui.end_row();
+            let response = modal(ctx, "confirm-buy", 460.0, |ui| {
+                if modal_header(
+                    ui,
+                    Some((&entry.app, &entry.title)),
+                    &tf("Mua {}?", &[&entry.title]),
+                    entry.info.summary.as_deref(),
+                ) {
+                    actions.push(Action::CloseDialog);
+                }
+                let short = shortfall(balance, *price);
+                modal_body(ui, |ui| {
+                    let mut rows: Vec<(&str, String)> = vec![
+                        (t("Giá"), coins(*price)),
+                        (t("Số dư hiện tại"), coins(balance)),
+                    ];
+                    if short.is_none() {
+                        rows.push((t("Số dư sau khi mua"), coins(balance - price)));
+                    }
+                    info_rows(ui, &rows);
+                    ui.add_space(12.0);
+                    match short {
+                        Some(short) => {
+                            notice_box(ui, &tf("Còn thiếu {}", &[&coins(short)]));
+                        }
+                        None => {
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(t(
+                                        "Mua xong, app được cài ngay. Quyền sử dụng gắn với tài khoản của bạn.",
+                                    ))
+                                    .size(12.5)
+                                    .color(vs::MUTED_FG),
+                                )
+                                .wrap(),
+                            );
+                        }
                     }
                 });
-                match shortfall(balance, *price) {
-                    Some(short) => {
-                        ui.colored_label(warn_color(ui), tf("Còn thiếu {}", &[&coins(short)]));
-                        ui.horizontal(|ui| {
-                            if primary_button(ui, &self.prefs, true, Icon::Wallet, t("Nạp V-Coin"))
-                            {
+                modal_footer(ui, |ui| {
+                    match short {
+                        Some(_) => {
+                            if primary_button(ui, true, Icon::Wallet, t("Nạp V-Coin")) {
                                 actions.push(Action::OpenLink(wallet_url.clone()));
                             }
-                            if ui.button(t("Hủy")).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                        });
-                    }
-                    None => {
-                        ui.weak(t(
-                            "Mua xong, app được cài ngay. Quyền sử dụng gắn với tài khoản của bạn.",
-                        ));
-                        ui.horizontal(|ui| {
-                            if primary_button(ui, &self.prefs, true, Icon::Coin, t("Mua")) {
+                        }
+                        None => {
+                            if primary_button(ui, true, Icon::Coin, t("Mua")) {
                                 actions.push(Action::Buy(Box::new(entry.clone()), *price));
                             }
-                            if ui.button(t("Hủy")).clicked() {
-                                actions.push(Action::CloseDialog);
-                            }
-                        });
+                        }
                     }
-                }
-            });
-        }
-        let server = self.shared.config.server.clone();
-        if let Some((app, delete_data)) = &mut self.confirm_uninstall {
-            egui::Modal::new(egui::Id::unique("confirm-uninstall")).show(ctx, |ui| {
-                ui.heading(tf("Gỡ {}?", &[&app.title]));
-                ui.checkbox(delete_data, t("Xóa cả dữ liệu cục bộ của app trên máy này"));
-                ui.label(t("Gỡ app không thu hồi quyền dữ liệu bạn đã cấp cho app."));
-                ui.hyperlink_to(
-                    t("Quản lý quyền ở trang Ứng dụng đã kết nối"),
-                    server
-                        .join("apps")
-                        .map(|u| u.to_string())
-                        .unwrap_or_default(),
-                );
-                ui.horizontal(|ui| {
-                    if ui.button(t("Gỡ")).clicked() {
-                        actions.push(Action::Uninstall(app.app.clone(), *delete_data));
-                    }
-                    if ui.button(t("Hủy")).clicked() {
+                    if secondary_button(ui, t("Hủy"), true) {
                         actions.push(Action::CloseDialog);
                     }
                 });
             });
+            if response.should_close() {
+                actions.push(Action::CloseDialog);
+            }
+        }
+        let server = self.shared.config.server.clone();
+        if let Some((app, delete_data)) = &mut self.confirm_uninstall {
+            let response = modal(ctx, "confirm-uninstall", 460.0, |ui| {
+                if modal_header(
+                    ui,
+                    Some((&app.app, &app.title)),
+                    &tf("Gỡ {}?", &[&app.title]),
+                    None,
+                ) {
+                    actions.push(Action::CloseDialog);
+                }
+                modal_body(ui, |ui| {
+                    // Lựa chọn xóa dữ liệu: dòng có công tắc trên nền xám nhạt.
+                    egui::Frame::new()
+                        .fill(vs::BG)
+                        .corner_radius(f32::from(vs::R))
+                        .inner_margin(egui::Margin::symmetric(14, 12))
+                        .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let w = (ui.available_width() - 56.0).max(80.0);
+                                ui.allocate_ui_with_layout(
+                                    egui::vec2(w, 24.0),
+                                    egui::Layout::top_down(egui::Align::Min),
+                                    |ui| {
+                                        ui.set_width(w);
+                                        ui.add(
+                                            egui::Label::new(
+                                                egui::RichText::new(t(
+                                                    "Xóa cả dữ liệu cục bộ của app trên máy này",
+                                                ))
+                                                .color(vs::HEADING),
+                                            )
+                                            .wrap(),
+                                        );
+                                    },
+                                );
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        toggle(ui, delete_data);
+                                    },
+                                );
+                            });
+                        });
+                    ui.add_space(12.0);
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(t(
+                                "Gỡ app không thu hồi quyền dữ liệu bạn đã cấp cho app.",
+                            ))
+                            .size(12.5)
+                            .color(vs::MUTED_FG),
+                        )
+                        .wrap(),
+                    );
+                    ui.hyperlink_to(
+                        egui::RichText::new(t("Quản lý quyền ở trang Ứng dụng đã kết nối"))
+                            .font(bold(13.0))
+                            .color(vs::ACCENT),
+                        server
+                            .join("apps")
+                            .map(|u| u.to_string())
+                            .unwrap_or_default(),
+                    );
+                });
+                modal_footer(ui, |ui| {
+                    if danger_button(ui, t("Gỡ")) {
+                        actions.push(Action::Uninstall(app.app.clone(), *delete_data));
+                    }
+                    if secondary_button(ui, t("Hủy"), true) {
+                        actions.push(Action::CloseDialog);
+                    }
+                });
+            });
+            if response.should_close() {
+                actions.push(Action::CloseDialog);
+            }
         }
     }
 }
@@ -1514,6 +1827,10 @@ impl LauncherApp {
 impl eframe::App for LauncherApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.drain();
+        self.drain_shots(ctx);
+        if let Some(action) = self.poll_links(ctx) {
+            self.apply(action);
+        }
         if self.busy.is_none() && Instant::now() >= self.next_sync {
             self.next_sync = Instant::now() + SYNC_OFFLINE;
             self.run(t("Đang đồng bộ..."), true, sync);
@@ -1560,37 +1877,95 @@ impl eframe::App for LauncherApp {
             self.prefs.sidebar_collapsed,
             ui.ctx().content_rect().width(),
         );
+        // Header trên cùng (ui-ux-pro-max: search-accessible, nav-hierarchy): logo và nút thu gọn
+        // thanh bên, ô tìm ở giữa, trạng thái kết nối và tài khoản bên phải.
+        egui::Panel::top("header")
+            .exact_size(60.0)
+            .resizable(false)
+            .frame(
+                egui::Frame::side_top_panel(ui.style())
+                    .fill(vs::CARD)
+                    .stroke(egui::Stroke::NONE)
+                    .inner_margin(egui::Margin {
+                        left: 14,
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                    }),
+            )
+            .show(ui, |ui| self.header(ui, collapsed, &mut actions));
+        window_resize_handles(ui.ctx());
+        // Thu gọn/mở rộng có hiệu ứng: bề rộng chạy giữa hai cỡ trong 220 ms (ease-in-out); trong lúc
+        // chạy, thanh bên đầy đủ được vẽ và cắt theo bề rộng hiện tại nên chữ lộ dần/khuất dần.
+        let open = ui.ctx().animate_bool_with_time_and_easing(
+            egui::Id::unique("sidebar-open"),
+            !collapsed,
+            if MOTION.load(std::sync::atomic::Ordering::Relaxed) {
+                0.22
+            } else {
+                0.0
+            },
+            egui::emath::easing::cubic_in_out,
+        );
+        let nav_width = SIDEBAR_COMPACT + (SIDEBAR_FULL - SIDEBAR_COMPACT) * open;
         let mut nav = egui::Panel::left("nav")
-            .exact_size(sidebar_width(collapsed))
+            .exact_size(nav_width)
             .resizable(false);
-        let palette = self
-            .prefs
-            .style
-            .palette()
-            .unwrap_or_else(|| brand_palette(ui.visuals().dark_mode, self.prefs.accent.rgb()));
+        // Chỉ một vạch mảnh ở cạnh phải (đường phân cách của panel), không viền bốn cạnh.
         nav = nav.frame(
             egui::Frame::side_top_panel(ui.style())
-                .fill(rgb(palette.panel))
-                .stroke(egui::Stroke::new(1.0, rgb(palette.stroke))),
+                .fill(vs::CARD)
+                .stroke(egui::Stroke::NONE)
+                .inner_margin(egui::Margin::symmetric(12, 14)),
         );
         nav.show(ui, |ui| {
-            if collapsed {
+            if open <= 0.0 {
                 self.sidebar_compact(ui, &mut actions)
-            } else {
+            } else if open >= 1.0 {
                 self.sidebar(ui, &mut actions)
+            } else {
+                let clip = ui
+                    .clip_rect()
+                    .intersect(ui.max_rect().expand2(egui::vec2(12.0, 14.0)));
+                let full = egui::Rect::from_min_size(
+                    ui.max_rect().min,
+                    egui::vec2(SIDEBAR_FULL - 24.0, ui.max_rect().height()),
+                );
+                ui.scope_builder(egui::UiBuilder::new().max_rect(full), |ui| {
+                    ui.set_clip_rect(clip);
+                    self.sidebar(ui, &mut actions)
+                });
             }
         });
-        self.status_panel(ui, "status");
+        // Không có lề trái/phải: vùng cuộn phủ hết vùng chính (lăn chuột ở đâu cũng cuộn được, thanh
+        // cuộn sát mép cửa sổ); lề của nội dung nằm trong vùng cuộn (`page_margin`, `page_pad`).
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
-                    .fill(ui.visuals().window_fill)
-                    .inner_margin(24.0),
+                    .fill(vs::CARD)
+                    .inner_margin(egui::Margin {
+                        left: 0,
+                        right: 0,
+                        top: 32,
+                        bottom: 0,
+                    }),
             )
             .show(ui, |ui| match self.page {
+                // Trang giới thiệu app (mở từ mọi danh sách) nằm trên trang đang chọn.
+                _ if self.detail.is_some() => {
+                    if let Some(detail) = self.detail.clone() {
+                        self.detail_page(ui, &detail, &mut actions);
+                    }
+                }
+                // Ô tìm ở thanh bên đang có chữ: hiện kết quả tìm thay cho trang đang chọn.
+                _ if self.searching() => self.search_page(ui, &mut actions),
+                Page::Discover => self.discover_page(ui, &mut actions),
+                Page::Categories => self.categories_page(ui, &mut actions),
+                Page::Updates => self.updates_page(ui, &mut actions),
                 Page::Library => self.library_page(ui, &mut actions),
-                Page::Store => self.store_page(ui, &mut actions),
-                Page::Messages => self.messages_page(ui, &mut actions),
+                Page::Messages => {
+                    page_pad(ui, |ui| self.messages_page(ui, &mut actions));
+                }
                 Page::Notifications => self.notifications(ui, &mut actions),
             });
         let ctx = ui.ctx().clone();
@@ -1599,10 +1974,9 @@ impl eframe::App for LauncherApp {
             self.dialogs(&ctx, &mut actions);
         }
         self.update_dialog(&ctx, &mut actions);
-        // Cửa sổ con là cửa sổ chặn: cửa sổ chính không nhận thao tác cho tới khi nó đóng.
-        self.modal_block(&ctx);
+        self.lightbox_modal(&ctx);
+        self.toasts(&ctx);
         self.settings_window(&ctx, &mut actions);
-        self.detail_windows(&ctx, &mut actions);
         // Thao tác có thể mở hoặc đóng cửa sổ: vẽ lại ngay, không chờ sự kiện tiếp theo.
         if !actions.is_empty() {
             ctx.request_repaint();
@@ -1614,82 +1988,64 @@ impl eframe::App for LauncherApp {
 }
 
 impl LauncherApp {
-    /// Cửa sổ con đang mở (cửa sổ chi tiết mới nhất, hoặc Cài đặt).
-    fn open_child(&self) -> Option<egui::ViewportId> {
-        self.details
-            .last()
-            .map(Detail::viewport)
-            .or(self.settings_open.then(settings_viewport))
-    }
-
-    /// Vị trí giữa màn hình cho cửa sổ con, tính một lần khi cửa sổ mở (sau đó người dùng kéo
-    /// đi đâu thì để đó).
-    fn child_position(
-        &mut self,
-        ctx: &egui::Context,
-        id: egui::ViewportId,
-        size: egui::Vec2,
-    ) -> Option<egui::Pos2> {
-        if let Some(pos) = self.child_positions.get(&id) {
-            return Some(*pos);
+    /// Toast ở góc phải dưới cửa sổ chính, thay thanh trạng thái (ui-ux-pro-max: toast-dismiss,
+    /// persistent-errors, toast-accessibility). Việc đang làm: vòng xoay, hiện tới khi xong.
+    /// Thông báo thường: tự ẩn sau [`TOAST_SECONDS`] giây. Lỗi: giữ tới khi người dùng đóng.
+    /// Toast không nhận focus bàn phím.
+    fn toasts(&mut self, ctx: &egui::Context) {
+        let busy = self.busy.clone().filter(|l| !l.is_empty());
+        let notice = self
+            .notice
+            .clone()
+            .filter(|(_, text)| !text.trim().is_empty());
+        // Thông báo mới: ghi lúc bắt đầu hiện.
+        match &notice {
+            Some((_, text)) if self.toast_since.as_ref().map(|(t, _)| t) != Some(text) => {
+                self.toast_since = Some((text.clone(), Instant::now()));
+            }
+            None => self.toast_since = None,
+            _ => {}
         }
-        let pos = centered_position(ctx, size)?;
-        self.child_positions.insert(id, pos);
-        Some(pos)
-    }
-
-    /// Lớp phủ chặn cửa sổ chính khi có cửa sổ con: bấm vào thì đưa cửa sổ con lên trước; cửa
-    /// sổ chính được bấm chọn (focus) thì cũng chuyển focus sang cửa sổ con.
-    fn modal_block(&mut self, ctx: &egui::Context) {
-        let Some(child) = self.open_child() else {
-            self.root_focused = false;
+        let mut dismiss = false;
+        if let (Some((false, _)), Some((_, since))) = (&notice, &self.toast_since) {
+            let shown = since.elapsed();
+            let limit = Duration::from_secs(TOAST_SECONDS);
+            if shown >= limit {
+                dismiss = true;
+            } else {
+                ctx.request_repaint_after(limit - shown);
+            }
+        }
+        if dismiss {
+            self.notice = None;
+            self.toast_since = None;
             return;
-        };
-        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(false));
-        if focused && !self.root_focused {
-            ctx.send_viewport_cmd_to(child, egui::ViewportCommand::Focus);
         }
-        self.root_focused = focused;
-        let screen = ctx.content_rect();
-        egui::Area::new(egui::Id::unique("modal-block"))
+        if busy.is_none() && notice.is_none() {
+            return;
+        }
+        egui::Area::new(egui::Id::unique("toasts"))
+            .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-20.0, -20.0))
             .order(egui::Order::Foreground)
-            .fixed_pos(screen.min)
+            .interactable(true)
             .show(ctx, |ui| {
-                let response = ui.allocate_rect(screen, egui::Sense::click_and_drag());
-                ui.painter()
-                    .rect_filled(screen, 0.0, egui::Color32::from_black_alpha(120));
-                ui.painter().text(
-                    screen.center(),
-                    egui::Align2::CENTER_CENTER,
-                    t("Đang mở cửa sổ khác. Đóng cửa sổ đó để tiếp tục."),
-                    egui::FontId::proportional(16.0),
-                    egui::Color32::WHITE,
-                );
-                if response.clicked() || response.drag_started() {
-                    ctx.send_viewport_cmd_to(child, egui::ViewportCommand::Focus);
+                ui.set_max_width(380.0);
+                ui.spacing_mut().item_spacing.y = 8.0;
+                if let Some(label) = &busy {
+                    toast_card(ui, ToastKind::Busy, label);
                 }
-            });
-    }
-
-    /// Thanh trạng thái dưới cùng: việc đang làm hoặc kết quả gần nhất.
-    fn status_panel(&self, ui: &mut egui::Ui, id: &'static str) {
-        egui::Panel::bottom(id).show(ui, |ui| {
-            ui.horizontal(|ui| {
-                if let Some(label) = self.busy.as_deref().filter(|l| !l.is_empty()) {
-                    ui.spinner();
-                    ui.label(label);
-                } else if let Some((error, text)) = &self.notice {
-                    let color = if *error {
-                        danger_color(ui)
+                if let Some((error, text)) = &notice {
+                    let kind = if *error {
+                        ToastKind::Error
                     } else {
-                        ui.visuals().text_color()
+                        ToastKind::Done
                     };
-                    ui.colored_label(color, text);
-                } else {
-                    ui.weak(" ");
+                    if toast_card(ui, kind, text) {
+                        self.notice = None;
+                        self.toast_since = None;
+                    }
                 }
             });
-        });
     }
 
     /// Hộp thoại xác nhận hiện ở cửa sổ nơi người dùng bấm Cài hoặc Gỡ.
@@ -1704,68 +2060,85 @@ impl LauncherApp {
         }
     }
 
-    /// Cửa sổ Cài đặt (spec "Cửa sổ riêng cho Cài đặt và chi tiết app").
+    /// Cài đặt: hộp thoại ngay trong cửa sổ chính (không mở cửa sổ thứ hai). Đầu hộp thoại cố
+    /// định (tiêu đề, mô tả, nút đóng), nội dung cuộn; Esc hoặc bấm ra ngoài để đóng.
     fn settings_window(&mut self, ctx: &egui::Context, actions: &mut Vec<Action>) {
         if !self.settings_open {
             return;
         }
-        let size = egui::vec2(760.0, 700.0);
-        let mut builder = egui::ViewportBuilder::default()
-            .with_title(format!("{} · VietLauncher", t("Cài đặt")))
-            .with_inner_size(size)
-            .with_min_inner_size([520.0, 420.0]);
-        if let Some(pos) = self.child_position(ctx, settings_viewport(), size) {
-            builder = builder.with_position(pos);
-        }
-        if let Some(icon) = window_icon() {
-            builder = builder.with_icon(icon);
-        }
+        let screen = ctx.content_rect().size();
+        let width = (screen.x - 80.0).clamp(420.0, 760.0);
+        let height = (screen.y - 120.0).clamp(320.0, 760.0);
+        let mut close = false;
         let mut local = Vec::new();
-        let close = ctx.show_viewport_immediate(settings_viewport(), builder, |ui, _| {
-            egui::CentralPanel::default().show(ui, |ui| self.settings_page(ui, &mut local));
-            let typing = ui.ctx().egui_wants_keyboard_input();
-            ui.ctx().input(|i| {
-                i.viewport().close_requested() || (!typing && i.key_pressed(egui::Key::Escape))
-            })
-        });
-        if close {
+        let response = egui::Modal::new(egui::Id::unique("settings"))
+            .backdrop_color(egui::Color32::from_black_alpha(90))
+            .frame(
+                egui::Frame::new()
+                    .fill(vs::BG)
+                    .corner_radius(f32::from(vs::R_LG))
+                    .shadow(egui::Shadow {
+                        offset: [0, 12],
+                        blur: 32,
+                        spread: 0,
+                        color: egui::Color32::from_black_alpha(36),
+                    }),
+            )
+            .show(ctx, |ui| {
+                ui.set_width(width);
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let r = vs::R_LG;
+                egui::Frame::new()
+                    .fill(vs::CARD)
+                    .corner_radius(egui::CornerRadius {
+                        nw: r,
+                        ne: r,
+                        sw: 0,
+                        se: 0,
+                    })
+                    .inner_margin(egui::Margin {
+                        left: 24,
+                        right: 16,
+                        top: 18,
+                        bottom: 14,
+                    })
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal_top(|ui| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
+                                ui.label(
+                                    egui::RichText::new(t("Cài đặt"))
+                                        .font(bold(22.0))
+                                        .color(vs::HEADING),
+                                );
+                                ui.label(
+                                    egui::RichText::new(t(
+                                        "Cài đặt giao diện lưu trên máy này, không gửi lên máy chủ.",
+                                    ))
+                                    .size(13.0)
+                                    .color(vs::MUTED_FG),
+                                );
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                                ui.spacing_mut().interact_size.y = 32.0;
+                                close = icons::button(ui, Icon::Close, "Esc", false, true).clicked();
+                            });
+                        });
+                    });
+                let (line, _) =
+                    ui.allocate_exact_size(egui::vec2(width, 1.0), egui::Sense::hover());
+                ui.painter()
+                    .hline(line.x_range(), line.center().y, egui::Stroke::new(1.0, vs::BORDER));
+                ui.allocate_ui(egui::vec2(width, height), |ui| {
+                    ui.set_height(height);
+                    self.settings_page(ui, &mut local);
+                });
+            });
+        if close || response.should_close() {
             self.settings_open = false;
         }
         actions.extend(local);
-    }
-
-    /// Mỗi app được bấm mở trong một cửa sổ chi tiết riêng.
-    fn detail_windows(&mut self, ctx: &egui::Context, actions: &mut Vec<Action>) {
-        for detail in self.details.clone() {
-            let id = detail.viewport();
-            let size = egui::vec2(840.0, 720.0);
-            let mut builder = egui::ViewportBuilder::default()
-                .with_title(format!("{} · VietLauncher", self.title_of(&detail.app)))
-                .with_inner_size(size)
-                .with_min_inner_size([560.0, 420.0]);
-            if let Some(pos) = self.child_position(ctx, id, size) {
-                builder = builder.with_position(pos);
-            }
-            if let Some(icon) = window_icon() {
-                builder = builder.with_icon(icon);
-            }
-            let mut local = Vec::new();
-            let close = ctx.show_viewport_immediate(id, builder, |ui, _| {
-                self.status_panel(ui, "detail-status");
-                egui::CentralPanel::default()
-                    .show(ui, |ui| self.detail_page(ui, &detail, &mut local));
-                if self.dialog_viewport == id {
-                    let ctx = ui.ctx().clone();
-                    self.dialogs(&ctx, &mut local);
-                }
-                ui.ctx().input(|i| i.viewport().close_requested())
-            });
-            if close {
-                local.push(Action::CloseDetail(detail.key));
-            }
-            self.route_dialogs(id, &local);
-            actions.extend(local);
-        }
     }
 }
 
@@ -1774,8 +2147,13 @@ impl LauncherApp {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
+    /// Khám phá (Cửa hàng): app nổi bật, từng nhóm, sắp ra mắt.
+    Discover,
+    /// Ứng dụng: mọi app, lọc theo nhóm (sau này có thể thêm trang Trò chơi ngang hàng).
+    Categories,
+    /// Cập nhật: bản mới cho app đã cài.
+    Updates,
     Library,
-    Store,
     Messages,
     Notifications,
 }
@@ -1799,296 +2177,803 @@ fn role_label(role: &str) -> &'static str {
     }
 }
 
-fn rgb([r, g, b]: ui_style::Rgb) -> egui::Color32 {
+/// Màu cảnh báo (`vs-wait-fg`), đọc được trên nền thẻ và nền trang.
+fn warn_color(_ui: &egui::Ui) -> egui::Color32 {
+    vs::WAIT_FG
+}
+
+/// Màu lỗi (`vs-danger-fg`).
+fn danger_color(_ui: &egui::Ui) -> egui::Color32 {
+    vs::DANGER_FG
+}
+
+/// Bật hiệu ứng chuyển động (cài đặt "Hiệu ứng chuyển động"); đặt khi áp cài đặt.
+static MOTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Có chạy hiệu ứng chuyển động không.
+fn motion() -> bool {
+    MOTION.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Phông đậm cho tiêu đề (nạp trong `install_fonts`; thiếu tệp thì là phông thường).
+fn bold(size: f32) -> egui::FontId {
+    egui::FontId::new(size, egui::FontFamily::Name(BOLD_FAMILY.into()))
+}
+
+/// Áp ngôn ngữ, cỡ chữ và chế độ gọn (có hiệu lực ngay). Giao diện là VietSoft duy nhất, chủ đề
+/// sáng (thay đổi vietsoft-design-system; chủ đề tối làm sau): phong cách, màu nhấn và chủ đề trong
+/// `settings.json` không còn ảnh hưởng tới giao diện.
+fn apply_prefs(ctx: &egui::Context, prefs: &Prefs) {
+    i18n::set_language(prefs.language);
+    MOTION.store(prefs.motion, std::sync::atomic::Ordering::Relaxed);
+    ctx.set_theme(egui::ThemePreference::Light);
+    ctx.set_zoom_factor(prefs.font_scale);
+    let mut style = egui::Style {
+        visuals: vs::visuals(),
+        ..egui::Style::default()
+    };
+    if prefs.compact {
+        style.spacing.item_spacing = egui::vec2(6.0, 3.0);
+        style.spacing.button_padding = egui::vec2(8.0, 2.0);
+    } else {
+        style.spacing.item_spacing = egui::vec2(10.0, 8.0);
+        style.spacing.button_padding = egui::vec2(14.0, 7.0);
+    }
+    // Menu thả: lề 6 px quanh các mục để nền của mục đang rê chuột không chạm viền menu.
+    style.spacing.menu_margin = egui::Margin::same(6);
+    // `control-desktop`: nút, ô nhập, mục thanh bên cao 36 px.
+    style.spacing.interact_size = egui::vec2(40.0, 36.0);
+    style
+        .text_styles
+        .insert(egui::TextStyle::Heading, bold(26.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Body, egui::FontId::proportional(15.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Button, egui::FontId::proportional(14.0));
+    style
+        .text_styles
+        .insert(egui::TextStyle::Small, egui::FontId::proportional(12.5));
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        ctx.set_style_of(theme, style.clone());
+    }
+}
+
+/// Pha màu `a` với `b` theo tỉ lệ `t` (0: `a`, 1: `b`).
+fn mix(a: egui::Color32, b: egui::Color32, t: f32) -> egui::Color32 {
+    let m = |x: u8, y: u8| (f32::from(x) * (1.0 - t) + f32::from(y) * t).round() as u8;
+    egui::Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
+/// Lề trái/phải của nội dung trang.
+const PAGE_PAD_X: i8 = 40;
+
+/// Lề nội dung trong vùng cuộn của một trang (vùng cuộn phủ hết vùng chính).
+fn page_margin() -> egui::Margin {
+    egui::Margin {
+        left: PAGE_PAD_X,
+        right: PAGE_PAD_X,
+        top: 0,
+        bottom: 24,
+    }
+}
+
+/// Phần không cuộn của trang (đầu trang, thanh quay lại): cùng lề trái/phải với nội dung cuộn.
+fn page_pad<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(PAGE_PAD_X, 0))
+        .show(ui, add)
+        .inner
+}
+
+/// Tiêu đề trang: chữ đậm 34 px.
+fn page_title(ui: &mut egui::Ui, text: &str) {
+    ui.label(
+        egui::RichText::new(text)
+            .font(bold(34.0))
+            .color(vs::HEADING),
+    );
+}
+
+/// Tiêu đề trang và dòng mô tả.
+fn page_header(ui: &mut egui::Ui, title: &str, subtitle: Option<&str>) {
+    page_title(ui, title);
+    if let Some(s) = subtitle {
+        ui.label(egui::RichText::new(s).color(vs::MUTED_FG));
+    }
+    ui.add_space(24.0);
+}
+
+/// Vạch mảnh dưới tiêu đề mục.
+fn section_rule(ui: &mut egui::Ui) {
+    ui.add_space(4.0);
+    let (line, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+    ui.painter().hline(
+        line.x_range(),
+        line.center().y,
+        egui::Stroke::new(1.0, vs::MUTED),
+    );
+}
+
+/// Tiêu đề mục (chữ đậm 20 px) với liên kết "Xem tất cả" bên phải; trả `true` khi bấm liên kết.
+fn section_header(ui: &mut egui::Ui, title: &str, link: Option<&str>) -> bool {
+    let mut clicked = false;
+    ui.horizontal(|ui| {
+        ui.label(
+            egui::RichText::new(title)
+                .font(bold(20.0))
+                .color(vs::HEADING),
+        );
+        if let Some(link) = link {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let response = ui
+                    .add(
+                        egui::Label::new(
+                            egui::RichText::new(format!("{link} ›"))
+                                .font(bold(14.0))
+                                .color(vs::ACCENT),
+                        )
+                        .sense(egui::Sense::click()),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                clicked = response.clicked();
+            });
+        }
+    });
+    section_rule(ui);
+    clicked
+}
+
+/// Nút chọn dạng viên thuốc (nhóm app): đang chọn thì nền xanh ngọc chữ trắng.
+fn chip(ui: &mut egui::Ui, label: &str, selected: bool) -> bool {
+    chip_response(ui, label, selected, false).clicked()
+}
+
+/// Các chip nhóm hiện trên một hàng (theo thứ tự `widths`, đã xếp theo số app giảm dần): lấy lần
+/// lượt khi còn chỗ, chừa chỗ cho chip "Thêm" nếu còn nhóm bị ẩn; nhóm đang chọn (`selected`)
+/// luôn hiện, thay cho nhóm cuối cùng vừa hàng. `used`: bề rộng đã dùng (Tất cả, Sắp ra mắt).
+fn visible_chips(
+    widths: &[f32],
+    mut used: f32,
+    more: impl Fn(usize) -> f32,
+    row: f32,
+    selected: Option<usize>,
+) -> Vec<usize> {
+    let mut shown = Vec::new();
+    for (k, w) in widths.iter().enumerate() {
+        let rest = widths.len() - k - 1;
+        let reserve = if rest > 0 { more(rest) } else { 0.0 };
+        if used + w + reserve > row {
+            break;
+        }
+        used += w;
+        shown.push(k);
+    }
+    if let Some(sel) = selected.filter(|s| !shown.contains(s) && *s < widths.len()) {
+        shown.pop();
+        shown.push(sel);
+    }
+    shown
+}
+
+/// Bề rộng của một chip (đo bằng chữ đậm để chip không đổi cỡ khi được chọn).
+fn chip_width(ui: &egui::Ui, label: &str, chevron: bool) -> f32 {
+    let galley =
+        ui.painter()
+            .layout_no_wrap(label.to_owned(), bold(14.0), egui::Color32::PLACEHOLDER);
+    galley.size().x + 28.0 + if chevron { 18.0 } else { 0.0 }
+}
+
+/// Chip lọc; `chevron`: có mũi tên xuống (chip mở danh sách).
+fn chip_response(ui: &mut egui::Ui, label: &str, selected: bool, chevron: bool) -> egui::Response {
+    let font = if selected {
+        bold(14.0)
+    } else {
+        egui::FontId::proportional(14.0)
+    };
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), font, egui::Color32::PLACEHOLDER);
+    let extra = if chevron { 18.0 } else { 0.0 };
+    let size = egui::vec2(galley.size().x + 28.0 + extra, 32.0);
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    let (fill, text) = if selected {
+        (vs::ACCENT, vs::ON_ACCENT)
+    } else if response.hovered() {
+        (vs::MUTED, vs::FG)
+    } else {
+        (vs::BG, vs::FG)
+    };
+    ui.painter().rect_filled(rect, 16.0, fill);
+    let text_pos = egui::pos2(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0);
+    if chevron {
+        // Mũi tên xuống nhỏ bên phải chữ.
+        let c = egui::pos2(rect.right() - 18.0, rect.center().y);
+        ui.painter().add(egui::Shape::line(
+            vec![
+                c + egui::vec2(-4.0, -2.0),
+                c + egui::vec2(0.0, 2.0),
+                c + egui::vec2(4.0, -2.0),
+            ],
+            egui::Stroke::new(1.6, text),
+        ));
+    }
+    ui.painter().galley(text_pos, galley, text);
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Bộ lọc dạng nút liền nhau trên nền xám nhạt; trả chỉ số được bấm.
+fn segmented(ui: &mut egui::Ui, labels: &[String], selected: usize) -> Option<usize> {
+    let mut clicked = None;
+    egui::Frame::new()
+        .fill(vs::BG)
+        .corner_radius(18.0)
+        .inner_margin(3.0)
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                // Trong hàng phải-sang-trái (đầu trang) thì vẽ ngược để thứ tự đọc vẫn trái sang phải.
+                let ltr = !ui.layout().prefer_right_to_left();
+                let order: Vec<usize> = if ltr {
+                    (0..labels.len()).collect()
+                } else {
+                    (0..labels.len()).rev().collect()
+                };
+                for i in order {
+                    let label = &labels[i];
+                    let on = i == selected;
+                    let font = if on {
+                        bold(14.0)
+                    } else {
+                        egui::FontId::proportional(14.0)
+                    };
+                    let galley = ui.painter().layout_no_wrap(
+                        label.clone(),
+                        font,
+                        egui::Color32::PLACEHOLDER,
+                    );
+                    let size = egui::vec2(galley.size().x + 28.0, 32.0);
+                    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+                    if on {
+                        ui.painter().add(
+                            egui::Shadow {
+                                offset: [0, 1],
+                                blur: 2,
+                                spread: 0,
+                                color: egui::Color32::from_black_alpha(26),
+                            }
+                            .as_shape(rect, 16.0),
+                        );
+                        ui.painter().rect_filled(rect, 16.0, vs::CARD);
+                    } else if response.hovered() {
+                        ui.painter().rect_filled(rect, 16.0, vs::MUTED);
+                    }
+                    ui.painter()
+                        .galley(rect.center() - galley.size() / 2.0, galley, vs::HEADING);
+                    if response
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
+                        clicked = Some(i);
+                    }
+                }
+            });
+        });
+    clicked
+}
+
+/// Ô chọn kiểu sắp xếp (nền xám nhạt, viền 1px).
+fn sort_menu(ui: &mut egui::Ui, id: &str, sort: &mut SortKey, choices: &[SortKey]) {
+    ui.scope(|ui| {
+        let w = &mut ui.style_mut().visuals.widgets;
+        w.inactive.bg_stroke = egui::Stroke::new(1.0, vs::BORDER);
+        w.inactive.weak_bg_fill = vs::CARD;
+        w.inactive.bg_fill = vs::CARD;
+        egui::ComboBox::from_id_salt(id)
+            .selected_text(tf("Sắp xếp: {}", &[&sort.label()]))
+            .show_ui(ui, |ui| {
+                for key in choices {
+                    ui.selectable_value(sort, *key, key.label());
+                }
+            });
+    });
+}
+
+/// Công tắc bật/tắt (40 × 24 px).
+fn toggle(ui: &mut egui::Ui, on: &mut bool) -> egui::Response {
+    let (rect, mut response) = ui.allocate_exact_size(egui::vec2(40.0, 24.0), egui::Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let track = if *on {
+        vs::ACCENT
+    } else {
+        egui::Color32::from_rgb(0xC7, 0xC7, 0xCC)
+    };
+    ui.painter().rect_filled(rect, 12.0, track);
+    let x = if *on {
+        rect.right() - 12.0
+    } else {
+        rect.left() + 12.0
+    };
+    ui.painter()
+        .circle_filled(egui::pos2(x, rect.center().y), 9.0, egui::Color32::WHITE);
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            rect.expand(3.0),
+            15.0,
+            egui::Stroke::new(2.0, vs::RING),
+            egui::StrokeKind::Outside,
+        );
+    }
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Hộp cảnh báo (`vs-wait-bg`).
+fn notice_box(ui: &mut egui::Ui, text: &str) {
+    egui::Frame::new()
+        .fill(vs::WAIT_BG)
+        .corner_radius(f32::from(vs::R))
+        .inner_margin(egui::Margin::symmetric(14, 12))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.label(egui::RichText::new(text).color(vs::WAIT_FG));
+        });
+}
+
+/// Vẽ biểu tượng app trong `rect` (logo, hoặc chữ cái đầu trên màu của app).
+fn icon_in(ui: &mut egui::Ui, rect: egui::Rect, id: &str, title: &str) {
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+    app_icon(&mut child, id, title, rect.width());
+}
+
+// ---- Khu nổi bật đầu trang Khám phá: trình chiếu tự chuyển bên trái, ba ô bên phải.
+
+/// Số slide tối đa của trình chiếu.
+const HERO_SLIDES: usize = 6;
+/// Thời gian mỗi slide đứng yên trước khi tự chuyển.
+const HERO_DWELL: f64 = 6.0;
+/// Thời gian chuyển slide (token `dur-slow` của design system; ease-out).
+const HERO_TRANSITION: f64 = 0.45;
+
+/// Trạng thái trình chiếu: slide hiện tại, slide trước (khi đang chuyển), chiều chuyển, mốc thời
+/// gian, tạm dừng bởi người dùng.
+#[derive(Default)]
+struct Hero {
+    index: usize,
+    from: Option<usize>,
+    dir: f32,
+    started: f64,
+    paused: bool,
+}
+
+impl Hero {
+    /// Chuyển tới slide `to` (trong `count` slide) theo chiều `dir` (1: sang trái, -1: sang phải).
+    fn go(&mut self, to: usize, count: usize, dir: f32, now: f64) {
+        if count == 0 || to == self.index {
+            return;
+        }
+        self.from = Some(self.index);
+        self.index = to % count;
+        self.dir = dir;
+        self.started = now;
+    }
+
+    /// Tiến độ chuyển đã làm mượt (0..1), dạng chậm dần khi tới nơi (ease-out bậc ba).
+    fn progress(&self, now: f64) -> f32 {
+        let t = ((now - self.started) / HERO_TRANSITION).clamp(0.0, 1.0) as f32;
+        1.0 - (1.0 - t).powi(3)
+    }
+}
+
+/// Màu riêng của một mục (logo hoặc màu sắp ra mắt).
+fn item_tint(item: &StoreItem) -> egui::Color32 {
+    use library::Listed;
+    let rgb = match item {
+        StoreItem::App(e) => library::tile_color(&e.app),
+        StoreItem::Upcoming { app, .. } => app.tint_rgb(),
+    };
+    // Màu quá sáng (ví dụ logo nền trắng) thì nền pha ra gần như trắng: dùng màu ổn định theo mã app.
+    let rgb = if feco_launcher::style::luminance(rgb) > 0.7 {
+        library::tile_color(item.app_id())
+    } else {
+        rgb
+    };
+    let [r, g, b] = rgb;
     egui::Color32::from_rgb(r, g, b)
 }
 
-/// Màu cảnh báo theo phong cách và nền sáng/tối hiện tại (đủ tương phản, xem style.rs).
-fn warn_color(ui: &egui::Ui) -> egui::Color32 {
-    rgb(ui_style::status_palette(ui.visuals().dark_mode).warn)
-}
-
-fn danger_color(ui: &egui::Ui) -> egui::Color32 {
-    rgb(ui_style::status_palette(ui.visuals().dark_mode).danger)
-}
-
-/// Màu nhấn: của phong cách họa sĩ, hoặc màu người dùng chọn.
-fn accent(prefs: &Prefs) -> egui::Color32 {
-    match prefs.style.palette() {
-        Some(p) => rgb(p.accent),
-        None => rgb(prefs.accent.rgb()),
+/// Nhãn nhỏ phía trên tên trong slide và ô.
+fn item_kicker(item: &StoreItem) -> &'static str {
+    match item {
+        StoreItem::App(_) => t("Nổi bật"),
+        StoreItem::Upcoming { .. } => t("Sắp ra mắt"),
     }
 }
 
-/// Chữ trên nút dùng màu nhấn.
-fn on_accent(prefs: &Prefs) -> egui::Color32 {
-    prefs.style.palette().map_or_else(
-        || rgb(contrast_text(prefs.accent.rgb())),
-        |p| rgb(p.on_accent),
-    )
-}
-
-fn contrast_text(background: ui_style::Rgb) -> ui_style::Rgb {
-    if ui_style::contrast([255, 255, 255], background)
-        >= ui_style::contrast([17, 17, 17], background)
-    {
-        [255, 255, 255]
-    } else {
-        [17, 17, 17]
+/// Vẽ một slide vào `rect`: nền màu nhạt của app, vòng trang trí, logo lớn bên phải, nhãn, tên,
+/// mô tả và nút "Xem chi tiết" bên trái. Trả `true` khi bấm nút.
+fn hero_slide(ui: &mut egui::Ui, rect: egui::Rect, clip: egui::Rect, item: &StoreItem) -> bool {
+    use library::Listed;
+    // Chỉ vẽ trong phần slide đang thấy được (giao với vùng cuộn), để khi cuộn trang slide không
+    // tràn lên trên.
+    let clip = clip.intersect(ui.clip_rect());
+    let tint = item_tint(item);
+    let painter = ui.painter().with_clip_rect(clip);
+    painter.rect_filled(rect, f32::from(vs::R_LG), mix(vs::CARD, tint, 0.2));
+    let logo_c = egui::pos2(rect.right() - rect.width() * 0.24, rect.center().y);
+    for (k, a) in [(1.55, 0.10), (1.15, 0.14)] {
+        painter.circle_filled(
+            logo_c,
+            rect.height() * 0.5 * k,
+            egui::Color32::from_rgba_unmultiplied(tint.r(), tint.g(), tint.b(), (a * 255.0) as u8),
+        );
     }
+    let logo = (rect.height() * 0.46).min(176.0);
+    let mut icon_ui = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(egui::Rect::from_center_size(logo_c, egui::vec2(logo, logo))),
+    );
+    icon_ui.set_clip_rect(clip);
+    app_icon(&mut icon_ui, item.app_id(), item.title(), logo);
+    // Khối chữ canh giữa theo chiều dọc: dùng chiều cao đo được ở khung hình trước.
+    let measured = egui::Id::unique(("hero-text-height", item.app_id()));
+    let text_h: f32 = ui.ctx().data(|d| d.get_temp(measured)).unwrap_or(0.0);
+    let top = (rect.center().y - text_h / 2.0).max(rect.top() + 28.0);
+    let text = egui::Rect::from_min_max(
+        egui::pos2(rect.left() + 36.0, top),
+        egui::pos2(rect.left() + rect.width() * 0.52, rect.bottom() - 28.0),
+    );
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt(("hero-slide", item.app_id()))
+            .max_rect(text)
+            .layout(egui::Layout::top_down(egui::Align::Min)),
+    );
+    child.set_clip_rect(clip);
+    child.style_mut().interaction.selectable_labels = false;
+    child.spacing_mut().item_spacing.y = 8.0;
+    child.label(
+        egui::RichText::new(item_kicker(item).to_uppercase())
+            .font(bold(12.0))
+            .color(vs::ACCENT),
+    );
+    child.add(
+        egui::Label::new(
+            egui::RichText::new(item.title())
+                .font(bold(32.0))
+                .color(vs::HEADING),
+        )
+        .wrap(),
+    );
+    let sub = item
+        .info()
+        .summary
+        .clone()
+        .unwrap_or_else(|| byline(item.info()));
+    if !sub.is_empty() {
+        child.add(egui::Label::new(egui::RichText::new(sub).size(15.0).color(vs::FG)).wrap());
+    }
+    child.add_space(4.0);
+    let clicked = primary_button(&mut child, true, Icon::ChevronRight, t("Xem chi tiết"));
+    let height = child.min_rect().height();
+    if (height - text_h).abs() > 0.5 {
+        ui.ctx().data_mut(|d| d.insert_temp(measured, height));
+        ui.ctx().request_repaint();
+    }
+    clicked
 }
 
-/// Áp ngôn ngữ, phong cách, chủ đề, màu nhấn, cỡ chữ và chế độ gọn (có hiệu lực ngay).
-fn apply_prefs(ctx: &egui::Context, prefs: &Prefs) {
-    i18n::set_language(prefs.language);
-    ui_style::set_current(prefs.style);
-    let shape = prefs.style.shape();
-    let palette = prefs.style.palette();
-    ctx.set_theme(match (palette, prefs.theme) {
-        (Some(p), _) if p.dark => egui::ThemePreference::Dark,
-        (Some(_), _) => egui::ThemePreference::Light,
-        (None, Theme::System) => egui::ThemePreference::System,
-        (None, Theme::Light) => egui::ThemePreference::Light,
-        (None, Theme::Dark) => egui::ThemePreference::Dark,
-    });
-    ctx.set_zoom_factor(prefs.font_scale);
-    let color = accent(prefs);
-    for theme in [egui::Theme::Dark, egui::Theme::Light] {
-        let mut visuals = match (palette, theme) {
-            (Some(p), _) if p.dark => egui::Visuals::dark(),
-            (Some(_), _) => egui::Visuals::light(),
-            (None, egui::Theme::Dark) => egui::Visuals::dark(),
-            (None, egui::Theme::Light) => egui::Visuals::light(),
-        };
-        let base = palette
-            .unwrap_or_else(|| brand_palette(theme == egui::Theme::Dark, prefs.accent.rgb()));
-        painter_visuals(&mut visuals, &base, shape.stroke);
-        visuals.selection.bg_fill = color;
-        visuals.selection.stroke.color = on_accent(prefs);
-        visuals.hyperlink_color = color;
-        visuals.widgets.hovered.bg_stroke.color = color;
-        let r: egui::CornerRadius = shape.radius.into();
-        for w in [
-            &mut visuals.widgets.noninteractive,
-            &mut visuals.widgets.inactive,
-            &mut visuals.widgets.hovered,
-            &mut visuals.widgets.active,
-            &mut visuals.widgets.open,
-        ] {
-            w.corner_radius = r;
-        }
-        visuals.window_corner_radius = shape.card_radius.into();
-        visuals.menu_corner_radius = shape.card_radius.min(12).into();
-        let mut style = egui::Style {
-            visuals,
-            ..egui::Style::default()
-        };
-        // Làm tròn tới điểm ảnh nguyên để chữ và viền không bị nhòe.
-        let k = |v: f32| (v * shape.spacing).round();
-        if prefs.compact {
-            style.spacing.item_spacing = egui::vec2(6.0, 3.0);
-            style.spacing.button_padding = egui::vec2(6.0, 2.0);
+/// Ô nhỏ bên phải khu nổi bật: nền màu nhạt, logo, nhãn và tên ở góc dưới. Trả `true` khi bấm.
+fn hero_tile(ui: &mut egui::Ui, rect: egui::Rect, item: &StoreItem) -> bool {
+    use library::Listed;
+    let id = ui.scope_id().with(("hero-tile", item.app_id()));
+    let response = ui.interact(rect, id, egui::Sense::click());
+    let tint = item_tint(item);
+    let fill = mix(vs::CARD, tint, if response.hovered() { 0.26 } else { 0.18 });
+    ui.painter().rect_filled(rect, f32::from(vs::R_LG), fill);
+    if response.hovered() || response.has_focus() {
+        ui.painter().rect_stroke(
+            rect,
+            f32::from(vs::R_LG),
+            egui::Stroke::new(1.5, vs::ACCENT),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let logo = (rect.height() * 0.42).clamp(40.0, 96.0);
+    icon_in(
+        ui,
+        egui::Rect::from_center_size(
+            egui::pos2(
+                rect.right() - logo * 0.5 - 20.0,
+                rect.top() + logo * 0.5 + 18.0,
+            ),
+            egui::vec2(logo, logo),
+        ),
+        item.app_id(),
+        item.title(),
+    );
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    let name = painter.layout(
+        item.title().to_owned(),
+        bold(17.0),
+        vs::HEADING,
+        rect.width() - 36.0,
+    );
+    let name_pos = egui::pos2(rect.left() + 18.0, rect.bottom() - 16.0 - name.size().y);
+    let kicker = painter.layout_no_wrap(item_kicker(item).to_uppercase(), bold(11.0), vs::ACCENT);
+    painter.galley(
+        egui::pos2(name_pos.x, name_pos.y - kicker.size().y - 2.0),
+        kicker,
+        vs::ACCENT,
+    );
+    painter.galley(name_pos, name, vs::HEADING);
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(t("Xem chi tiết"))
+        .clicked()
+}
+
+// ---- Panel và hàng thẻ có lật trang ở trang Khám phá.
+
+/// Số hàng trong một trang của panel nhóm app.
+const PANEL_ROWS: usize = 2;
+/// Thời gian mỗi trang của hàng thẻ đứng yên trước khi tự chuyển.
+const SHELF_DWELL: f64 = 5.0;
+
+/// Bề rộng mong muốn của một thẻ trong hàng thẻ.
+const SHELF_TILE: f32 = 300.0;
+
+/// Trạng thái lật trang của một panel hoặc hàng thẻ (lưu trong bộ nhớ tạm của egui).
+#[derive(Clone, Default)]
+struct Pager {
+    page: usize,
+    from: Option<usize>,
+    started: f64,
+    /// Chuyển tới (trang mới trượt vào từ bên phải), kể cả khi tự quay từ trang cuối về trang đầu.
+    forward: bool,
+}
+
+/// Tiêu đề hàng có lật trang và nút ‹ › bên phải khi có nhiều trang. `link`: tiêu đề có dấu › và
+/// bấm được (mở danh sách đầy đủ). Trả `true` khi bấm tiêu đề.
+fn shelf_header(ui: &mut egui::Ui, title: &str, id: egui::Id, pages: usize, link: bool) -> bool {
+    let mut clicked = false;
+    ui.horizontal(|ui| {
+        if link {
+            let response = ui
+                .add(
+                    egui::Label::new(
+                        egui::RichText::new(format!("{title} ›"))
+                            .font(bold(20.0))
+                            .color(vs::HEADING),
+                    )
+                    .sense(egui::Sense::click()),
+                )
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(t("Xem tất cả"));
+            clicked = response.clicked();
         } else {
-            style.spacing.item_spacing = egui::vec2(k(10.0), k(8.0));
-            style.spacing.button_padding = egui::vec2(k(12.0), k(7.0));
+            ui.label(
+                egui::RichText::new(title)
+                    .font(bold(20.0))
+                    .color(vs::HEADING),
+            );
         }
-        style.spacing.interact_size = egui::vec2(40.0, 36.0);
-        style
-            .text_styles
-            .insert(egui::TextStyle::Heading, egui::FontId::proportional(26.0));
-        style
-            .text_styles
-            .insert(egui::TextStyle::Body, egui::FontId::proportional(15.0));
-        style
-            .text_styles
-            .insert(egui::TextStyle::Button, egui::FontId::proportional(14.0));
-        style
-            .text_styles
-            .insert(egui::TextStyle::Small, egui::FontId::proportional(12.0));
-        ctx.set_style_of(theme, style);
-    }
-}
-
-fn brand_palette(dark: bool, accent: ui_style::Rgb) -> ui_style::Palette {
-    let on_accent = contrast_text(accent);
-    if dark {
-        ui_style::Palette {
-            dark: true,
-            window: [13, 20, 34],
-            panel: [17, 26, 43],
-            card: [23, 34, 54],
-            text: [235, 241, 249],
-            weak: [166, 179, 198],
-            stroke: [44, 59, 80],
-            accent,
-            on_accent,
-            warn: [246, 191, 97],
-            danger: [255, 139, 133],
-        }
-    } else {
-        ui_style::Palette {
-            dark: false,
-            window: [246, 248, 252],
-            panel: [255, 255, 255],
-            card: [255, 255, 255],
-            text: [24, 34, 52],
-            weak: [91, 103, 122],
-            stroke: [224, 230, 239],
-            accent,
-            on_accent,
-            warn: [135, 78, 0],
-            danger: [178, 42, 42],
-        }
-    }
-}
-
-/// Màu egui từ bảng màu của phong cách họa sĩ.
-fn painter_visuals(v: &mut egui::Visuals, p: &ui_style::Palette, stroke: f32) {
-    let mix = |a: ui_style::Rgb, b: ui_style::Rgb, t: f32| {
-        let m = |x: u8, y: u8| (f32::from(x) * (1.0 - t) + f32::from(y) * t).round() as u8;
-        egui::Color32::from_rgb(m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2]))
-    };
-    v.window_fill = rgb(p.window);
-    v.panel_fill = rgb(p.panel);
-    v.faint_bg_color = rgb(p.card);
-    v.extreme_bg_color = rgb(p.card);
-    v.text_edit_bg_color = Some(rgb(p.card));
-    v.code_bg_color = rgb(p.panel);
-    v.weak_text_color = Some(rgb(p.weak));
-    v.warn_fg_color = rgb(p.warn);
-    v.error_fg_color = rgb(p.danger);
-    v.window_stroke = egui::Stroke::new(stroke, rgb(p.stroke));
-    let text = rgb(p.text);
-    // Nút: nền pha giữa thẻ và viền; di chuột thì đậm hơn.
-    let button = mix(p.card, p.stroke, 0.25);
-    let hovered = mix(p.card, p.stroke, 0.45);
-    let active = mix(p.card, p.stroke, 0.6);
-    v.widgets.noninteractive.bg_fill = rgb(p.window);
-    v.widgets.noninteractive.weak_bg_fill = rgb(p.card);
-    v.widgets.noninteractive.bg_stroke = egui::Stroke::new(stroke, rgb(p.stroke));
-    v.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0, text);
-    for (w, fill) in [
-        (&mut v.widgets.inactive, button),
-        (&mut v.widgets.hovered, hovered),
-        (&mut v.widgets.active, active),
-        (&mut v.widgets.open, hovered),
-    ] {
-        w.bg_fill = fill;
-        w.weak_bg_fill = fill;
-        w.fg_stroke = egui::Stroke::new(1.0, text);
-    }
-    v.widgets.inactive.bg_stroke = egui::Stroke::new(stroke * 0.5, rgb(p.stroke));
-}
-
-/// Các ô xem trước phong cách trong Cài đặt: bấm để chọn.
-fn style_gallery(ui: &mut egui::Ui, prefs: &mut Prefs) {
-    let width = 168.0;
-    let spacing = 8.0;
-    let columns =
-        (((ui.available_width() + spacing) / (width + 20.0 + spacing)).floor() as usize).max(1);
-    for row in UiStyle::ALL.chunks(columns) {
-        ui.horizontal_top(|ui| {
-            for style in row {
-                let selected = prefs.style == *style;
-                let (window, card, text, accent_c) = match style.palette() {
-                    Some(p) => (rgb(p.window), rgb(p.card), rgb(p.text), rgb(p.accent)),
-                    // Phong cách theo chủ đề: xem trước bằng màu nhấn người dùng đã chọn.
-                    None => (
-                        ui.visuals().panel_fill,
-                        ui.visuals().faint_bg_color,
-                        ui.visuals().text_color(),
-                        rgb(prefs.accent.rgb()),
-                    ),
-                };
-                let stroke = if selected {
-                    egui::Stroke::new(2.5, accent(prefs))
-                } else {
-                    ui.visuals().widgets.noninteractive.bg_stroke
-                };
-                let response = ui
-                    .scope_builder(egui::UiBuilder::new().sense(egui::Sense::click()), |ui| {
-                        ui.style_mut().interaction.selectable_labels = false;
-                        egui::Frame::new()
-                            .fill(window)
-                            .stroke(stroke)
-                            .corner_radius(f32::from(style.shape().card_radius.max(4)))
-                            .inner_margin(8.0)
-                            .show(ui, |ui| {
-                                ui.set_width(width);
-                                ui.vertical(|ui| {
-                                    // Hình thu nhỏ: một thẻ và một nút theo màu, bo góc của phong cách.
-                                    let (rect, _) = ui.allocate_exact_size(
-                                        egui::vec2(width, 44.0),
-                                        egui::Sense::hover(),
-                                    );
-                                    let r = f32::from(style.shape().card_radius);
-                                    ui.painter().rect_filled(rect, r.min(10.0), card);
-                                    let button = egui::Rect::from_min_size(
-                                        rect.left_top() + egui::vec2(10.0, 12.0),
-                                        egui::vec2(56.0, 20.0),
-                                    );
-                                    ui.painter().rect_filled(
-                                        button,
-                                        f32::from(style.shape().radius).min(10.0),
-                                        accent_c,
-                                    );
-                                    ui.painter().text(
-                                        rect.left_top() + egui::vec2(76.0, 22.0),
-                                        egui::Align2::LEFT_CENTER,
-                                        "Aa",
-                                        egui::FontId::proportional(15.0),
-                                        text,
-                                    );
-                                    if style.motif().is_some() {
-                                        ui.add_space(4.0);
-                                        motif_band(ui, *style, width, 6.0);
-                                    }
-                                    ui.add_space(4.0);
-                                    ui.label(
-                                        egui::RichText::new(style.label()).strong().color(text),
-                                    );
-                                    ui.add(
-                                        egui::Label::new(
-                                            egui::RichText::new(style.description())
-                                                .small()
-                                                .color(text),
-                                        )
-                                        .wrap(),
-                                    );
-                                });
-                            });
-                    })
-                    .response
-                    .on_hover_cursor(egui::CursorIcon::PointingHand);
-                if response.clicked() {
-                    prefs.style = *style;
+        if pages > 1 {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                let now = ui.input(|i| i.time);
+                let mut state: Pager = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+                let next = round_icon_button(
+                    ui,
+                    Icon::ChevronRight,
+                    t("Phím mũi tên phải"),
+                    state.page + 1 < pages,
+                );
+                let prev = round_icon_button(
+                    ui,
+                    Icon::ChevronLeft,
+                    t("Phím mũi tên trái"),
+                    state.page > 0,
+                );
+                if next || prev {
+                    state.from = Some(state.page);
+                    state.page = if next { state.page + 1 } else { state.page - 1 };
+                    state.forward = next;
+                    state.started = now;
+                    ui.data_mut(|d| d.insert_temp(id, state));
                 }
-            }
-        });
-        ui.add_space(spacing);
+            });
+        }
+    });
+    clicked
+}
+
+/// Vẽ trang hiện tại trong `area`; khi vừa lật trang thì trang cũ trượt ra, trang mới trượt vào
+/// ([`HERO_TRANSITION`], ease-out), chỉ vẽ trong `area`.
+fn paged(
+    ui: &mut egui::Ui,
+    id: egui::Id,
+    area: egui::Rect,
+    pages: usize,
+    mut draw: impl FnMut(&mut egui::Ui, usize, egui::Rect),
+) {
+    let now = ui.input(|i| i.time);
+    let mut state: Pager = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    if state.page >= pages {
+        state = Pager::default();
+        ui.data_mut(|d| d.insert_temp(id, state.clone()));
+    }
+    let t = if motion() {
+        ((now - state.started) / HERO_TRANSITION).clamp(0.0, 1.0) as f32
+    } else {
+        1.0
+    };
+    let p = 1.0 - (1.0 - t).powi(3);
+    let clip = area.intersect(ui.clip_rect());
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area));
+    child.set_clip_rect(clip);
+    match state.from.filter(|_| t < 1.0) {
+        Some(from) => {
+            let dir = if state.forward { 1.0 } else { -1.0 };
+            let w = area.width() + 24.0;
+            draw(
+                &mut child,
+                from,
+                area.translate(egui::vec2(-dir * p * w, 0.0)),
+            );
+            draw(
+                &mut child,
+                state.page,
+                area.translate(egui::vec2(dir * (1.0 - p) * w, 0.0)),
+            );
+            ui.ctx().request_repaint();
+        }
+        None => draw(&mut child, state.page, area),
     }
 }
 
-/// Dải họa tiết màu của phong cách họa sĩ (thanh bên, ô xem trước).
-fn motif_band(ui: &mut egui::Ui, style: UiStyle, width: f32, height: f32) {
-    let Some(colors) = style.motif() else {
-        return;
-    };
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
-    let w = rect.width() / colors.len() as f32;
-    let r = f32::from(style.shape().radius.min(4));
-    for (i, c) in colors.iter().enumerate() {
-        let x = rect.left() + w * i as f32;
-        let cell =
-            egui::Rect::from_min_max(egui::pos2(x, rect.top()), egui::pos2(x + w, rect.bottom()));
-        let radius = egui::CornerRadius {
-            nw: if i == 0 { r as u8 } else { 0 },
-            sw: if i == 0 { r as u8 } else { 0 },
-            ne: if i + 1 == colors.len() { r as u8 } else { 0 },
-            se: if i + 1 == colors.len() { r as u8 } else { 0 },
-        };
-        ui.painter().rect_filled(cell, radius, rgb(*c));
+/// Thẻ trong hàng thẻ: ảnh chụp thật của sản phẩm phủ cả thẻ (chưa có ảnh thì nền màu của app với
+/// logo lớn), dải tối mờ dần ở đáy với logo, tên, mô tả và nhãn "Sắp ra mắt"; rê chuột thì viền
+/// xanh ngọc. Trả `true` khi bấm.
+fn shelf_tile(
+    ui: &mut egui::Ui,
+    rect: egui::Rect,
+    item: &StoreItem,
+    shot: Option<&egui::TextureHandle>,
+) -> bool {
+    use library::Listed;
+    let response = ui.interact(
+        rect,
+        ui.scope_id().with(("shelf-tile", item.app_id())),
+        egui::Sense::click(),
+    );
+    let hovered = response.hovered() || response.has_focus();
+    let clip = rect.intersect(ui.clip_rect());
+    let painter = ui.painter().with_clip_rect(clip);
+    let radius = 14.0_f32;
+    let r8 = radius as u8;
+    let tint = item_tint(item);
+    // Nền: ảnh chụp (lấp đầy khung, cắt phần thừa) hoặc màu của app với logo lớn.
+    match shot {
+        Some(tex) => {
+            egui::Image::new((tex.id(), rect.size()))
+                .uv(cover_uv(tex.size_vec2(), rect.size()))
+                .corner_radius(radius)
+                .paint_at(ui, rect);
+        }
+        None => {
+            painter.rect_filled(rect, radius, tint);
+            let logo = (rect.height() * 0.42).clamp(56.0, 112.0);
+            let mut icon_ui = ui.new_child(egui::UiBuilder::new().max_rect(
+                egui::Rect::from_center_size(
+                    egui::pos2(rect.center().x, rect.top() + rect.height() * 0.38),
+                    egui::vec2(logo, logo),
+                ),
+            ));
+            icon_ui.set_clip_rect(clip);
+            app_icon(&mut icon_ui, item.app_id(), item.title(), logo);
+        }
     }
+    // Dải tối ở đáy: mờ dần từ trong suốt lên đậm, để chữ trắng luôn đọc được trên ảnh.
+    let band_h = 64.0_f32.min(rect.height() * 0.5);
+    let fade_h = 40.0_f32.min(rect.height() * 0.3);
+    let band = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.bottom() - band_h), rect.max);
+    let dark = egui::Color32::from_black_alpha(165);
+    painter.rect_filled(
+        band,
+        egui::CornerRadius {
+            nw: 0,
+            ne: 0,
+            sw: r8,
+            se: r8,
+        },
+        dark,
+    );
+    let fade = egui::Rect::from_min_max(
+        egui::pos2(rect.left(), band.top() - fade_h),
+        egui::pos2(rect.right(), band.top()),
+    );
+    let mut mesh = egui::Mesh::default();
+    let clear = egui::Color32::TRANSPARENT;
+    mesh.colored_vertex(fade.left_top(), clear);
+    mesh.colored_vertex(fade.right_top(), clear);
+    mesh.colored_vertex(fade.right_bottom(), dark);
+    mesh.colored_vertex(fade.left_bottom(), dark);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    painter.add(egui::Shape::mesh(mesh));
+    // Logo, tên, mô tả và nhãn trên dải tối.
+    let icon = 40.0;
+    let row = egui::Rect::from_min_max(
+        egui::pos2(rect.left() + 14.0, band.center().y - icon / 2.0),
+        egui::pos2(rect.right() - 14.0, band.center().y + icon / 2.0),
+    );
+    let mut child = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(row)
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    child.set_clip_rect(clip);
+    child.style_mut().interaction.selectable_labels = false;
+    child.spacing_mut().item_spacing.x = 10.0;
+    app_icon(&mut child, item.app_id(), item.title(), icon);
+    child.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if let StoreItem::Upcoming { .. } = item {
+            egui::Frame::new()
+                .fill(egui::Color32::from_white_alpha(38))
+                .corner_radius(10.0)
+                .inner_margin(egui::Margin::symmetric(8, 2))
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(t("Sắp ra mắt"))
+                            .font(bold(12.0))
+                            .color(egui::Color32::WHITE),
+                    );
+                });
+        }
+        let text_w = ui.available_width().max(40.0);
+        ui.allocate_ui_with_layout(
+            egui::vec2(text_w, icon),
+            egui::Layout::top_down(egui::Align::Min),
+            |ui| {
+                ui.set_width(text_w);
+                ui.spacing_mut().item_spacing.y = 0.0;
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(item.title())
+                            .font(bold(16.0))
+                            .color(egui::Color32::WHITE),
+                    )
+                    .truncate(),
+                );
+                let sub = item.info().summary.clone().unwrap_or_default();
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(sub)
+                            .size(12.5)
+                            .color(egui::Color32::from_white_alpha(215)),
+                    )
+                    .truncate(),
+                );
+            },
+        );
+    });
+    if hovered {
+        painter.rect_stroke(
+            rect,
+            radius,
+            egui::Stroke::new(2.0, vs::ACCENT),
+            egui::StrokeKind::Inside,
+        );
+    }
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(t("Xem chi tiết"))
+        .clicked()
 }
 
 /// Biểu tượng chữ cái đầu của app, màu cố định theo mã app (design E4).
@@ -2113,6 +2998,9 @@ fn app_icon(ui: &mut egui::Ui, app_id: &str, title: &str, size: f32) -> egui::Re
     );
     response
 }
+
+/// Bộ lọc "Sắp ra mắt" ở trang Ứng dụng (không trùng mã nhóm nào).
+const UPCOMING_FILTER: &str = "upcoming:*";
 
 /// Mã của phần mềm sắp ra mắt trong lưới Cửa hàng (không trùng mã app, vốn không có dấu `:`).
 const UPCOMING_PREFIX: &str = "upcoming:";
@@ -2182,222 +3070,290 @@ fn register_upcoming_icons(apps: &[UpcomingApp]) {
     }
 }
 
-/// Logo của phần mềm sắp ra mắt; chưa có thì ô chữ cái đầu trên màu của nó.
-fn upcoming_icon(ui: &mut egui::Ui, id: &str, app: &UpcomingApp, size: f32) {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
-    if let Some(texture) = icon_texture(ui.ctx(), id) {
-        egui::Image::new((texture.id(), egui::vec2(size, size)))
-            .corner_radius(size * 0.22)
-            .paint_at(ui, rect);
-        return;
-    }
-    let [r, g, b] = app.tint_rgb();
-    let painter = ui.painter();
-    painter.rect_filled(rect, size * 0.22, egui::Color32::from_rgb(r, g, b));
-    painter.text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        library::monogram(&app.name),
-        egui::FontId::proportional(size * 0.38),
-        egui::Color32::WHITE,
-    );
+/// Nhãn dạng viên thuốc (badge của design system VietSoft): nền và chữ cùng tông.
+fn pill(ui: &mut egui::Ui, text: &str, fill: egui::Color32, fg: egui::Color32) {
+    egui::Frame::new()
+        .fill(fill)
+        .corner_radius(10.0)
+        .inner_margin(egui::Margin::symmetric(8, 1))
+        .show(ui, |ui| {
+            ui.add(
+                egui::Label::new(egui::RichText::new(text).font(bold(12.0)).color(fg)).truncate(),
+            );
+        });
 }
 
 /// Nhãn "Sắp ra mắt" (cùng chữ với web).
-fn coming_soon_badge(ui: &mut egui::Ui, prefs: &Prefs) {
-    let color = accent(prefs);
-    egui::Frame::new()
-        .fill(color.gamma_multiply(0.12))
-        .corner_radius(6.0)
-        .inner_margin(egui::Margin::symmetric(6, 2))
-        .show(ui, |ui| {
-            ui.label(
-                egui::RichText::new(t("Sắp ra mắt"))
-                    .small()
-                    .strong()
-                    .color(color),
-            );
-        });
+fn coming_soon_badge(ui: &mut egui::Ui) {
+    pill(ui, t("Sắp ra mắt"), vs::ACCENT_SOFT, vs::ACCENT_INK);
 }
 
-/// Ô của phần mềm sắp ra mắt trong lưới Cửa hàng: chưa cài được, bấm để xem trên web.
-fn upcoming_tile(
-    ui: &mut egui::Ui,
-    prefs: &Prefs,
-    id: &str,
-    app: &UpcomingApp,
-    icon: f32,
-    show_summary: bool,
-) {
-    ui.horizontal(|ui| {
-        upcoming_icon(ui, id, app, icon);
-        ui.vertical(|ui| {
-            ui.add(egui::Label::new(egui::RichText::new(&app.name).strong()).truncate());
-            if !app.developer.is_empty() {
-                ui.add(
-                    egui::Label::new(egui::RichText::new(&app.developer).small().weak()).truncate(),
+/// Nút cửa sổ ở góc phải header (thay thanh tiêu đề của hệ điều hành): Thu nhỏ, Phóng to/Khôi
+/// phục, Đóng (đỏ khi rê chuột). Mỗi nút rộng 46 px, cao bằng header.
+fn window_controls(ui: &mut egui::Ui, maximized: bool) {
+    let h = ui.available_height().max(40.0);
+    for kind in [0u8, 1, 2] {
+        // Vẽ từ phải sang trái: Đóng, Phóng to, Thu nhỏ.
+        let (rect, response) = ui.allocate_exact_size(egui::vec2(46.0, h), egui::Sense::click());
+        let close = kind == 0;
+        let hovered = response.hovered();
+        if hovered {
+            let fill = if close {
+                egui::Color32::from_rgb(0xC4, 0x2B, 0x1C)
+            } else {
+                vs::MUTED
+            };
+            ui.painter().rect_filled(rect, 0.0, fill);
+        }
+        let color = if close && hovered {
+            egui::Color32::WHITE
+        } else {
+            vs::HEADING
+        };
+        let c = rect.center();
+        let stroke = egui::Stroke::new(1.2, color);
+        let p = ui.painter();
+        let tip = match kind {
+            0 => {
+                let d = 5.0;
+                p.line_segment([c + egui::vec2(-d, -d), c + egui::vec2(d, d)], stroke);
+                p.line_segment([c + egui::vec2(-d, d), c + egui::vec2(d, -d)], stroke);
+                t("Đóng")
+            }
+            1 if maximized => {
+                // Hai ô chồng nhau: khôi phục.
+                p.rect_stroke(
+                    egui::Rect::from_center_size(c + egui::vec2(-1.5, 1.5), egui::vec2(8.0, 8.0)),
+                    1.0,
+                    stroke,
+                    egui::StrokeKind::Middle,
                 );
+                p.line_segment(
+                    [c + egui::vec2(-2.5, -4.5), c + egui::vec2(4.5, -4.5)],
+                    stroke,
+                );
+                p.line_segment(
+                    [c + egui::vec2(4.5, -4.5), c + egui::vec2(4.5, 2.5)],
+                    stroke,
+                );
+                t("Khôi phục")
+            }
+            1 => {
+                p.rect_stroke(
+                    egui::Rect::from_center_size(c, egui::vec2(10.0, 10.0)),
+                    1.0,
+                    stroke,
+                    egui::StrokeKind::Middle,
+                );
+                t("Phóng to")
+            }
+            _ => {
+                p.line_segment(
+                    [c + egui::vec2(-5.0, 0.0), c + egui::vec2(5.0, 0.0)],
+                    stroke,
+                );
+                t("Thu nhỏ")
+            }
+        };
+        if response.on_hover_text(tip).clicked() {
+            let cmd = match kind {
+                0 => egui::ViewportCommand::Close,
+                1 => egui::ViewportCommand::Maximized(!maximized),
+                _ => egui::ViewportCommand::Minimized(true),
+            };
+            ui.ctx().send_viewport_cmd(cmd);
+        }
+    }
+}
+
+/// Vùng kéo đổi cỡ ở mép và góc cửa sổ (cửa sổ không có khung của hệ điều hành). Không hiện khi
+/// cửa sổ đang phóng to.
+fn window_resize_handles(ctx: &egui::Context) {
+    if ctx.input(|i| i.viewport().maximized.unwrap_or(false)) {
+        return;
+    }
+    use egui::ResizeDirection as D;
+    let r = ctx.content_rect();
+    let e = 5.0;
+    let c = 10.0;
+    let zones = [
+        (
+            egui::Rect::from_min_max(r.min, egui::pos2(r.left() + c, r.top() + c)),
+            D::NorthWest,
+            egui::CursorIcon::ResizeNwSe,
+        ),
+        (
+            egui::Rect::from_min_max(
+                egui::pos2(r.right() - c, r.top()),
+                egui::pos2(r.right(), r.top() + c),
+            ),
+            D::NorthEast,
+            egui::CursorIcon::ResizeNeSw,
+        ),
+        (
+            egui::Rect::from_min_max(
+                egui::pos2(r.left(), r.bottom() - c),
+                egui::pos2(r.left() + c, r.bottom()),
+            ),
+            D::SouthWest,
+            egui::CursorIcon::ResizeNeSw,
+        ),
+        (
+            egui::Rect::from_min_max(egui::pos2(r.right() - c, r.bottom() - c), r.max),
+            D::SouthEast,
+            egui::CursorIcon::ResizeNwSe,
+        ),
+        (
+            egui::Rect::from_min_max(r.min, egui::pos2(r.right(), r.top() + e)),
+            D::North,
+            egui::CursorIcon::ResizeVertical,
+        ),
+        (
+            egui::Rect::from_min_max(egui::pos2(r.left(), r.bottom() - e), r.max),
+            D::South,
+            egui::CursorIcon::ResizeVertical,
+        ),
+        (
+            egui::Rect::from_min_max(r.min, egui::pos2(r.left() + e, r.bottom())),
+            D::West,
+            egui::CursorIcon::ResizeHorizontal,
+        ),
+        (
+            egui::Rect::from_min_max(egui::pos2(r.right() - e, r.top()), r.max),
+            D::East,
+            egui::CursorIcon::ResizeHorizontal,
+        ),
+    ];
+    egui::Area::new(egui::Id::unique("resize-handles"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(r.min)
+        .interactable(true)
+        .show(ctx, |ui| {
+            for (i, (zone, dir, cursor)) in zones.into_iter().enumerate() {
+                let resp = ui
+                    .interact(zone, ui.scope_id().with(("resize", i)), egui::Sense::drag())
+                    .on_hover_cursor(cursor);
+                if resp.drag_started() {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::BeginResize(dir));
+                }
             }
         });
-    });
-    ui.add_space(8.0);
-    if show_summary && !app.tagline.is_empty() {
-        ui.add(egui::Label::new(egui::RichText::new(&app.tagline).small()).truncate());
-    }
-    ui.add_space(4.0);
-    coming_soon_badge(ui, prefs);
-    if app.url.is_some() {
-        ui.add(
-            egui::Label::new(egui::RichText::new(t("Xem chi tiết ↗")).small().weak()).truncate(),
-        );
-    }
 }
 
-fn app_tile_identity(
-    ui: &mut egui::Ui,
-    app_id: &str,
-    title: &str,
-    info: &feco_launcher::AppInfo,
-    icon_size: f32,
-) {
-    ui.horizontal(|ui| {
-        app_icon(ui, app_id, title, icon_size);
-        ui.vertical(|ui| {
-            ui.add(egui::Label::new(egui::RichText::new(title).strong()).truncate());
-            ui.add(egui::Label::new(egui::RichText::new(byline(info)).small().weak()).truncate());
-        });
-    });
-}
-
-/// Nút hành động chính: icon và chữ trên nền màu nhấn.
-fn primary_button(ui: &mut egui::Ui, prefs: &Prefs, enabled: bool, icon: Icon, text: &str) -> bool {
-    icons::filled(ui, icon, text, accent(prefs), on_accent(prefs), enabled).clicked()
-}
-
-const HERO_STACK_BREAKPOINT: f32 = 760.0;
-const HERO_METRICS_WIDTH: f32 = 300.0;
-const HERO_COLUMN_GAP: f32 = 24.0;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct HeroLayout {
-    stacked: bool,
-    intro_width: f32,
-    metrics_width: f32,
-}
-
-fn hero_layout(available_width: f32) -> HeroLayout {
-    if available_width < HERO_STACK_BREAKPOINT {
-        HeroLayout {
-            stacked: true,
-            intro_width: available_width,
-            metrics_width: available_width,
-        }
+/// Mục menu có icon: cao 36 px, icon 18 px bên trái, chữ cách icon 10 px; rê chuột thì nền xám.
+fn menu_item(ui: &mut egui::Ui, icon: Icon, text: &str, enabled: bool) -> egui::Response {
+    let galley = ui.painter().layout_no_wrap(
+        text.to_owned(),
+        egui::FontId::proportional(14.0),
+        egui::Color32::PLACEHOLDER,
+    );
+    let width = ui
+        .available_width()
+        .min(260.0)
+        .max(12.0 + 18.0 + 10.0 + galley.size().x + 12.0);
+    let sense = if enabled {
+        egui::Sense::click()
     } else {
-        HeroLayout {
-            stacked: false,
-            intro_width: (available_width - HERO_METRICS_WIDTH - HERO_COLUMN_GAP).max(0.0),
-            metrics_width: HERO_METRICS_WIDTH,
-        }
+        egui::Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 36.0), sense);
+    if enabled && (response.hovered() || response.has_focus()) {
+        ui.painter().rect_filled(rect, f32::from(vs::R_SM), vs::BG);
+    }
+    let color = if enabled { vs::HEADING } else { vs::MUTED_FG };
+    let icon_rect = egui::Rect::from_center_size(
+        egui::pos2(rect.left() + 12.0 + 9.0, rect.center().y),
+        egui::vec2(18.0, 18.0),
+    );
+    icons::paint(ui.painter(), icon_rect, icon, vs::MUTED_FG);
+    ui.painter().galley(
+        egui::pos2(
+            icon_rect.right() + 10.0,
+            rect.center().y - galley.size().y / 2.0,
+        ),
+        galley,
+        color,
+    );
+    if enabled {
+        response.on_hover_cursor(egui::CursorIcon::PointingHand)
+    } else {
+        response
     }
 }
 
-fn hero_metric(
-    ui: &mut egui::Ui,
-    label: &str,
-    value: usize,
-    foreground: egui::Color32,
-    muted: egui::Color32,
-) {
-    egui::Frame::new()
-        .fill(egui::Color32::from_rgba_unmultiplied(255, 255, 255, 12))
-        .stroke(egui::Stroke::new(
-            1.0,
-            egui::Color32::from_rgba_unmultiplied(255, 255, 255, 24),
-        ))
-        .corner_radius(12.0)
-        .inner_margin(12.0)
-        .show(ui, |ui| {
-            ui.add(egui::Label::new(egui::RichText::new(label).small().color(muted)).wrap());
-            ui.add_space(6.0);
-            ui.label(
-                egui::RichText::new(value.to_string())
-                    .size(27.0)
-                    .strong()
-                    .color(foreground),
-            );
-        });
+/// Khoảng cách trong menu thả: mục cao 36 px, chữ cách mép 12 px, menu rộng tối thiểu 200 px.
+fn menu_spacing(ui: &mut egui::Ui) {
+    ui.spacing_mut().button_padding = egui::vec2(12.0, 8.0);
+    ui.spacing_mut().item_spacing.y = 2.0;
+    ui.set_min_width(200.0);
+    // Menu không giãn theo chỗ trống của cửa sổ.
+    ui.set_max_width(260.0);
 }
 
-fn hero_metrics(
-    ui: &mut egui::Ui,
-    updates: usize,
-    installed: usize,
-    foreground: egui::Color32,
-    muted: egui::Color32,
-) {
-    let gap = ui.spacing().item_spacing.x;
-    let metric_width = ((ui.available_width() - gap) / 2.0).max(0.0);
-    ui.horizontal(|ui| {
-        ui.allocate_ui_with_layout(
-            egui::vec2(metric_width, 0.0),
-            egui::Layout::top_down(egui::Align::Min),
-            |ui| hero_metric(ui, t("Bản cập nhật"), updates, foreground, muted),
-        );
-        ui.allocate_ui_with_layout(
-            egui::vec2(metric_width, 0.0),
-            egui::Layout::top_down(egui::Align::Min),
-            |ui| hero_metric(ui, t("Đã cài đặt"), installed, foreground, muted),
-        );
-    });
+/// Ảnh đại diện: chữ cái đầu trên nền cam nhạt.
+fn avatar(ui: &mut egui::Ui, name: &str, size: f32) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
+    ui.painter()
+        .circle_filled(rect.center(), size / 2.0, vs::ACCENT_SOFT);
+    ui.painter().text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        library::monogram(name),
+        bold(size * 0.42),
+        vs::ACCENT_INK,
+    );
+    response
 }
 
-fn hero_intro(
-    ui: &mut egui::Ui,
-    greeting: &str,
-    foreground: egui::Color32,
-    muted: egui::Color32,
-    highlight: egui::Color32,
-) {
-    ui.set_width(ui.available_width());
-    ui.label(
-        egui::RichText::new(t("Không gian của bạn"))
-            .small()
-            .strong()
-            .color(highlight),
-    );
-    ui.add_space(5.0);
-    ui.add(
-        egui::Label::new(
-            egui::RichText::new(greeting)
-                .size(26.0)
-                .strong()
-                .color(foreground),
-        )
-        .wrap(),
-    );
-    ui.add_space(4.0);
-    ui.add(
-        egui::Label::new(
-            egui::RichText::new(t(
-                "Tập trung các ứng dụng đã cài đặt và bản cập nhật mới nhất.",
-            ))
-            .color(muted),
-        )
-        .wrap(),
-    );
+/// Tên app trên thẻ: đậm, màu tiêu đề.
+fn tile_title(title: &str) -> egui::RichText {
+    egui::RichText::new(title)
+        .font(bold(15.0))
+        .color(vs::HEADING)
+}
+
+thread_local! {
+    /// Đang vẽ trong ô hoặc hàng của lưới/danh sách: nút chính dạng viên thuốc cam nhạt thay cho
+    /// nút cam đặc (bố cục kiểu kho ứng dụng của design system VietSoft).
+    static TONAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Vẽ `f` với nút chính dạng viên thuốc cam nhạt (trong thẻ app).
+fn tonal<R>(ui: &mut egui::Ui, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let before = TONAL.with(|c| c.replace(true));
+    let radius = egui::CornerRadius::same(16);
+    ui.spacing_mut().interact_size.y = TILE_BUTTON;
+    let w = &mut ui.style_mut().visuals.widgets;
+    w.inactive.corner_radius = radius;
+    w.hovered.corner_radius = radius;
+    w.active.corner_radius = radius;
+    let out = f(ui);
+    TONAL.with(|c| c.set(before));
+    out
+}
+
+/// Trong hàng và ô app (nút dạng viên thuốc) chữ dài làm tên app bị cắt: dùng chữ ngắn "Đăng nhập".
+fn short_in_tile(label: &'static str) -> &'static str {
+    if TONAL.with(std::cell::Cell::get) {
+        t("Đăng nhập")
+    } else {
+        label
+    }
+}
+
+/// Nút hành động chính: nền xanh ngọc chữ trắng; trong hàng và ô app là viên thuốc xanh ngọc nhạt.
+fn primary_button(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str) -> bool {
+    // Trong hàng và ô app: viên thuốc xanh ngọc nhạt, chỉ có chữ (bản "Kiểu App Store").
+    let (colors, icon) = if TONAL.with(std::cell::Cell::get) {
+        ([vs::ACCENT_SOFT, vs::ACCENT_SOFT_HOVER, vs::ACCENT], None)
+    } else {
+        ([vs::ACCENT, vs::ACCENT_HOVER, vs::ON_ACCENT], Some(icon))
+    };
+    icons::filled(ui, icon, text, colors, enabled, 0.0).clicked()
 }
 
 fn size_mb(bytes: u64) -> String {
     format!("{:.1} MB", bytes as f64 / 1_048_576.0)
-}
-
-/// Dung lượng gói, hoặc "App web" (gói của app web chỉ có thông tin app, không cài gì lên máy).
-fn entry_size(entry: &CatalogEntry) -> String {
-    if entry.is_web() {
-        t("App web").to_owned()
-    } else {
-        size_mb(entry.length)
-    }
 }
 
 /// "Nhà phát triển · Nhóm" (bỏ phần trống).
@@ -2425,7 +3381,10 @@ fn install_label(entry: &CatalogEntry) -> &'static str {
 }
 
 /// Lề trong của ô lưới.
-const TILE_MARGIN: f32 = 14.0;
+const TILE_MARGIN: f32 = 16.0;
+
+/// Chiều cao nút trong ô và hàng app (`control-sm-desktop`).
+const TILE_BUTTON: f32 = 32.0;
 
 /// Số cột và chiều rộng mỗi ô: càng nhiều cột càng tốt mà ô không hẹp hơn `min_width`; các ô
 /// trải đều để hàng lấp đầy chiều rộng.
@@ -2435,13 +3394,13 @@ fn grid_columns(available: f32, min_width: f32, gap: f32) -> (usize, f32) {
     (columns, width.max(1.0))
 }
 
-fn card_frame(ui: &egui::Ui) -> egui::Frame {
-    let visuals = ui.visuals();
+/// Thẻ (`.card` của VietSoft): nền trắng, viền 1px, bo 20 px.
+fn card_frame(_ui: &egui::Ui) -> egui::Frame {
     egui::Frame::new()
-        .fill(visuals.faint_bg_color)
-        .stroke(visuals.widgets.noninteractive.bg_stroke)
-        .corner_radius(f32::from(ui_style::current().shape().card_radius))
-        .inner_margin(14.0)
+        .fill(vs::CARD)
+        .stroke(egui::Stroke::new(1.0, vs::BORDER))
+        .corner_radius(f32::from(vs::R_LG))
+        .inner_margin(16.0)
 }
 
 impl LauncherApp {
@@ -2472,13 +3431,15 @@ impl LauncherApp {
     }
 
     /// Mục điều hướng: icon, trang, tên, số cần báo (bản cập nhật, thông báo chưa đọc).
-    fn nav_entries(&self) -> [(Icon, Page, &'static str, usize); 4] {
+    fn nav_entries(&self) -> [(Icon, Page, &'static str, usize); 6] {
         let unread = self.view.notifications.iter().filter(|n| !n.read).count();
         // Không tính bản đã bỏ qua, như hộp thoại "Có bản cập nhật mới" (app-update-notices U4).
         let updates = update_suggestions(&self.view.my_apps, &self.prefs.skipped_updates).len();
         [
-            (Icon::Library, Page::Library, t("Thư viện"), updates),
-            (Icon::Store, Page::Store, t("Cửa hàng"), 0),
+            (Icon::Compass, Page::Discover, t("Khám phá"), 0),
+            (Icon::Grid, Page::Categories, t("Ứng dụng"), 0),
+            (Icon::Download, Page::Updates, t("Cập nhật"), updates),
+            (Icon::Library, Page::Library, t("Thư viện"), 0),
             (Icon::Chat, Page::Messages, t("Tin nhắn"), self.chat.unread),
             (Icon::Bell, Page::Notifications, t("Thông báo"), unread),
         ]
@@ -2534,12 +3495,185 @@ impl LauncherApp {
         }))
     }
 
-    /// Nút icon dưới cùng: đồng bộ, V-Eco trên web, lối tắt theo vai trò, đăng xuất. Thứ tự gọi
-    /// là thứ tự hiện (từ trái sang phải ở chế độ đầy đủ, từ dưới lên ở chế độ thu gọn).
-    fn tool_buttons(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+    fn wallet_tip(&self) -> &'static str {
+        match &self.view.wallet {
+            Some(w) if w.frozen => t("Ví V-Coin đang bị khóa"),
+            _ => t("Số dư V-Coin · bấm để nạp hoặc rút"),
+        }
+    }
+
+    /// Tiến độ chuyển động của icon menu `icon` (0..1; 1 là đứng yên); đang chạy thì vẽ lại.
+    fn icon_anim(&self, ui: &egui::Ui, icon: Icon) -> f32 {
+        match self.nav_anim {
+            Some((i, start)) if i == icon && motion() => {
+                let t = ((ui.input(|i| i.time) - start) / icons::anim_duration(icon)) as f32;
+                if t < 1.0 {
+                    ui.ctx().request_repaint();
+                }
+                t
+            }
+            _ => 1.0,
+        }
+    }
+
+    /// Bấm một icon menu: ghi lại để chạy chuyển động.
+    fn start_icon_anim(&mut self, ui: &egui::Ui, icon: Icon) {
+        if motion() {
+            self.nav_anim = Some((icon, ui.input(|i| i.time)));
+        }
+    }
+
+    /// Chấm và chữ trạng thái kết nối.
+    fn connection(&self) -> (egui::Color32, &'static str) {
+        if self.view.online {
+            (vs::GREEN, t("Đã kết nối"))
+        } else {
+            (vs::WAIT_FG, t("Đang ngoại tuyến"))
+        }
+    }
+
+    /// Thanh bên đầy đủ: logo, mục điều hướng có huy hiệu số, trạng thái, nút công cụ, tài khoản.
+    /// Header: trái là nút thu gọn thanh bên và logo; giữa là ô tìm; phải là nút cập nhật
+    /// VietLauncher (khi có), trạng thái kết nối kèm nút Đồng bộ, và tài khoản.
+    fn header(&mut self, ui: &mut egui::Ui, collapsed: bool, actions: &mut Vec<Action>) {
+        // Cả header là vùng kéo cửa sổ (các nút vẽ sau được ưu tiên); nhấp đúp để phóng to/khôi
+        // phục.
+        let bar = ui.max_rect();
+        let drag = ui.interact(
+            bar,
+            ui.scope_id().with("title-drag"),
+            egui::Sense::click_and_drag(),
+        );
+        let maximized = ui.input(|i| i.viewport().maximized.unwrap_or(false));
+        if drag.double_clicked() {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized));
+        } else if drag.drag_started_by(egui::PointerButton::Primary) {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        }
+        ui.horizontal_centered(|ui| {
+            ui.spacing_mut().item_spacing.x = 10.0;
+            // Trái: cùng bề rộng với thanh bên để ô tìm thẳng hàng với vùng nội dung.
+            // Bề rộng cố định (bằng thanh bên mở rộng) để thu gọn thanh bên không làm ô tìm xê dịch.
+            let left_w = sidebar_width(false) - 14.0;
+            ui.allocate_ui_with_layout(
+                egui::vec2(left_w, 40.0),
+                egui::Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.set_width(left_w);
+                    ui.spacing_mut().interact_size.y = 36.0;
+                    let (icon, tip) = if collapsed {
+                        (Icon::Menu, t("Mở rộng thanh bên (Ctrl+B)"))
+                    } else {
+                        (Icon::PanelLeft, t("Thu gọn thanh bên (Ctrl+B)"))
+                    };
+                    if icons::button(ui, icon, tip, false, true).clicked() {
+                        actions.push(Action::ToggleSidebar);
+                    }
+                    // Chỉ logo (tên app có trong tooltip).
+                    app_icon(ui, "f-launcher", "V Launcher", 28.0).on_hover_text("VietLauncher");
+                },
+            );
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                window_controls(ui, maximized);
+                ui.add_space(10.0);
+                ui.spacing_mut().item_spacing.x = 8.0;
+                self.header_account(ui, actions);
+                self.header_status(ui, actions);
+                self.header_update(ui, actions);
+                // Giữa: ô tìm, tối đa 560 px, canh giữa phần còn lại.
+                let avail = ui.available_width();
+                ui.allocate_ui_with_layout(
+                    egui::vec2(avail, 40.0),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        let w = avail.clamp(160.0, 560.0);
+                        ui.add_space(((avail - w) / 2.0).max(0.0).min(avail));
+                        self.search_box(ui, w);
+                    },
+                );
+            });
+        });
+    }
+
+    /// Ô tìm: tìm app trong Cửa hàng (kể cả app đã cài); Esc hoặc nút x để xóa. Nền xám nhạt, viền
+    /// xanh khi đang gõ.
+    fn search_box(&mut self, ui: &mut egui::Ui, width: f32) {
+        ui.scope(|ui| {
+            ui.visuals_mut().text_edit_bg_color = Some(vs::BG);
+            ui.visuals_mut().extreme_bg_color = vs::BG;
+            let w = &mut ui.style_mut().visuals.widgets;
+            for state in [&mut w.inactive, &mut w.hovered] {
+                state.bg_stroke = egui::Stroke::new(1.0, vs::BORDER);
+                state.corner_radius = egui::CornerRadius::same(20);
+            }
+            w.active.corner_radius = egui::CornerRadius::same(20);
+            ui.visuals_mut().selection.stroke = egui::Stroke::new(1.5, vs::RING);
+            let response = ui.add(
+                egui::TextEdit::singleline(&mut self.store_filter.text)
+                    .hint_text(t("Tìm kiếm"))
+                    .margin(egui::Margin {
+                        left: 38,
+                        right: 32,
+                        top: 9,
+                        bottom: 9,
+                    })
+                    .desired_width(width),
+            );
+            let r = response.rect;
+            let icon = egui::Rect::from_center_size(
+                egui::pos2(r.left() + 20.0, r.center().y),
+                egui::vec2(16.0, 16.0),
+            );
+            icons::paint(ui.painter(), icon, Icon::Search, vs::MUTED_FG);
+            if response.changed() {
+                self.detail = None;
+            }
+            if response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                self.store_filter.text.clear();
+            }
+            if !self.store_filter.text.is_empty() {
+                let x = egui::Rect::from_center_size(
+                    egui::pos2(r.right() - 18.0, r.center().y),
+                    egui::vec2(20.0, 20.0),
+                );
+                let clear = ui
+                    .interact(x, ui.scope_id().with("clear-search"), egui::Sense::click())
+                    .on_hover_text(t("Xóa bộ lọc"));
+                icons::paint(ui.painter(), x.shrink(3.0), Icon::Close, vs::MUTED_FG);
+                if clear.clicked() {
+                    self.store_filter.text.clear();
+                }
+            }
+        });
+    }
+
+    /// Bản VietLauncher mới đã tải xong: nút "Cập nhật" dạng viên thuốc, bấm để khởi động lại.
+    fn header_update(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        let Some(version) = &self.view.self_update_ready else {
+            return;
+        };
+        let tip = tf(
+            "VietLauncher {} đã tải xong. Khởi động lại để cập nhật.",
+            &[version],
+        );
+        let clicked = tonal(ui, |ui| {
+            ui.spacing_mut().interact_size.y = 32.0;
+            let r = ui.scope(|ui| primary_button(ui, true, Icon::ArrowUp, t("Cập nhật")));
+            r.response.on_hover_text(tip);
+            r.inner
+        });
+        if clicked {
+            actions.push(Action::RestartForUpdate);
+        }
+    }
+
+    /// Trạng thái kết nối: chấm màu kèm chữ (không chỉ dựa vào màu) và giờ đồng bộ; nút Đồng bộ.
+    fn header_status(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        ui.spacing_mut().interact_size.y = 36.0;
         let idle = self.busy.is_none();
         let sync_tip = match self.view.last_sync {
-            // Giờ địa phương của máy (Timestamp là UTC).
             Some(at) => tf(
                 "Đồng bộ lúc {}",
                 &[&at
@@ -2551,382 +3685,310 @@ impl LauncherApp {
         if icons::button(ui, Icon::Sync, &sync_tip, false, idle).clicked() {
             actions.push(Action::Sync);
         }
-        // Bản VietLauncher mới đã tải và kiểm tra xong (launcher-self-update).
-        if let Some(version) = &self.view.self_update_ready {
-            let tip = tf(
-                "VietLauncher {} đã tải xong. Khởi động lại để cập nhật.",
-                &[version],
-            );
-            if icons::button(ui, Icon::ArrowUp, &tip, true, true).clicked() {
-                actions.push(Action::RestartForUpdate);
-            }
-        }
-        // Tính năng tài khoản trên web (đồng bộ tính năng launcher và web).
-        let server = self.shared.config.server.clone();
-        let web = icons::button(ui, Icon::Globe, t("V-Eco trên web"), false, true);
-        egui::Popup::menu(&web).show(|ui| {
-            for (label, path) in [
-                (t("Hồ sơ và vai trò"), ""),
-                (t("Ví V-Coin"), "wallet"),
-                (t("Ứng dụng của tôi"), "library"),
-                (t("Dự án phần mềm"), "projects"),
-                (t("Đơn xây app"), "orders"),
-                (t("Tin nhắn"), "messages"),
-                (t("Thông báo"), "notifications"),
-            ]
-            .into_iter()
-            .filter(|(_, path)| *path != "wallet" || self.view.fcoin)
-            {
-                if ui.button(label).clicked() {
-                    if let Ok(url) = server.join(path) {
-                        actions.push(Action::OpenLink(url.to_string()));
-                    }
-                    ui.close();
-                }
-            }
-        });
+        let (color, label) = self.connection();
+        // Cửa sổ hẹp: chỉ còn chấm (chữ trong tooltip).
+        let wide = ui.ctx().content_rect().width() >= 1100.0;
+        let response = if wide {
+            ui.label(egui::RichText::new(label).size(13.0).color(vs::MUTED_FG))
+        } else {
+            ui.allocate_exact_size(egui::vec2(0.0, 0.0), egui::Sense::hover())
+                .1
+        };
+        let (dot, dot_resp) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+        ui.painter().circle_filled(dot.center(), 4.0, color);
+        dot_resp.on_hover_text(format!("{label} · {sync_tip}"));
+        response.on_hover_text(sync_tip);
+    }
+
+    /// Tài khoản ở góc phải header. Đã đăng nhập: ảnh đại diện, tên và mũi tên; bấm mở menu (số dư
+    /// V-Coin, V-Eco trên web, lối tắt theo vai trò, Cài đặt, Đăng xuất). Chưa đăng nhập: nút
+    /// Đăng nhập và nút "..." mở cùng menu.
+    fn header_account(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        let idle = self.busy.is_none();
         if !self.signed_in() {
+            ui.spacing_mut().interact_size.y = 36.0;
+            if primary_button(ui, idle, Icon::SignIn, t("Đăng nhập")) {
+                actions.push(Action::Login);
+            }
             return;
         }
-        if let Some(role) = &self.view.role {
-            if role.is_admin() {
-                if let Some(url) = &role.admin_console {
-                    let button = icons::button(ui, Icon::Shield, t("Bảng quản trị"), false, true);
-                    if role.admin_sections.is_empty() {
-                        if button.clicked() {
-                            actions.push(Action::OpenLink(url.clone()));
-                        }
-                    } else {
-                        // Mở thẳng từng mục quản trị trên web (thay đổi admin-list-tools, L5).
-                        egui::Popup::menu(&button).show(|ui| {
-                            if ui.button(t("Trang chủ quản trị")).clicked() {
-                                actions.push(Action::OpenLink(url.clone()));
+        let name = self
+            .view
+            .user
+            .clone()
+            .unwrap_or_else(|| t("Đã đăng nhập").into());
+        // Chỉ ảnh đại diện (tên trong tooltip); bấm mở menu tài khoản.
+        let (rect, response) = ui.allocate_exact_size(egui::vec2(40.0, 40.0), egui::Sense::click());
+        let open = ui
+            .ctx()
+            .data(|d| d.get_temp::<bool>(egui::Id::unique("account-menu")))
+            .unwrap_or(false);
+        if response.hovered() || open {
+            ui.painter().circle_filled(rect.center(), 20.0, vs::BG);
+        }
+        if response.has_focus() {
+            ui.painter()
+                .circle_stroke(rect.center(), 20.0, egui::Stroke::new(2.0, vs::RING));
+        }
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(
+            egui::Rect::from_center_size(rect.center(), egui::vec2(32.0, 32.0)),
+        ));
+        avatar(&mut child, &name, 32.0);
+        let tip = match &self.view.role {
+            Some(role) => format!("{name} · {}", role_label(&role.role)),
+            None => name.clone(),
+        };
+        let response = response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(tip);
+        // Menu tài khoản tự vẽ (Area) để mở/đóng có hiệu ứng: mờ dần và trượt xuống 6 px, mở
+        // 300 ms, đóng 200 ms (đóng nhanh hơn mở), ease-out; tắt khi người dùng tắt chuyển động.
+        let ctx = ui.ctx().clone();
+        let menu_id = egui::Id::unique("account-menu");
+        let mut open = ctx.data(|d| d.get_temp::<bool>(menu_id).unwrap_or(false));
+        if response.clicked() {
+            open = !open;
+        }
+        let duration = match (MOTION.load(std::sync::atomic::Ordering::Relaxed), open) {
+            (false, _) => 0.0,
+            (true, true) => 0.3,
+            (true, false) => 0.2,
+        };
+        let shown = ctx.animate_bool_with_time_and_easing(
+            menu_id.with("t"),
+            open,
+            duration,
+            egui::emath::easing::quadratic_out,
+        );
+        if shown > 0.0 {
+            let pos = egui::pos2(rect.right(), rect.bottom() + 6.0);
+            let area = egui::Area::new(menu_id)
+                .kind(egui::UiKind::Menu)
+                .order(egui::Order::Foreground)
+                .fixed_pos(pos)
+                .pivot(egui::Align2::RIGHT_TOP)
+                .interactable(open)
+                .fade_in(false)
+                .show(&ctx, |ui| {
+                    ui.multiply_opacity(shown);
+                    egui::Frame::menu(ui.style()).show(ui, |ui| {
+                        menu_spacing(ui);
+                        // Số dư V-Coin: mở ví trên web.
+                        if let (Some(w), Some(url)) = (
+                            self.view.wallet.as_ref().filter(|_| self.view.fcoin),
+                            self.wallet_url(),
+                        ) {
+                            if ui
+                                .button(format!("{} · {}", coins(w.balance), self.wallet_tip()))
+                                .clicked()
+                            {
+                                actions.push(Action::OpenLink(url));
                                 ui.close();
                             }
-                            for (key, link) in &role.admin_sections {
-                                if ui.button(admin_section_label(key)).clicked() {
-                                    actions.push(Action::OpenLink(link.clone()));
-                                    ui.close();
-                                }
-                            }
-                        });
-                    }
-                }
-            }
-            if role.can_develop() {
-                if let Some(url) = &role.developer_portal {
-                    if icons::button(ui, Icon::Code, t("Cổng nhà phát triển"), false, true)
-                        .clicked()
-                    {
-                        actions.push(Action::OpenLink(url.clone()));
-                    }
-                }
+                            ui.separator();
+                        }
+                        self.account_menu(ui, actions);
+                    });
+                });
+            // Phóng to từ góc trên phải (dưới ảnh đại diện) 92% -> 100% và trượt xuống 10 px.
+            let scale = 0.92 + 0.08 * shown;
+            let offset = egui::vec2(0.0, -10.0 * (1.0 - shown));
+            let anchor = pos.to_vec2();
+            ctx.set_transform_layer(
+                area.response.layer_id,
+                egui::emath::TSTransform::new(anchor * (1.0 - scale) + offset, scale),
+            );
+            // Đóng khi chọn một mục, bấm ra ngoài menu hoặc nhấn Esc.
+            let clicked_outside = ctx.input(|i| {
+                i.pointer.any_click()
+                    && i.pointer
+                        .interact_pos()
+                        .is_some_and(|p| !area.response.rect.contains(p) && !rect.contains(p))
+            });
+            if area.response.should_close()
+                || clicked_outside
+                || ctx.input(|i| i.key_pressed(egui::Key::Escape))
+            {
+                open = false;
             }
         }
-        if icons::button(ui, Icon::SignOut, t("Đăng xuất"), false, idle).clicked() {
-            actions.push(Action::Logout);
-        }
+        ctx.data_mut(|d| d.insert_temp(menu_id, open));
     }
 
-    fn wallet_tip(&self) -> &'static str {
-        match &self.view.wallet {
-            Some(w) if w.frozen => t("Ví V-Coin đang bị khóa"),
-            _ => t("Số dư V-Coin · bấm để nạp hoặc rút"),
-        }
-    }
-
-    /// Thanh bên đầy đủ: icon và chữ.
+    /// Thanh bên đầy đủ: các mục điều hướng (logo, ô tìm, trạng thái và tài khoản nằm ở header).
     fn sidebar(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            app_icon(ui, "f-launcher", "V Launcher", 34.0);
-            ui.label(egui::RichText::new("VietLauncher").size(19.0).strong());
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if icons::button(
+        ui.add_space(4.0);
+        let width = ui.available_width();
+        // Cài đặt ở cuối thanh bên (mở hộp thoại Cài đặt).
+        egui::Panel::bottom("nav-settings")
+            .show_separator_line(false)
+            .frame(egui::Frame::new().inner_margin(egui::Margin {
+                left: 0,
+                right: 0,
+                top: 8,
+                bottom: 4,
+            }))
+            .show(ui, |ui| {
+                let (line, _) =
+                    ui.allocate_exact_size(egui::vec2(width, 1.0), egui::Sense::hover());
+                ui.painter().hline(
+                    line.x_range().shrink(8.0),
+                    line.center().y,
+                    egui::Stroke::new(1.0, vs::MUTED),
+                );
+                ui.add_space(8.0);
+                let anim = self.icon_anim(ui, Icon::Gear);
+                let response = icons::nav_item(
                     ui,
-                    Icon::PanelLeft,
-                    t("Thu gọn thanh bên (Ctrl+B)"),
-                    false,
-                    true,
-                )
-                .clicked()
-                {
-                    actions.push(Action::ToggleSidebar);
+                    Icon::Gear,
+                    t("Cài đặt"),
+                    self.settings_open,
+                    width,
+                    0,
+                    anim,
+                );
+                if response.clicked() {
+                    self.start_icon_anim(ui, Icon::Gear);
+                    actions.push(Action::OpenSettings);
                 }
             });
-        });
-        if self.prefs.style.motif().is_some() {
-            ui.add_space(6.0);
-            let w = ui.available_width();
-            motif_band(ui, self.prefs.style, w, 8.0);
-        }
-        ui.add_space(4.0);
-        ui.horizontal(|ui| {
-            let (color, label) = if self.view.online {
-                (egui::Color32::from_rgb(35, 155, 91), t("Đã kết nối"))
-            } else {
-                (warn_color(ui), t("Đang ngoại tuyến"))
-            };
-            let (dot, _) = ui.allocate_exact_size(egui::vec2(8.0, 8.0), egui::Sense::hover());
-            ui.painter().circle_filled(dot.center(), 4.0, color);
-            ui.label(
-                egui::RichText::new(label)
-                    .small()
-                    .color(ui.visuals().weak_text_color()),
-            );
-        });
-        ui.add_space(12.0);
-        let width = ui.available_width();
+        ui.spacing_mut().item_spacing.y = 4.0;
+        let searching = self.searching();
         for (icon, page, name, count) in self.nav_entries() {
-            let label = match (page, count) {
-                (_, 0) => name.to_owned(),
-                (Page::Library, n) => tf("Thư viện  ({} cập nhật)", &[&n]),
-                (Page::Messages, n) => tf("Tin nhắn  ({})", &[&n]),
-                (_, n) => tf("Thông báo  ({})", &[&n]),
+            // Nhóm kho ứng dụng tách khỏi nhóm trao đổi (Tin nhắn, Thông báo) bằng một vạch mảnh.
+            if page == Page::Messages {
+                ui.add_space(8.0);
+                let (line, _) =
+                    ui.allocate_exact_size(egui::vec2(width, 1.0), egui::Sense::hover());
+                ui.painter().hline(
+                    line.x_range().shrink(8.0),
+                    line.center().y,
+                    egui::Stroke::new(1.0, vs::MUTED),
+                );
+                ui.add_space(8.0);
+            }
+            let tip = match (page, count) {
+                (_, 0) => None,
+                (Page::Updates, n) => Some(tf("{} bản cập nhật", &[&n])),
+                (Page::Messages, n) => Some(tf("Tin nhắn  ({})", &[&n])),
+                (_, n) => Some(tf("Thông báo  ({})", &[&n])),
             };
-            let selected = self.page == page;
-            let text = if selected {
-                egui::RichText::new(label).strong()
-            } else {
-                egui::RichText::new(label)
-            };
-            if icons::labeled(ui, icon, text, selected, width).clicked() {
+            let selected = !searching && self.page == page;
+            let anim = self.icon_anim(ui, icon);
+            let mut response = icons::nav_item(ui, icon, name, selected, width, count, anim);
+            if let Some(tip) = tip {
+                response = response.on_hover_text(tip);
+            }
+            if response.clicked() {
+                self.start_icon_anim(ui, icon);
                 self.go(page);
             }
         }
-        // Cài đặt mở trong cửa sổ riêng.
-        if icons::labeled(ui, Icon::Gear, t("Cài đặt"), self.settings_open, width)
-            .on_hover_text(t("Mở Cài đặt trong cửa sổ riêng"))
-            .clicked()
+    }
+
+    /// Mục trong menu tài khoản (chỉ khi đã đăng nhập): các trang V-Eco trên web hiện thẳng (không
+    /// menu con), lối tắt theo vai trò, Đăng xuất. Tin nhắn, Thông báo và Cài đặt ở thanh bên.
+    fn account_menu(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        menu_spacing(ui);
+        let server = self.shared.config.server.clone();
+        for (icon, label, path) in [
+            (Icon::Globe, t("Hồ sơ và vai trò"), ""),
+            (Icon::Wallet, t("Ví V-Coin"), "wallet"),
+            (Icon::Library, t("Ứng dụng của tôi"), "library"),
+            (Icon::Grid, t("Dự án phần mềm"), "projects"),
+            (Icon::List, t("Đơn xây app"), "orders"),
+        ]
+        .into_iter()
+        .filter(|(_, _, path)| *path != "wallet" || self.view.fcoin)
         {
-            actions.push(Action::OpenSettings);
+            if menu_item(ui, icon, label, true).clicked() {
+                if let Ok(url) = server.join(path) {
+                    actions.push(Action::OpenLink(url.to_string()));
+                }
+                ui.close();
+            }
         }
-        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-            ui.add_space(8.0);
-            if let Some(t) = self.view.last_sync {
-                // Giờ địa phương của máy (Timestamp là UTC).
-                let local = t.to_zoned(jiff::tz::TimeZone::system());
-                ui.weak(tf("Đồng bộ lúc {}", &[&local.strftime("%H:%M %d/%m")]));
-            }
-            // Hàng nút icon: đồng bộ, lối tắt theo vai trò, đăng xuất.
-            ui.horizontal(|ui| self.tool_buttons(ui, actions));
-            if self.signed_in() && self.view.fcoin {
-                if let (Some(w), Some(url)) = (&self.view.wallet, self.wallet_url()) {
-                    let label = coins(w.balance);
-                    if icons::labeled(ui, Icon::Wallet, &label, false, width)
-                        .on_hover_text(self.wallet_tip())
-                        .clicked()
-                    {
-                        actions.push(Action::OpenLink(url));
+        if let Some(role) = self.view.role.as_ref().filter(|_| self.signed_in()) {
+            if let Some(url) = role.admin_console.as_ref().filter(|_| role.is_admin()) {
+                if role.admin_sections.is_empty() {
+                    if menu_item(ui, Icon::Shield, t("Bảng quản trị"), true).clicked() {
+                        actions.push(Action::OpenLink(url.clone()));
+                        ui.close();
                     }
+                } else {
+                    // Mở thẳng từng mục quản trị trên web (thay đổi admin-list-tools, L5).
+                    ui.menu_button(t("Bảng quản trị"), |ui| {
+                        menu_spacing(ui);
+                        if ui.button(t("Trang chủ quản trị")).clicked() {
+                            actions.push(Action::OpenLink(url.clone()));
+                            ui.close();
+                        }
+                        for (key, link) in &role.admin_sections {
+                            if ui.button(admin_section_label(key)).clicked() {
+                                actions.push(Action::OpenLink(link.clone()));
+                                ui.close();
+                            }
+                        }
+                    });
                 }
             }
-            ui.separator();
-            if self.signed_in() {
-                if let Some(role) = &self.view.role {
-                    ui.label(
-                        egui::RichText::new(role_label(&role.role))
-                            .small()
-                            .color(accent(&self.prefs)),
-                    );
+            if let Some(url) = role
+                .developer_portal
+                .as_ref()
+                .filter(|_| role.can_develop())
+            {
+                if menu_item(ui, Icon::Code, t("Cổng nhà phát triển"), true).clicked() {
+                    actions.push(Action::OpenLink(url.clone()));
+                    ui.close();
                 }
-                ui.strong(
-                    self.view
-                        .user
-                        .clone()
-                        .unwrap_or_else(|| t("Đã đăng nhập").into()),
-                );
-            } else {
-                let idle = self.busy.is_none();
-                if primary_button(ui, &self.prefs, idle, Icon::SignIn, t("Đăng nhập")) {
-                    actions.push(Action::Login);
-                }
-                ui.weak(t("Chưa đăng nhập"));
             }
-        });
+        }
+        ui.separator();
+        let idle = self.busy.is_none();
+        if menu_item(ui, Icon::SignOut, t("Đăng xuất"), idle).clicked() {
+            actions.push(Action::Logout);
+            ui.close();
+        }
     }
 
     /// Thanh bên thu gọn: chỉ icon, tooltip ghi tên, huy hiệu số (launcher-sidebar-and-web-apps).
     fn sidebar_compact(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        let badge_fill = accent(&self.prefs);
-        ui.add_space(8.0);
+        egui::Panel::bottom("nav-settings-compact")
+            .show_separator_line(false)
+            .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(0, 6)))
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    let anim = self.icon_anim(ui, Icon::Gear);
+                    if icons::nav_icon(ui, Icon::Gear, t("Cài đặt"), self.settings_open, anim)
+                        .clicked()
+                    {
+                        self.start_icon_anim(ui, Icon::Gear);
+                        actions.push(Action::OpenSettings);
+                    }
+                });
+            });
+        let badge_fill = vs::ACCENT;
+        ui.add_space(4.0);
         ui.vertical_centered(|ui| {
-            app_icon(ui, "f-launcher", "V Launcher", 28.0).on_hover_text("VietLauncher");
-            ui.add_space(4.0);
-            if icons::button(ui, Icon::Menu, t("Mở rộng thanh bên (Ctrl+B)"), false, true).clicked()
-            {
-                actions.push(Action::ToggleSidebar);
-            }
-            // Chấm trạng thái kết nối.
-            let (color, tip) = if self.view.online {
-                (egui::Color32::from_rgb(0x2f, 0xb3, 0x4b), t("Đã kết nối"))
-            } else {
-                (warn_color(ui), t("Đang ngoại tuyến"))
-            };
-            let (rect, response) =
-                ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
-            ui.painter().circle_filled(rect.center(), 4.0, color);
-            response.on_hover_text(tip);
-            ui.add_space(4.0);
-            ui.separator();
             for (icon, page, name, count) in self.nav_entries() {
+                if page == Page::Messages {
+                    ui.separator();
+                }
                 let tip = if count > 0 {
                     format!("{name} ({count})")
                 } else {
                     name.to_owned()
                 };
-                let response = icons::button(ui, icon, &tip, self.page == page, true);
+                let anim = self.icon_anim(ui, icon);
+                let selected = !self.searching() && self.page == page;
+                let response = icons::nav_icon(ui, icon, &tip, selected, anim);
                 icons::badge(ui, response.rect, count, badge_fill);
                 if response.clicked() {
+                    self.start_icon_anim(ui, icon);
                     self.go(page);
                 }
             }
-            if icons::button(ui, Icon::Gear, t("Cài đặt"), self.settings_open, true).clicked() {
-                actions.push(Action::OpenSettings);
-            }
         });
-        ui.with_layout(egui::Layout::bottom_up(egui::Align::Center), |ui| {
-            ui.add_space(8.0);
-            if self.signed_in() {
-                let name = self
-                    .view
-                    .user
-                    .clone()
-                    .unwrap_or_else(|| t("Đã đăng nhập").into());
-                let tip = match &self.view.role {
-                    Some(role) => format!("{name} · {}", role_label(&role.role)),
-                    None => name.clone(),
-                };
-                app_icon(ui, "account", &name, 28.0).on_hover_text(tip);
-            } else if icons::button(ui, Icon::SignIn, t("Đăng nhập"), false, self.busy.is_none())
-                .clicked()
-            {
-                actions.push(Action::Login);
-            }
-            ui.separator();
-            if self.signed_in() && self.view.fcoin {
-                if let (Some(w), Some(url)) = (&self.view.wallet, self.wallet_url()) {
-                    let tip = format!("{} · {}", coins(w.balance), self.wallet_tip());
-                    if icons::button(ui, Icon::Wallet, &tip, false, true).clicked() {
-                        actions.push(Action::OpenLink(url));
-                    }
-                }
-            }
-            self.tool_buttons(ui, actions);
-        });
-    }
-
-    /// Tiêu đề trang và thanh công cụ: tìm, nhóm, sắp xếp, lưới/danh sách.
-    fn toolbar(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        let store = self.page == Page::Store;
-        let (title, count) = if store {
-            (t("Cửa hàng"), self.view.catalog.len())
-        } else {
-            (t("Thư viện"), self.view.my_apps.len())
-        };
-        let subtitle = if store {
-            t("Khám phá những ứng dụng đáng tin cậy cho công việc và cuộc sống.")
-        } else {
-            t("Quản lý ứng dụng đã cài đặt, bản cập nhật và quyền truy cập.")
-        };
-        let categories = if store {
-            library::categories(&self.view.catalog)
-        } else {
-            library::categories(&self.view.my_apps)
-        };
-        let mut prefs = self.prefs.clone();
-        ui.horizontal_wrapped(|ui| {
-            ui.vertical(|ui| {
-                ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(title).size(28.0).strong());
-                    egui::Frame::new()
-                        .fill(ui.visuals().widgets.inactive.weak_bg_fill)
-                        .corner_radius(10.0)
-                        .inner_margin(egui::vec2(9.0, 4.0))
-                        .show(ui, |ui| {
-                            ui.label(
-                                egui::RichText::new(tf("{} app", &[&count]))
-                                    .small()
-                                    .strong(),
-                            );
-                        });
-                });
-                ui.label(egui::RichText::new(subtitle).color(ui.visuals().weak_text_color()));
-            });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                for (layout, icon) in [(Layout::List, Icon::List), (Layout::Grid, Icon::Grid)] {
-                    let selected = prefs.layout == layout;
-                    if icons::button(ui, icon, layout.label(), selected, true).clicked() {
-                        prefs.layout = layout;
-                    }
-                }
-                if !store {
-                    let updates =
-                        update_suggestions(&self.view.my_apps, &self.prefs.skipped_updates).len();
-                    if updates > 0
-                        && primary_button(
-                            ui,
-                            &self.prefs,
-                            self.busy.is_none(),
-                            Icon::ArrowUp,
-                            &tf("Cập nhật tất cả ({})", &[&updates]),
-                        )
-                    {
-                        actions.push(Action::UpdateAll);
-                    }
-                }
-            });
-        });
-        ui.add_space(16.0);
-        let filter = if store {
-            &mut self.store_filter
-        } else {
-            &mut self.library_filter
-        };
-        card_frame(ui).inner_margin(12.0).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal_wrapped(|ui| {
-                ui.add(
-                    egui::TextEdit::singleline(&mut filter.text)
-                        .hint_text(t("Tìm theo tên, mô tả, nhà phát triển..."))
-                        .desired_width((ui.available_width() * 0.38).clamp(240.0, 420.0)),
-                );
-                let selected = filter
-                    .category
-                    .as_ref()
-                    .and_then(|c| categories.iter().find(|(code, _)| code == c))
-                    .map_or(t("Mọi nhóm").to_owned(), |(_, label)| {
-                        tf("Nhóm: {}", &[&label])
-                    });
-                egui::ComboBox::from_id_salt(("category", store))
-                    .selected_text(selected)
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(&mut filter.category, None, t("Mọi nhóm"));
-                        for (code, label) in &categories {
-                            ui.selectable_value(&mut filter.category, Some(code.clone()), label);
-                        }
-                    });
-                let (sort, choices): (&mut SortKey, &[SortKey]) = if store {
-                    (&mut prefs.store_sort, &SortKey::for_store())
-                } else {
-                    (&mut prefs.library_sort, &SortKey::for_library())
-                };
-                egui::ComboBox::from_id_salt(("sort", store))
-                    .selected_text(tf("Sắp xếp: {}", &[&sort.label()]))
-                    .show_ui(ui, |ui| {
-                        for key in choices {
-                            ui.selectable_value(sort, *key, key.label());
-                        }
-                    });
-                if (!filter.text.is_empty() || filter.category.is_some())
-                    && icons::button(ui, Icon::Close, t("Xóa bộ lọc"), false, true).clicked()
-                {
-                    *filter = Filter::default();
-                }
-            });
-        });
-        self.set_prefs(prefs);
-        ui.add_space(14.0);
     }
 
     fn query(&self, store: bool) -> library::Query {
@@ -2952,20 +4014,34 @@ impl LauncherApp {
                     self.store_filter = Filter::default();
                 } else {
                     self.library_filter = Filter::default();
+                    self.updates_only = false;
                 }
             }
         });
     }
 
+    /// Cỡ biểu tượng trong ô lưới: Thư viện là lưới biểu tượng lớn, Cửa hàng là hàng có biểu
+    /// tượng bên trái (bố cục kiểu kho ứng dụng).
+    fn tile_icon(&self, store: bool) -> f32 {
+        let w = self.prefs.tile_size.width();
+        if store {
+            (w * 0.30).clamp(48.0, 56.0)
+        } else {
+            (w * 0.42).clamp(56.0, 88.0)
+        }
+    }
+
     /// Chiều cao chung của mọi ô lưới: biểu tượng, tên, dòng phụ, mô tả (nếu bật), phiên bản, nút.
-    fn tile_height(&self, ui: &egui::Ui) -> f32 {
+    fn tile_height(&self, ui: &egui::Ui, store: bool) -> f32 {
         let body = ui.text_style_height(&egui::TextStyle::Body);
         let small = ui.text_style_height(&egui::TextStyle::Small);
         let gap = ui.spacing().item_spacing.y;
-        let icon = (self.prefs.tile_size.width() * 0.30).clamp(48.0, 64.0);
-        let button = ui.spacing().interact_size.y.max(28.0);
-        let identity = icon.max(body + small + gap);
-        let mut h = TILE_MARGIN * 2.0 + identity + body + button + gap * 4.0;
+        let icon = self.tile_icon(store);
+        let mut h = if store {
+            TILE_MARGIN * 2.0 + icon.max(body + small + gap) + small + TILE_BUTTON + gap * 2.0
+        } else {
+            TILE_MARGIN * 2.0 + icon + body + 20.0 + TILE_BUTTON + gap * 3.0
+        };
         if self.prefs.show_summary {
             h += small + gap;
         }
@@ -2973,18 +4049,19 @@ impl LauncherApp {
     }
 
     /// Lưới: mọi ô cùng kích thước, xếp liền nhau và trải đều chiều rộng (spec "Ô lưới đều nhau").
+    /// Ô không viền; rê chuột thì hiện nền `vs-bg`.
     fn grid<T: library::Listed>(
         &self,
         ui: &mut egui::Ui,
         items: &[&T],
+        height: f32,
         mut tile: impl FnMut(&Self, &mut egui::Ui, &T),
     ) -> Option<String> {
         let mut clicked = None;
-        let gap = if self.prefs.compact { 8.0 } else { 12.0 };
+        let gap = if self.prefs.compact { 8.0 } else { 16.0 };
         let min_width = self.prefs.tile_size.width() + TILE_MARGIN * 2.0;
-        let height = self.tile_height(ui);
-        let radius = f32::from(ui_style::current().shape().card_radius);
         egui::ScrollArea::vertical()
+            .content_margin(page_margin())
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 let (columns, width) = grid_columns(ui.available_width(), min_width, gap);
@@ -3000,19 +4077,17 @@ impl LauncherApp {
                         );
                         let id = ui.scope_id().with(("tile", item.app_id()));
                         let response = ui.interact(rect, id, egui::Sense::click());
-                        let visuals = ui.visuals();
-                        let stroke = if response.hovered() {
-                            egui::Stroke::new(1.5, visuals.selection.stroke.color)
-                        } else {
-                            visuals.widgets.noninteractive.bg_stroke
-                        };
-                        let fill = if response.hovered() {
-                            visuals.widgets.hovered.weak_bg_fill
-                        } else {
-                            visuals.faint_bg_color
-                        };
-                        ui.painter()
-                            .rect(rect, radius, fill, stroke, egui::StrokeKind::Inside);
+                        if response.hovered() || response.has_focus() {
+                            ui.painter().rect_filled(rect, 16.0, vs::BG);
+                        }
+                        if response.has_focus() {
+                            ui.painter().rect_stroke(
+                                rect,
+                                16.0,
+                                egui::Stroke::new(2.0, vs::RING),
+                                egui::StrokeKind::Inside,
+                            );
+                        }
                         let mut child = ui.new_child(
                             egui::UiBuilder::new()
                                 .max_rect(rect.shrink(TILE_MARGIN))
@@ -3021,7 +4096,7 @@ impl LauncherApp {
                         child.set_clip_rect(rect.intersect(ui.clip_rect()));
                         // Chữ trong ô không chọn được, để bấm vào đâu cũng mở chi tiết.
                         child.style_mut().interaction.selectable_labels = false;
-                        tile(self, &mut child, item);
+                        tonal(&mut child, |child| tile(self, child, item));
                         let response = response
                             .on_hover_cursor(egui::CursorIcon::PointingHand)
                             .on_hover_text(t("Xem chi tiết"));
@@ -3035,6 +4110,7 @@ impl LauncherApp {
         clicked
     }
 
+    /// Danh sách: mỗi app một hàng, kẻ vạch mảnh giữa các hàng; rê chuột thì hiện nền `vs-bg`.
     fn list<T: library::Listed>(
         &self,
         ui: &mut egui::Ui,
@@ -3042,24 +4118,38 @@ impl LauncherApp {
         mut row: impl FnMut(&Self, &mut egui::Ui, &T),
     ) -> Option<String> {
         let mut clicked = None;
+        let pad = if self.prefs.compact { 6 } else { 12 };
         egui::ScrollArea::vertical()
+            .content_margin(page_margin())
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
                 for item in items {
-                    let frame = if self.prefs.compact {
-                        card_frame(ui).inner_margin(6.0)
-                    } else {
-                        card_frame(ui)
-                    };
                     let card = ui.scope_builder(
                         egui::UiBuilder::new().sense(egui::Sense::click()),
                         |ui| {
                             ui.style_mut().interaction.selectable_labels = false;
-                            frame.show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| row(self, ui, item));
-                            });
+                            ui.spacing_mut().item_spacing.y = 4.0;
+                            let hovered = ui.response().hovered();
+                            egui::Frame::new()
+                                .fill(if hovered {
+                                    vs::BG
+                                } else {
+                                    egui::Color32::TRANSPARENT
+                                })
+                                .corner_radius(f32::from(vs::R))
+                                .inner_margin(egui::Margin::symmetric(12, pad))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    tonal(ui, |ui| ui.horizontal(|ui| row(self, ui, item)));
+                                });
                         },
+                    );
+                    let rect = card.response.rect;
+                    ui.painter().hline(
+                        rect.x_range().shrink(12.0),
+                        rect.bottom(),
+                        egui::Stroke::new(1.0, vs::MUTED),
                     );
                     let card = card
                         .response
@@ -3068,7 +4158,6 @@ impl LauncherApp {
                     if card.clicked() {
                         clicked = Some(item.app_id().to_owned());
                     }
-                    ui.add_space(if self.prefs.compact { 2.0 } else { 6.0 });
                 }
             });
         clicked
@@ -3079,6 +4168,7 @@ impl LauncherApp {
         let idle = self.busy.is_none();
         let button = icons::button(ui, Icon::More, t("Thêm thao tác"), false, true);
         egui::Popup::menu(&button).show(|ui| {
+            menu_spacing(ui);
             if let Some(u) = &app.update {
                 if ui
                     .add_enabled(
@@ -3128,13 +4218,7 @@ impl LauncherApp {
             ui.colored_label(warn_color(ui), t("Bản cài này không thuộc máy này."));
             let latest = self.view.catalog.iter().find(|e| e.app == app.app).cloned();
             if let Some(entry) = latest {
-                if primary_button(
-                    ui,
-                    &self.prefs,
-                    self.busy.is_none(),
-                    Icon::Download,
-                    t("Cài lại"),
-                ) {
+                if primary_button(ui, self.busy.is_none(), Icon::Download, t("Cài lại")) {
                     actions.push(Action::Install(Box::new(entry)));
                 }
             }
@@ -3146,121 +4230,183 @@ impl LauncherApp {
         } else {
             t("Mở")
         };
-        if primary_button(
-            ui,
-            &self.prefs,
-            self.busy.is_none() && ready,
-            Icon::Play,
-            label,
-        ) {
+        if primary_button(ui, self.busy.is_none() && ready, Icon::Play, label) {
             actions.push(Action::Open(app.app.clone()));
         }
     }
 
-    fn library_hero(&self, ui: &mut egui::Ui) {
-        let installed = self.view.my_apps.len();
-        let updates = update_suggestions(&self.view.my_apps, &self.prefs.skipped_updates).len();
-        let greeting = self
-            .view
-            .user
-            .as_deref()
-            .filter(|name| !name.trim().is_empty())
-            .map(|name| tf("Chào mừng trở lại, {}", &[&name]))
-            .unwrap_or_else(|| t("Chào mừng đến với V-Eco").to_owned());
-        let background = egui::Color32::from_rgb(18, 35, 59);
-        let foreground = egui::Color32::from_rgb(241, 246, 253);
-        let muted = egui::Color32::from_rgb(190, 204, 223);
-        let highlight = egui::Color32::from_rgb(141, 195, 255);
-        egui::Frame::new()
-            .fill(background)
-            .stroke(egui::Stroke::new(1.0, egui::Color32::from_rgb(36, 57, 86)))
-            .corner_radius(20.0)
-            .inner_margin(24.0)
+    /// Thư viện trống (ui-ux-pro-max: empty-states): hình minh họa, lời giải thích, nút đi tới
+    /// Khám phá và Ứng dụng, rồi vài app gợi ý cài ngay.
+    fn empty_library(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        let catalog = self.view.catalog.clone();
+        egui::ScrollArea::vertical()
+            .content_margin(page_margin())
+            .auto_shrink([false, false])
             .show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                let layout = hero_layout(ui.available_width());
-                let area = ui.available_rect_before_wrap();
-                let painter = ui.painter().with_clip_rect(area);
-                let accent = accent(&self.prefs);
-                painter.circle_filled(
-                    egui::pos2(area.right() - 88.0, area.center().y),
-                    72.0,
-                    egui::Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 24),
-                );
-                painter.circle_stroke(
-                    egui::pos2(area.right() - 88.0, area.center().y),
-                    88.0,
-                    egui::Stroke::new(
-                        1.0,
-                        egui::Color32::from_rgba_unmultiplied(
-                            accent.r(),
-                            accent.g(),
-                            accent.b(),
-                            68,
-                        ),
-                    ),
-                );
-                if layout.stacked {
-                    ui.vertical(|ui| {
-                        hero_intro(ui, &greeting, foreground, muted, highlight);
-                        ui.add_space(18.0);
-                        hero_metrics(ui, updates, installed, foreground, muted);
+                // Khối giới thiệu: thẻ nền xám nhạt, nội dung ở giữa.
+                egui::Frame::new()
+                    .fill(vs::BG)
+                    .corner_radius(f32::from(vs::R_LG))
+                    .inner_margin(egui::Margin::symmetric(24, 40))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.vertical_centered(|ui| {
+                            // Hình minh họa: icon Thư viện lớn trên nền tròn xanh ngọc nhạt, có kệ.
+                            let (rect, _) = ui.allocate_exact_size(
+                                egui::vec2(120.0, 120.0),
+                                egui::Sense::hover(),
+                            );
+                            let c = rect.center();
+                            ui.painter().circle_filled(c, 60.0, vs::ACCENT_SOFT);
+                            ui.painter().circle_filled(c, 44.0, vs::CARD);
+                            let anim = self.icon_anim(ui, Icon::Library);
+                            icons::paint_animated(
+                                ui.painter(),
+                                egui::Rect::from_center_size(c, egui::vec2(48.0, 48.0)),
+                                Icon::Library,
+                                vs::ACCENT,
+                                anim,
+                            );
+                            ui.painter().hline(
+                                egui::Rangef::new(c.x - 30.0, c.x + 30.0),
+                                c.y + 22.0,
+                                egui::Stroke::new(2.5, vs::ACCENT),
+                            );
+                            ui.add_space(20.0);
+                            ui.label(
+                                egui::RichText::new(t("Thư viện của bạn đang trống"))
+                                    .font(bold(22.0))
+                                    .color(vs::HEADING),
+                            );
+                            ui.add_space(6.0);
+                            ui.label(
+                                egui::RichText::new(t(
+                                    "Cài app từ Cửa hàng: app sẽ hiện ở đây và mở được cả khi không có mạng.",
+                                ))
+                                .size(15.0)
+                                .color(vs::MUTED_FG),
+                            );
+                            ui.add_space(20.0);
+                            // Hai nút canh giữa: đo bề rộng ở khung hình trước.
+                            let id = ui.scope_id().with("empty-actions");
+                            let w: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(0.0);
+                            ui.horizontal(|ui| {
+                                ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
+                                let start = ui.cursor().min.x;
+                                ui.spacing_mut().interact_size.y = 40.0;
+                                ui.spacing_mut().item_spacing.x = 10.0;
+                                if primary_button(ui, true, Icon::Compass, t("Khám phá ứng dụng")) {
+                                    self.go(Page::Discover);
+                                }
+                                if secondary_button(ui, t("Xem tất cả ứng dụng"), true) {
+                                    self.store_filter.category = None;
+                                    self.go(Page::Categories);
+                                }
+                                let used = ui.min_rect().right() - start;
+                                ui.ctx().data_mut(|d| d.insert_temp(id, used));
+                            });
+                        });
                     });
-                } else {
-                    ui.horizontal(|ui| {
-                        ui.allocate_ui_with_layout(
-                            egui::vec2(layout.intro_width, 0.0),
-                            egui::Layout::top_down(egui::Align::Min),
-                            |ui| hero_intro(ui, &greeting, foreground, muted, highlight),
+                // Gợi ý: vài app trong Cửa hàng, cài được ngay.
+                if !catalog.is_empty() {
+                    ui.add_space(32.0);
+                    section_header(ui, t("Gợi ý cho bạn"), None);
+                    ui.add_space(12.0);
+                    let items: Vec<StoreItem> =
+                        catalog.iter().take(4).cloned().map(StoreItem::App).collect();
+                    let order: Vec<String> = items
+                        .iter()
+                        .map(|i| library::Listed::app_id(i).to_owned())
+                        .collect();
+                    let gap = 16.0;
+                    let (cols, card_w) = grid_columns(ui.available_width(), 240.0, gap);
+                    let cols = cols.min(4);
+                    let card_w = if cols == 4 {
+                        ((ui.available_width() - gap * 3.0) / 4.0).floor()
+                    } else {
+                        card_w
+                    };
+                    let mut clicked = None;
+                    for row in items.chunks(cols) {
+                        let (row_rect, _) = ui.allocate_exact_size(
+                            egui::vec2(ui.available_width(), 188.0),
+                            egui::Sense::hover(),
                         );
-                        ui.add_space(HERO_COLUMN_GAP);
-                        ui.allocate_ui_with_layout(
-                            egui::vec2(layout.metrics_width, 0.0),
-                            egui::Layout::top_down(egui::Align::Center),
-                            |ui| hero_metrics(ui, updates, installed, foreground, muted),
-                        );
-                    });
+                        for (i, item) in row.iter().enumerate() {
+                            let rect = egui::Rect::from_min_size(
+                                row_rect.min + egui::vec2(i as f32 * (card_w + gap), 0.0),
+                                egui::vec2(card_w, 188.0),
+                            );
+                            if self.app_card(ui, rect, item, actions) {
+                                clicked = Some(library::Listed::app_id(item).to_owned());
+                            }
+                        }
+                        ui.add_space(gap);
+                    }
+                    if let Some(id) = clicked {
+                        self.open_store_item(id, order, actions);
+                    }
                 }
             });
     }
 
     fn library_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        let pending = update_suggestions(&self.view.my_apps, &self.prefs.skipped_updates);
-        if !pending.is_empty() {
-            egui::Frame::group(ui.style())
-                .stroke(egui::Stroke::new(1.0, accent(&self.prefs)))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        let (rect, _) =
-                            ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
-                        icons::paint(ui.painter(), rect, Icon::ArrowUp, accent(&self.prefs));
-                        ui.label(tf(
-                            "Có {} bản cập nhật mới cho app của bạn",
-                            &[&pending.len()],
-                        ));
-                        if ui.button(t("Xem")).clicked() {
-                            actions.push(Action::ShowUpdates);
-                        }
-                    });
+        // Đầu trang: tiêu đề, bộ lọc "Tất cả / Có bản mới", sắp xếp, lưới hoặc danh sách.
+        let total = self.view.my_apps.len();
+        let with_update = self
+            .view
+            .my_apps
+            .iter()
+            .filter(|a| a.update.is_some())
+            .count();
+        let mut prefs = self.prefs.clone();
+        page_pad(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    page_title(ui, t("Thư viện"));
+                    ui.label(
+                        egui::RichText::new(t("Mở được cả khi không có mạng.")).color(vs::MUTED_FG),
+                    );
                 });
-            ui.add_space(6.0);
-        }
-        self.library_hero(ui);
-        ui.add_space(18.0);
-        self.toolbar(ui, actions);
-        if self.view.my_apps.is_empty() {
-            ui.add_space(24.0);
-            ui.vertical_centered(|ui| {
-                ui.label(t("Chưa cài app nào."));
-                if ui.button(t("Mở Cửa hàng")).clicked() {
-                    self.page = Page::Store;
+                // Thư viện trống: không có gì để lọc hay sắp xếp, nên ẩn các điều khiển này.
+                if total == 0 {
+                    return;
                 }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    for (layout, icon) in [(Layout::List, Icon::List), (Layout::Grid, Icon::Grid)] {
+                        let selected = prefs.layout == layout;
+                        if icons::button(ui, icon, layout.label(), selected, true).clicked() {
+                            prefs.layout = layout;
+                        }
+                    }
+                    sort_menu(
+                        ui,
+                        "library-sort",
+                        &mut prefs.library_sort,
+                        &SortKey::for_library(),
+                    );
+                    let labels = [
+                        tf("Tất cả · {}", &[&total]),
+                        tf("Có bản mới · {}", &[&with_update]),
+                    ];
+                    if let Some(i) = segmented(ui, &labels, usize::from(self.updates_only)) {
+                        self.updates_only = i == 1;
+                    }
+                });
             });
+        });
+        self.set_prefs(prefs);
+        ui.add_space(24.0);
+        if self.view.my_apps.is_empty() {
+            self.empty_library(ui, actions);
             return;
         }
         let apps = self.view.my_apps.clone();
         let query = self.query(false);
-        let shown = library::arrange(&apps, &query);
+        let mut shown = library::arrange(&apps, &query);
+        if self.updates_only {
+            shown.retain(|a| a.update.is_some());
+        }
         if shown.is_empty() {
             self.empty_result(ui, false);
             return;
@@ -3268,33 +4414,40 @@ impl LauncherApp {
         let order: Vec<String> = shown.iter().map(|a| a.app.clone()).collect();
         let show_summary = self.prefs.show_summary;
         let clicked = match self.prefs.layout {
-            Layout::Grid => self.grid(ui, &shown, |me, ui, app| {
-                let icon = (me.prefs.tile_size.width() * 0.30).clamp(48.0, 64.0);
-                app_tile_identity(ui, &app.app, &app.title, &app.info, icon);
-                ui.add_space(8.0);
-                if show_summary {
-                    if let Some(s) = &app.info.summary {
-                        ui.add(egui::Label::new(egui::RichText::new(s).small()).truncate());
+            Layout::Grid => self.grid(ui, &shown, self.tile_height(ui, false), |me, ui, app| {
+                // Ô kiểu kho ứng dụng: biểu tượng lớn ở giữa, tên, trạng thái, nút Mở và "...".
+                let icon = me.tile_icon(false);
+                ui.vertical_centered(|ui| {
+                    app_icon(ui, &app.app, &app.title, icon);
+                    ui.add(egui::Label::new(tile_title(&app.title)).truncate());
+                    if show_summary {
+                        let s = app.info.summary.as_deref().unwrap_or_default();
+                        ui.add(egui::Label::new(egui::RichText::new(s).small().weak()).truncate());
                     }
-                }
-                if let AppStatus::Revoked { .. } = &app.status {
-                    ui.colored_label(danger_color(ui), t("Đã bị thu hồi"));
-                } else if let Some(u) = &app.update {
-                    ui.add(
-                        egui::Label::new(
-                            egui::RichText::new(tf("Có bản {}", &[&u.version])).color(warn_color(ui)),
-                        )
-                        .truncate(),
-                    );
-                } else {
-                    ui.add(
-                        egui::Label::new(egui::RichText::new(tf("Bản {}", &[&app.version])).weak())
+                    if let AppStatus::Revoked { .. } = &app.status {
+                        pill(ui, t("Đã bị thu hồi"), vs::BAD_BG, vs::BAD_FG);
+                    } else if let Some(u) = &app.update {
+                        pill(ui, &tf("Có bản {}", &[&u.version]), vs::WAIT_BG, vs::WAIT_FG);
+                    } else {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(tf("Bản {}", &[&app.version])).small().weak(),
+                            )
                             .truncate(),
-                    );
-                }
-                ui.horizontal(|ui| {
-                    me.open_button(ui, app, actions);
-                    me.app_menu(ui, app, actions);
+                        );
+                    }
+                    ui.add_space(2.0);
+                    // Canh giữa hàng nút: đo trước, rồi chừa lề trái.
+                    let id = ui.scope_id().with(("tile-actions", &app.app));
+                    let w: f32 = ui.ctx().data(|d| d.get_temp(id)).unwrap_or(0.0);
+                    ui.horizontal(|ui| {
+                        ui.add_space(((ui.available_width() - w) / 2.0).max(0.0));
+                        let start = ui.cursor().min.x;
+                        me.open_button(ui, app, actions);
+                        me.app_menu(ui, app, actions);
+                        let used = ui.min_rect().right() - start;
+                        ui.ctx().data_mut(|d| d.insert_temp(id, used));
+                    });
                 });
             }),
             Layout::List => self.list(ui, &shown, |me, ui, app| {
@@ -3302,10 +4455,10 @@ impl LauncherApp {
                 app_icon(ui, &app.app, &app.title, icon);
                 ui.vertical(|ui| {
                     ui.horizontal(|ui| {
-                        ui.strong(&app.title);
+                        ui.label(tile_title(&app.title));
                         ui.weak(&app.version);
                         if app.update.is_some() {
-                            ui.colored_label(warn_color(ui), t("có bản cập nhật"));
+                            pill(ui, t("có bản cập nhật"), vs::WAIT_BG, vs::WAIT_FG);
                         }
                     });
                     if show_summary {
@@ -3337,12 +4490,7 @@ impl LauncherApp {
             }),
         };
         if let Some(app) = clicked {
-            actions.push(Action::ShowDetail(Detail {
-                key: 0,
-                app,
-                store: false,
-                order,
-            }));
+            actions.push(Action::ShowDetail(Detail { app, order }));
         }
     }
 
@@ -3360,13 +4508,7 @@ impl LauncherApp {
         };
         match label {
             Some((icon, label)) => {
-                if primary_button(
-                    ui,
-                    &self.prefs,
-                    self.busy.is_none() && self.view.online,
-                    icon,
-                    label,
-                ) {
+                if primary_button(ui, self.busy.is_none() && self.view.online, icon, label) {
                     actions.push(Action::AskInstall(Box::new(entry.clone())));
                 }
             }
@@ -3390,19 +4532,13 @@ impl LauncherApp {
     ) {
         match acquire(&self.view, &entry.app) {
             Acquire::Install => {
-                if primary_button(
-                    ui,
-                    &self.prefs,
-                    enabled,
-                    Icon::Download,
-                    install_label(entry),
-                ) {
+                if primary_button(ui, enabled, Icon::Download, install_label(entry)) {
                     actions.push(Action::AskInstall(Box::new(entry.clone())));
                 }
             }
             Acquire::Buy(price) => {
                 let label = format!("{} · {}", t("Mua"), coins(price));
-                if primary_button(ui, &self.prefs, enabled, Icon::Coin, &label) {
+                if primary_button(ui, enabled, Icon::Coin, &label) {
                     actions.push(Action::AskBuy(Box::new(entry.clone()), price));
                 }
             }
@@ -3411,7 +4547,7 @@ impl LauncherApp {
             }
             Acquire::BuyVnd(price) => {
                 let label = format!("{} · {}", t("Mua"), library::vnd(price));
-                if primary_button(ui, &self.prefs, enabled, Icon::Coin, &label) {
+                if primary_button(ui, enabled, Icon::Coin, &label) {
                     if let Ok(url) = self
                         .shared
                         .config
@@ -3425,10 +4561,9 @@ impl LauncherApp {
             Acquire::SignInToInstall => {
                 if primary_button(
                     ui,
-                    &self.prefs,
                     enabled,
                     Icon::SignIn,
-                    t("Đăng nhập để cài"),
+                    short_in_tile(t("Đăng nhập để cài")),
                 ) {
                     actions.push(Action::Login);
                 }
@@ -3437,10 +4572,9 @@ impl LauncherApp {
                 ui.weak(coins(price));
                 if primary_button(
                     ui,
-                    &self.prefs,
                     enabled,
                     Icon::SignIn,
-                    t("Đăng nhập để mua"),
+                    short_in_tile(t("Đăng nhập để mua")),
                 ) {
                     actions.push(Action::Login);
                 }
@@ -3448,140 +4582,1085 @@ impl LauncherApp {
         }
     }
 
-    fn store_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        if let Some(text) = self.view.distribution_error {
-            ui.colored_label(warn_color(ui), t(text));
-        } else if !self.view.online {
-            ui.colored_label(
-                warn_color(ui),
-                t("Đang ngoại tuyến. Danh mục sẽ cập nhật khi có mạng; các app đã cài vẫn mở được."),
+    /// Hàng app kiểu kho ứng dụng: biểu tượng, tên, dòng phụ, nút bên phải; xếp tối đa
+    /// `max_columns` cột, vạch mảnh dưới mỗi hàng, rê chuột thì hiện nền. Trả mã app được bấm.
+    fn app_rows<T: library::Listed>(
+        &self,
+        ui: &mut egui::Ui,
+        items: &[&T],
+        icon: f32,
+        max_columns: usize,
+        sub: impl Fn(&T) -> String,
+        mut right: impl FnMut(&Self, &mut egui::Ui, &T),
+    ) -> Option<String> {
+        let mut clicked = None;
+        let gap = 32.0;
+        let (columns, _) = grid_columns(ui.available_width(), 260.0, gap);
+        let columns = columns.min(max_columns).max(1);
+        let width = ((ui.available_width() - gap * (columns - 1) as f32) / columns as f32).floor();
+        let height = icon + 24.0;
+        for chunk in items.chunks(columns) {
+            let (row_rect, _) = ui.allocate_exact_size(
+                egui::vec2(ui.available_width(), height),
+                egui::Sense::hover(),
             );
+            for (i, item) in chunk.iter().enumerate() {
+                let rect = egui::Rect::from_min_size(
+                    row_rect.min + egui::vec2(i as f32 * (width + gap), 0.0),
+                    egui::vec2(width, height),
+                );
+                let id = ui.scope_id().with(("row", item.app_id()));
+                let response = ui.interact(rect, id, egui::Sense::click());
+                if response.hovered() || response.has_focus() {
+                    ui.painter().rect_filled(
+                        rect.expand2(egui::vec2(8.0, 0.0)),
+                        f32::from(vs::R),
+                        vs::BG,
+                    );
+                }
+                ui.painter().hline(
+                    rect.x_range(),
+                    rect.bottom() - 0.5,
+                    egui::Stroke::new(1.0, vs::MUTED),
+                );
+                let mut child = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(rect.shrink2(egui::vec2(0.0, 12.0)))
+                        .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                );
+                child.set_clip_rect(rect.intersect(ui.clip_rect()));
+                child.style_mut().interaction.selectable_labels = false;
+                app_icon(&mut child, item.app_id(), item.title(), icon);
+                child.add_space(4.0);
+                // Nút bên phải vẽ trước; chữ lấp phần còn lại và bị cắt bớt nếu dài.
+                child.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    tonal(ui, |ui| right(self, ui, item));
+                    ui.add_space(4.0);
+                    let text_w = ui.available_width().max(40.0);
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(text_w, icon),
+                        egui::Layout::top_down(egui::Align::Min)
+                            .with_main_align(egui::Align::Center),
+                        |ui| {
+                            ui.set_width(text_w);
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            ui.add(egui::Label::new(tile_title(item.title())).truncate());
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(sub(item))
+                                        .size(13.0)
+                                        .color(vs::MUTED_FG),
+                                )
+                                .truncate(),
+                            );
+                        },
+                    );
+                });
+                let response = response
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(t("Xem chi tiết"));
+                if response.clicked() {
+                    clicked = Some(item.app_id().to_owned());
+                }
+            }
         }
-        self.toolbar(ui, actions);
-        if self.view.catalog.is_empty() && self.view.upcoming.is_empty() {
-            ui.label(t("Danh mục trống."));
+        clicked
+    }
+
+    /// Ghi chú trạng thái của danh mục (ngoại tuyến, lỗi phân phối).
+    fn catalog_notice(&self, ui: &mut egui::Ui) {
+        let text = if let Some(text) = self.view.distribution_error {
+            t(text)
+        } else if !self.view.online {
+            t("Đang ngoại tuyến. Danh mục sẽ cập nhật khi có mạng; các app đã cài vẫn mở được.")
+        } else {
             return;
+        };
+        notice_box(ui, text);
+        ui.add_space(16.0);
+    }
+
+    /// Mở trang giới thiệu của một app (hoặc phần mềm sắp ra mắt) trong Cửa hàng.
+    fn open_store_item(&self, id: String, order: Vec<String>, actions: &mut Vec<Action>) {
+        // Phần mềm sắp ra mắt: trước/sau chuyển giữa các phần mềm sắp ra mắt.
+        let order = if id.starts_with(UPCOMING_PREFIX) && !order.contains(&id) {
+            self.upcoming_order()
+        } else {
+            order
+        };
+        actions.push(Action::ShowDetail(Detail { app: id, order }));
+    }
+
+    /// Mã của mọi phần mềm sắp ra mắt, theo thứ tự của máy chủ.
+    fn upcoming_order(&self) -> Vec<String> {
+        self.view
+            .upcoming
+            .iter()
+            .map(|a| format!("{UPCOMING_PREFIX}{}", a.slug))
+            .collect()
+    }
+
+    /// Nút bên phải của một hàng trong Cửa hàng.
+    fn store_item_button(&self, ui: &mut egui::Ui, item: &StoreItem, actions: &mut Vec<Action>) {
+        match item {
+            StoreItem::App(entry) => self.store_button(ui, entry, actions),
+            StoreItem::Upcoming { .. } => coming_soon_badge(ui),
         }
+    }
+
+    /// Khu nổi bật đầu trang Khám phá (học bố cục cửa hàng ứng dụng): trình chiếu bên trái tự
+    /// chuyển mỗi [`HERO_DWELL`] giây với hiệu ứng trượt mượt (ease-out), dừng khi rê chuột hoặc
+    /// khi người dùng bấm tạm dừng (ui-ux-pro-max: auto-rotation-controls); chấm chọn slide và nút
+    /// trước/sau; bên phải một ô lớn và hai ô nhỏ. Cửa sổ hẹp thì chỉ có trình chiếu. Trả mã app
+    /// được bấm.
+    fn hero(&mut self, ui: &mut egui::Ui, items: &[StoreItem]) -> Option<String> {
+        use library::Listed;
+        let mut clicked = None;
+        let now = ui.input(|i| i.time);
+        let slides: Vec<&StoreItem> = items.iter().take(HERO_SLIDES).collect();
+        let count = slides.len();
+        if self.hero.index >= count {
+            self.hero = Hero::default();
+        }
+        let width = ui.available_width();
+        let height = (width * 0.36).clamp(300.0, 420.0);
+        let gap = 12.0;
+        let tiles: Vec<&StoreItem> = items.iter().skip(1).take(3).collect();
+        let side = width >= 900.0 && tiles.len() == 3;
+        let main_w = if side { (width * 0.62).floor() } else { width };
+        let (area, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
+        let main = egui::Rect::from_min_size(area.min, egui::vec2(main_w, height));
+
+        // Trình chiếu. Bấm vào bất kỳ đâu trên slide cũng mở trang giới thiệu (các nút vẽ sau nên
+        // được ưu tiên).
+        let body = ui
+            .interact(main, ui.scope_id().with("hero-body"), egui::Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        if body.clicked() {
+            if let Some(item) = slides.get(self.hero.index) {
+                clicked = Some(item.app_id().to_owned());
+            }
+        }
+        let hover = ui.rect_contains_pointer(main);
+        // Tắt "Hiệu ứng chuyển động": không tự chuyển, đổi slide tức thì (reduced-motion).
+        let running = motion() && self.hero.from.is_some() && self.hero.progress(now) < 1.0;
+        if !running {
+            self.hero.from = None;
+        }
+        if !running && count > 1 && !self.hero.paused && !hover && motion() {
+            let left = HERO_DWELL - (now - self.hero.started);
+            if left <= 0.0 {
+                let next = (self.hero.index + 1) % count;
+                self.hero.go(next, count, 1.0, now);
+            } else {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_secs_f64(left));
+            }
+        }
+        let p = if motion() {
+            self.hero.progress(now)
+        } else {
+            1.0
+        };
+        if self.hero.from.is_some() && p < 1.0 {
+            ui.ctx().request_repaint();
+        }
+        let offset = |k: f32| main.translate(egui::vec2(k * main_w, 0.0));
+        if let (Some(from), true) = (self.hero.from, p < 1.0) {
+            if let Some(item) = slides.get(from) {
+                hero_slide(ui, offset(-self.hero.dir * p), main, item);
+            }
+            if let Some(item) = slides.get(self.hero.index) {
+                if hero_slide(ui, offset(self.hero.dir * (1.0 - p)), main, item) {
+                    clicked = Some(item.app_id().to_owned());
+                }
+            }
+        } else if let Some(item) = slides.get(self.hero.index) {
+            if hero_slide(ui, main, main, item) {
+                clicked = Some(item.app_id().to_owned());
+            }
+        }
+
+        // Nút trước/sau (khi rê chuột) và chấm chọn slide, nút tạm dừng.
+        if count > 1 {
+            let mut target: Option<(usize, f32)> = None;
+            if hover {
+                for (dir, icon, x) in [
+                    (-1.0, Icon::ChevronLeft, main.left() + 28.0),
+                    (1.0, Icon::ChevronRight, main.right() - 28.0),
+                ] {
+                    let r = egui::Rect::from_center_size(
+                        egui::pos2(x, main.center().y),
+                        egui::vec2(36.0, 36.0),
+                    );
+                    let resp = ui.interact(
+                        r,
+                        ui.scope_id().with(("hero-arrow", icon as u8)),
+                        egui::Sense::click(),
+                    );
+                    let fill = if resp.hovered() {
+                        vs::CARD
+                    } else {
+                        egui::Color32::from_white_alpha(210)
+                    };
+                    ui.painter().circle_filled(r.center(), 18.0, fill);
+                    icons::paint(ui.painter(), r.shrink(9.0), icon, vs::HEADING);
+                    if resp
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .clicked()
+                    {
+                        let to = if dir < 0.0 {
+                            (self.hero.index + count - 1) % count
+                        } else {
+                            (self.hero.index + 1) % count
+                        };
+                        target = Some((to, dir));
+                    }
+                }
+            }
+            // Thanh chấm ở đáy slide: chấm đang chọn dài hơn.
+            let dots_w = count as f32 * 14.0 + 10.0 + 28.0;
+            let bar = egui::Rect::from_center_size(
+                egui::pos2(main.center().x, main.bottom() - 22.0),
+                egui::vec2(dots_w + 16.0, 26.0),
+            );
+            ui.painter()
+                .rect_filled(bar, 13.0, egui::Color32::from_white_alpha(200));
+            let mut x = bar.left() + 14.0;
+            for (i, slide) in slides.iter().enumerate() {
+                let on = i == self.hero.index;
+                let w = if on { 18.0 } else { 6.0 };
+                let dot = egui::Rect::from_min_size(
+                    egui::pos2(x, bar.center().y - 3.0),
+                    egui::vec2(w, 6.0),
+                );
+                let hit = dot.expand2(egui::vec2(4.0, 8.0));
+                let resp = ui.interact(
+                    hit,
+                    ui.scope_id().with(("hero-dot", i)),
+                    egui::Sense::click(),
+                );
+                let color = if on {
+                    vs::ACCENT
+                } else if resp.hovered() {
+                    vs::MUTED_FG
+                } else {
+                    vs::BORDER
+                };
+                ui.painter().rect_filled(dot, 3.0, color);
+                if resp
+                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                    .on_hover_text(slide.title())
+                    .clicked()
+                    && !on
+                {
+                    target = Some((i, if i > self.hero.index { 1.0 } else { -1.0 }));
+                }
+                x += w + 8.0;
+            }
+            let pause = egui::Rect::from_center_size(
+                egui::pos2(bar.right() - 16.0, bar.center().y),
+                egui::vec2(20.0, 20.0),
+            );
+            let resp = ui.interact(
+                pause,
+                ui.scope_id().with("hero-pause"),
+                egui::Sense::click(),
+            );
+            let tip = if self.hero.paused {
+                t("Tiếp tục trình chiếu")
+            } else {
+                t("Tạm dừng trình chiếu")
+            };
+            icons::paint(
+                ui.painter(),
+                pause.shrink(4.0),
+                if self.hero.paused {
+                    Icon::Play
+                } else {
+                    Icon::Pause
+                },
+                if resp.hovered() {
+                    vs::HEADING
+                } else {
+                    vs::MUTED_FG
+                },
+            );
+            if resp
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(tip)
+                .clicked()
+            {
+                self.hero.paused = !self.hero.paused;
+                self.hero.started = now;
+            }
+            if let Some((to, dir)) = target {
+                self.hero.go(to, count, dir, now);
+            }
+        }
+
+        // Ba ô bên phải: một ô lớn trên, hai ô nhỏ dưới.
+        if side {
+            let x0 = main.right() + gap;
+            let right_w = area.right() - x0;
+            let top_h = ((height - gap) * 0.6).floor();
+            let rects = [
+                egui::Rect::from_min_size(egui::pos2(x0, area.top()), egui::vec2(right_w, top_h)),
+                egui::Rect::from_min_max(
+                    egui::pos2(x0, area.top() + top_h + gap),
+                    egui::pos2(x0 + (right_w - gap) / 2.0, area.bottom()),
+                ),
+                egui::Rect::from_min_max(
+                    egui::pos2(x0 + (right_w + gap) / 2.0, area.top() + top_h + gap),
+                    area.max,
+                ),
+            ];
+            for (rect, item) in rects.into_iter().zip(tiles) {
+                if hero_tile(ui, rect, item) {
+                    clicked = Some(item.app_id().to_owned());
+                }
+            }
+        }
+        clicked
+    }
+
+    /// Thẻ panel của một nhóm app: tiêu đề "Nhóm ›" (bấm để mở Danh mục), nút lật trang ‹ ›,
+    /// lưới gọn `cols` cột × [`PANEL_ROWS`] hàng; mỗi mục có biểu tượng, tên, một dòng mô tả và
+    /// nút hành động. Trả (mã app được bấm, có bấm "xem tất cả").
+    #[allow(clippy::too_many_arguments)]
+    fn app_panel(
+        &self,
+        ui: &mut egui::Ui,
+        key: &str,
+        title: &str,
+        items: &[StoreItem],
+        width: f32,
+        cols: usize,
+        actions: &mut Vec<Action>,
+    ) -> (Option<String>, bool) {
+        let mut clicked = None;
+        let mut all = false;
+        let per_page = cols * PANEL_ROWS;
+        let pages = items.len().div_ceil(per_page).max(1);
+        let id = ui.scope_id().with(("panel", key));
+        egui::Frame::new()
+            .fill(vs::CARD)
+            .stroke(egui::Stroke::new(1.0, vs::BORDER))
+            .corner_radius(f32::from(vs::R_LG))
+            .inner_margin(egui::Margin::symmetric(20, 16))
+            .show(ui, |ui| {
+                // Khung nằm trong hàng ngang (hai panel cạnh nhau): nội dung xếp theo chiều dọc.
+                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                    let inner_w = width - 42.0;
+                    ui.set_width(inner_w);
+                    all = shelf_header(ui, title, id, pages, true);
+                    section_rule(ui);
+                    ui.add_space(8.0);
+                    let row_h = 76.0;
+                    let gap = 28.0;
+                    let area_h = row_h * PANEL_ROWS.min(items.len().div_ceil(cols)) as f32;
+                    let (area, _) =
+                        ui.allocate_exact_size(egui::vec2(inner_w, area_h), egui::Sense::hover());
+                    let col_w = (inner_w - gap * (cols - 1) as f32) / cols as f32;
+                    paged(ui, id, area, pages, |ui, page, rect| {
+                        for (i, item) in items
+                            .iter()
+                            .skip(page * per_page)
+                            .take(per_page)
+                            .enumerate()
+                        {
+                            let (r, c) = (i / cols, i % cols);
+                            let cell = egui::Rect::from_min_size(
+                                rect.min + egui::vec2(c as f32 * (col_w + gap), r as f32 * row_h),
+                                egui::vec2(col_w, row_h),
+                            );
+                            if self.compact_item(ui, cell, item, actions) {
+                                clicked = Some(library::Listed::app_id(item).to_owned());
+                            }
+                        }
+                    });
+                });
+            });
+        (clicked, all)
+    }
+
+    /// Một mục gọn trong panel, trên một hàng: biểu tượng 52 px | tên và một dòng phụ ngắn (nhà
+    /// phát triển, không cắt mô tả dài) | nút hành động canh giữa bên phải. Vạch mảnh dưới mục; rê
+    /// chuột thì nền xám nhạt. Trả `true` khi bấm vào mục (không tính nút).
+    fn compact_item(
+        &self,
+        ui: &mut egui::Ui,
+        cell: egui::Rect,
+        item: &StoreItem,
+        actions: &mut Vec<Action>,
+    ) -> bool {
+        use library::Listed;
+        let rect = cell.shrink2(egui::vec2(0.0, 2.0));
+        let response = ui.interact(
+            rect,
+            ui.scope_id().with(("compact", item.app_id())),
+            egui::Sense::click(),
+        );
+        if response.hovered() || response.has_focus() {
+            ui.painter()
+                .rect_filled(rect.expand2(egui::vec2(6.0, 0.0)), f32::from(vs::R), vs::BG);
+        }
+        ui.painter().hline(
+            rect.x_range(),
+            cell.bottom() - 0.5,
+            egui::Stroke::new(1.0, vs::MUTED),
+        );
+        let mut child = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(rect.shrink2(egui::vec2(4.0, 6.0)))
+                .layout(egui::Layout::left_to_right(egui::Align::Center)),
+        );
+        child.set_clip_rect(rect.expand(6.0).intersect(ui.clip_rect()));
+        child.style_mut().interaction.selectable_labels = false;
+        child.spacing_mut().item_spacing.x = 12.0;
+        app_icon(&mut child, item.app_id(), item.title(), 52.0);
+        // Nút bên phải vẽ trước (canh giữa theo chiều dọc), chữ lấp phần còn lại.
+        child.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.spacing_mut().interact_size.y = 30.0;
+            tonal(ui, |ui| {
+                ui.spacing_mut().interact_size.y = 30.0;
+                self.store_item_button(ui, item, actions);
+            });
+            let text_w = ui.available_width().max(40.0);
+            ui.allocate_ui_with_layout(
+                egui::vec2(text_w, 52.0),
+                egui::Layout::top_down(egui::Align::Min),
+                |ui| {
+                    ui.set_width(text_w);
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    let body = ui.text_style_height(&egui::TextStyle::Body);
+                    ui.add_space(((52.0 - body - 18.0) / 2.0).max(0.0));
+                    ui.add(egui::Label::new(tile_title(item.title())).truncate());
+                    let sub = match item {
+                        StoreItem::App(e) => e.info.developer.clone().unwrap_or_else(|| {
+                            library::category_label(&library::category_of(&e.info))
+                        }),
+                        StoreItem::Upcoming { app, .. } => app.developer.clone(),
+                    };
+                    ui.add(
+                        egui::Label::new(egui::RichText::new(sub).size(12.5).color(vs::MUTED_FG))
+                            .truncate(),
+                    );
+                },
+            );
+        });
+        response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(
+                item.info()
+                    .summary
+                    .clone()
+                    .unwrap_or_else(|| t("Xem chi tiết").to_owned()),
+            )
+            .clicked()
+    }
+
+    /// Hàng thẻ có lật trang (phần mềm sắp ra mắt): tiêu đề, nút ‹ ›; mỗi thẻ là ảnh chụp thật
+    /// của sản phẩm (ảnh đầu tiên từ máy chủ) với dải tối ở đáy mang logo, tên, mô tả và nhãn.
+    /// Trả mã mục được bấm.
+    fn shelf(&mut self, ui: &mut egui::Ui, title: &str, items: &[StoreItem]) -> Option<String> {
+        let mut clicked = None;
+        let width = ui.available_width();
+        let gap = 16.0;
+        let per_page = ((width + gap) / (SHELF_TILE + gap)).floor().max(1.0) as usize;
+        let tile_w = ((width - gap * (per_page - 1) as f32) / per_page as f32).floor();
+        let pages = items.len().div_ceil(per_page).max(1);
+        let id = ui.scope_id().with(("shelf", title));
+        shelf_header(ui, title, id, pages, false);
+        ui.add_space(12.0);
+        let tile_h = (tile_w * 0.62).round();
+        let (area, _) = ui.allocate_exact_size(egui::vec2(width, tile_h), egui::Sense::hover());
+        // Tải ảnh chụp của các mục (mỗi app một lần, chạy nền).
+        for item in items {
+            self.ensure_shots(library::Listed::app_id(item));
+        }
+        // Tự chuyển trang mỗi SHELF_DWELL giây (vòng về trang đầu); dừng khi rê chuột vào hàng
+        // thẻ hoặc khi tắt "Hiệu ứng chuyển động".
+        // Đổi cỡ cửa sổ: số thẻ mỗi trang đổi theo bề rộng. Giữ thẻ đầu tiên đang xem (tính lại số
+        // trang), bỏ hiệu ứng trượt đang chạy và đếm lại thời gian tự chuyển, để hàng thẻ đứng yên
+        // trong lúc kéo cửa sổ.
+        let now = ui.input(|i| i.time);
+        let layout_id = id.with("layout");
+        // (bề rộng lần trước, chỉ số thẻ đầu tiên đang xem). Chỉ số thẻ không đổi khi kéo qua lại
+        // quanh ngưỡng đổi số thẻ mỗi trang, nên không bị nhảy trang.
+        let last: Option<(f32, usize)> = ui.data(|d| d.get_temp(layout_id));
+        let resized = last.is_some_and(|(w, _)| (w - width).abs() > 0.5);
+        let first = ui.data_mut(|d| {
+            let state: &mut Pager = d.get_temp_mut_or_default(id);
+            match last {
+                Some((_, first)) if resized => {
+                    state.page = (first / per_page).min(pages - 1);
+                    state.from = None;
+                    state.started = now;
+                    first
+                }
+                _ => state.page * per_page,
+            }
+        });
+        ui.data_mut(|d| d.insert_temp(layout_id, (width, first)));
+        let hover = ui.rect_contains_pointer(area.expand2(egui::vec2(0.0, 48.0)));
+        if pages > 1 && motion() && !hover && !resized {
+            let now = ui.input(|i| i.time);
+            let mut state: Pager = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+            if state.started == 0.0 {
+                state.started = now;
+                ui.data_mut(|d| d.insert_temp(id, state.clone()));
+            }
+            let left = SHELF_DWELL - (now - state.started);
+            if left <= 0.0 {
+                state.from = Some(state.page);
+                state.page = (state.page + 1) % pages;
+                state.forward = true;
+                state.started = now;
+                ui.data_mut(|d| d.insert_temp(id, state));
+            } else {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_secs_f64(left));
+            }
+        } else if hover && pages > 1 {
+            // Rê chuột vào: tính lại thời gian chờ từ lúc rời chuột.
+            let now = ui.input(|i| i.time);
+            ui.data_mut(|d| {
+                let state: &mut Pager = d.get_temp_mut_or_default(id);
+                if state.from.is_none() || now - state.started >= HERO_TRANSITION {
+                    state.started = now;
+                }
+            });
+        }
+        paged(ui, id, area, pages, |ui, page, rect| {
+            for (i, item) in items
+                .iter()
+                .skip(page * per_page)
+                .take(per_page)
+                .enumerate()
+            {
+                let tile = egui::Rect::from_min_size(
+                    rect.min + egui::vec2(i as f32 * (tile_w + gap), 0.0),
+                    egui::vec2(tile_w, tile_h),
+                );
+                let key = library::Listed::app_id(item);
+                let shot = match self.shots.get(key) {
+                    Some(Shots::Ready(textures)) => textures.first().cloned(),
+                    _ => None,
+                };
+                if shelf_tile(ui, tile, item, shot.as_ref()) {
+                    clicked = Some(library::Listed::app_id(item).to_owned());
+                }
+            }
+        });
+        clicked
+    }
+
+    /// Trang Khám phá (bản "Kiểu App Store"): app nổi bật, từng nhóm app, phần mềm sắp ra mắt.
+    fn discover_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         let catalog = self.view.catalog.clone();
-        let query = self.query(true);
+        let upcoming = self.view.upcoming.clone();
+        egui::ScrollArea::vertical()
+            .content_margin(page_margin())
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                page_header(ui, t("Khám phá"), None);
+                self.catalog_notice(ui);
+                if catalog.is_empty() && upcoming.is_empty() {
+                    ui.label(t("Danh mục trống."));
+                    return;
+                }
+                let order: Vec<String> = catalog.iter().map(|e| e.app.clone()).collect();
+                // Khu nổi bật: trình chiếu bên trái, ba ô bên phải (phần mềm sắp ra mắt trước, rồi
+                // app trong danh mục).
+                let featured: Vec<StoreItem> = upcoming
+                    .iter()
+                    .map(StoreItem::upcoming)
+                    .chain(catalog.iter().cloned().map(StoreItem::App))
+                    .collect();
+                if !featured.is_empty() {
+                    if let Some(id) = self.hero(ui, &featured) {
+                        self.open_store_item(id, order.clone(), actions);
+                    }
+                    ui.add_space(32.0);
+                }
+                // Các nhóm app: mỗi nhóm một thẻ panel có lật trang; cửa sổ rộng thì hai panel
+                // cạnh nhau.
+                let groups: Vec<(String, String, Vec<StoreItem>)> = library::categories(&catalog)
+                    .into_iter()
+                    .map(|(code, label)| {
+                        let query = library::Query {
+                            text: String::new(),
+                            category: Some(code.clone()),
+                            sort: self.prefs.store_sort,
+                        };
+                        let apps = library::arrange(&catalog, &query)
+                            .into_iter()
+                            .cloned()
+                            .map(StoreItem::App)
+                            .collect();
+                        (code, label, apps)
+                    })
+                    .collect();
+                let gap = 20.0;
+                let pair = ui.available_width() >= 1100.0 && groups.len() > 1;
+                let chunk = if pair { 2 } else { 1 };
+                for row in groups.chunks(chunk) {
+                    let w = if pair {
+                        ((ui.available_width() - gap) / 2.0).floor()
+                    } else {
+                        ui.available_width()
+                    };
+                    let cols = if pair || w < 900.0 { 2 } else { 3 };
+                    ui.horizontal_top(|ui| {
+                        ui.spacing_mut().item_spacing.x = gap;
+                        for (code, label, apps) in row {
+                            let (clicked, all) =
+                                self.app_panel(ui, code, label, apps, w, cols, actions);
+                            if all {
+                                self.store_filter.category = Some(code.clone());
+                                self.go(Page::Categories);
+                            }
+                            if let Some(id) = clicked {
+                                self.open_store_item(id, order.clone(), actions);
+                            }
+                        }
+                    });
+                    ui.add_space(gap);
+                }
+                // Phần mềm sắp ra mắt: một hàng thẻ nhỏ, lật trang.
+                if !upcoming.is_empty() {
+                    ui.add_space(12.0);
+                    let items: Vec<StoreItem> = upcoming.iter().map(StoreItem::upcoming).collect();
+                    if let Some(id) = self.shelf(ui, t("Sắp ra mắt"), &items) {
+                        self.open_store_item(id, Vec::new(), actions);
+                    }
+                }
+            });
+    }
+
+    /// Trang Ứng dụng (ui-ux-pro-max: phân cấp tiêu đề → bộ lọc → lưới thẻ): chip lọc có số lượng
+    /// (Tất cả, từng nhóm, Sắp ra mắt), ô sắp xếp, lưới thẻ app. Mục "Trò chơi" sau này là một
+    /// trang ngang hàng trong menu.
+    fn categories_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        let catalog = self.view.catalog.clone();
+        let upcoming = self.view.upcoming.clone();
+        let categories = library::categories(&catalog);
+        // Bộ lọc đang chọn: None = Tất cả; mã nhóm; hoặc UPCOMING_FILTER.
+        let current = self
+            .store_filter
+            .category
+            .clone()
+            .filter(|c| c == UPCOMING_FILTER || categories.iter().any(|(code, _)| code == c));
+        egui::ScrollArea::vertical()
+            .content_margin(page_margin())
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                page_header(
+                    ui,
+                    t("Ứng dụng"),
+                    Some(t("Phần mềm do người Việt làm, kiểm tra trước khi cài.")),
+                );
+                self.catalog_notice(ui);
+                if catalog.is_empty() && upcoming.is_empty() {
+                    ui.label(t("Danh mục trống."));
+                    return;
+                }
+                // Chip lọc có số lượng, và ô sắp xếp bên phải.
+                let mut prefs = self.prefs.clone();
+                ui.horizontal(|ui| {
+                    // Một hàng chip: Tất cả, các nhóm nhiều app nhất vừa một hàng, Sắp ra mắt, và
+                    // "Thêm" mở danh sách các nhóm còn lại (nhóm đang chọn luôn hiện trên hàng).
+                    let row_w = (ui.available_width() - 210.0).max(200.0);
+                    let mut groups: Vec<(String, String, usize)> = categories
+                        .iter()
+                        .map(|(code, label)| {
+                            let n = catalog
+                                .iter()
+                                .filter(|e| library::category_of(&e.info) == *code)
+                                .count();
+                            (code.clone(), label.clone(), n)
+                        })
+                        .collect();
+                    groups.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.1.cmp(&b.1)));
+                    let all_label = tf("Tất cả · {}", &[&catalog.len()]);
+                    let soon_label = (!upcoming.is_empty())
+                        .then(|| format!("{} · {}", t("Sắp ra mắt"), upcoming.len()));
+                    let gap = 8.0;
+                    let label_of = |g: &(String, String, usize)| format!("{} · {}", g.1, g.2);
+                    let used = chip_width(ui, &all_label, false)
+                        + soon_label
+                            .as_ref()
+                            .map_or(0.0, |l| chip_width(ui, l, false) + gap);
+                    let more_w = |n: usize, ui: &egui::Ui| {
+                        chip_width(ui, &tf("Thêm · {}", &[&n]), true) + gap
+                    };
+                    let widths: Vec<f32> = groups
+                        .iter()
+                        .map(|g| chip_width(ui, &label_of(g), false) + gap)
+                        .collect();
+                    let selected = groups
+                        .iter()
+                        .position(|g| current.as_deref() == Some(g.0.as_str()));
+                    let shown = visible_chips(&widths, used, |n| more_w(n, ui), row_w, selected);
+                    let hidden: Vec<usize> =
+                        (0..groups.len()).filter(|k| !shown.contains(k)).collect();
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = gap;
+                        if chip(ui, &all_label, current.is_none()) {
+                            self.store_filter.category = None;
+                        }
+                        for k in &shown {
+                            let g = &groups[*k];
+                            let on = current.as_deref() == Some(g.0.as_str());
+                            if chip(ui, &label_of(g), on) {
+                                self.store_filter.category = Some(g.0.clone());
+                            }
+                        }
+                        if let Some(label) = &soon_label {
+                            let on = current.as_deref() == Some(UPCOMING_FILTER);
+                            if chip(ui, label, on) {
+                                self.store_filter.category = Some(UPCOMING_FILTER.to_owned());
+                            }
+                        }
+                        if !hidden.is_empty() {
+                            let more =
+                                chip_response(ui, &tf("Thêm · {}", &[&hidden.len()]), false, true);
+                            egui::Popup::menu(&more).show(|ui| {
+                                menu_spacing(ui);
+                                for k in &hidden {
+                                    let g = &groups[*k];
+                                    if ui.button(label_of(g)).clicked() {
+                                        self.store_filter.category = Some(g.0.clone());
+                                        ui.close();
+                                    }
+                                }
+                            });
+                        }
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        sort_menu(
+                            ui,
+                            "store-sort",
+                            &mut prefs.store_sort,
+                            &SortKey::for_store(),
+                        );
+                    });
+                });
+                self.set_prefs(prefs);
+                ui.add_space(20.0);
+
+                // Danh sách theo bộ lọc.
+                let items: Vec<StoreItem> = match current.as_deref() {
+                    Some(UPCOMING_FILTER) => upcoming.iter().map(StoreItem::upcoming).collect(),
+                    other => {
+                        let query = library::Query {
+                            text: String::new(),
+                            category: other.map(str::to_owned),
+                            sort: self.prefs.store_sort,
+                        };
+                        library::arrange(&catalog, &query)
+                            .into_iter()
+                            .cloned()
+                            .map(StoreItem::App)
+                            .collect()
+                    }
+                };
+                ui.label(
+                    egui::RichText::new(tf("{} app", &[&items.len()]))
+                        .size(13.0)
+                        .color(vs::MUTED_FG),
+                );
+                ui.add_space(10.0);
+                if items.is_empty() {
+                    ui.label(egui::RichText::new(t("Không có app nào khớp")).color(vs::MUTED_FG));
+                    return;
+                }
+                let order: Vec<String> = items
+                    .iter()
+                    .map(|i| library::Listed::app_id(i).to_owned())
+                    .collect();
+                let gap = 16.0;
+                let (cols, card_w) = grid_columns(ui.available_width(), 260.0, gap);
+                let cols = cols.min(4);
+                let card_w = if cols == 4 {
+                    ((ui.available_width() - gap * 3.0) / 4.0).floor()
+                } else {
+                    card_w
+                };
+                let card_h = 188.0;
+                let mut clicked = None;
+                for row in items.chunks(cols) {
+                    let (row_rect, _) = ui.allocate_exact_size(
+                        egui::vec2(ui.available_width(), card_h),
+                        egui::Sense::hover(),
+                    );
+                    for (i, item) in row.iter().enumerate() {
+                        let rect = egui::Rect::from_min_size(
+                            row_rect.min + egui::vec2(i as f32 * (card_w + gap), 0.0),
+                            egui::vec2(card_w, card_h),
+                        );
+                        if self.app_card(ui, rect, item, actions) {
+                            clicked = Some(library::Listed::app_id(item).to_owned());
+                        }
+                    }
+                    ui.add_space(gap);
+                }
+                if let Some(id) = clicked {
+                    self.open_store_item(id, order, actions);
+                }
+            });
+    }
+
+    /// Thẻ app ở trang Ứng dụng: biểu tượng, tên, nhà phát triển, mô tả hai dòng, nhãn nhóm và nút
+    /// hành động; rê chuột thì viền xanh ngọc. Trả `true` khi bấm vào thẻ (không tính nút).
+    fn app_card(
+        &self,
+        ui: &mut egui::Ui,
+        rect: egui::Rect,
+        item: &StoreItem,
+        actions: &mut Vec<Action>,
+    ) -> bool {
+        use library::Listed;
+        let response = ui.interact(
+            rect,
+            ui.scope_id().with(("app-card", item.app_id())),
+            egui::Sense::click(),
+        );
+        let hovered = response.hovered() || response.has_focus();
+        let clip = rect.intersect(ui.clip_rect());
+        let painter = ui.painter().with_clip_rect(clip);
+        painter.rect(
+            rect,
+            16.0,
+            if hovered { vs::BG } else { vs::CARD },
+            egui::Stroke::new(
+                if hovered { 1.5 } else { 1.0 },
+                if hovered { vs::ACCENT } else { vs::BORDER },
+            ),
+            egui::StrokeKind::Inside,
+        );
+        let mut child = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(rect.shrink(16.0))
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        child.set_clip_rect(clip);
+        child.style_mut().interaction.selectable_labels = false;
+        child.spacing_mut().item_spacing.y = 6.0;
+        let info = item.info().clone();
+        child.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 12.0;
+            app_icon(ui, item.app_id(), item.title(), 56.0);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                ui.add(egui::Label::new(tile_title(item.title())).truncate());
+                let dev = info.developer.clone().unwrap_or_default();
+                if !dev.is_empty() {
+                    ui.add(
+                        egui::Label::new(egui::RichText::new(dev).size(12.5).color(vs::MUTED_FG))
+                            .truncate(),
+                    );
+                }
+            });
+        });
+        // Mô tả: tối đa hai dòng, cắt bằng dấu "…".
+        let summary = info.summary.clone().unwrap_or_default();
+        let mut job = egui::text::LayoutJob::simple(
+            summary,
+            egui::FontId::proportional(13.0),
+            vs::FG,
+            child.available_width(),
+        );
+        job.wrap.max_rows = 2;
+        job.wrap.break_anywhere = false;
+        let galley = child.fonts_mut(|f| f.layout_job(job));
+        let (text_rect, _) = child.allocate_exact_size(
+            egui::vec2(child.available_width(), 36.0),
+            egui::Sense::hover(),
+        );
+        child.painter().galley(text_rect.min, galley, vs::FG);
+        // Hàng dưới: nhãn nhóm (hoặc "Sắp ra mắt") và nút hành động.
+        let bottom = egui::Rect::from_min_max(
+            egui::pos2(rect.left() + 16.0, rect.bottom() - 16.0 - 30.0),
+            egui::pos2(rect.right() - 16.0, rect.bottom() - 16.0),
+        );
+        let mut row = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(bottom)
+                .layout(egui::Layout::left_to_right(egui::Align::Center)),
+        );
+        row.set_clip_rect(clip);
+        match item {
+            StoreItem::App(e) => {
+                let label = library::category_label(&library::category_of(&e.info));
+                pill(&mut row, &label, vs::MUTED, vs::FG);
+            }
+            StoreItem::Upcoming { .. } => coming_soon_badge(&mut row),
+        }
+        if let StoreItem::App(_) = item {
+            row.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                tonal(ui, |ui| self.store_item_button(ui, item, actions));
+            });
+        }
+        response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(t("Xem chi tiết"))
+            .clicked()
+    }
+
+    /// Trang Cập nhật: bản mới có sẵn cho app đã cài, nút cập nhật tất cả, tự động cập nhật.
+    fn updates_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        // Bản mới chưa bị bỏ qua (cùng danh sách với hộp thoại "Có bản cập nhật mới").
+        let pending: Vec<MyApp> =
+            update_suggestions(&self.view.my_apps, &self.prefs.skipped_updates)
+                .into_iter()
+                .filter_map(|u| self.view.my_apps.iter().find(|a| a.app == u.app).cloned())
+                .collect();
+        let idle = self.busy.is_none();
+        egui::ScrollArea::vertical()
+            .content_margin(page_margin())
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        page_title(ui, t("Cập nhật"));
+                        ui.label(
+                            egui::RichText::new(t(
+                                "Bản mới được V-Eco ký và kiểm tra trước khi cài. Dữ liệu của app được giữ nguyên.",
+                            ))
+                            .color(vs::MUTED_FG),
+                        );
+                    });
+                    if !pending.is_empty() {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if primary_button(ui, idle, Icon::ArrowUp, t("Cập nhật tất cả")) {
+                                actions.push(Action::UpdateAll);
+                            }
+                        });
+                    }
+                });
+                ui.add_space(32.0);
+                section_header(ui, &tf("Có sẵn · {}", &[&pending.len()]), None);
+                if pending.is_empty() {
+                    ui.add_space(12.0);
+                    ui.label(egui::RichText::new(t("Mọi app đã là bản mới nhất.")).color(vs::MUTED_FG));
+                } else {
+                    let shown: Vec<&MyApp> = pending.iter().collect();
+                    let order: Vec<String> = pending.iter().map(|a| a.app.clone()).collect();
+                    let clicked = self.app_rows(
+                        ui,
+                        &shown,
+                        64.0,
+                        1,
+                        |a| {
+                            let new = a.update.as_ref().map(|u| u.version.clone()).unwrap_or_default();
+                            let notes = a
+                                .update
+                                .as_ref()
+                                .and_then(|u| u.info.release_notes.clone())
+                                .map(|n| format!(" · {}", n.lines().next().unwrap_or_default()))
+                                .unwrap_or_default();
+                            format!("{}{notes}", tf("{} → {}", &[&a.version, &new]))
+                        },
+                        |me, ui, a| {
+                            if primary_button(ui, me.busy.is_none(), Icon::ArrowUp, t("Cập nhật")) {
+                                actions.push(Action::Update(a.app.clone()));
+                            }
+                        },
+                    );
+                    if let Some(app) = clicked {
+                        actions.push(Action::ShowDetail(Detail {
+                            app,
+                            order,
+                        }));
+                    }
+                }
+                ui.add_space(32.0);
+                // Tự động cập nhật (cùng thao tác với Cài đặt).
+                egui::Frame::new()
+                    .fill(vs::BG)
+                    .corner_radius(f32::from(vs::R))
+                    .inner_margin(egui::Margin::symmetric(16, 14))
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 0.0;
+                                ui.label(egui::RichText::new(t("Tự động cập nhật app")).color(vs::HEADING));
+                                ui.label(
+                                    egui::RichText::new(t("Kiểm tra khi mở và mỗi 6 giờ"))
+                                        .size(13.0)
+                                        .color(vs::MUTED_FG),
+                                );
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let mut auto = self.view.auto_update;
+                                if toggle(ui, &mut auto).changed() {
+                                    actions.push(Action::SetAutoUpdate(auto));
+                                }
+                            });
+                        });
+                    });
+            });
+    }
+
+    /// Kết quả tìm từ ô tìm ở thanh bên: app trong Cửa hàng (kể cả app đã cài) và phần mềm sắp
+    /// ra mắt.
+    fn search_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        let text = self.store_filter.text.trim().to_owned();
+        let catalog = self.view.catalog.clone();
+        let query = library::Query {
+            text: text.clone(),
+            category: None,
+            sort: self.prefs.store_sort,
+        };
         let mut items: Vec<StoreItem> = library::arrange(&catalog, &query)
             .into_iter()
             .cloned()
             .map(StoreItem::App)
             .collect();
-        // Phần mềm sắp ra mắt đứng sau app cài được, theo thứ tự của máy chủ như trên web; chúng
-        // không thuộc nhóm nào nên ẩn khi đang lọc theo nhóm (launcher-store-sync).
-        if query.category.is_none() {
-            let upcoming: Vec<StoreItem> =
-                self.view.upcoming.iter().map(StoreItem::upcoming).collect();
-            items.extend(library::search(&upcoming, &query.text).into_iter().cloned());
-        }
-        if items.is_empty() {
-            self.empty_result(ui, true);
-            return;
-        }
-        let shown: Vec<&StoreItem> = items.iter().collect();
-        let order: Vec<String> = items
-            .iter()
-            .filter_map(|i| match i {
-                StoreItem::App(e) => Some(e.app.clone()),
-                StoreItem::Upcoming { .. } => None,
-            })
-            .collect();
-        let show_summary = self.prefs.show_summary;
-        let clicked = match self.prefs.layout {
-            Layout::Grid => self.grid(ui, &shown, |me, ui, item| {
-                let icon = (me.prefs.tile_size.width() * 0.30).clamp(48.0, 64.0);
-                let entry = match item {
-                    StoreItem::App(entry) => entry,
-                    StoreItem::Upcoming { id, app, .. } => {
-                        upcoming_tile(ui, &me.prefs, id, app, icon, show_summary);
-                        return;
-                    }
-                };
-                app_tile_identity(ui, &entry.app, &entry.title, &entry.info, icon);
-                ui.add_space(8.0);
-                if show_summary {
-                    if let Some(s) = &entry.info.summary {
-                        ui.add(egui::Label::new(egui::RichText::new(s).small()).truncate());
-                    }
-                }
-                ui.add(
-                    egui::Label::new(
-                        egui::RichText::new(format!("{} · {}", entry.version, entry_size(entry)))
-                            .weak(),
-                    )
-                    .truncate(),
+        let upcoming: Vec<StoreItem> = self.view.upcoming.iter().map(StoreItem::upcoming).collect();
+        items.extend(library::search(&upcoming, &text).into_iter().cloned());
+        egui::ScrollArea::vertical()
+            .content_margin(page_margin())
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                page_header(
+                    ui,
+                    &tf("Kết quả cho “{}”", &[&text]),
+                    Some(&tf("{} app", &[&items.len()])),
                 );
-                me.store_button(ui, entry, actions);
-            }),
-            Layout::List => self.list(ui, &shown, |me, ui, item| {
-                let icon = if me.prefs.compact { 32.0 } else { 44.0 };
-                let entry = match item {
-                    StoreItem::App(entry) => entry,
-                    StoreItem::Upcoming { id, app, .. } => {
-                        upcoming_icon(ui, id, app, icon);
-                        ui.vertical(|ui| {
-                            ui.horizontal(|ui| {
-                                ui.strong(&app.name);
-                                coming_soon_badge(ui, &me.prefs);
-                            });
-                            if show_summary && !app.tagline.is_empty() {
-                                ui.add(egui::Label::new(&app.tagline).truncate());
-                            }
-                            if !app.developer.is_empty() {
-                                ui.weak(&app.developer);
-                            }
-                        });
-                        return;
-                    }
-                };
-                app_icon(ui, &entry.app, &entry.title, icon);
-                ui.vertical(|ui| {
-                    ui.horizontal(|ui| {
-                        ui.strong(&entry.title);
-                        ui.weak(&entry.version);
-                        if entry.info.terminal {
-                            ui.weak(t("· chạy trong terminal"));
-                        }
-                    });
-                    if show_summary {
-                        if let Some(s) = &entry.info.summary {
-                            ui.add(egui::Label::new(s).truncate());
-                        }
-                    }
-                    ui.weak(format!("{} · {}", byline(&entry.info), entry_size(entry)));
-                });
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if let Some(source) = &entry.info.source {
-                        if icons::button(ui, Icon::Code, link_label(source), false, true).clicked()
-                        {
-                            actions.push(Action::OpenLink(source.clone()));
-                        }
-                    }
-                    me.store_button(ui, entry, actions);
-                });
-            }),
-        };
-        match clicked {
-            // Phần mềm sắp ra mắt: mở trang giới thiệu trên web.
-            Some(id) if id.starts_with(UPCOMING_PREFIX) => {
-                let url = items.iter().find_map(|i| match i {
-                    StoreItem::Upcoming { id: key, app, .. } if *key == id => app.url.clone(),
-                    _ => None,
-                });
-                if let Some(url) = url {
-                    actions.push(Action::OpenLink(url));
+                if items.is_empty() {
+                    self.empty_result(ui, true);
+                    return;
                 }
-            }
-            Some(app) => actions.push(Action::ShowDetail(Detail {
-                key: 0,
-                app,
-                store: true,
-                order,
-            })),
-            None => {}
-        }
+                let shown: Vec<&StoreItem> = items.iter().collect();
+                let order: Vec<String> = items
+                    .iter()
+                    .filter_map(|i| match i {
+                        StoreItem::App(e) => Some(e.app.clone()),
+                        StoreItem::Upcoming { .. } => None,
+                    })
+                    .collect();
+                let clicked = self.app_rows(
+                    ui,
+                    &shown,
+                    64.0,
+                    2,
+                    |i| {
+                        let info = library::Listed::info(i);
+                        match (&info.developer, &info.summary) {
+                            (Some(d), Some(s)) => format!("{d} · {s}"),
+                            _ => byline(info),
+                        }
+                    },
+                    |me, ui, i| me.store_item_button(ui, i, actions),
+                );
+                if let Some(id) = clicked {
+                    self.open_store_item(id, order, actions);
+                }
+            });
     }
 
     /// Trang Cài đặt (spec launcher, "Cài đặt giao diện của launcher").
@@ -3590,287 +5669,968 @@ impl LauncherApp {
         let idle = self.busy.is_none();
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
+            .content_margin(egui::Margin {
+                left: 24,
+                right: 24,
+                top: 20,
+                bottom: 8,
+            })
             .show(ui, |ui| {
-                ui.heading(t("Cài đặt"));
-                ui.weak(t(
-                    "Cài đặt giao diện lưu trên máy này, không gửi lên máy chủ.",
-                ));
-                ui.add_space(8.0);
+                ui.spacing_mut().item_spacing.y = 0.0;
 
-                card_frame(ui).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.strong(t("Giao diện"));
-                    egui::Grid::new("language")
-                        .num_columns(2)
-                        .spacing([24.0, 10.0])
-                        .show(ui, |ui| {
-                            ui.label(t("Ngôn ngữ"));
-                            ui.horizontal(|ui| {
-                                // Tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó.
-                                for lang in Language::ALL {
-                                    ui.selectable_value(
-                                        &mut prefs.language,
-                                        lang,
-                                        lang.native_name(),
-                                    );
-                                }
-                            });
-                            ui.end_row();
-                        });
-                    ui.add_space(8.0);
-                    ui.label(t("Phong cách"));
-                    style_gallery(ui, &mut prefs);
-                    ui.add_space(8.0);
-                    let follows = prefs.style.follows_theme();
-                    if !follows {
-                        ui.weak(t(
-                            "Phong cách này dùng bảng màu riêng; chủ đề và màu nhấn không áp dụng.",
-                        ));
-                    }
-                    egui::Grid::new("appearance")
-                        .num_columns(2)
-                        .spacing([24.0, 10.0])
-                        .show(ui, |ui| {
-                            ui.label(t("Chủ đề"));
-                            ui.add_enabled_ui(follows, |ui| {
-                                ui.horizontal(|ui| {
-                                    for theme in Theme::ALL {
-                                        ui.selectable_value(&mut prefs.theme, theme, theme.label());
-                                    }
-                                });
-                            });
-                            ui.end_row();
-
-                            ui.label(t("Màu nhấn"));
-                            ui.add_enabled_ui(follows, |ui| {
-                                ui.horizontal(|ui| {
-                                    for a in Accent::ALL {
-                                        let [r, g, b] = a.rgb();
-                                        let color = egui::Color32::from_rgb(r, g, b);
-                                        // Màu đang chọn có viền đậm theo màu chữ (không dùng ký hiệu
-                                        // để không phụ thuộc phông chữ hệ thống).
-                                        let stroke = if prefs.accent == a {
-                                            egui::Stroke::new(3.0, ui.visuals().strong_text_color())
-                                        } else {
-                                            egui::Stroke::NONE
-                                        };
-                                        let button = egui::Button::new("")
-                                            .fill(color)
-                                            .stroke(stroke)
-                                            .min_size(egui::vec2(26.0, 26.0));
-                                        if ui.add(button).on_hover_text(a.label()).clicked() {
-                                            prefs.accent = a;
-                                        }
-                                    }
-                                })
-                            });
-                            ui.end_row();
-
-                            ui.label(t("Cỡ chữ"));
-                            let mut percent = (prefs.font_scale * 100.0).round();
-                            let min = feco_launcher::prefs::FONT_SCALE_MIN * 100.0;
-                            let max = feco_launcher::prefs::FONT_SCALE_MAX * 100.0;
-                            let slider = egui::Slider::new(&mut percent, min..=max)
-                                .step_by(10.0)
-                                .fixed_decimals(0)
-                                .suffix("%");
-                            // Đổi cỡ chữ khi thả chuột, để thanh trượt không chạy theo con trỏ.
-                            let response = ui.add(slider);
-                            if response.drag_stopped()
-                                || (response.changed() && !response.dragged())
-                            {
-                                prefs.font_scale = percent / 100.0;
-                            }
-                            ui.end_row();
-
-                            ui.label(t("Bố cục mặc định"));
-                            ui.horizontal(|ui| {
-                                for l in [Layout::Grid, Layout::List] {
-                                    ui.selectable_value(&mut prefs.layout, l, l.label());
-                                }
-                            });
-                            ui.end_row();
-
-                            ui.label(t("Cỡ ô lưới"));
-                            ui.horizontal(|ui| {
-                                for s in TileSize::ALL {
-                                    ui.selectable_value(&mut prefs.tile_size, s, s.label());
-                                }
-                            });
-                            ui.end_row();
-
-                            ui.label(t("Trang mở đầu"));
-                            ui.horizontal(|ui| {
-                                for p in [StartPage::Library, StartPage::Store] {
-                                    ui.selectable_value(&mut prefs.start_page, p, p.label());
-                                }
-                            });
-                            ui.end_row();
-
-                            ui.label(t("Hiển thị"));
-                            ui.vertical(|ui| {
-                                ui.checkbox(&mut prefs.show_summary, t("Hiện mô tả ngắn của app"));
-                                ui.checkbox(&mut prefs.compact, t("Chế độ gọn (ít khoảng trống)"));
-                            });
-                            ui.end_row();
-                        });
-                    ui.add_space(6.0);
-                    if ui.button(t("Khôi phục mặc định")).clicked() {
-                        prefs = Prefs::default();
-                    }
+                // Giao diện VietSoft duy nhất (thay đổi vietsoft-design-system): không còn chọn
+                // phong cách hay màu nhấn. Chủ đề tối làm sau, nên chưa có ô chọn chủ đề.
+                settings_card(ui, t("Giao diện"), |ui| {
+                    setting_row(ui, t("Ngôn ngữ"), None, true, |ui| {
+                        // Tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó.
+                        let labels: Vec<String> =
+                            Language::ALL.iter().map(|l| l.native_name().to_owned()).collect();
+                        let current = Language::ALL
+                            .iter()
+                            .position(|l| *l == prefs.language)
+                            .unwrap_or(0);
+                        if let Some(i) = segmented(ui, &labels, current) {
+                            prefs.language = Language::ALL[i];
+                        }
+                    });
+                    setting_row(ui, t("Cỡ chữ"), None, false, |ui| {
+                        let min = feco_launcher::prefs::FONT_SCALE_MIN;
+                        let max = feco_launcher::prefs::FONT_SCALE_MAX;
+                        if let Some(v) = stepper(ui, prefs.font_scale, min, max, 0.1) {
+                            prefs.font_scale = v;
+                        }
+                    });
+                    setting_row(ui, t("Bố cục mặc định"), None, false, |ui| {
+                        let all = [Layout::Grid, Layout::List];
+                        let labels: Vec<String> = all.iter().map(|l| l.label().to_owned()).collect();
+                        let current = all.iter().position(|l| *l == prefs.layout).unwrap_or(0);
+                        if let Some(i) = segmented(ui, &labels, current) {
+                            prefs.layout = all[i];
+                        }
+                    });
+                    setting_row(ui, t("Cỡ ô lưới"), None, false, |ui| {
+                        let labels: Vec<String> =
+                            TileSize::ALL.iter().map(|s| s.label().to_owned()).collect();
+                        let current = TileSize::ALL
+                            .iter()
+                            .position(|s| *s == prefs.tile_size)
+                            .unwrap_or(0);
+                        if let Some(i) = segmented(ui, &labels, current) {
+                            prefs.tile_size = TileSize::ALL[i];
+                        }
+                    });
+                    setting_row(ui, t("Trang mở đầu"), None, false, |ui| {
+                        let all = [StartPage::Store, StartPage::Library];
+                        let labels: Vec<String> = all.iter().map(|p| p.label().to_owned()).collect();
+                        let current = all.iter().position(|p| *p == prefs.start_page).unwrap_or(0);
+                        if let Some(i) = segmented(ui, &labels, current) {
+                            prefs.start_page = all[i];
+                        }
+                    });
+                    setting_row(ui, t("Hiện mô tả ngắn của app"), None, false, |ui| {
+                        toggle(ui, &mut prefs.show_summary);
+                    });
+                    setting_row(ui, t("Chế độ gọn (ít khoảng trống)"), None, false, |ui| {
+                        toggle(ui, &mut prefs.compact);
+                    });
+                    setting_row(
+                        ui,
+                        t("Hiệu ứng chuyển động"),
+                        Some(t("Icon menu, trình chiếu tự chuyển, lật trang")),
+                        false,
+                        |ui| {
+                            toggle(ui, &mut prefs.motion);
+                        },
+                    );
+                    card_footer(ui, |ui| {
+                        if text_button(ui, t("Khôi phục mặc định"), vs::ACCENT, true) {
+                            prefs = Prefs::default();
+                        }
+                    });
                 });
-                ui.add_space(8.0);
 
                 // Local AI bị ẩn trên máy chủ (hide-local-ai-and-binhai): không có mục này.
                 if self.view.ai_shown {
-                card_frame(ui).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.strong(t("AI cho app"));
-                    ui.radio_value(
-                        &mut prefs.local_ai,
-                        false,
-                        t("Đám mây (mặc định): máy chủ V-Eco trả lời, dùng được trên mọi thiết bị"),
-                    );
-                    ui.radio_value(
-                        &mut prefs.local_ai,
-                        true,
-                        t("Trên máy này: câu hỏi không rời khỏi máy (cần gói Local AI)"),
-                    );
-                    if prefs.local_ai && !self.view.ai_models.is_empty() {
-                        local_ai_model_picker(ui, &mut prefs.local_ai_model, &self.view.ai_models);
-                    }
-                    ui.weak(if self.signed_in() {
-                        t("Lựa chọn lưu vào tài khoản: mọi app con, web và app di động dùng cùng lựa chọn.")
-                    } else {
-                        t("Chưa đăng nhập: chỉ AI trên máy này dùng được. Đăng nhập để dùng AI đám mây.")
+                    settings_card(ui, t("AI cho app"), |ui| {
+                        card_body(ui, |ui| {
+                            ui.spacing_mut().item_spacing.y = 8.0;
+                            for (local, text) in [
+                                (
+                                    false,
+                                    t("Đám mây (mặc định): máy chủ V-Eco trả lời, dùng được trên mọi thiết bị"),
+                                ),
+                                (
+                                    true,
+                                    t("Trên máy này: câu hỏi không rời khỏi máy (cần gói Local AI)"),
+                                ),
+                            ] {
+                                if choice_card(ui, text, prefs.local_ai == local) {
+                                    prefs.local_ai = local;
+                                }
+                            }
+                            // Chọn mô hình Local AI đã cài (thay đổi local-ai-model-choice).
+                            if prefs.local_ai && !self.view.ai_models.is_empty() {
+                                local_ai_model_picker(ui, &mut prefs.local_ai_model, &self.view.ai_models);
+                            }
+                            ui.add_space(4.0);
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(if self.signed_in() {
+                                        t("Lựa chọn lưu vào tài khoản: mọi app con, web và app di động dùng cùng lựa chọn.")
+                                    } else {
+                                        t("Chưa đăng nhập: chỉ AI trên máy này dùng được. Đăng nhập để dùng AI đám mây.")
+                                    })
+                                    .size(12.5)
+                                    .color(vs::MUTED_FG),
+                                )
+                                .wrap(),
+                            );
+                            use feco_launcher::local_ai::Status as AiStatus;
+                            let hw = self.view.ai_hardware;
+                            let line = match &self.view.ai_status {
+                                AiStatus::Off => t("App dùng AI đám mây của V-Eco.").to_owned(),
+                                AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"Local AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
+                                AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: hãy chọn Đám mây.").to_owned(),
+                                AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
+                                AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
+                                AiStatus::Running { model } => tf("Đang chạy: {}", &[model]),
+                                AiStatus::Failed(e) => tf("Lỗi: {}", &[e]),
+                            };
+                            // Trạng thái AI tại chỗ: khung xám nhạt, chi tiết phụ chữ mờ.
+                            egui::Frame::new()
+                                .fill(vs::BG)
+                                .corner_radius(f32::from(vs::R))
+                                .inner_margin(egui::Margin::symmetric(12, 10))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.spacing_mut().item_spacing.y = 2.0;
+                                    ui.add(
+                                        egui::Label::new(egui::RichText::new(line).color(vs::HEADING))
+                                            .wrap(),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new(tf(
+                                            "Máy này: RAM {} GB, GPU {} GB",
+                                            &[&hw.ram_gb, &hw.vram_gb],
+                                        ))
+                                        .size(12.5)
+                                        .color(vs::MUTED_FG),
+                                    );
+                                    for (app, n) in &self.view.ai_usage {
+                                        ui.label(
+                                            egui::RichText::new(tf("{}: {} lượt", &[app, n]))
+                                                .size(12.5)
+                                                .color(vs::MUTED_FG),
+                                        );
+                                    }
+                                });
+                        });
                     });
-                    use feco_launcher::local_ai::Status as AiStatus;
-                    let hw = self.view.ai_hardware;
-                    let line = match &self.view.ai_status {
-                        AiStatus::Off => t("App dùng AI đám mây của V-Eco.").to_owned(),
-                        AiStatus::NotInstalled => t("Chưa cài gói AI tại chỗ: cài \"Local AI\" trong Cửa hàng. Trong lúc đó app báo AI chưa sẵn sàng (không gửi lên đám mây).").to_owned(),
-                        AiStatus::TooWeak(_) => t("Máy này chưa đủ mạnh cho mô hình nào: hãy chọn Đám mây.").to_owned(),
-                        AiStatus::Ready { model } => tf("Sẵn sàng: {} (chạy khi app cần, tắt sau 10 phút rảnh)", &[model]),
-                        AiStatus::Starting { model } => tf("Đang khởi động {}…", &[model]),
-                        AiStatus::Running { model } => tf("Đang chạy: {}", &[model]),
-                        AiStatus::Failed(e) => tf("Lỗi: {}", &[e]),
-                    };
-                    ui.label(line);
-                    ui.weak(tf("Máy này: RAM {} GB, GPU {} GB", &[&hw.ram_gb, &hw.vram_gb]));
-                    for (app, n) in &self.view.ai_usage {
-                        ui.weak(tf("{}: {} lượt", &[app, n]));
-                    }
-                });
-                ui.add_space(8.0);
                 }
 
-                card_frame(ui).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.strong(t("Cập nhật"));
-                    let mut auto = self.view.auto_update;
-                    if ui
-                        .checkbox(
-                            &mut auto,
-                            t("Tự động cập nhật app (kiểm tra khi mở và mỗi 6 giờ)"),
-                        )
-                        .changed()
-                    {
-                        actions.push(Action::SetAutoUpdate(auto));
-                    }
-                    if ui
-                        .add_enabled(idle, egui::Button::new(t("Kiểm tra cập nhật ngay")))
-                        .clicked()
-                    {
-                        actions.push(Action::Sync);
-                    }
-                });
-                ui.add_space(8.0);
-
-                card_frame(ui).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.strong(t("Tài khoản"));
-                    match self.view.sign_in {
-                        Some(SignIn::SignedIn) | Some(SignIn::Offline) => {
-                            ui.label(tf(
-                                "Đã đăng nhập: {}",
-                                &[&self.view.user.clone().unwrap_or_default()],
-                            ));
-                            if let Some(role) = &self.view.role {
-                                ui.label(tf("Vai trò: {}", &[&role_label(&role.role)]));
+                settings_card(ui, t("Cập nhật"), |ui| {
+                    setting_row(
+                        ui,
+                        t("Tự động cập nhật app"),
+                        Some(t("Kiểm tra khi mở và mỗi 6 giờ")),
+                        true,
+                        |ui| {
+                            let mut auto = self.view.auto_update;
+                            if toggle(ui, &mut auto).changed() {
+                                actions.push(Action::SetAutoUpdate(auto));
                             }
-                            ui.horizontal(|ui| {
-                                if ui.button(t("Ứng dụng đã kết nối")).clicked() {
-                                    if let Ok(url) = self.shared.config.server.join("apps") {
-                                        actions.push(Action::OpenLink(url.to_string()));
-                                    }
-                                }
-                                if ui
-                                    .add_enabled(idle, egui::Button::new(t("Đăng xuất")))
-                                    .clicked()
-                                {
-                                    actions.push(Action::Logout);
-                                }
-                            });
+                        },
+                    );
+                    let last = self.view.last_sync.map(|at| {
+                        // Giờ địa phương của máy (Timestamp là UTC).
+                        tf(
+                            "Đồng bộ lúc {}",
+                            &[&at
+                                .to_zoned(jiff::tz::TimeZone::system())
+                                .strftime("%H:%M %d/%m")],
+                        )
+                    });
+                    setting_row(ui, t("Đồng bộ"), last.as_deref(), false, |ui| {
+                        if secondary_button(ui, t("Kiểm tra cập nhật ngay"), idle) {
+                            actions.push(Action::Sync);
                         }
-                        _ => {
-                            ui.label(t("Chưa đăng nhập."));
-                            if primary_button(ui, &self.prefs, idle, Icon::SignIn, t("Đăng nhập"))
-                            {
+                    });
+                });
+
+                settings_card(ui, t("Tài khoản"), |ui| match self.view.sign_in {
+                    Some(SignIn::SignedIn) | Some(SignIn::Offline) => {
+                        let name = self.view.user.clone().unwrap_or_default();
+                        card_body(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                avatar(ui, &name, 40.0);
+                                ui.vertical(|ui| {
+                                    ui.spacing_mut().item_spacing.y = 0.0;
+                                    ui.label(
+                                        egui::RichText::new(&name)
+                                            .font(bold(15.0))
+                                            .color(vs::HEADING),
+                                    );
+                                    if let Some(role) = &self.view.role {
+                                        ui.label(
+                                            egui::RichText::new(role_label(&role.role))
+                                                .size(12.5)
+                                                .color(vs::MUTED_FG),
+                                        );
+                                    }
+                                });
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        if secondary_button(ui, t("Ứng dụng đã kết nối"), true) {
+                                            if let Ok(url) = self.shared.config.server.join("apps")
+                                            {
+                                                actions.push(Action::OpenLink(url.to_string()));
+                                            }
+                                        }
+                                    },
+                                );
+                            });
+                        });
+                        // Đăng xuất: màu đỏ, tách khỏi các thao tác khác.
+                        card_footer(ui, |ui| {
+                            if text_button(ui, t("Đăng xuất"), vs::DANGER_FG, idle) {
+                                actions.push(Action::Logout);
+                            }
+                        });
+                    }
+                    _ => {
+                        setting_row(ui, t("Chưa đăng nhập."), None, true, |ui| {
+                            if primary_button(ui, idle, Icon::SignIn, t("Đăng nhập")) {
                                 actions.push(Action::Login);
                             }
-                        }
+                        });
                     }
                 });
-                ui.add_space(8.0);
 
-                card_frame(ui).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.strong(t("Giới thiệu"));
-                    egui::Grid::new("about").num_columns(2).show(ui, |ui| {
-                        ui.label(t("Phiên bản"));
-                        ui.label(env!("CARGO_PKG_VERSION"));
-                        ui.end_row();
-                        ui.label(t("Nền tảng"));
-                        ui.label(&self.shared.config.platform);
-                        ui.end_row();
-                        ui.label(t("Thư mục dữ liệu"));
-                        ui.label(self.shared.config.data_dir.display().to_string());
-                        ui.end_row();
+                settings_card(ui, t("Giới thiệu"), |ui| {
+                    let version = env!("CARGO_PKG_VERSION");
+                    let data_dir = self.shared.config.data_dir.display().to_string();
+                    for (i, (key, value)) in [
+                        (t("Phiên bản"), version.to_owned()),
+                        (t("Nền tảng"), self.shared.config.platform.clone()),
+                        (t("Thư mục dữ liệu"), data_dir),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        setting_row(ui, key, None, i == 0, |ui| {
+                            ui.add(
+                                egui::Label::new(egui::RichText::new(&value).color(vs::FG))
+                                    .truncate(),
+                            )
+                            .on_hover_text(&value);
+                        });
+                    }
+                    card_footer(ui, |ui| {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(tf(
+                                    "{}. Mọi gói cài đặt được kiểm tra chữ ký của V-Eco trước khi cài.",
+                                    &[&t(ISOLATION_NOTICE)],
+                                ))
+                                .size(12.5)
+                                .color(vs::MUTED_FG),
+                            )
+                            .wrap(),
+                        );
                     });
-                    ui.weak(tf(
-                        "{}. Mọi gói cài đặt được kiểm tra chữ ký của V-Eco trước khi cài.",
-                        &[&t(ISOLATION_NOTICE)],
-                    ));
                 });
             });
         self.set_prefs(prefs);
     }
 }
 
+/// Thời gian hiện của toast thông báo thường (ui-ux-pro-max: 3–5 giây).
+const TOAST_SECONDS: u64 = 4;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ToastKind {
+    Busy,
+    Done,
+    Error,
+}
+
+/// Một toast: thẻ trắng có bóng, biểu tượng theo loại (vòng xoay, dấu tích, dấu chấm than) để
+/// không chỉ dựa vào màu; lỗi có viền đỏ. Thông báo và lỗi có nút đóng; trả `true` khi bấm đóng.
+fn toast_card(ui: &mut egui::Ui, kind: ToastKind, text: &str) -> bool {
+    let mut close = false;
+    let (stroke, icon_bg, icon_fg) = match kind {
+        ToastKind::Busy => (vs::BORDER, vs::BG, vs::MUTED_FG),
+        ToastKind::Done => (vs::BORDER, vs::ACCENT_SOFT, vs::ACCENT),
+        ToastKind::Error => (vs::DANGER, vs::BAD_BG, vs::BAD_FG),
+    };
+    egui::Frame::new()
+        .fill(vs::CARD)
+        .stroke(egui::Stroke::new(1.0, stroke))
+        .corner_radius(f32::from(vs::R))
+        .shadow(egui::Shadow {
+            offset: [0, 8],
+            blur: 24,
+            spread: 0,
+            color: egui::Color32::from_black_alpha(28),
+        })
+        .inner_margin(egui::Margin {
+            left: 12,
+            right: 8,
+            top: 10,
+            bottom: 10,
+        })
+        .show(ui, |ui| {
+            ui.set_width(340.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                let (badge, _) =
+                    ui.allocate_exact_size(egui::vec2(28.0, 28.0), egui::Sense::hover());
+                ui.painter().circle_filled(badge.center(), 14.0, icon_bg);
+                let inner = egui::Rect::from_center_size(badge.center(), egui::vec2(16.0, 16.0));
+                match kind {
+                    ToastKind::Busy => egui::Spinner::new().color(icon_fg).paint_at(ui, inner),
+                    ToastKind::Done => icons::paint(ui.painter(), inner, Icon::Check, icon_fg),
+                    ToastKind::Error => {
+                        ui.painter().text(
+                            badge.center(),
+                            egui::Align2::CENTER_CENTER,
+                            "!",
+                            bold(15.0),
+                            icon_fg,
+                        );
+                    }
+                }
+                let text_w = if kind == ToastKind::Busy {
+                    290.0
+                } else {
+                    256.0
+                };
+                ui.allocate_ui_with_layout(
+                    egui::vec2(text_w, 28.0),
+                    egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center),
+                    |ui| {
+                        ui.set_width(text_w);
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(text).size(13.5).color(vs::HEADING),
+                            )
+                            .wrap()
+                            .selectable(kind == ToastKind::Error),
+                        );
+                    },
+                );
+                if kind != ToastKind::Busy {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                        ui.spacing_mut().interact_size.y = 28.0;
+                        close = icons::button(ui, Icon::Close, "Esc", false, true).clicked();
+                    });
+                }
+            });
+        });
+    close
+}
+
+// ---- Khung hộp thoại dùng chung: tiêu đề có biểu tượng và nút đóng, thân, chân có nút chính
+// ---- bên phải.
+
+/// Hộp thoại chặn: thẻ trắng bo 20 px, nền mờ phía sau. Bấm ra ngoài hoặc Esc để đóng
+/// (`should_close`).
+fn modal<R>(
+    ctx: &egui::Context,
+    id: &str,
+    width: f32,
+    add: impl FnOnce(&mut egui::Ui) -> R,
+) -> egui::ModalResponse<R> {
+    egui::Modal::new(egui::Id::unique(id))
+        .backdrop_color(egui::Color32::from_black_alpha(90))
+        .frame(
+            egui::Frame::new()
+                .fill(vs::CARD)
+                .corner_radius(f32::from(vs::R_LG))
+                .shadow(egui::Shadow {
+                    offset: [0, 12],
+                    blur: 32,
+                    spread: 0,
+                    color: egui::Color32::from_black_alpha(36),
+                }),
+        )
+        .show(ctx, |ui| {
+            ui.set_width(width);
+            ui.spacing_mut().item_spacing.y = 0.0;
+            add(ui)
+        })
+}
+
+/// Đầu hộp thoại: biểu tượng app (nếu có), tiêu đề đậm, dòng mô tả, nút đóng. Trả `true` khi bấm
+/// nút đóng.
+fn modal_header(
+    ui: &mut egui::Ui,
+    app: Option<(&str, &str)>,
+    title: &str,
+    subtitle: Option<&str>,
+) -> bool {
+    let mut close = false;
+    egui::Frame::new()
+        .inner_margin(egui::Margin {
+            left: 24,
+            right: 16,
+            top: 20,
+            bottom: 12,
+        })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 14.0;
+                if let Some((id, name)) = app {
+                    app_icon(ui, id, name, 56.0);
+                }
+                let text_w = (ui.available_width() - 40.0).max(120.0);
+                ui.allocate_ui_with_layout(
+                    egui::vec2(text_w, if app.is_some() { 56.0 } else { 0.0 }),
+                    egui::Layout::top_down(egui::Align::Min).with_main_align(egui::Align::Center),
+                    |ui| {
+                        ui.set_width(text_w);
+                        ui.spacing_mut().item_spacing.y = 3.0;
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(title)
+                                    .font(bold(19.0))
+                                    .color(vs::HEADING),
+                            )
+                            .wrap(),
+                        );
+                        if let Some(sub) = subtitle {
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(sub).size(13.5).color(vs::MUTED_FG),
+                                )
+                                .wrap(),
+                            );
+                        }
+                    },
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+                    ui.spacing_mut().interact_size.y = 32.0;
+                    close = icons::button(ui, Icon::Close, t("Hủy"), false, true).clicked();
+                });
+            });
+        });
+    close
+}
+
+/// Thân hộp thoại: lề 24 px hai bên.
+fn modal_body(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::new()
+        .inner_margin(egui::Margin {
+            left: 24,
+            right: 24,
+            top: 4,
+            bottom: 20,
+        })
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui);
+        });
+}
+
+/// Chân hộp thoại: vạch mảnh, nền xám nhạt, các nút canh phải (gọi nút chính trước: nó nằm ngoài
+/// cùng bên phải).
+fn modal_footer(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    let (line, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+    ui.painter().hline(
+        line.x_range(),
+        line.center().y,
+        egui::Stroke::new(1.0, vs::MUTED),
+    );
+    let r = vs::R_LG;
+    egui::Frame::new()
+        .fill(vs::BG)
+        .corner_radius(egui::CornerRadius {
+            nw: 0,
+            ne: 0,
+            sw: r,
+            se: r,
+        })
+        .inner_margin(egui::Margin::symmetric(24, 14))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 10.0;
+                add(ui);
+            });
+        });
+}
+
+/// Bảng thông tin ngắn (nhãn mờ bên trái, giá trị bên phải) trên nền xám nhạt.
+fn info_rows(ui: &mut egui::Ui, rows: &[(&str, String)]) {
+    egui::Frame::new()
+        .fill(vs::BG)
+        .corner_radius(f32::from(vs::R))
+        .inner_margin(egui::Margin::symmetric(14, 4))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            for (i, (key, value)) in rows.iter().enumerate() {
+                if i > 0 {
+                    let (line, _) = ui.allocate_exact_size(
+                        egui::vec2(ui.available_width(), 1.0),
+                        egui::Sense::hover(),
+                    );
+                    ui.painter().hline(
+                        line.x_range(),
+                        line.center().y,
+                        egui::Stroke::new(1.0, vs::MUTED),
+                    );
+                }
+                ui.allocate_ui_with_layout(
+                    egui::vec2(ui.available_width(), 36.0),
+                    egui::Layout::left_to_right(egui::Align::Center),
+                    |ui| {
+                        ui.label(egui::RichText::new(*key).size(13.0).color(vs::MUTED_FG));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(value)
+                                        .font(bold(13.5))
+                                        .color(vs::HEADING),
+                                )
+                                .truncate(),
+                            )
+                            .on_hover_text(value);
+                        });
+                    },
+                );
+            }
+        });
+}
+
+/// Nút thao tác nguy hiểm (Gỡ): nền đỏ, chữ trắng.
+fn danger_button(ui: &mut egui::Ui, text: &str) -> bool {
+    ui.add(
+        egui::Button::new(
+            egui::RichText::new(text)
+                .font(bold(14.0))
+                .color(egui::Color32::WHITE),
+        )
+        .fill(vs::DANGER)
+        .stroke(egui::Stroke::NONE)
+        .corner_radius(f32::from(vs::R_SM))
+        .min_size(egui::vec2(72.0, 36.0)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    .clicked()
+}
+
+// ---- Khối dựng trang Cài đặt (thẻ có tiêu đề, dòng nhãn và điều khiển).
+
+/// Thẻ cài đặt: nền trắng, viền 1px, bo 16 px, tiêu đề nhóm ở đầu.
+fn settings_card(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::new()
+        .fill(vs::CARD)
+        .stroke(egui::Stroke::new(1.0, vs::BORDER))
+        .corner_radius(16.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.spacing_mut().item_spacing.y = 0.0;
+            egui::Frame::new()
+                .inner_margin(egui::Margin {
+                    left: 18,
+                    right: 18,
+                    top: 16,
+                    bottom: 4,
+                })
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(title)
+                            .font(bold(15.0))
+                            .color(vs::HEADING),
+                    );
+                });
+            add(ui);
+        });
+    ui.add_space(16.0);
+}
+
+/// Vùng nội dung tự do trong thẻ cài đặt (cùng lề với các dòng).
+fn card_body(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(18, 12))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui);
+        });
+}
+
+/// Chân thẻ: vạch mảnh rồi một hàng thao tác phụ.
+fn card_footer(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    let (line, _) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+    ui.painter().hline(
+        line.x_range().shrink(18.0),
+        line.center().y,
+        egui::Stroke::new(1.0, vs::MUTED),
+    );
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(18, 10))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal_wrapped(add);
+        });
+}
+
+/// Một dòng cài đặt: nhãn (và dòng gợi ý) bên trái, điều khiển bên phải; vạch mảnh phía trên trừ
+/// dòng đầu.
+fn setting_row(
+    ui: &mut egui::Ui,
+    label: &str,
+    hint: Option<&str>,
+    first: bool,
+    control: impl FnOnce(&mut egui::Ui),
+) {
+    if !first {
+        let (line, _) =
+            ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+        ui.painter().hline(
+            line.x_range().shrink(18.0),
+            line.center().y,
+            egui::Stroke::new(1.0, vs::MUTED),
+        );
+    }
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(18, 10))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.set_min_height(36.0);
+            ui.horizontal(|ui| {
+                let label_w = (ui.available_width() * 0.42).clamp(140.0, 260.0);
+                // Dòng cao 40 px; nhãn (và gợi ý) canh giữa theo chiều dọc với điều khiển bên phải.
+                ui.set_min_height(40.0);
+                let body = ui.text_style_height(&egui::TextStyle::Body);
+                let content_h = if hint.is_some() { body + 17.0 } else { body };
+                ui.allocate_ui_with_layout(
+                    egui::vec2(label_w, 40.0),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| {
+                        ui.set_width(label_w);
+                        ui.add_space(((40.0 - content_h) / 2.0).max(0.0));
+                        ui.spacing_mut().item_spacing.y = 1.0;
+                        ui.add(
+                            egui::Label::new(egui::RichText::new(label).color(vs::HEADING)).wrap(),
+                        );
+                        if let Some(hint) = hint {
+                            ui.add(
+                                egui::Label::new(
+                                    egui::RichText::new(hint).size(12.5).color(vs::MUTED_FG),
+                                )
+                                .wrap(),
+                            );
+                        }
+                    },
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), control);
+            });
+        });
+}
+
+/// Nút phụ: nền trắng, viền 1px, bo 8 px, cao 32 px.
+fn secondary_button(ui: &mut egui::Ui, text: &str, enabled: bool) -> bool {
+    ui.add_enabled(
+        enabled,
+        egui::Button::new(
+            egui::RichText::new(text)
+                .font(bold(13.5))
+                .color(vs::HEADING),
+        )
+        .fill(vs::CARD)
+        .stroke(egui::Stroke::new(1.0, vs::BORDER))
+        .corner_radius(f32::from(vs::R_SM))
+        .min_size(egui::vec2(0.0, 32.0)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    .clicked()
+}
+
+/// Nút chữ (không nền): thao tác phụ ở chân thẻ; `color` đỏ cho thao tác nguy hiểm.
+fn text_button(ui: &mut egui::Ui, text: &str, color: egui::Color32, enabled: bool) -> bool {
+    ui.add_enabled(
+        enabled,
+        egui::Button::new(egui::RichText::new(text).font(bold(13.5)).color(color))
+            .fill(egui::Color32::TRANSPARENT)
+            .stroke(egui::Stroke::NONE)
+            .min_size(egui::vec2(0.0, 32.0)),
+    )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    .clicked()
+}
+
+/// Bước tăng giảm (cỡ chữ): nút "-" và "+" quanh giá trị phần trăm; trả giá trị mới khi bấm.
+fn stepper(ui: &mut egui::Ui, value: f32, min: f32, max: f32, step: f32) -> Option<f32> {
+    let mut out = None;
+    egui::Frame::new()
+        .fill(vs::BG)
+        .corner_radius(18.0)
+        .inner_margin(3.0)
+        .show(ui, |ui| {
+            // Hàng phải-sang-trái (dòng cài đặt): vẽ "+" trước để đọc từ trái sang phải.
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
+                let ltr = !ui.layout().prefer_right_to_left();
+                let parts: [i8; 3] = if ltr { [-1, 0, 1] } else { [1, 0, -1] };
+                for part in parts {
+                    match part {
+                        0 => {
+                            ui.add_sized(
+                                egui::vec2(56.0, 32.0),
+                                egui::Label::new(
+                                    egui::RichText::new(format!("{:.0}%", value * 100.0))
+                                        .font(bold(14.0))
+                                        .color(vs::HEADING),
+                                ),
+                            );
+                        }
+                        dir => {
+                            let next = ((value + step * f32::from(dir)) * 10.0).round() / 10.0;
+                            let enabled = next >= min - 1e-3 && next <= max + 1e-3;
+                            let text = if dir < 0 { "-" } else { "+" };
+                            let response = ui.add_enabled(
+                                enabled,
+                                egui::Button::new(
+                                    egui::RichText::new(text)
+                                        .font(bold(16.0))
+                                        .color(vs::HEADING),
+                                )
+                                .fill(vs::CARD)
+                                .stroke(egui::Stroke::NONE)
+                                .corner_radius(16.0)
+                                .min_size(egui::vec2(32.0, 32.0)),
+                            );
+                            if response.clicked() {
+                                out = Some(next.clamp(min, max));
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    out
+}
+
+/// Thẻ lựa chọn (thay nút radio): chấm tròn, tiêu đề đậm và mô tả. Chuỗi dạng "Tiêu đề: mô tả"
+/// được tách ở dấu ":" đầu tiên. Trả `true` khi bấm.
+fn choice_card(ui: &mut egui::Ui, text: &str, selected: bool) -> bool {
+    let (title, desc) = match text.split_once(": ") {
+        Some((a, b)) => (a, Some(b)),
+        None => (text, None),
+    };
+    let (fill, stroke) = if selected {
+        (vs::ACCENT_SOFT, egui::Stroke::new(1.5, vs::ACCENT))
+    } else {
+        (vs::CARD, egui::Stroke::new(1.0, vs::BORDER))
+    };
+    let response = egui::Frame::new()
+        .fill(fill)
+        .stroke(stroke)
+        .corner_radius(f32::from(vs::R))
+        .inner_margin(egui::Margin::symmetric(14, 12))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                let (dot, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+                let c = dot.center();
+                if selected {
+                    ui.painter().circle_filled(c, 9.0, vs::ACCENT);
+                    ui.painter().circle_filled(c, 3.5, vs::ON_ACCENT);
+                } else {
+                    ui.painter()
+                        .circle_stroke(c, 8.5, egui::Stroke::new(1.5, vs::BORDER));
+                }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(title)
+                                .font(bold(14.0))
+                                .color(vs::HEADING),
+                        )
+                        .wrap(),
+                    );
+                    if let Some(desc) = desc {
+                        ui.add(
+                            egui::Label::new(
+                                egui::RichText::new(desc).size(12.5).color(vs::MUTED_FG),
+                            )
+                            .wrap(),
+                        );
+                    }
+                });
+            });
+        })
+        .response
+        .interact(egui::Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    response.clicked()
+}
+
 // ---- Trang chi tiết app (spec launcher: "Trang chi tiết app trong launcher", "Bảng thông tin và
 // ---- nút hành động của trang chi tiết", "Chuyển sang app trước và sau").
 
-/// Trang chi tiết đang mở: app, danh sách gốc (Cửa hàng hay Thư viện) và thứ tự app đang hiển
-/// thị lúc mở (sau tìm, lọc, sắp xếp) để chuyển app trước và sau.
+/// Ảnh chụp màn hình của một app ở trang giới thiệu.
+enum Shots {
+    Loading,
+    Ready(Vec<egui::TextureHandle>),
+    Failed,
+}
+
+/// Trang giới thiệu đang mở: app và thứ tự app đang hiển thị lúc mở (sau tìm, lọc, sắp xếp) để
+/// chuyển app trước và sau.
 #[derive(Clone, Debug)]
 struct Detail {
-    /// Mã cửa sổ (không đổi khi chuyển sang app trước/sau trong cùng cửa sổ).
-    key: u64,
     app: String,
-    store: bool,
     order: Vec<String>,
 }
 
-impl Detail {
-    fn viewport(&self) -> egui::ViewportId {
-        egui::ViewportId::from_hash_of(("feco-detail", self.key))
+fn section_title(ui: &mut egui::Ui, text: &str) {
+    ui.add_space(24.0);
+    ui.label(
+        egui::RichText::new(text)
+            .font(bold(20.0))
+            .color(vs::HEADING),
+    );
+    ui.add_space(4.0);
+}
+
+/// Nút quay lại ở trang giới thiệu: viên thuốc cao 32 px, icon ‹ và tên trang trước, nền xám nhạt
+/// (đậm hơn khi rê chuột), viền focus khi dùng bàn phím.
+fn back_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
+    let galley =
+        ui.painter()
+            .layout_no_wrap(label.to_owned(), bold(13.5), egui::Color32::PLACEHOLDER);
+    let size = egui::vec2(10.0 + 16.0 + 6.0 + galley.size().x + 14.0, 32.0);
+    let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+    let fill = if response.is_pointer_button_down_on() {
+        vs::BORDER
+    } else if response.hovered() {
+        vs::MUTED
+    } else {
+        vs::BG
+    };
+    ui.painter().rect_filled(rect, 16.0, fill);
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            rect.expand(2.0),
+            18.0,
+            egui::Stroke::new(2.0, vs::RING),
+            egui::StrokeKind::Outside,
+        );
+    }
+    let icon = egui::Rect::from_center_size(
+        egui::pos2(rect.left() + 10.0 + 8.0, rect.center().y),
+        egui::vec2(16.0, 16.0),
+    );
+    icons::paint(ui.painter(), icon, Icon::ChevronLeft, vs::HEADING);
+    ui.painter().galley(
+        egui::pos2(icon.right() + 6.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        vs::HEADING,
+    );
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text("Esc")
+}
+
+/// Nút icon tròn 32 px trong nhóm trước/sau; trả `true` khi bấm.
+fn round_icon_button(ui: &mut egui::Ui, icon: Icon, tip: &str, enabled: bool) -> bool {
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), sense);
+    if enabled && response.hovered() {
+        ui.painter().circle_filled(rect.center(), 16.0, vs::CARD);
+    }
+    let color = if enabled { vs::HEADING } else { vs::BORDER };
+    icons::paint(
+        ui.painter(),
+        egui::Rect::from_center_size(rect.center(), egui::vec2(16.0, 16.0)),
+        icon,
+        color,
+    );
+    let response = response.on_hover_text(tip);
+    enabled
+        && response
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .clicked()
+}
+
+/// Vùng ảnh (uv) để ảnh lấp đầy khung `frame` mà không méo: cắt bớt phần thừa ở giữa.
+fn cover_uv(image: egui::Vec2, frame: egui::Vec2) -> egui::Rect {
+    if image.x <= 0.0 || image.y <= 0.0 || frame.y <= 0.0 {
+        return egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
+    }
+    let target = frame.x / frame.y;
+    let actual = image.x / image.y;
+    if actual > target {
+        let w = target / actual;
+        egui::Rect::from_min_max(
+            egui::pos2((1.0 - w) / 2.0, 0.0),
+            egui::pos2((1.0 + w) / 2.0, 1.0),
+        )
+    } else {
+        let h = actual / target;
+        egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, h))
     }
 }
 
-fn section_title(ui: &mut egui::Ui, text: &str) {
-    ui.add_space(10.0);
-    ui.label(egui::RichText::new(text).strong().size(16.0));
-    ui.add_space(2.0);
+/// Dải thông số ngang ở trang chi tiết: nhãn viết hoa, giá trị đậm, dòng phụ; vạch mảnh giữa
+/// các cột và trên dưới.
+fn stats_strip(ui: &mut egui::Ui, stats: &[(&str, String, String)]) {
+    let width = ui.available_width();
+    let col = width / stats.len() as f32;
+    let height = 78.0;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
+    let stroke = egui::Stroke::new(1.0, vs::MUTED);
+    ui.painter().hline(rect.x_range(), rect.top(), stroke);
+    ui.painter().hline(rect.x_range(), rect.bottom(), stroke);
+    for (i, (label, value, sub)) in stats.iter().enumerate() {
+        let cell = egui::Rect::from_min_size(
+            rect.min + egui::vec2(col * i as f32, 0.0),
+            egui::vec2(col, height),
+        );
+        if i > 0 {
+            ui.painter()
+                .vline(cell.left(), cell.y_range().shrink(14.0), stroke);
+        }
+        let mut child = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(cell.shrink2(egui::vec2(10.0, 12.0)))
+                .layout(egui::Layout::top_down(egui::Align::Center)),
+        );
+        child.spacing_mut().item_spacing.y = 2.0;
+        child.add(
+            egui::Label::new(
+                egui::RichText::new(label.to_uppercase())
+                    .font(bold(11.5))
+                    .color(vs::MUTED_FG),
+            )
+            .truncate(),
+        );
+        child.add(
+            egui::Label::new(
+                egui::RichText::new(value)
+                    .font(bold(18.0))
+                    .color(vs::HEADING),
+            )
+            .truncate(),
+        );
+        if !sub.is_empty() {
+            child.add(
+                egui::Label::new(egui::RichText::new(sub).size(12.5).color(vs::MUTED_FG))
+                    .truncate(),
+            );
+        }
+    }
 }
 
 fn link_label(url: &str) -> &'static str {
@@ -3899,6 +6659,654 @@ impl LauncherApp {
             .unwrap_or_else(|| app.to_owned())
     }
 
+    /// Thanh trên trang giới thiệu: quay lại trang trước, vị trí trong danh sách, app trước và
+    /// sau.
+    fn detail_bar(
+        &self,
+        ui: &mut egui::Ui,
+        detail: &Detail,
+        prev: Option<&str>,
+        next: Option<&str>,
+        actions: &mut Vec<Action>,
+    ) {
+        let origin = if self.searching() {
+            t("Tìm kiếm")
+        } else {
+            match self.page {
+                Page::Discover => t("Khám phá"),
+                Page::Categories => t("Ứng dụng"),
+                Page::Updates => t("Cập nhật"),
+                Page::Library => t("Thư viện"),
+                Page::Messages => t("Tin nhắn"),
+                Page::Notifications => t("Thông báo"),
+            }
+        };
+        page_pad(ui, |ui| {
+            ui.horizontal(|ui| {
+                // Nút quay lại: viên thuốc có icon ‹ và tên trang trước (Esc cũng quay lại).
+                if back_button(ui, origin).clicked() {
+                    actions.push(Action::CloseDetail);
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    // Nhóm trước/sau: ‹ 2/3 › trên nền xám nhạt (khung con trái-sang-phải để thứ tự
+                    // không bị đảo trong hàng phải-sang-trái).
+                    egui::Frame::new()
+                        .fill(vs::BG)
+                        .corner_radius(18.0)
+                        .inner_margin(2.0)
+                        .show(ui, |ui| {
+                            let w = if detail.order.contains(&detail.app) {
+                                108.0
+                            } else {
+                                64.0
+                            };
+                            ui.allocate_ui_with_layout(
+                                egui::vec2(w, 32.0),
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    ui.spacing_mut().interact_size.y = 32.0;
+                                    ui.spacing_mut().item_spacing.x = 0.0;
+                                    let prev_tip = match prev {
+                                        Some(p) => tf("‹ Trước: {}", &[&self.title_of(p)]),
+                                        None => t("‹ Trước").to_owned(),
+                                    };
+                                    if round_icon_button(
+                                        ui,
+                                        Icon::ChevronLeft,
+                                        &format!("{prev_tip} ({})", t("Phím mũi tên trái")),
+                                        prev.is_some(),
+                                    ) {
+                                        if let Some(p) = prev {
+                                            actions.push(Action::MoveDetail(p.to_owned()));
+                                        }
+                                    }
+                                    if let Some(i) =
+                                        detail.order.iter().position(|a| *a == detail.app)
+                                    {
+                                        ui.add_sized(
+                                            egui::vec2(44.0, 32.0),
+                                            egui::Label::new(
+                                                egui::RichText::new(format!(
+                                                    "{}/{}",
+                                                    i + 1,
+                                                    detail.order.len()
+                                                ))
+                                                .font(bold(12.5))
+                                                .color(vs::MUTED_FG),
+                                            ),
+                                        );
+                                    }
+                                    let next_tip = match next {
+                                        Some(n) => tf("Sau: {} ›", &[&self.title_of(n)]),
+                                        None => t("Sau ›").to_owned(),
+                                    };
+                                    if round_icon_button(
+                                        ui,
+                                        Icon::ChevronRight,
+                                        &format!("{next_tip} ({})", t("Phím mũi tên phải")),
+                                        next.is_some(),
+                                    ) {
+                                        if let Some(n) = next {
+                                            actions.push(Action::MoveDetail(n.to_owned()));
+                                        }
+                                    }
+                                },
+                            );
+                        });
+                });
+            });
+        });
+        ui.add_space(8.0);
+    }
+
+    /// Trang giới thiệu phần mềm sắp ra mắt, đủ các phần như app đã phát hành (và như trang
+    /// `/upcoming/{slug}` trên web): đầu trang, dải thông số, ảnh (hoặc khung ảnh mẫu), giới thiệu,
+    /// tính năng dự kiến theo nhóm, bảo mật khi ra mắt, phần mềm sắp ra mắt khác.
+    fn upcoming_detail(
+        &mut self,
+        ui: &mut egui::Ui,
+        id: &str,
+        app: &UpcomingApp,
+        actions: &mut Vec<Action>,
+    ) {
+        let [r, g, b] = app.tint_rgb();
+        let tint = egui::Color32::from_rgb(r, g, b);
+        let others: Vec<UpcomingApp> = self
+            .view
+            .upcoming
+            .iter()
+            .filter(|o| o.slug != app.slug)
+            .cloned()
+            .collect();
+        self.detail_scroll_area()
+            .content_margin(page_margin())
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                // Đầu trang: logo, tên, mô tả ngắn, nhà phát triển, nhãn và liên kết web.
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    app_icon(ui, id, &app.name, 128.0);
+                    ui.add_space(16.0);
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 4.0;
+                        ui.label(
+                            egui::RichText::new(&app.name)
+                                .font(bold(30.0))
+                                .color(vs::HEADING),
+                        );
+                        if !app.tagline.is_empty() {
+                            ui.label(
+                                egui::RichText::new(&app.tagline)
+                                    .size(16.0)
+                                    .color(vs::MUTED_FG),
+                            );
+                        }
+                        if !app.developer.is_empty() {
+                            ui.label(
+                                egui::RichText::new(&app.developer)
+                                    .font(bold(14.0))
+                                    .color(vs::ACCENT),
+                            );
+                        }
+                        ui.add_space(8.0);
+                        // Như artboard AS-Detail: nhãn "Sắp ra mắt" lớn và dòng giải thích, không có
+                        // nút dẫn ra trang khác (đây đã là trang chi tiết).
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 12.0;
+                            egui::Frame::new()
+                                .fill(vs::ACCENT_SOFT)
+                                .corner_radius(16.0)
+                                .inner_margin(egui::Margin::symmetric(16, 7))
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        egui::RichText::new(t("Sắp ra mắt"))
+                                            .font(bold(14.0))
+                                            .color(vs::ACCENT_INK),
+                                    );
+                                });
+                            ui.label(
+                                egui::RichText::new(t("Cài được ngay khi phát hành"))
+                                    .size(13.0)
+                                    .color(vs::MUTED_FG),
+                            );
+                        });
+                    });
+                });
+                ui.add_space(24.0);
+
+                // Dải thông số.
+                let developer = if app.developer.is_empty() {
+                    "–".to_owned()
+                } else {
+                    app.developer.clone()
+                };
+                let groups = {
+                    let mut names: Vec<&str> = Vec::new();
+                    for f in &app.features {
+                        if !f.group.is_empty() && !names.contains(&f.group.as_str()) {
+                            names.push(&f.group);
+                        }
+                    }
+                    names
+                };
+                let stats = [
+                    (
+                        t("Trạng thái"),
+                        t("Sắp ra mắt").to_owned(),
+                        t("Chưa cài được").to_owned(),
+                    ),
+                    (t("Nhà phát triển"), developer, String::new()),
+                    (
+                        t("Dự kiến có"),
+                        if app.features.is_empty() {
+                            "–".to_owned()
+                        } else {
+                            tf("{} tính năng", &[&app.features.len()])
+                        },
+                        if groups.is_empty() {
+                            String::new()
+                        } else {
+                            tf("{} nhóm", &[&groups.len()])
+                        },
+                    ),
+                    (
+                        t("Bảo mật"),
+                        t("Ký TUF").to_owned(),
+                        t("Kiểm trước khi cài").to_owned(),
+                    ),
+                ];
+                stats_strip(ui, &stats);
+                ui.add_space(24.0);
+
+                // Ảnh chụp màn hình, hoặc khung ảnh mẫu theo màu của app.
+                self.gallery(ui, id, Some((tint, &app.name)));
+
+                // Giới thiệu (chưa có thì dùng mô tả ngắn).
+                section_title(ui, t("Giới thiệu"));
+                if app.intro.is_empty() {
+                    let text = if app.tagline.is_empty() {
+                        t("Thông tin có thể thay đổi trước khi ra mắt.")
+                    } else {
+                        &app.tagline
+                    };
+                    ui.add(egui::Label::new(egui::RichText::new(text).color(vs::FG)).wrap());
+                } else {
+                    for p in &app.intro {
+                        ui.add(egui::Label::new(egui::RichText::new(p).color(vs::FG)).wrap());
+                        ui.add_space(6.0);
+                    }
+                }
+
+                // Tính năng dự kiến, theo nhóm, kèm mô tả.
+                if !app.features.is_empty() {
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new(t("Dự kiến có"))
+                                .font(bold(20.0))
+                                .color(vs::HEADING),
+                        );
+                        pill(
+                            ui,
+                            &app.features.len().to_string(),
+                            vs::ACCENT_SOFT,
+                            vs::ACCENT_INK,
+                        );
+                    });
+                    ui.add_space(4.0);
+                    let mut group: Option<&str> = None;
+                    for f in &app.features {
+                        if !f.group.is_empty() && group != Some(f.group.as_str()) {
+                            group = Some(&f.group);
+                            ui.add_space(12.0);
+                            ui.label(
+                                egui::RichText::new(f.group.to_uppercase())
+                                    .font(bold(12.0))
+                                    .color(vs::MUTED_FG),
+                            );
+                        }
+                        ui.add_space(8.0);
+                        ui.horizontal_top(|ui| {
+                            let (rect, _) =
+                                ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::hover());
+                            icons::paint(ui.painter(), rect, Icon::Check, vs::ACCENT);
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 1.0;
+                                ui.add(
+                                    egui::Label::new(
+                                        egui::RichText::new(&f.title)
+                                            .font(bold(14.0))
+                                            .color(vs::HEADING),
+                                    )
+                                    .wrap(),
+                                );
+                                if !f.desc.is_empty() {
+                                    ui.add(
+                                        egui::Label::new(
+                                            egui::RichText::new(&f.desc)
+                                                .size(13.0)
+                                                .color(vs::MUTED_FG),
+                                        )
+                                        .wrap(),
+                                    );
+                                }
+                            });
+                        });
+                        ui.add_space(6.0);
+                        section_rule(ui);
+                    }
+                }
+
+                // Bảo mật khi ra mắt và ghi chú.
+                section_title(ui, t("Bảo mật"));
+                notice_box(
+                    ui,
+                    t("Khi ra mắt, mọi bản phát hành đều được ký số và quét bảo mật như các ứng dụng khác trong Cửa hàng."),
+                );
+                ui.add_space(8.0);
+                ui.label(
+                    egui::RichText::new(t("Thông tin có thể thay đổi trước khi ra mắt."))
+                        .size(12.5)
+                        .color(vs::MUTED_FG),
+                );
+
+                // Phần mềm sắp ra mắt khác.
+                if !others.is_empty() {
+                    ui.add_space(24.0);
+                    section_header(ui, t("Sắp ra mắt khác"), None);
+                    let items: Vec<StoreItem> = others.iter().map(StoreItem::upcoming).collect();
+                    let shown: Vec<&StoreItem> = items.iter().collect();
+                    let clicked = self.app_rows(
+                        ui,
+                        &shown,
+                        56.0,
+                        2,
+                        |i| library::Listed::info(i).summary.clone().unwrap_or_default(),
+                        |_, ui, _| coming_soon_badge(ui),
+                    );
+                    if let Some(next) = clicked {
+                        actions.push(Action::ShowDetail(Detail {
+                            app: next,
+                            order: self.upcoming_order(),
+                        }));
+                    }
+                }
+                ui.add_space(24.0);
+            });
+    }
+
+    /// Bắt đầu tải ảnh chụp màn hình của một app (một lần cho mỗi app trong phiên).
+    fn ensure_shots(&mut self, key: &str) {
+        if self.shots.contains_key(key) {
+            return;
+        }
+        self.shots.insert(key.to_owned(), Shots::Loading);
+        let upcoming: Option<Vec<String>> = key.strip_prefix(UPCOMING_PREFIX).map(|slug| {
+            self.view
+                .upcoming
+                .iter()
+                .find(|a| a.slug == slug)
+                .map(|a| a.shots.clone())
+                .unwrap_or_default()
+        });
+        let shared = self.shared.clone();
+        let tx = self.shots_tx.clone();
+        let ctx = self.ctx.clone();
+        let key = key.to_owned();
+        self.rt.spawn(async move {
+            let auth = &shared.identity.auth;
+            let urls: Result<Vec<url::Url>, String> = match upcoming {
+                Some(list) => Ok(list
+                    .iter()
+                    .filter_map(|u| url::Url::parse(u).ok())
+                    .collect()),
+                None => auth.screenshots(&key).await.map_err(|e| e.to_string()),
+            };
+            let result = match urls {
+                Err(e) => Err(e),
+                Ok(urls) => {
+                    let mut out = Vec::new();
+                    for url in urls {
+                        // Ảnh lỗi thì bỏ qua, các ảnh khác vẫn hiện.
+                        let Ok(bytes) = auth.shot_bytes(&url).await else {
+                            continue;
+                        };
+                        let decoded = tokio::task::spawn_blocking(move || {
+                            feco_launcher::shots::decode(&bytes)
+                        })
+                        .await
+                        .ok()
+                        .flatten();
+                        out.extend(decoded);
+                    }
+                    Ok(out)
+                }
+            };
+            let _ = tx.send((key, result));
+            ctx.request_repaint();
+        });
+    }
+
+    /// Ảnh vừa tải xong: tạo texture.
+    fn drain_shots(&mut self, ctx: &egui::Context) {
+        while let Ok((key, result)) = self.shots_rx.try_recv() {
+            let state = match result {
+                Ok(images) => Shots::Ready(
+                    images
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, d)| {
+                            ctx.load_texture(
+                                format!("shot-{key}-{i}"),
+                                egui::ColorImage::from_rgba_unmultiplied(
+                                    [d.width, d.height],
+                                    &d.rgba,
+                                ),
+                                egui::TextureOptions::LINEAR,
+                            )
+                        })
+                        .collect(),
+                ),
+                Err(e) => {
+                    eprintln!("không tải được ảnh của {key}: {e}");
+                    Shots::Failed
+                }
+            };
+            self.shots.insert(key, state);
+        }
+    }
+
+    /// Mục "Xem trước": ảnh chụp màn hình thu nhỏ (tỉ lệ 16:10, cuộn ngang khi nhiều ảnh); bấm
+    /// để xem lớn. Không có ảnh thì không hiện mục này.
+    /// `placeholder`: màu và tên app để vẽ khung ảnh mẫu khi chưa có ảnh (phần mềm sắp ra mắt,
+    /// như trang web); `None` thì ẩn mục khi không có ảnh.
+    fn gallery(
+        &mut self,
+        ui: &mut egui::Ui,
+        key: &str,
+        placeholder: Option<(egui::Color32, &str)>,
+    ) {
+        self.ensure_shots(key);
+        let gap = 16.0;
+        let width = ((ui.available_width() - gap * 2.0) / 3.0).clamp(220.0, 420.0);
+        let height = (width * 10.0 / 16.0).round();
+        let size = egui::vec2(width, height);
+        let mut open = None;
+        let mut retry = false;
+        match self.shots.get(key) {
+            Some(Shots::Ready(textures)) if textures.is_empty() => {
+                let Some((tint, name)) = placeholder else {
+                    return;
+                };
+                section_title(ui, t("Xem trước"));
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    for i in 0..3 {
+                        let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+                        let fill = mix(vs::CARD, tint, if i == 0 { 0.2 } else { 0.1 });
+                        ui.painter().rect_filled(rect, f32::from(vs::R), fill);
+                        let icon = if i == 0 { 72.0 } else { 44.0 };
+                        icon_in(
+                            ui,
+                            egui::Rect::from_center_size(rect.center(), egui::vec2(icon, icon)),
+                            key,
+                            name,
+                        );
+                    }
+                });
+                ui.add_space(6.0);
+                ui.label(
+                    egui::RichText::new(t("Ảnh chụp màn hình sẽ có khi app ra mắt."))
+                        .size(12.5)
+                        .color(vs::MUTED_FG),
+                );
+            }
+            Some(Shots::Ready(textures)) => {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(t("Xem trước"))
+                            .font(bold(20.0))
+                            .color(vs::HEADING),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(tf("{} ảnh", &[&textures.len()]))
+                                .size(13.0)
+                                .color(vs::MUTED_FG),
+                        );
+                    });
+                });
+                ui.add_space(12.0);
+                egui::ScrollArea::horizontal()
+                    .id_salt(("gallery", key))
+                    .auto_shrink([false, true])
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = gap;
+                            for (i, tex) in textures.iter().enumerate() {
+                                let (rect, response) =
+                                    ui.allocate_exact_size(size, egui::Sense::click());
+                                egui::Image::new((tex.id(), size))
+                                    .uv(cover_uv(tex.size_vec2(), size))
+                                    .corner_radius(f32::from(vs::R))
+                                    .paint_at(ui, rect);
+                                let stroke = if response.hovered() {
+                                    egui::Stroke::new(1.5, vs::ACCENT)
+                                } else {
+                                    egui::Stroke::new(1.0, vs::BORDER)
+                                };
+                                ui.painter().rect_stroke(
+                                    rect,
+                                    f32::from(vs::R),
+                                    stroke,
+                                    egui::StrokeKind::Inside,
+                                );
+                                if response.on_hover_cursor(egui::CursorIcon::ZoomIn).clicked() {
+                                    open = Some(i);
+                                }
+                            }
+                        });
+                    });
+            }
+            Some(Shots::Loading) | None => {
+                section_title(ui, t("Xem trước"));
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    for _ in 0..3 {
+                        let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+                        ui.painter().rect_filled(rect, f32::from(vs::R), vs::BG);
+                        egui::Spinner::new().color(vs::MUTED_FG).paint_at(
+                            ui,
+                            egui::Rect::from_center_size(rect.center(), egui::vec2(20.0, 20.0)),
+                        );
+                    }
+                });
+            }
+            Some(Shots::Failed) => {
+                section_title(ui, t("Xem trước"));
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(t("Chưa tải được ảnh.")).color(vs::MUTED_FG));
+                    retry = text_button(ui, t("Thử lại"), vs::ACCENT, true);
+                });
+            }
+        }
+        if let Some(i) = open {
+            self.lightbox = Some((key.to_owned(), i));
+        }
+        if retry {
+            self.shots.remove(key);
+        }
+        ui.add_space(8.0);
+    }
+
+    /// Xem ảnh lớn: ảnh vừa khung, nút trước/sau, Esc hoặc bấm ra ngoài để đóng.
+    fn lightbox_modal(&mut self, ctx: &egui::Context) {
+        let Some((key, index)) = self.lightbox.clone() else {
+            return;
+        };
+        let Some(Shots::Ready(textures)) = self.shots.get(&key) else {
+            self.lightbox = None;
+            return;
+        };
+        if textures.is_empty() {
+            self.lightbox = None;
+            return;
+        }
+        let index = index.min(textures.len() - 1);
+        let tex = textures[index].clone();
+        let count = textures.len();
+        let screen = ctx.content_rect().size();
+        let max = egui::vec2((screen.x * 0.86).min(1400.0), (screen.y * 0.78).min(900.0));
+        let t_size = tex.size_vec2();
+        let scale = (max.x / t_size.x).min(max.y / t_size.y).min(1.0);
+        let shown = t_size * scale;
+        let mut step: i32 = 0;
+        let mut close = false;
+        let response = modal(ctx, "lightbox", shown.x.max(360.0), |ui| {
+            ui.vertical_centered(|ui| {
+                ui.add(
+                    egui::Image::new((tex.id(), shown)).corner_radius(egui::CornerRadius {
+                        nw: vs::R_LG,
+                        ne: vs::R_LG,
+                        sw: 0,
+                        se: 0,
+                    }),
+                );
+            });
+            egui::Frame::new()
+                .inner_margin(egui::Margin::symmetric(16, 10))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().interact_size.y = 32.0;
+                        ui.label(
+                            egui::RichText::new(tf("Ảnh {} / {}", &[&(index + 1), &count]))
+                                .size(13.0)
+                                .color(vs::MUTED_FG),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 2.0;
+                            if icons::button(ui, Icon::Close, "Esc", false, true).clicked() {
+                                close = true;
+                            }
+                            ui.add_space(8.0);
+                            if icons::button(
+                                ui,
+                                Icon::ChevronRight,
+                                t("Phím mũi tên phải"),
+                                false,
+                                index + 1 < count,
+                            )
+                            .clicked()
+                            {
+                                step = 1;
+                            }
+                            if icons::button(
+                                ui,
+                                Icon::ChevronLeft,
+                                t("Phím mũi tên trái"),
+                                false,
+                                index > 0,
+                            )
+                            .clicked()
+                            {
+                                step = -1;
+                            }
+                        });
+                    });
+                });
+        });
+        let (left, right) = ctx.input(|i| {
+            (
+                i.key_pressed(egui::Key::ArrowLeft),
+                i.key_pressed(egui::Key::ArrowRight),
+            )
+        });
+        if left {
+            step = -1;
+        }
+        if right {
+            step = 1;
+        }
+        if close || response.should_close() {
+            self.lightbox = None;
+        } else if step != 0 {
+            let next = (index as i32 + step).clamp(0, count as i32 - 1) as usize;
+            self.lightbox = Some((key, next));
+        }
+    }
+
+    /// Vùng cuộn của trang giới thiệu: id riêng (không dùng chung vị trí cuộn với trang Khám phá,
+    /// Danh mục... nằm cùng chỗ), và về đầu trang khi vừa mở hoặc vừa chuyển app.
+    fn detail_scroll_area(&mut self) -> egui::ScrollArea {
+        let area = egui::ScrollArea::vertical().id_salt("detail-page-scroll");
+        if std::mem::take(&mut self.detail_scroll_top) {
+            area.vertical_scroll_offset(0.0)
+        } else {
+            area
+        }
+    }
+
     fn detail_page(&mut self, ui: &mut egui::Ui, detail: &Detail, actions: &mut Vec<Action>) {
         let entry = self
             .view
@@ -3915,8 +7323,8 @@ impl LauncherApp {
         let (prev, next) = library::neighbors(&detail.order, &detail.app);
         let (prev, next) = (prev.map(str::to_owned), next.map(str::to_owned));
 
-        // Phím tắt: trái/phải chuyển app, Esc đóng cửa sổ (bỏ qua khi đang gõ vào ô nhập liệu).
-        if !ui.ctx().egui_wants_keyboard_input() {
+        // Phím tắt: trái/phải chuyển app, Esc quay lại (bỏ qua khi đang gõ hoặc đang xem ảnh lớn).
+        if !ui.ctx().egui_wants_keyboard_input() && self.lightbox.is_none() {
             let (left, right, esc) = ui.input(|i| {
                 (
                     i.key_pressed(egui::Key::ArrowLeft),
@@ -3925,62 +7333,26 @@ impl LauncherApp {
                 )
             });
             if esc {
-                actions.push(Action::CloseDetail(detail.key));
+                actions.push(Action::CloseDetail);
             } else if let (true, Some(p)) = (left, &prev) {
-                actions.push(Action::MoveDetail(detail.key, p.clone()));
+                actions.push(Action::MoveDetail(p.clone()));
             } else if let (true, Some(n)) = (right, &next) {
-                actions.push(Action::MoveDetail(detail.key, n.clone()));
+                actions.push(Action::MoveDetail(n.clone()));
             }
         }
+        self.detail_bar(ui, detail, prev.as_deref(), next.as_deref(), actions);
 
-        // Thanh trên: nguồn (Cửa hàng hay Thư viện), app trước và sau.
-        ui.horizontal(|ui| {
-            ui.weak(if detail.store {
-                t("Cửa hàng")
-            } else {
-                t("Thư viện")
-            });
-            if let Some(i) = detail.order.iter().position(|a| *a == detail.app) {
-                ui.weak(format!("{}/{}", i + 1, detail.order.len()));
+        // Phần mềm sắp ra mắt: trang giới thiệu riêng (chưa cài được).
+        if let Some(slug) = detail.app.strip_prefix(UPCOMING_PREFIX) {
+            match self.view.upcoming.iter().find(|a| a.slug == slug).cloned() {
+                Some(app) => self.upcoming_detail(ui, &detail.app, &app, actions),
+                None => {
+                    ui.add_space(24.0);
+                    ui.label(t("App này không còn trong danh mục."));
+                }
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let next_tip = match &next {
-                    Some(n) => tf("Sau: {} ›", &[&self.title_of(n)]),
-                    None => t("Sau ›").to_owned(),
-                };
-                if icons::button(
-                    ui,
-                    Icon::ChevronRight,
-                    &format!("{next_tip} ({})", t("Phím mũi tên phải")),
-                    false,
-                    next.is_some(),
-                )
-                .clicked()
-                {
-                    if let Some(n) = &next {
-                        actions.push(Action::MoveDetail(detail.key, n.clone()));
-                    }
-                }
-                let prev_tip = match &prev {
-                    Some(p) => tf("‹ Trước: {}", &[&self.title_of(p)]),
-                    None => t("‹ Trước").to_owned(),
-                };
-                if icons::button(
-                    ui,
-                    Icon::ChevronLeft,
-                    &format!("{prev_tip} ({})", t("Phím mũi tên trái")),
-                    false,
-                    prev.is_some(),
-                )
-                .clicked()
-                {
-                    if let Some(p) = &prev {
-                        actions.push(Action::MoveDetail(detail.key, p.clone()));
-                    }
-                }
-            });
-        });
-        ui.separator();
+            return;
+        }
 
         let (title, info) = match (&entry, &installed) {
             (Some(e), _) => (e.title.clone(), e.info.clone()),
@@ -3993,20 +7365,29 @@ impl LauncherApp {
         };
         let idle = self.busy.is_none();
 
-        egui::ScrollArea::vertical()
+        self.detail_scroll_area()
+            .content_margin(page_margin())
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 // Phần đầu: biểu tượng, tên, nhà phát triển, mô tả ngắn, nút hành động.
-                ui.horizontal_top(|ui| {
-                    app_icon(ui, &detail.app, &title, 96.0);
-                    ui.add_space(8.0);
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    app_icon(ui, &detail.app, &title, 128.0);
+                    ui.add_space(16.0);
                     ui.vertical(|ui| {
-                        ui.label(egui::RichText::new(&title).size(26.0).strong());
-                        ui.weak(byline(&info));
+                        ui.spacing_mut().item_spacing.y = 4.0;
+                        ui.label(
+                            egui::RichText::new(&title)
+                                .font(bold(30.0))
+                                .color(vs::HEADING),
+                        );
                         if let Some(s) = &info.summary {
-                            ui.label(s);
+                            ui.label(egui::RichText::new(s).size(16.0).color(vs::MUTED_FG));
                         }
-                        ui.add_space(6.0);
+                        if let Some(d) = &info.developer {
+                            ui.label(egui::RichText::new(d).font(bold(14.0)).color(vs::ACCENT));
+                        }
+                        ui.add_space(8.0);
                         ui.horizontal_wrapped(|ui| {
                             match &installed {
                                 Some(app) => {
@@ -4093,6 +7474,58 @@ impl LauncherApp {
                     });
                 });
 
+                ui.add_space(24.0);
+                // Dải thông số (bản "Kiểu App Store"): phiên bản, nhà phát triển, nhóm, nơi chạy, bảo mật.
+                let platforms = entry.as_ref().map(|e| {
+                    if e.platforms.is_empty() {
+                        library::platform_label(&e.platform)
+                    } else {
+                        e.platforms
+                            .iter()
+                            .map(|p| library::platform_label(p))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    }
+                });
+                let version = entry
+                    .as_ref()
+                    .map(|e| e.version.clone())
+                    .or_else(|| installed.as_ref().map(|a| a.version.clone()))
+                    .unwrap_or_default();
+                let installed_line = match &installed {
+                    Some(a) => tf("Đã cài {}", &[&a.version]),
+                    None => t("Chưa cài").to_owned(),
+                };
+                let stats = [
+                    (t("Phiên bản"), version, installed_line),
+                    (
+                        t("Nhà phát triển"),
+                        info.developer.clone().unwrap_or_else(|| "–".into()),
+                        info.license.clone().unwrap_or_default(),
+                    ),
+                    (
+                        t("Nhóm"),
+                        library::category_label(&library::category_of(&info)),
+                        if info.web {
+                            t("App web").to_owned()
+                        } else {
+                            String::new()
+                        },
+                    ),
+                    (
+                        t("Chạy trên"),
+                        platforms.unwrap_or_else(|| "–".into()),
+                        String::new(),
+                    ),
+                    (
+                        t("Bảo mật"),
+                        t("Ký TUF").to_owned(),
+                        t("Kiểm trước khi cài").to_owned(),
+                    ),
+                ];
+                stats_strip(ui, &stats);
+                self.gallery(ui, &detail.app, None);
+
                 // Giới thiệu và tính năng.
                 if let Some(d) = info
                     .description
@@ -4105,12 +7538,14 @@ impl LauncherApp {
                 if !info.features.is_empty() {
                     section_title(ui, t("Tính năng"));
                     for f in &info.features {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label("•");
-                            ui.label(f);
-                        });
+                        ui.add_space(8.0);
+                        ui.add(egui::Label::new(egui::RichText::new(f).color(vs::HEADING)).wrap());
+                        ui.add_space(4.0);
+                        section_rule(ui);
                     }
                 }
+                section_title(ui, t("Quyền trên máy"));
+                notice_box(ui, t(ISOLATION_NOTICE));
 
                 // Có gì mới trong bản mới nhất.
                 if let Some(notes) = &info.release_notes {
@@ -4250,7 +7685,7 @@ async fn chat_token(s: &Shared) -> Result<String, ChatError> {
 
 /// Một tin trong luồng: của mình bên phải (màu nhấn), của bên kia bên trái, của quản trị có viền
 /// và nhãn riêng, tin hệ thống ở giữa (chữ nghiêng).
-fn chat_bubble(ui: &mut egui::Ui, m: &Message, prefs: &Prefs, actions: &mut Vec<Action>) {
+fn chat_bubble(ui: &mut egui::Ui, m: &Message, actions: &mut Vec<Action>) {
     let time = chat_time(&m.at);
     if m.side == chat::Side::System {
         ui.vertical_centered(|ui| {
@@ -4264,7 +7699,7 @@ fn chat_bubble(ui: &mut egui::Ui, m: &Message, prefs: &Prefs, actions: &mut Vec<
     let admin = m.side == chat::Side::Admin;
     let warn = warn_color(ui);
     let (fill, color, align) = if m.mine {
-        (accent(prefs), on_accent(prefs), egui::Align::Max)
+        (vs::ACCENT, vs::ON_ACCENT, egui::Align::Max)
     } else if admin {
         (
             warn.gamma_multiply(0.18),
@@ -4351,6 +7786,14 @@ impl LauncherApp {
             self.chat.schedule.refresh_unread_now(Instant::now());
         }
         self.page = page;
+        self.detail = None;
+        self.lightbox = None;
+        self.store_filter.text.clear();
+    }
+
+    /// Ô tìm ở thanh bên đang có chữ.
+    fn searching(&self) -> bool {
+        !self.store_filter.text.trim().is_empty()
     }
 
     /// Chạy một lời gọi chat trên runtime nền; kết quả về qua `chat_rx`.
@@ -4635,13 +8078,7 @@ impl LauncherApp {
                 "Đăng nhập để nhắn tin với nhà phát triển và bên nhận dự án của bạn.",
             ));
             ui.add_space(8.0);
-            if primary_button(
-                ui,
-                &self.prefs,
-                self.busy.is_none(),
-                Icon::SignIn,
-                t("Đăng nhập"),
-            ) {
+            if primary_button(ui, self.busy.is_none(), Icon::SignIn, t("Đăng nhập")) {
                 actions.push(Action::Login);
             }
             return;
@@ -4714,8 +8151,8 @@ impl LauncherApp {
                                 egui::RichText::new(format!(" {} ", c.unread))
                                     .small()
                                     .strong()
-                                    .color(on_accent(&self.prefs))
-                                    .background_color(accent(&self.prefs)),
+                                    .color(vs::ON_ACCENT)
+                                    .background_color(vs::ACCENT),
                             );
                         }
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -4804,7 +8241,7 @@ impl LauncherApp {
                         ui.weak(t("Chưa có tin nhắn nào. Hãy gửi lời chào."));
                     }
                     for m in &thread.messages {
-                        chat_bubble(ui, m, &self.prefs, actions);
+                        chat_bubble(ui, m, actions);
                     }
                 }
                 _ => {
@@ -4837,7 +8274,7 @@ impl LauncherApp {
         );
         ui.horizontal(|ui| {
             let ready = !self.chat.sending && !self.chat.draft.trim().is_empty();
-            if primary_button(ui, &self.prefs, ready, Icon::Send, t("Gửi")) {
+            if primary_button(ui, ready, Icon::Send, t("Gửi")) {
                 send = true;
             }
             if self.chat.sending {
@@ -5375,6 +8812,89 @@ async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+
+    /// Chip nhóm ở trang Ứng dụng: đủ chỗ thì hiện hết; thiếu chỗ thì chừa chip "Thêm", và nhóm
+    /// đang chọn trong phần bị ẩn được đưa lên hàng.
+    #[test]
+    fn chips_fit_one_row_with_more_menu() {
+        let more = |_: usize| 60.0;
+        assert_eq!(
+            visible_chips(&[100.0; 3], 100.0, more, 500.0, None),
+            [0, 1, 2]
+        );
+        // 6 nhóm × 100 không vừa 500: lấy 3 nhóm, chừa 60 cho "Thêm".
+        assert_eq!(
+            visible_chips(&[100.0; 6], 100.0, more, 500.0, None),
+            [0, 1, 2]
+        );
+        // Nhóm 5 đang chọn: thay nhóm cuối trên hàng.
+        assert_eq!(
+            visible_chips(&[100.0; 6], 100.0, more, 500.0, Some(5)),
+            [0, 1, 5]
+        );
+        // Nhóm đang chọn đã hiện: giữ nguyên.
+        assert_eq!(
+            visible_chips(&[100.0; 6], 100.0, more, 500.0, Some(1)),
+            [0, 1, 2]
+        );
+        assert!(visible_chips(&[], 100.0, more, 500.0, None).is_empty());
+    }
+
+    /// Trình chiếu: chuyển slide vòng quanh, tiến độ ease-out tăng dần từ 0 tới 1 trong
+    /// HERO_TRANSITION giây, chuyển tới chính slide đang hiện thì không làm gì.
+    #[test]
+    fn hero_slides_move_with_ease_out() {
+        let mut h = Hero::default();
+        h.go(0, 3, 1.0, 1.0);
+        assert!(h.from.is_none());
+        h.go(4, 3, 1.0, 10.0);
+        assert_eq!((h.index, h.from), (1, Some(0)));
+        assert_eq!(h.progress(10.0), 0.0);
+        let mid = h.progress(10.0 + HERO_TRANSITION / 2.0);
+        assert!(
+            mid > 0.5 && mid < 1.0,
+            "ease-out: nửa thời gian đã đi hơn nửa đường"
+        );
+        assert_eq!(h.progress(10.0 + HERO_TRANSITION), 1.0);
+        assert_eq!(h.progress(99.0), 1.0);
+    }
+
+    /// Đọc ascent từ phông nhúng (Inter: 1984/2048 em); dữ liệu hỏng thì None; phông dự phòng
+    /// có ascent nhỏ hơn được dịch xuống đúng phần chênh.
+    #[test]
+    fn fallback_fonts_share_inters_baseline() {
+        let inter = font_ascent(INTER_REGULAR[0].1).unwrap();
+        assert!((inter - 1984.0 / 2048.0).abs() < 1e-4);
+        assert!(font_ascent(b"not a font").is_none());
+        assert!(font_ascent(&[]).is_none());
+        let same = fallback_font(INTER_BOLD[0].1.to_vec(), 0.0);
+        assert!(same.tweak.y_offset_factor.abs() < 0.02);
+    }
+
+    /// Phông Inter nhúng sẵn đủ chữ tiếng Việt có dấu, cả bản thường và bản đậm, kể cả khi máy
+    /// không có phông hệ thống nào.
+    #[test]
+    fn inter_covers_vietnamese_without_system_fonts() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(font_definitions(None, None, None, None));
+        let mut out = ctx.run_ui(Default::default(), |_| {});
+        out.textures_delta.clear();
+        let sample = "Thư viện Khám phá Danh mục Cập nhật Đăng nhập ẤẦẨẪẬ ắằẳẵặ ếềểễệ ốồổỗộ ớờởỡợ ứừửữự ỳỷỹỵ đĐ “” · ›";
+        for font in [egui::FontId::proportional(14.0), bold(14.0)] {
+            let ok = ctx.fonts_mut(|f| f.has_glyphs(&font, sample));
+            assert!(ok, "thiếu chữ trong {font:?}");
+        }
+        // Chữ Nhật: Noto Sans JP nhúng sẵn, có cả bản đậm.
+        for font in [egui::FontId::proportional(14.0), bold(14.0)] {
+            let ok = ctx.fonts_mut(|f| f.has_glyphs(&font, "見つけるアプリ更新ライブラリ設定"));
+            assert!(ok, "thiếu chữ Nhật trong {font:?}");
+        }
+        // Mũi tên không có trong Inter: có trong Noto Sans JP nhúng sẵn. Ký tự không phông nào có
+        // (emoji) thì phép kiểm báo thiếu.
+        let body = egui::FontId::proportional(14.0);
+        assert!(ctx.fonts_mut(|f| f.has_glyphs(&body, "\u{2192}")));
+        assert!(!ctx.fonts_mut(|f| f.has_glyphs(&body, "\u{1F600}")));
+    }
     use super::*;
 
     /// Windows mặc định chỉ khởi động DX12 (driver Vulkan/GL của Intel làm sập launcher);
@@ -5385,28 +8905,6 @@ mod tests {
         assert_eq!(windows_backends(None), Backends::DX12);
         assert_eq!(windows_backends(Some(Backends::VULKAN)), Backends::VULKAN);
         assert_eq!(windows_backends(Some(Backends::GL)), Backends::GL);
-    }
-
-    #[test]
-    fn brand_palette_preserves_readable_contrast() {
-        for dark in [false, true] {
-            for accent in Accent::ALL {
-                let palette = brand_palette(dark, accent.rgb());
-                for background in [palette.window, palette.panel, palette.card] {
-                    assert!(
-                        ui_style::contrast(palette.text, background) >= 4.5,
-                        "text contrast failed for dark={dark}, accent={accent:?}"
-                    );
-                    assert!(
-                        ui_style::contrast(palette.weak, background) >= 3.0,
-                        "secondary text contrast failed for dark={dark}, accent={accent:?}"
-                    );
-                    assert!(ui_style::contrast(palette.warn, background) >= 4.5);
-                    assert!(ui_style::contrast(palette.danger, background) >= 4.5);
-                }
-                assert!(ui_style::contrast(palette.on_accent, palette.accent) >= 4.5);
-            }
-        }
     }
 
     fn wallet_view(balance: i64, owned: &[&str], signed_in: bool) -> View {
@@ -5574,30 +9072,12 @@ mod tests {
     #[test]
     fn sidebar_collapses_when_chosen_or_narrow() {
         assert_eq!(sidebar_width(sidebar_collapsed(false, 1000.0)), 236.0);
-        assert_eq!(sidebar_width(sidebar_collapsed(true, 1000.0)), 64.0);
+        assert_eq!(sidebar_width(sidebar_collapsed(true, 1000.0)), 72.0);
         // Cửa sổ hẹp tự thu gọn thanh bên mà không đổi lựa chọn đã lưu.
         assert!(sidebar_collapsed(false, 800.0));
         assert!(sidebar_collapsed(false, 700.0));
         assert!(!sidebar_collapsed(false, 1000.0));
         assert!(sidebar_collapsed(true, 700.0));
-    }
-
-    /// Scenario "Cửa sổ ở giữa màn hình".
-    #[test]
-    fn child_windows_are_centered() {
-        assert_eq!(
-            centered_in(egui::vec2(1920.0, 1080.0), egui::vec2(760.0, 700.0)),
-            Some(egui::pos2(580.0, 190.0))
-        );
-        assert_eq!(
-            centered_in(egui::vec2(800.0, 600.0), egui::vec2(840.0, 720.0)),
-            Some(egui::pos2(0.0, 0.0)),
-            "màn hình nhỏ hơn cửa sổ: đặt ở góc trên"
-        );
-        assert_eq!(
-            centered_in(egui::vec2(0.0, 0.0), egui::vec2(10.0, 10.0)),
-            None
-        );
     }
 
     /// Logo VietLauncher và logo app (PNG trong metadata TUF) giải mã được.
@@ -5667,19 +9147,6 @@ mod tests {
         i18n::set_language(Language::Vi);
         assert_eq!(coins(1250), "1.250 V-Coin");
         assert_eq!(tf("Còn thiếu {}", &[&coins(39)]), "Còn thiếu 39 V-Coin");
-    }
-
-    #[test]
-    fn library_hero_reserves_space_for_metrics() {
-        let wide = hero_layout(960.0);
-        assert!(!wide.stacked);
-        assert_eq!(wide.metrics_width, HERO_METRICS_WIDTH);
-        assert!(wide.intro_width >= 400.0);
-
-        let narrow = hero_layout(640.0);
-        assert!(narrow.stacked);
-        assert_eq!(narrow.intro_width, 640.0);
-        assert_eq!(narrow.metrics_width, 640.0);
     }
 
     /// Scenario "Ô lưới đều nhau": các ô cùng chiều rộng, lấp đầy hàng, không hẹp hơn cỡ đã chọn.

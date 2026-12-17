@@ -1,34 +1,66 @@
 {% extends "base.html" %}
 {% block title %}{{ i18n.t("sessions.title") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("sessions.title") }}</h1>
-{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-<table id="sessions">
-{% for r in rows %}
-  <tr data-session="{{ r.id }}"{% if r.current %} data-current="true"{% endif %}>
-    <td>
-      <strong>{{ r.device }}</strong>{% if r.current %} · {{ i18n.t("sessions.current") }}{% endif %}<br>
-      <span class="muted">{{ i18n.t("sessions.signed_in_at") }}: {{ r.signed_in_at }}<br>
-      {{ i18n.t("sessions.ip") }}: {{ r.ip }} · {{ i18n.t("sessions.location") }}: {{ r.location }}</span>
-    </td>
-    <td class="row-actions">
-      {% if !r.current %}
-      <form method="post" action="/sessions/{{ r.id }}/revoke">
-        <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-        <button type="submit">{{ i18n.t("sessions.revoke") }}</button>
-      </form>
-      {% endif %}
-    </td>
-  </tr>
-{% endfor %}
-</table>
-{% if rows.len() > 1 %}
-<form method="post" action="/sessions/revoke-others">
-  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <button type="submit">{{ i18n.t("sessions.revoke_others") }}</button>
-</form>
-{% else %}
-<p class="muted">{{ i18n.t("sessions.none") }}</p>
-{% endif %}
-<div class="links"><a href="/">{{ i18n.t("link.back_home") }}</a></div>
+{% block page %}
+<main class="acct">
+{% let acct_active = "sessions" %}
+{% include "account_nav.html" %}
+<div class="acct-body">
+  <header class="acct-head">
+    <div>
+      <h1>{{ i18n.t("sessions.title") }}</h1>
+      <p>{{ i18n.t("sessions.intro") }}</p>
+    </div>
+    {% if rows.len() > 1 %}
+    <form method="post" action="/sessions/revoke-others">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <button type="submit" class="danger-outline">{{ i18n.t("sessions.revoke_others") }}</button>
+    </form>
+    {% endif %}
+  </header>
+  {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+  <table id="sessions" class="acct-list" role="list">
+  {% for r in rows %}
+    <tr role="listitem" data-session="{{ r.id }}"{% if r.current %} data-current="true"{% endif %}>
+      <td>
+        <span class="acct-ico{% if r.current %} acct-ico--ok{% endif %}" aria-hidden="true">
+          {% if r.device.contains("Android") || r.device.contains("iOS") %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+          {% else if r.device.contains("iPadOS") %}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+          {% else %}
+          <svg><use href="#h-device"/></svg>
+          {% endif %}
+        </span>
+      </td>
+      <td>
+        <p class="acct-item__title">{{ r.device }}{% if r.current %}<span class="badge ok">{{ i18n.t("sessions.current") }}</span>{% endif %}</p>
+        <ul class="acct-meta">
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{{ i18n.t("sessions.signed_in_at") }}: <b>{{ r.signed_in_at }}</b></span></li>
+          <li><svg aria-hidden="true"><use href="#h-globe"/></svg><span>{{ i18n.t("sessions.ip") }}: <b>{{ r.ip }}</b></span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>{{ i18n.t("sessions.location") }}: <b>{{ r.location }}</b></span></li>
+        </ul>
+      </td>
+      <td class="row-actions">
+        {% if !r.current %}
+        <form method="post" action="/sessions/{{ r.id }}/revoke">
+          <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+          <button type="submit" class="danger-outline">{{ i18n.t("sessions.revoke") }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </table>
+  {% if rows.len() <= 1 %}
+  <div class="acct-empty">
+    <span class="acct-ico acct-ico--ok" aria-hidden="true"><svg><use href="#h-shield"/></svg></span>
+    <p>{{ i18n.t("sessions.none") }}</p>
+  </div>
+  {% endif %}
+  <aside class="acct-tip">
+    <span class="acct-ico" aria-hidden="true"><svg><use href="#h-shield"/></svg></span>
+    <p><strong>{{ i18n.t("sessions.tip_title") }}</strong>{{ i18n.t("sessions.tip_body") }} <a href="/settings">{{ i18n.t("sessions.change_password") }}</a></p>
+  </aside>
+</div>
+</main>
 {% endblock %}

@@ -1043,7 +1043,11 @@ pub async fn post_message(
     }
 }
 
-async fn send_file(stored: &crate::storage::Stored, name: &str, content_type: &str) -> Response {
+pub(crate) async fn send_file(
+    stored: &crate::storage::Stored,
+    name: &str,
+    content_type: &str,
+) -> Response {
     match stored.stream().await {
         Ok(Some(stream)) => {
             // Đọc theo luồng (đĩa hay Blob), không nạp cả tệp (tới 200 MB) vào bộ nhớ.
@@ -1226,4 +1230,38 @@ pub async fn terms(lang: Lang) -> Response {
         StatusCode::OK,
         None,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Trang "Đơn xây app": biểu mẫu là thẻ chính, danh sách đơn và quy trình ở cột bên.
+    #[test]
+    fn orders_page_layout() {
+        let page = OrdersPage {
+            i18n: Lang::Vi,
+            messages: vec![],
+            csrf: "tok".into(),
+            blocked: false,
+            orders: vec![OrderItem {
+                id: "1".into(),
+                code: "VB-0001".into(),
+                title: "App quản lý kho".into(),
+                status: "Chờ báo giá".into(),
+                created: "2026-12-16".into(),
+            }],
+            tos_version: "2026-01",
+            title: String::new(),
+            description: String::new(),
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/orders.html"), &page).unwrap();
+        }
+        assert!(page.contains(r#"id="new-order""#));
+        assert!(page.contains(r#"class="order" data-code="VB-0001""#));
+        assert!(page.contains(Lang::Vi.t("order.step5")));
+    }
 }

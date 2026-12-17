@@ -242,3 +242,229 @@ async fn upcoming_apps_are_listed_in_order_and_kept_out_of_the_store() {
         .await
         .unwrap();
 }
+
+fn launch_input(id: &str) -> catalog::AppInput {
+    catalog::AppInput {
+        id: id.into(),
+        client_id: "client-vietword".into(),
+        name: "VietWord".into(),
+        developer: "VietSoft".into(),
+        developer_verified: true,
+        first_party: true,
+        summary: "Soạn thảo văn bản".into(),
+        description: "Soạn thảo văn bản tiếng Việt.".into(),
+        category: "Văn phòng".into(),
+        license: "Phần mềm độc quyền".into(),
+        ..Default::default()
+    }
+}
+
+fn version(v: &str, platform: &str) -> catalog::VersionInput {
+    catalog::VersionInput {
+        version: v.into(),
+        platform: platform.into(),
+        size_bytes: 1234,
+        tuf_target: format!("vietword-{v}-{platform}.zip"),
+        changelog: "Bản đầu tiên".into(),
+    }
+}
+
+async fn launch(
+    st: &AppState,
+    a: &catalog::AppInput,
+    v: &catalog::VersionInput,
+) -> catalog::LaunchOutcome {
+    let mut tx = st.db.begin().await.unwrap();
+    let out = catalog::launch_in(&mut tx, a, v).await.unwrap();
+    tx.commit().await.unwrap();
+    st.catalog.clear();
+    out
+}
+
+async fn status(st: &AppState, id: &str) -> Option<String> {
+    sqlx::query_scalar("SELECT status FROM catalog_apps WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&st.db)
+        .await
+        .unwrap()
+}
+
+/// launch-upcoming-app, scenario "Ra mắt cùng lúc ký gói" (phần danh mục) và "Ký thêm nền tảng sau
+/// khi ra mắt": phần mềm sắp ra mắt thành app đã phát hành, giữ 3 ảnh đã nạp, rời danh sách sắp
+/// ra mắt; ký thêm nền tảng chỉ thêm phiên bản.
+#[tokio::test]
+async fn launching_an_upcoming_app_lists_it_with_its_screenshots() {
+    let Some(st) = state().await else { return };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let id = format!("up-l-{stamp}");
+    let shots: Vec<_> = (0..3)
+        .map(|i| upcoming::ShotData {
+            bytes: png(1280, 800 + i),
+            alt: format!("Ảnh {i}"),
+        })
+        .collect();
+    upcoming::upsert(&st.db, &st.catalog, &input(&id, 5), Some(&shots))
+        .await
+        .unwrap();
+    assert!(catalog::detail(&st.db, &id).await.unwrap().is_none());
+
+    let out = launch(&st, &launch_input(&id), &version("1.0.0", "windows-x64")).await;
+    assert_eq!(out, catalog::LaunchOutcome::Launched);
+    assert_eq!(status(&st, &id).await.as_deref(), Some("listed"));
+    let d = catalog::detail(&st.db, &id)
+        .await
+        .unwrap()
+        .expect("có trong Store");
+    assert_eq!(d.listing.name, "VietWord");
+    assert_eq!(d.license, "Phần mềm độc quyền");
+    assert_eq!(d.listing.platforms, ["windows-x64"]);
+    assert_eq!(
+        d.screenshots,
+        (0..3)
+            .map(|n| format!("/upcoming/{id}/shots/{n}"))
+            .collect::<Vec<_>>()
+    );
+    assert!(upcoming::list(&st.db)
+        .await
+        .unwrap()
+        .iter()
+        .all(|p| p.slug != id));
+
+    // Ảnh vẫn phục vụ từ chính máy chủ sau khi ra mắt.
+    let st = std::sync::Arc::new(st);
+    let res = feco_server::router(st.clone())
+        .oneshot(
+            axum::http::Request::builder()
+                .uri(format!("/upcoming/{id}/shots/1"))
+                .body(axum::body::Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), axum::http::StatusCode::OK);
+
+    // Scenario "Liên kết cũ tới trang giới thiệu": 308 tới Store; mã không có, sai dạng thì 404.
+    let get = |uri: String| {
+        let st = st.clone();
+        async move {
+            feco_server::router(st)
+                .oneshot(
+                    axum::http::Request::builder()
+                        .uri(uri)
+                        .body(axum::body::Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap()
+        }
+    };
+    let res = get(format!("/upcoming/{id}")).await;
+    assert_eq!(res.status(), axum::http::StatusCode::PERMANENT_REDIRECT);
+    assert_eq!(
+        res.headers()[axum::http::header::LOCATION],
+        format!("/store/{id}").as_str()
+    );
+    for missing in ["/upcoming/khong-co-app-nay", "/upcoming/Sai..Dang"] {
+        assert_eq!(
+            get(missing.to_owned()).await.status(),
+            axum::http::StatusCode::NOT_FOUND,
+            "{missing}"
+        );
+    }
+
+    // Ký thêm nền tảng: thêm phiên bản, vẫn đã phát hành, vẫn giữ ảnh.
+    let out = launch(&st, &launch_input(&id), &version("1.0.0", "macos-arm64")).await;
+    assert_eq!(out, catalog::LaunchOutcome::Updated);
+    assert_eq!(status(&st, &id).await.as_deref(), Some("listed"));
+    let d = catalog::detail(&st.db, &id).await.unwrap().unwrap();
+    let mut platforms = d.listing.platforms.clone();
+    platforms.sort();
+    assert_eq!(platforms, ["macos-arm64", "windows-x64"]);
+    assert_eq!(d.screenshots.len(), 3);
+
+    // Dọn dữ liệu thử: test dùng chung CSDL dev, dòng còn lại sẽ hiện trên web.
+    sqlx::query("DELETE FROM catalog_apps WHERE id = $1")
+        .bind(&id)
+        .execute(&st.db)
+        .await
+        .unwrap();
+}
+
+/// launch-upcoming-app: app đã gỡ hoặc không có thì `launch_in` không đổi gì (design D3).
+#[tokio::test]
+async fn launching_a_removed_or_missing_app_changes_nothing() {
+    let Some(st) = state().await else { return };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let id = format!("up-x-{stamp}");
+    catalog::upsert_app(&st.db, &st.catalog, &launch_input(&id))
+        .await
+        .unwrap();
+    catalog::release_version(&st.db, &st.catalog, &id, &version("1.0.0", "windows-x64"))
+        .await
+        .unwrap();
+    assert!(catalog::remove_app(&st.db, &st.catalog, &id, "thử nghiệm")
+        .await
+        .unwrap());
+    let mut renamed = launch_input(&id);
+    renamed.name = "Tên mới".into();
+    let out = launch(&st, &renamed, &version("2.0.0", "windows-x64")).await;
+    assert_eq!(out, catalog::LaunchOutcome::Skipped);
+    assert_eq!(status(&st, &id).await.as_deref(), Some("removed"));
+    let (name, versions): (String, i64) = sqlx::query_as(
+        "SELECT a.name, (SELECT count(*) FROM catalog_versions v WHERE v.app_id = a.id)
+         FROM catalog_apps a WHERE a.id = $1",
+    )
+    .bind(&id)
+    .fetch_one(&st.db)
+    .await
+    .unwrap();
+    assert_eq!((name.as_str(), versions), ("VietWord", 1));
+
+    let missing = format!("up-none-{stamp}");
+    let out = launch(
+        &st,
+        &launch_input(&missing),
+        &version("1.0.0", "windows-x64"),
+    )
+    .await;
+    assert_eq!(out, catalog::LaunchOutcome::Skipped);
+    assert_eq!(status(&st, &missing).await, None);
+
+    // Dọn dữ liệu thử: test dùng chung CSDL dev, dòng còn lại sẽ hiện trên web.
+    sqlx::query("DELETE FROM catalog_apps WHERE id = $1")
+        .bind(&id)
+        .execute(&st.db)
+        .await
+        .unwrap();
+}
+
+/// launch-upcoming-app, "Ẩn mục Sắp ra mắt trên header": `refresh_any` đọc trạng thái thật
+/// (còn ít nhất một phần mềm sắp ra mắt thì bật lại cờ đang tắt).
+#[tokio::test]
+async fn header_flag_follows_the_catalog() {
+    let Some(st) = state().await else { return };
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let id = format!("up-h-{stamp}");
+    upcoming::upsert(&st.db, &st.catalog, &input(&id, 9), None)
+        .await
+        .unwrap();
+    upcoming::set_any(false);
+    upcoming::refresh_any(&st.db).await;
+    assert!(upcoming::any());
+
+    // Dọn dữ liệu thử: test dùng chung CSDL dev, dòng còn lại sẽ hiện trên web.
+    sqlx::query("DELETE FROM catalog_apps WHERE id = $1")
+        .bind(&id)
+        .execute(&st.db)
+        .await
+        .unwrap();
+}

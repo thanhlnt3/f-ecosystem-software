@@ -1,0 +1,11 @@
+{#- Dropdown chuông ở header (base.html tải bằng fetch). Trang đầu có khung danh sách; trang sau
+    ("Tải thêm", ?before=ID) chỉ trả các mục để nối vào. -#}
+{% if !more_page && items.is_empty() %}
+<div class="hnotif__empty"><svg width="28" height="28" aria-hidden="true"><use href="#h-bell"/></svg><p>{{ i18n.t("notify.none") }}</p></div>
+{% else %}
+{% if !more_page %}<ul class="hnotif__list" data-notif-list>{% endif %}
+{% for n in items %}<li{% if !n.read %} class="is-unread"{% endif %}><a href="{{ n.link }}"><b>{{ n.title }}</b><span class="hnotif__body">{{ n.body }}</span><time>{{ n.at }}</time></a></li>
+{% endfor %}
+{% if let Some(before) = next %}<li class="hnotif__more"><button type="button" data-before="{{ before }}">{{ i18n.t("notify.load_more") }}</button></li>{% endif %}
+{% if !more_page %}</ul>{% endif %}
+{% endif %}

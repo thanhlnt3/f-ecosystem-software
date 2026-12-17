@@ -33,9 +33,18 @@
     {% if scopes.is_empty() %}
     <p class="muted">{{ i18n.t("store.no_data") }}</p>
     {% else %}
-    <ul id="scopes" class="data-list">{% for s in scopes %}<li class="scope{% if s.required %} required{% endif %}">{{ s.text }}</li>{% endfor %}</ul>
+    <ul id="scopes" class="scope-list">{% for s in scopes %}
+      {#- Mỗi dòng: biểu tượng, tên dữ liệu kèm nhãn bắt buộc (bằng chữ, không chỉ bằng màu), mục đích. -#}
+      <li class="scope-row{% if s.required %} is-required{% endif %}">
+        <span class="scope-row__ic" aria-hidden="true"><svg width="20" height="20"><use href="#{{ s.icon }}"/></svg></span>
+        <div class="scope-row__body">
+          <p class="scope-row__head"><span class="scope-row__name">{{ s.name }}</span>{% if s.required %}<span class="scope-tag scope-tag--req">{{ i18n.t("store.required") }}</span>{% else %}<span class="scope-tag">{{ i18n.t("store.optional") }}</span>{% endif %}</p>
+          {% if !s.purpose.is_empty() %}<p class="scope-row__why">{{ s.purpose }}</p>{% endif %}
+        </div>
+      </li>{% endfor %}
+    </ul>
     {% endif %}
-    {% if card.web_url.is_empty() %}<p class="note" style="margin-top:12px">{{ i18n.t("store.isolation") }}</p>{% endif %}
+    {% if card.web_url.is_empty() %}<p class="scope-foot"><svg width="16" height="16" aria-hidden="true"><use href="#h-shield"/></svg><span>{{ i18n.t("store.isolation") }}</span></p>{% endif %}
   </section>
 
   <section class="pd-sec">
@@ -136,6 +145,30 @@
     </div>
     {% endif %}
     {% if card.web_url.is_empty() %}
+    {#- Cài qua VietLauncher (openspec launcher-open-from-web): web không phục vụ gói app. Bấm nút thì
+        hệ điều hành mở VietLauncher tới trang app này; sau 2 giây trang vẫn được xem thì gợi ý tải VietLauncher. -#}
+    <div class="vl-open" id="open-launcher">
+      <a class="button cta" id="open-launcher-btn" href="vn.feco.launcher://store/{{ card.id }}">{{ i18n.t("store.open_launcher") }}</a>
+      <p class="muted" id="get-launcher">{{ i18n.t("store.no_launcher") }} <a href="/download/auto?app={{ card.id }}">{{ i18n.t("store.get_launcher") }}</a></p>
+      <div class="note" id="launcher-missing" hidden role="status"><p><strong>{{ i18n.t("store.launcher_missing") }}</strong> {{ i18n.t("store.launcher_missing_d") }}</p><a class="button secondary" href="/download/auto?app={{ card.id }}">{{ i18n.t("store.get_launcher") }}</a></div>
+    </div>
+    <script>
+    (function () {
+      var btn = document.getElementById('open-launcher-btn');
+      var box = document.getElementById('launcher-missing');
+      if (!btn || !box) return;
+      var timer = null;
+      function cancel() { clearTimeout(timer); timer = null; }
+      // VietLauncher mở thì trình duyệt mất tiêu điểm hoặc trang bị ẩn: khi đó không gợi ý tải.
+      window.addEventListener('blur', cancel);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) cancel(); });
+      btn.addEventListener('click', function () {
+        box.hidden = true;
+        cancel();
+        timer = setTimeout(function () { if (document.hasFocus() && !document.hidden) box.hidden = false; }, 2000);
+      });
+    })();
+    </script>
     <p id="install" class="note"><span><strong>{{ i18n.t("store.install") }}</strong>: {{ i18n.t("store.install_hint") }}</span></p>
     {% else %}
     <p id="open-web"><a class="button" href="{{ card.web_url }}" rel="noopener" target="_blank">{{ i18n.t("store.open_web") }}</a></p>
