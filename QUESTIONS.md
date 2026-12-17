@@ -840,3 +840,12 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      hồi gói hoặc gỡ khỏi máy người dùng, hay chỉ ẩn như hiện nay?
 219. **Bao lâu thì bật lại.** Hai công tắc mặc định ẩn trên mọi máy chủ. Khi nào bật lại Local AI và BinhAI
      Office, và có cần ẩn thêm app nào khác (ví dụ app có trợ lý AI dùng khóa riêng như VietPDF) không?
+
+## Bỏ Mentor khỏi job quét CI (17/12/2026)
+
+220. **Repo nguồn của Mentor không còn.** `https://github.com/katD2707/agent-mentor-maximum-experience` trả
+     404 (cả trang và API GitHub) nên job `integration-scan` và workflow quét hằng tuần không tải được mã ở
+     commit ghim (`5ad3c9f` bản web, `c7ac6f2` gói desktop) và đỏ. Theo yêu cầu của chủ dự án, hai lần quét
+     Mentor đã bỏ khỏi `scripts/scan-integrations-all.sh`. Mentor 0.2.2 (web) và 0.2.4 (desktop) vẫn ở Cửa
+     hàng nhưng không còn được quét lại khi có lỗ hổng thư viện mới. Repo đã đổi tên, chuyển sang riêng tư
+     hay bị xóa? Có giữ Mentor trong Cửa hàng, tạm ẩn (`FECO_HIDDEN_APPS`), hay thu hồi?

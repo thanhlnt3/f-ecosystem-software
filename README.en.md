@@ -1119,7 +1119,7 @@ Questions awaiting a decision are in [`QUESTIONS.md`](QUESTIONS.md).
 | `tools/f-dev` | CLI for developers: `v-dev validate`, `v-dev pack`, `v-dev publish` |
 | `tools/feco-license-check` | Checks service and container image licenses |
 | `infra/` | Dev infrastructure: `docker-compose.yml`, the Kratos configuration (schema, email templates) and Hydra |
-| `scripts/` | `dev-local.sh`: runs the infrastructure without Docker; `tuf-drill.sh`: drills the TUF chain of trust; `dev-launcher.sh`: the TUF repository and OAuth clients for trying the launcher; `dev-apps.sh`: puts open-source apps from GitHub, Mentor, BinhAI Office and VietPDF into the dev repository; `scan-integration.sh`: scans an outside repository before integrating it; `scan-integrations-all.sh`: rescans every integrated app |
+| `scripts/` | `dev-local.sh`: runs the infrastructure without Docker; `tuf-drill.sh`: drills the TUF chain of trust; `dev-launcher.sh`: the TUF repository and OAuth clients for trying the launcher; `dev-apps.sh`: puts open-source apps from GitHub, Mentor, BinhAI Office and VietPDF into the dev repository; `scan-integration.sh`: scans an outside repository before integrating it; `scan-integrations-all.sh`: rescans every integrated app (except Mentor: its source repository is gone) |
 | `integrations/` | Integrations of the Store's sub-apps: each app has a pinned commit or package, a build-from-source or fetch script, scan results and settings, README, NOTICE. No sub-app source or patches (`scripts/check-integrations.sh`); Mentor's "Sign in with V-Eco" patches live in the separate repo `E:\F-Eco\Mentor-VEco` |
 | `docs/security/` | Incident response procedure, TUF key management, drill reports |
 | `third_party/` | License declarations and approved exceptions |

@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+Bỏ Mentor khỏi job quét CI (chủ dự án yêu cầu ngày 17/12/2026): repo nguồn `katD2707/agent-mentor-maximum-experience` trả 404 nên `integration-scan` (CI và hằng tuần) không tải được mã Mentor và luôn đỏ. `scripts/scan-integrations-all.sh` không quét Mentor nữa; Mentor vẫn ở Cửa hàng (QUESTIONS.md 220).
+
 Quét BinhAI Office (chủ dự án yêu cầu ngày 17/12/2026): `integrations/binhai-office/scan-allow.toml` cho phép thêm hai lỗ hổng HIGH của `cross-spawn` 7.0.6 (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) theo đúng mã, cùng lý do với mục CRITICAL ngày 09/12: thư viện chỉ là công cụ Node khi dựng, bản dựng tĩnh không chứa nó, và tác giả chưa có commit mới. Báo cáo quét nay không còn phát hiện nào chưa xử lý (SCAN.md, QUESTIONS.md 142).
 
 Thay đổi OpenSpec `hide-local-ai-and-binhai` (chủ dự án yêu cầu ngày 17/12/2026): tạm ẩn Local AI và BinhAI Office trên web, VietLauncher và điện thoại.

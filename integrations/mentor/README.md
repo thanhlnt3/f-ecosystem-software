@@ -22,7 +22,7 @@ Thư mục này chỉ có commit ghim, cấu hình quét, script lấy gói và 
 
 | Tệp | Nội dung |
 |---|---|
-| `MENTOR_COMMIT` | Commit của Mentor mà bản vá Mentor-VEco áp vào (bản web); `scripts/scan-integrations-all.sh` quét commit này |
+| `MENTOR_COMMIT` | Commit của Mentor mà bản vá Mentor-VEco áp vào (bản web). Từ 17/12/2026 `scripts/scan-integrations-all.sh` không quét Mentor: repo `katD2707/agent-mentor-maximum-experience` trả 404 (QUESTIONS.md 220) |
 | `DESKTOP_PACKAGE` | Gói desktop đã ghim: phiên bản, tag, commit, địa chỉ tải, SHA-256 |
 | `fetch-desktop.sh` | Quét mã nguồn ở commit của tag, tải gói desktop, kiểm SHA-256 và cấu trúc gói |
 | `scan-allow.toml`, `SCAN.md` | Phát hiện quét đã xem xét và kết quả quét |
