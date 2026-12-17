@@ -849,3 +849,5 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      Mentor đã bỏ khỏi `scripts/scan-integrations-all.sh`. Mentor 0.2.2 (web) và 0.2.4 (desktop) vẫn ở Cửa
      hàng nhưng không còn được quét lại khi có lỗ hổng thư viện mới. Repo đã đổi tên, chuyển sang riêng tư
      hay bị xóa? Có giữ Mentor trong Cửa hàng, tạm ẩn (`FECO_HIDDEN_APPS`), hay thu hồi?
+     Cập nhật 17/12/2026: chủ dự án yêu cầu tạm ẩn Mentor (thay đổi hide-mentor); gói chưa thu hồi. Có cần thu
+     hồi hay gỡ khỏi máy người đã cài không?

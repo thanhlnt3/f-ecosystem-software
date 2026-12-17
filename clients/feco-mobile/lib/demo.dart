@@ -31,7 +31,7 @@ class DemoBackend implements Backend {
     this.balance = 10,
     this.fcoin = false,
     this.localAi = false,
-    this.hiddenApps = const {'binhai-office'},
+    this.hiddenApps = const {'binhai-office', 'mentor'},
   });
 
   int balance;
@@ -44,7 +44,7 @@ class DemoBackend implements Backend {
   @override
   bool localAi;
 
-  /// App bị ẩn như trên máy chủ (`FECO_HIDDEN_APPS` mặc định `binhai-office`).
+  /// App bị ẩn như trên máy chủ (`FECO_HIDDEN_APPS` mặc định `binhai-office,mentor`).
   Set<String> hiddenApps;
 
   /// Lỗi giả lập khi tải danh mục (widget test thông báo lỗi); `null`: bình thường.

@@ -255,8 +255,9 @@ pub struct Config {
     pub features: FeaturesConfig,
 }
 
-/// App mặc định bị ẩn khi không đặt `FECO_HIDDEN_APPS` (thay đổi hide-local-ai-and-binhai).
-pub const DEFAULT_HIDDEN_APPS: &[&str] = &["binhai-office"];
+/// App mặc định bị ẩn khi không đặt `FECO_HIDDEN_APPS` (thay đổi hide-local-ai-and-binhai; `mentor` từ
+/// thay đổi hide-mentor: repo nguồn trả 404, không còn được quét lại).
+pub const DEFAULT_HIDDEN_APPS: &[&str] = &["binhai-office", "mentor"];
 
 /// Tính năng tạm ẩn trên web, VietLauncher và di động (thay đổi hide-local-ai-and-binhai).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1133,7 +1134,7 @@ mod tests {
     fn local_ai_and_binhai_are_hidden_by_default() {
         let c = Config::from_vars(&with_env("dev", &[])).unwrap();
         assert!(!c.features.local_ai_enabled);
-        assert_eq!(c.features.hidden_apps, vec!["binhai-office".to_owned()]);
+        assert_eq!(c.features.hidden_apps, vec!["binhai-office", "mentor"]);
         assert_eq!(c.features, FeaturesConfig::default());
     }
 

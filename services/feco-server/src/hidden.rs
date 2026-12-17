@@ -1,5 +1,5 @@
 //! Tạm ẩn Local AI và app trong danh sách ẩn (thay đổi hide-local-ai-and-binhai): công tắc
-//! `FECO_LOCAL_AI` (mặc định tắt) và `FECO_HIDDEN_APPS` (mặc định `binhai-office`).
+//! `FECO_LOCAL_AI` (mặc định tắt) và `FECO_HIDDEN_APPS` (mặc định `binhai-office,mentor`; Mentor từ thay đổi hide-mentor).
 //!
 //! [`gate`] trả 404 cho trang và API chi tiết của app bị ẩn, cho `/account/ai` khi Local AI ẩn, và
 //! bỏ phần `<!--localai-->...<!--/localai-->` khỏi trang HTML khi Local AI ẩn (design H2). Danh

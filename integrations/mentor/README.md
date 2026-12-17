@@ -18,6 +18,9 @@ Trong V-Eco, Mentor có cả **app web** và **app desktop**, ở hai phiên b�
 
 Thư mục này chỉ có commit ghim, cấu hình quét, script lấy gói và ghi chép; không có mã hay bản vá Mentor (NOTICE.md). Bản vá đăng nhập V-Eco (`mentor-gateway.patch`, `mentor-app.patch`), `tauri.feco.conf.json` và `build-desktop.sh` nằm ở repo riêng **Mentor-VEco** (`E:\F-Eco\Mentor-VEco`, tách ngày 16/12/2026, thay đổi OpenSpec `subapp-code-independence`); README của repo đó có cách áp bản vá, luồng đăng nhập, vai trò giáo viên và kiểm thử.
 
+> **Đang tạm ẩn khỏi Cửa hàng** (17/12/2026, thay đổi hide-mentor): `FECO_HIDDEN_APPS` mặc định là
+> `binhai-office,mentor`. Gói trong kho không bị thu hồi; đặt `FECO_HIDDEN_APPS=binhai-office` để hiện lại.
+
 ## Tệp
 
 | Tệp | Nội dung |
