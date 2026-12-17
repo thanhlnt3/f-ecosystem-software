@@ -95,11 +95,19 @@ pub struct Card {
     pub href: String,
     /// Logo SVG đã thiết kế (chỉ phần mềm sắp ra mắt); rỗng thì dùng logo PNG hoặc chữ cái đầu.
     pub logo_svg: String,
+    /// Ảnh chụp màn hình làm nền slide ở trang chào: ảnh vị trí 0 của phần mềm sắp ra mắt
+    /// (`/upcoming/{id}/shots/0`); rỗng thì slide dùng nền đồng có hoa văn trống.
+    pub shot: String,
 }
 
+/// Một dòng "Dữ liệu app yêu cầu" trên trang chi tiết: tên dữ liệu, nhãn bắt buộc hay không (bằng
+/// chữ, không chỉ bằng màu) và mục đích app ghi trong manifest.
 pub struct ScopeLine {
-    pub text: String,
+    pub name: String,
+    pub purpose: String,
     pub required: bool,
+    /// Biểu tượng trong sprite của `base.html` (`h-user`, `h-msg`...).
+    pub icon: &'static str,
 }
 
 pub struct VersionLine {
@@ -108,6 +116,37 @@ pub struct VersionLine {
     pub date: String,
     pub size: String,
     pub changelog: String,
+}
+
+/// Hệ điều hành của người xem, đoán từ `Sec-CH-UA-Platform` (Chrome, Edge) hoặc `User-Agent`:
+/// `windows`, `macos`, `other` (điện thoại, Linux…) hoặc `None` khi không rõ. Trình duyệt không
+/// cho biết chip của máy Mac; trang chọn lại bằng script khi trình duyệt cho biết.
+pub fn viewer_os(headers: &HeaderMap) -> Option<&'static str> {
+    let get = |h: &str| headers.get(h).and_then(|v| v.to_str().ok());
+    if let Some(p) = get("sec-ch-ua-platform") {
+        match p.trim().trim_matches('"').to_ascii_lowercase().as_str() {
+            "windows" => return Some("windows"),
+            "macos" => return Some("macos"),
+            "" | "unknown" => {}
+            _ => return Some("other"),
+        }
+    }
+    let ua = get(header::USER_AGENT.as_str())?;
+    // iPhone, iPad cũng ghi "like Mac OS X"; Android ghi "Linux".
+    if ["iPhone", "iPad", "iPod", "Android"]
+        .iter()
+        .any(|m| ua.contains(m))
+    {
+        Some("other")
+    } else if ua.contains("Windows") {
+        Some("windows")
+    } else if ua.contains("Macintosh") || ua.contains("Mac OS X") {
+        Some("macos")
+    } else if ua.contains("Linux") || ua.contains("CrOS") || ua.contains("X11") {
+        Some("other")
+    } else {
+        None
+    }
 }
 
 pub struct ReviewLine {
@@ -300,6 +339,12 @@ pub fn upcoming_card(lang: Lang, p: &crate::upcoming::Product) -> Card {
         upcoming: true,
         href: format!("/upcoming/{}", p.slug),
         logo_svg: p.logo(),
+        shot: p
+            .shots
+            .iter()
+            .find(|s| s.position == 0)
+            .map(|s| format!("/upcoming/{}/shots/{}", p.slug, s.position))
+            .unwrap_or_default(),
     }
 }
 
@@ -348,6 +393,7 @@ fn card(lang: Lang, l: &Listing) -> Card {
         upcoming: false,
         href: format!("/store/{}", l.id),
         logo_svg: String::new(),
+        shot: String::new(),
     }
 }
 
@@ -359,14 +405,20 @@ fn scope_lines(lang: Lang, app: &AppInfo) -> Vec<ScopeLine> {
                 Lang::Vi => (d.scope.description_vi(), d.purpose_vi.as_str()),
                 Lang::En | Lang::Ja | Lang::Fr => (d.scope.description_en(), d.purpose_en.as_str()),
             };
-            let flag = if d.required {
-                lang.t("store.required")
-            } else {
-                lang.t("store.optional")
+            let icon = match d.scope {
+                feco_core::Scope::Profile => "h-user",
+                feco_core::Scope::Email => "h-msg",
+                feco_core::Scope::Locale => "h-globe",
+                feco_core::Scope::Phone => "h-device",
+                feco_core::Scope::Billing => "h-wallet",
+                feco_core::Scope::Purchases => "h-badge",
+                feco_core::Scope::Ai => "h-pulse",
             };
             ScopeLine {
-                text: format!("{desc} ({flag}): {purpose}"),
+                name: desc.to_owned(),
+                purpose: purpose.to_owned(),
                 required: d.required,
+                icon,
             }
         })
         .collect()
@@ -1175,6 +1227,44 @@ mod tests {
         assert_eq!(featured_apps(&apps, |_| false).len(), FEATURED);
     }
 
+    /// "Ứng dụng của tôi": khung trang không có thẻ bao ngoài, trạng thái trống có lời dẫn
+    /// sang Cửa hàng, mục "Máy đã cài" là thẻ riêng; giữ id mà test e2e dùng.
+    #[test]
+    fn library_page_layout() {
+        let page = LibraryPage {
+            i18n: Lang::Vi,
+            rows: vec![],
+            updates: 0,
+            devices: vec![],
+            csrf: "tok".into(),
+            messages: vec![],
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/library.html"), &page).unwrap();
+        }
+        assert!(page.contains(r#"<main class="page">"#));
+        assert!(page.contains(r#"id="library-empty""#) && page.contains(r#"id="devices-empty""#));
+
+        let page = LibraryPage {
+            i18n: Lang::Vi,
+            rows: vec![],
+            updates: 0,
+            devices: vec![DeviceRow {
+                device: "d1".into(),
+                name: "Laptop văn phòng".into(),
+                apps: 2,
+                seen: "2026-12-16".into(),
+            }],
+            csrf: "tok".into(),
+            messages: vec![],
+        }
+        .render()
+        .unwrap();
+        assert!(page.contains(r#"action="/library/devices/d1/revoke""#));
+    }
+
     /// Spec app-catalog: phần mềm sắp ra mắt hiện trong Store với nhãn "Sắp ra mắt", dẫn tới trang
     /// giới thiệu, không có giá, nền tảng hay điểm đánh giá.
     #[test]
@@ -1209,6 +1299,135 @@ mod tests {
         assert!(!html.contains("/store/vietpdf"));
         assert!(!html.contains(r#"class="acard__rating""#));
         assert!(html.contains("<svg"), "dùng logo đã thiết kế");
+    }
+
+    fn headers(pairs: &[(&'static str, &str)]) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        for (k, v) in pairs {
+            h.insert(*k, HeaderValue::from_str(v).unwrap());
+        }
+        h
+    }
+
+    const UA_WIN: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+    const UA_MAC: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
+    const UA_IPHONE: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+    const UA_ANDROID: &str = "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
+    const UA_LINUX: &str =
+        "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0";
+
+    #[test]
+    fn viewer_os_from_user_agent_and_client_hints() {
+        assert_eq!(
+            viewer_os(&headers(&[("user-agent", UA_WIN)])),
+            Some("windows")
+        );
+        assert_eq!(
+            viewer_os(&headers(&[("user-agent", UA_MAC)])),
+            Some("macos")
+        );
+        assert_eq!(
+            viewer_os(&headers(&[("user-agent", UA_IPHONE)])),
+            Some("other")
+        );
+        assert_eq!(
+            viewer_os(&headers(&[("user-agent", UA_ANDROID)])),
+            Some("other")
+        );
+        assert_eq!(
+            viewer_os(&headers(&[("user-agent", UA_LINUX)])),
+            Some("other")
+        );
+        assert_eq!(viewer_os(&headers(&[("user-agent", "curl/8.10")])), None);
+        assert_eq!(viewer_os(&HeaderMap::new()), None);
+        // Sec-CH-UA-Platform đứng trên User-Agent.
+        assert_eq!(
+            viewer_os(&headers(&[
+                ("sec-ch-ua-platform", "\"macOS\""),
+                ("user-agent", UA_WIN)
+            ])),
+            Some("macos")
+        );
+        assert_eq!(
+            viewer_os(&headers(&[
+                ("sec-ch-ua-platform", "\"Android\""),
+                ("user-agent", UA_ANDROID)
+            ])),
+            Some("other")
+        );
+        assert_eq!(
+            viewer_os(&headers(&[
+                ("sec-ch-ua-platform", "\"\""),
+                ("user-agent", UA_WIN)
+            ])),
+            Some("windows")
+        );
+    }
+
+    fn detail_page(price_coin: u64, owned: bool) -> AppPage {
+        let listing = Listing {
+            id: "so-tay".into(),
+            client_id: "so-tay".into(),
+            name: "Sổ tay".into(),
+            developer: "VietSoft".into(),
+            developer_verified: true,
+            first_party: false,
+            summary: String::new(),
+            category: "productivity".into(),
+            price_vnd: 0,
+            price_coin,
+            has_icon: false,
+            web_url: None,
+            platforms: vec!["windows-x64".into()],
+            latest_version: "1.2.0".into(),
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
+            rating_avg: None,
+            rating_count: 0,
+        };
+        AppPage {
+            i18n: Lang::Vi,
+            card: card(Lang::Vi, &listing),
+            description: String::new(),
+            license: "MIT".into(),
+            policy_uri: String::new(),
+            screenshots: Vec::new(),
+            scopes: Vec::new(),
+            latest: "1.2.0".into(),
+            updated: String::new(),
+            size: String::new(),
+            versions: Vec::new(),
+            reviews: Vec::new(),
+            messages: Vec::new(),
+            signed_in: owned,
+            is_owner: false,
+            price_coin,
+            price_note: String::new(),
+            owned,
+            csrf: String::new(),
+            reasons: Vec::new(),
+            can_message: false,
+            pay_ready: false,
+            shortfall: String::new(),
+        }
+    }
+
+    /// Spec app-catalog "Cài app từ web qua VietLauncher", scenario "Nút mở VietLauncher": trang app có
+    /// liên kết mở VietLauncher và liên kết tải VietLauncher, không có nút tải gói app.
+    #[test]
+    fn store_page_opens_v_launcher_instead_of_downloading() {
+        for (price, owned) in [(0, false), (500, false), (500, true)] {
+            let html = detail_page(price, owned).render().unwrap();
+            assert!(
+                html.contains(r#"id="open-launcher-btn" href="vn.feco.launcher://store/so-tay""#),
+                "{html}"
+            );
+            assert!(html.contains("Mở trong VietLauncher"));
+            assert!(html.contains(r#"href="/download/auto?app=so-tay""#));
+            assert!(html.contains(r#"id="launcher-missing" hidden"#));
+            assert!(!html.contains("/store/so-tay/download"));
+            assert!(!html.contains(r#"id="download""#));
+            assert!(html.contains(r#"id="install""#));
+        }
     }
 
     #[test]

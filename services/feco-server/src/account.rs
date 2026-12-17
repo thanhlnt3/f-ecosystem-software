@@ -656,6 +656,57 @@ pub async fn purge_due(state: &AppState, now: SystemTime) -> Result<usize, Strin
 mod tests {
     use super::*;
 
+    fn row(id: &str, current: bool, device: &str) -> DeviceRow {
+        DeviceRow {
+            id: id.into(),
+            current,
+            device: device.into(),
+            ip: "203.0.113.7".into(),
+            location: "Hà Nội".into(),
+            signed_in_at: "2026-12-16 09:26:08 UTC".into(),
+        }
+    }
+
+    /// Trang thiết bị dựng trong khung khu tài khoản: menu bên đánh dấu mục hiện tại,
+    /// mỗi thiết bị khác có nút đăng xuất, nút "đăng xuất mọi thiết bị khác" ở đầu trang.
+    #[test]
+    fn sessions_page_uses_account_shell() {
+        let page = SessionsPage {
+            i18n: Lang::Vi,
+            rows: vec![
+                row("cur", true, "Chrome · Windows"),
+                row("phone", false, "Safari · iOS"),
+            ],
+            messages: vec![Msg::success(Lang::Vi.t("sessions.revoked"))],
+            csrf: "tok".into(),
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/sessions.html"), &page).unwrap();
+        }
+        assert!(page.contains(r#"href="/sessions" aria-current="page""#));
+        assert!(page.contains(r#"data-session="phone""#));
+        assert!(page.contains(r#"action="/sessions/phone/revoke""#));
+        assert!(!page.contains(r#"action="/sessions/cur/revoke""#));
+        assert!(page.contains(r#"action="/sessions/revoke-others""#));
+        assert!(!page.contains(Lang::Vi.t("sessions.none")));
+
+        let alone = SessionsPage {
+            i18n: Lang::Vi,
+            rows: vec![row("cur", true, "Chrome · Windows")],
+            messages: vec![],
+            csrf: "tok".into(),
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/sessions_alone.html"), &alone).unwrap();
+        }
+        assert!(alone.contains(Lang::Vi.t("sessions.none")));
+        assert!(!alone.contains("/sessions/revoke-others"));
+    }
+
     #[test]
     fn describes_common_user_agents() {
         let chrome_win = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";

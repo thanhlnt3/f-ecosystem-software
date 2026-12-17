@@ -45,6 +45,20 @@ use crate::{
 tokio::task_local! {
     /// Người dùng của yêu cầu hiện tại, ghi khi phiên Kratos được đọc.
     static VIEWER: Cell<Option<Uuid>>;
+    /// Tên và email của người đó (từ traits của phiên Kratos), cho menu Tài khoản ở header.
+    static VIEWER_PROFILE: std::cell::RefCell<Option<(String, String)>>;
+}
+
+/// Ghi tên và email của người dùng hiện tại (gọi từ `KratosClient::whoami`).
+pub fn remember_profile(identity: &serde_json::Value) {
+    let _ = VIEWER_PROFILE.try_with(|p| *p.borrow_mut() = Some(profile_of(identity)));
+}
+
+/// Tên hiển thị và email trong traits của một danh tính Kratos.
+fn profile_of(identity: &serde_json::Value) -> (String, String) {
+    let t = &identity["traits"];
+    let s = |v: &serde_json::Value| v.as_str().unwrap_or_default().trim().to_owned();
+    (s(&t["name"]), s(&t["email"]))
 }
 
 /// Ghi người dùng của yêu cầu hiện tại (gọi từ `KratosClient::whoami`).
@@ -64,11 +78,15 @@ pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: N
         .and_then(|v| v.to_str().ok())
         .filter(|c| c.contains("ory_kratos_session="))
         .map(str::to_owned);
-    let (res, viewer) = VIEWER
-        .scope(Cell::new(None), async move {
-            let res = next.run(req).await;
-            (res, VIEWER.with(Cell::get))
-        })
+    let (res, viewer, profile) = VIEWER_PROFILE
+        .scope(
+            std::cell::RefCell::new(None),
+            VIEWER.scope(Cell::new(None), async move {
+                let res = next.run(req).await;
+                let profile = VIEWER_PROFILE.with(|p| p.borrow().clone());
+                (res, VIEWER.with(Cell::get), profile)
+            }),
+        )
         .await;
     let is_html = res
         .headers()
@@ -80,10 +98,14 @@ pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: N
     }
     // Trang công khai (cửa hàng, tài liệu...) không đọc phiên; hỏi Kratos khi trình duyệt có
     // cookie phiên để header vẫn hiện phần của người đã đăng nhập.
+    let mut profile = profile;
     let viewer = match (viewer, cookie) {
         (Some(s), _) => Some(s),
         (None, Some(c)) => match state.kratos.whoami(Some(&c)).await {
-            Ok(Whoami::Session(s)) => s["identity"]["id"].as_str().and_then(|id| id.parse().ok()),
+            Ok(Whoami::Session(s)) => {
+                profile = Some(profile_of(&s["identity"]));
+                s["identity"]["id"].as_str().and_then(|id| id.parse().ok())
+            }
             _ => None,
         },
         (None, None) => None,
@@ -91,7 +113,9 @@ pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: N
     let Some(subject) = viewer else {
         return res;
     };
+    let profile = profile.unwrap_or_default();
     let n = chat::unread_total(&state.db, subject).await.unwrap_or(0);
+    let notes = crate::notifications::unread_count(&state.db, subject).await;
     let (mut parts, body) = res.into_parts();
     let bytes = match axum::body::to_bytes(body, 16 * 1024 * 1024).await {
         Ok(b) => b,
@@ -100,7 +124,11 @@ pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: N
             return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         }
     };
-    let out = Bytes::from(mark_signed_in(&bytes, n));
+    let out = Bytes::from(fill_account(
+        &notif_badge(&mark_signed_in(&bytes, n), notes),
+        &profile.0,
+        &profile.1,
+    ));
     parts.headers.remove(header::CONTENT_LENGTH);
     Response::from_parts(parts, Body::from(out))
 }
@@ -119,6 +147,50 @@ fn mark_signed_in(page: &[u8], unread: i64) -> Vec<u8> {
     replace_first(&page, MARKER, badge.as_bytes())
 }
 
+/// Chỗ trên chuông thông báo của `base.html`, thay bằng số thông báo chưa đọc.
+const NOTIF_MARKER: &[u8] = b"<!--feco-notif-unread-->";
+
+fn notif_badge(page: &[u8], unread: i64) -> Vec<u8> {
+    if unread <= 0 {
+        return page.to_vec();
+    }
+    let n = if unread > 9 {
+        "9+".to_owned()
+    } else {
+        unread.to_string()
+    };
+    let badge = format!(" <span class=\"badge brand\" id=\"nav-notif-unread\">{n}</span>");
+    replace_first(page, NOTIF_MARKER, badge.as_bytes())
+}
+
+/// Chỗ trong menu Tài khoản của `base.html`: chữ cái đầu, tên và email người dùng.
+const ACCT_INITIAL: &[u8] = b"<!--feco-acct-initial-->";
+const ACCT_NAME: &[u8] = b"<!--feco-acct-name-->";
+const ACCT_EMAIL: &[u8] = b"<!--feco-acct-email-->";
+
+/// Điền tên, email (đã thoát HTML) và chữ cái đầu vào menu Tài khoản. Chưa đặt tên thì dùng
+/// email làm tên.
+fn fill_account(page: &[u8], name: &str, email: &str) -> Vec<u8> {
+    let shown = if name.is_empty() { email } else { name };
+    let initial: String = shown
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .map(|c| c.to_uppercase().collect())
+        .unwrap_or_default();
+    let esc = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&#39;")
+    };
+    // Chữ cái đầu có ở hai chỗ: nút trên header và đầu menu.
+    let page = replace_first(page, ACCT_INITIAL, esc(&initial).as_bytes());
+    let page = replace_first(&page, ACCT_INITIAL, esc(&initial).as_bytes());
+    let page = replace_first(&page, ACCT_NAME, esc(shown).as_bytes());
+    replace_first(&page, ACCT_EMAIL, esc(email).as_bytes())
+}
+
 fn replace_first(page: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
     match page.windows(from.len()).position(|w| w == from) {
         Some(i) => [&page[..i], to, &page[i + from.len()..]].concat(),
@@ -128,6 +200,41 @@ fn replace_first(page: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
 
 #[cfg(test)]
 mod nav_tests {
+    /// Chuông: số thông báo chưa đọc, tối đa hiện "9+"; không có thì không gắn số.
+    #[test]
+    fn bell_shows_unread_count() {
+        let page = b"<summary>chuong<!--feco-notif-unread--></summary>";
+        let out = |n| String::from_utf8(super::notif_badge(page, n)).unwrap();
+        assert!(out(3).contains(r#"id="nav-notif-unread">3</span>"#));
+        assert!(out(12).contains(">9+</span>"));
+        assert!(!out(0).contains("nav-notif-unread"));
+    }
+
+    /// Menu Tài khoản: tên, email và chữ cái đầu được điền và thoát HTML; chưa có tên thì dùng email.
+    #[test]
+    fn account_menu_shows_escaped_name_and_email() {
+        let page = b"<i><!--feco-acct-initial--></i><b><!--feco-acct-name--></b><s><!--feco-acct-email--></s>";
+        // Cả hai chỗ chữ cái đầu (nút header và đầu menu) đều được điền.
+        let two = String::from_utf8(super::fill_account(
+            b"<i><!--feco-acct-initial--></i><u><!--feco-acct-initial--></u>",
+            "Dat",
+            "d@x.vn",
+        ))
+        .unwrap();
+        assert_eq!(two, "<i>D</i><u>D</u>");
+        let out =
+            String::from_utf8(super::fill_account(page, "<Lan> & co", "lan@example.com")).unwrap();
+        assert_eq!(
+            out,
+            "<i>&lt;</i><b>&lt;Lan&gt; &amp; co</b><s>lan@example.com</s>"
+                .replace("&lt;</i>", "L</i>")
+        );
+        let out = String::from_utf8(super::fill_account(page, "", "an@example.com")).unwrap();
+        assert_eq!(out, "<i>A</i><b>an@example.com</b><s>an@example.com</s>");
+        let out = String::from_utf8(super::fill_account(page, "đức", "d@x.vn")).unwrap();
+        assert!(out.starts_with("<i>Đ</i>"), "{out}");
+    }
+
     use super::mark_signed_in;
 
     #[test]
@@ -1071,6 +1178,50 @@ pub async fn admin_handled(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Danh sách hội thoại: tab lọc, mỗi hội thoại một dòng có avatar và số tin chưa đọc;
+    /// `#chat-list` luôn có mặt (chat.js dựa vào nó), kể cả khi trống.
+    #[test]
+    fn list_page_layout() {
+        let item = |id: &str, kind: &str, peer: &str, unread| ItemView {
+            id: id.into(),
+            kind: kind.into(),
+            peer: peer.into(),
+            title: "VietCalendar".into(),
+            preview: "Bản 1.2 đã sửa lỗi đồng bộ lịch, bạn thử giúp mình nhé.".into(),
+            at: "16/12 09:26".into(),
+            unread,
+            blocked: false,
+        };
+        let page = ListPage {
+            i18n: Lang::Vi,
+            messages: vec![],
+            kind: String::new(),
+            items: vec![
+                item("1", "direct", "Minh Anh", 2),
+                item("2", "project", "acme", 0),
+            ],
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/messages.html"), &page).unwrap();
+        }
+        assert!(page.contains(r#"href="/messages" aria-current="page""#));
+        assert!(page.contains(r#"class="conversation is-unread""#));
+        let empty = ListPage {
+            i18n: Lang::Vi,
+            messages: vec![],
+            kind: "direct".into(),
+            items: vec![],
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/messages_empty.html"), &empty).unwrap();
+        }
+        assert!(empty.contains(r#"id="chat-list""#) && empty.contains(r#"id="no-conversations""#));
+    }
 
     /// Mọi khóa i18n dùng trong mã và mẫu trang của chat có đủ bốn thứ tiếng.
     #[test]

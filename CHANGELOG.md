@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+Gộp PR #8 "Giao diện VietSoft, ra mắt phần mềm sắp ra mắt, trang tải VietLauncher từ TUF" (chủ dự án yêu cầu sửa rồi gộp ngày 17/12/2026): gộp `main` (PR #6); test E2E theo bố cục mới (trang `/` là trang chào, hồ sơ, trạng thái xác minh và liên kết "AI cho app" ở `/account`; biểu tượng trang so với `assets/logos/vietsoft.svg`); tách yêu cầu quá dài của OpenSpec `landing-bronze-chapters` (53/53 hợp lệ).
+
 Sửa "Ứng dụng nổi bật" trên trang chủ web (chủ dự án yêu cầu ngày 17/12/2026): phần này (thêm từ PR #6) chưa lọc app bị ẩn nên vẫn hiện BinhAI Office, Mentor, Local AI, Ministral 3 8B và Qwen 3.5 4B. Nay nó và lưới "Sắp ra mắt" của trang chủ bỏ app bị ẩn như V-Store, và app ẩn không chiếm chỗ trong 8 app nổi bật.
 
 Gộp PR #6, nhánh dev từ Azure DevOps (chủ dự án yêu cầu sửa cho an toàn rồi gộp ngày 17/12/2026): migration mới của nhánh dev đổi số thành `0028_upcoming_apps`, `0029_upcoming_screenshots`, `0030_tuf_jobs`, `0031_repo_links` để giữ nguyên 0023–0027 của `main`; `tuf_queue.rs` không dùng `fetch_update` đã ngừng dùng; tách các yêu cầu OpenSpec quá dài; `f-dev` đóng gói Linux trên Windows giữ quyền chạy; `storage-migrate files` chuyển cả tệp cũ có đường dẫn Windows. CSDL đã chạy số migration cũ của nhánh dev cần sửa trước khi nâng (QUESTIONS.md 212).

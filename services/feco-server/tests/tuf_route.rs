@@ -442,3 +442,109 @@ async fn migrate_to_blob() {
     assert!(meta.sha256.is_some());
     assert!(meta.cache_control.unwrap().contains("immutable"));
 }
+
+/// Phát hành thêm một bản VietLauncher vào kho đã dựng.
+async fn publish_launcher(
+    repo: &Repo,
+    dir: &Path,
+    k: &Keys,
+    version: &str,
+    content: &[u8],
+) -> String {
+    let signers: Vec<_> = k.paths.iter().map(keys::source).collect();
+    let name = format!("vietlauncher-{version}-windows-x64.zip");
+    let file = dir.join(&name);
+    std::fs::write(&file, content).unwrap();
+    let change = Change::Publish {
+        file,
+        name: name.clone(),
+        meta: TargetMeta {
+            app: "feco-launcher".into(),
+            version: version.into(),
+            platform: "windows-x64".into(),
+            ..Default::default()
+        },
+        length: None,
+        sha256: None,
+        source: None,
+    };
+    let out = repo
+        .apply(
+            &[vec![change]],
+            &signers,
+            Expiry::default(),
+            jiff::Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(out, vec![Outcome::Applied]);
+    name
+}
+
+/// Scenario "Bản mới nhất trong kho phân phối" (thay đổi launcher-open-from-web, QUESTIONS 222):
+/// `/download/windows` tải bản VietLauncher mới nhất trong kho TUF của máy chủ, không cần cấu
+/// hình địa chỉ; phát hành bản mới thì trang tải đổi theo ngay; nền tảng chưa có bản
+/// thì chuyển về `/download`.
+#[tokio::test]
+async fn download_page_serves_the_latest_launcher_from_the_repo() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let k = keys(dir).await;
+    let repo = Repo::open(dir.join("tuf"));
+    publish(&repo, dir, &k).await;
+    publish_launcher(&repo, dir, &k, "0.0.9", b"VietLauncher 0.0.9").await;
+    let mut vars = base_vars(dir, &k);
+    vars.insert(
+        "FECO_TUF_REPO".into(),
+        dir.join("tuf").to_string_lossy().into_owned(),
+    );
+    let state = Arc::new(AppState::from_config(&Config::from_vars(&vars).unwrap()).unwrap());
+
+    let file_url = |name: &str, content: &[u8]| {
+        format!(
+            "/tuf/targets/{}.{name}",
+            feco_tuf::feco_storage::sha256_hex(content)
+        )
+    };
+    let started = |body: &[u8]| String::from_utf8(body.to_vec()).unwrap();
+
+    let (status, _, body) = call(&state, "GET", "/download/windows", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let url = file_url("vietlauncher-0.0.9-windows-x64.zip", b"VietLauncher 0.0.9");
+    assert!(
+        started(&body).contains(&format!(r#"content="1;url={url}""#)),
+        "{}",
+        started(&body)
+    );
+    let (status, h, file) = call(&state, "GET", &url, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(file, b"VietLauncher 0.0.9");
+    // Trình duyệt lưu tệp bằng tên gốc, không kèm mã băm.
+    assert_eq!(
+        h[header::CONTENT_DISPOSITION],
+        "attachment; filename=\"vietlauncher-0.0.9-windows-x64.zip\""
+    );
+    let (_, h, _) = call(&state, "GET", "/tuf/metadata/timestamp.json", None).await;
+    assert!(h.get(header::CONTENT_DISPOSITION).is_none());
+
+    // Bản mới (0.0.10 mới hơn 0.0.9 theo semver) có trên trang tải ngay sau khi ký.
+    publish_launcher(&repo, dir, &k, "0.0.10", b"VietLauncher 0.0.10").await;
+    let (_, _, body) = call(&state, "GET", "/download/windows", None).await;
+    let url = file_url(
+        "vietlauncher-0.0.10-windows-x64.zip",
+        b"VietLauncher 0.0.10",
+    );
+    assert!(started(&body).contains(&format!(r#"content="1;url={url}""#)));
+
+    // Chọn đúng nền tảng trong danh sách bản (`/download/{nền tảng}`).
+    let (status, _, body) = call(&state, "GET", "/download/windows-x64", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(started(&body).contains(&format!(r#"content="1;url={url}""#)));
+    let (status, _, _) = call(&state, "GET", "/download/macos-x64", None).await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+
+    // Chưa có bản Linux: về trang chọn.
+    let (status, h, _) = call(&state, "GET", "/download/linux", None).await;
+    assert_eq!(status, StatusCode::SEE_OTHER);
+    assert_eq!(h[header::LOCATION], "/download");
+}

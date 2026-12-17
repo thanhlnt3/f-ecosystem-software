@@ -19,6 +19,7 @@ pub mod broker;
 pub mod catalog;
 pub mod chat;
 pub mod config;
+pub mod deeplink;
 pub mod events;
 pub mod i18n;
 mod i18n_ja;
@@ -30,6 +31,7 @@ pub mod local_ai;
 pub mod paths;
 pub mod prefs;
 pub mod selfupdate;
+pub mod shots;
 pub mod state;
 pub mod style;
 

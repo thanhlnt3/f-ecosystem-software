@@ -1285,6 +1285,7 @@ pub async fn revoke(
             &crate::tuf_queue::Payload {
                 changes,
                 release: None,
+                launch: None,
             },
             &format!("admin:{admin}"),
         )

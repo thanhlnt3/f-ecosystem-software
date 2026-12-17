@@ -23,6 +23,7 @@ pub mod csrf;
 pub mod dev_web;
 pub mod developer;
 pub mod dns;
+pub mod download_web;
 pub mod entitlements;
 pub mod errors;
 pub mod export;
@@ -122,6 +123,8 @@ pub struct AppState {
     pub launcher_client_id: Option<String>,
     /// Client ID của VietLauncher di động (`feco_config::AuthConfig::mobile_client_id`).
     pub mobile_client_id: Option<String>,
+    /// Danh sách gói VietLauncher đọc từ kho TUF, giữ theo ETag của `timestamp.json`.
+    pub launcher_latest: download_web::LatestCache,
     pub pairwise: Pairwise,
     /// HTTP client gửi webhook cho app con.
     pub http: reqwest::Client,
@@ -280,6 +283,7 @@ impl AppState {
             hydra_public: a.hydra_public_url.clone(),
             launcher_client_id: a.launcher_client_id.clone(),
             mobile_client_id: a.mobile_client_id.clone(),
+            launcher_latest: Default::default(),
             pairwise: Pairwise::new(a.pairwise_secret.expose()),
             http: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
@@ -363,6 +367,7 @@ pub fn router(state: Arc<AppState>) -> Router {
     let mut r = Router::new()
         .route("/healthz", get(healthz))
         .route("/", get(auth::home))
+        .route("/account", get(auth::account))
         .route("/logout", get(auth::logout))
         .route("/auth/after-login", get(auth::after_login))
         .route("/oauth2/token", post(token_proxy::token))
@@ -521,6 +526,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(admin::decide_role_request),
         )
         .route("/notifications", get(notifications::center))
+        .route("/notifications/panel", get(notifications::panel))
         .route(
             "/notifications/settings",
             post(notifications::save_settings),
@@ -558,6 +564,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/wallet/purchases", post(wallet_web::api_purchase))
         .route("/store/{id}/buy", post(wallet_web::buy))
         .route("/store/{id}/icon.png", get(store_web::icon))
+        .route("/download", get(download_web::show))
+        .route("/download/{os}", get(download_web::start))
         .route("/library", get(store_web::library))
         .route(
             "/library/devices/{device}/revoke",
@@ -565,6 +573,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/store/{id}/pay", post(store_web::pay_app))
         .route("/favicon.svg", get(ui_prefs::favicon))
+        .route("/images/trong-dong.webp", get(ui_prefs::drum_image))
+        .route("/images/vietlauncher.svg", get(ui_prefs::launcher_logo))
+        .route("/images/vietbuilder.svg", get(ui_prefs::builder_logo))
+        .route("/landing.js", get(ui_prefs::landing_js))
         // Kho TUF cho VietLauncher (blob-storage-for-distribution, design B4); `get` nhận cả HEAD.
         .route("/tuf/{*path}", get(tuf_files::serve))
         .route("/admin/tuf-jobs", get(tuf_web::page))
@@ -710,6 +722,7 @@ mod tests {
             hydra_public: url("http://127.0.0.1:9/"),
             launcher_client_id: Some("launcher".into()),
             mobile_client_id: None,
+            launcher_latest: Default::default(),
             pairwise: Pairwise::new("test-only-pairwise-secret-0123456789"),
             http: reqwest::Client::new(),
             data_key: crypto::DataKey::from_bytes(&[9u8; 32]).unwrap(),

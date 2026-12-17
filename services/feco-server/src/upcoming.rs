@@ -94,15 +94,6 @@ impl Product {
     pub fn feature_count(&self) -> usize {
         self.groups.iter().map(|g| g.items.len()).sum()
     }
-
-    /// Tên các nhóm tính năng (bỏ nhóm không tên), cho thẻ ở trang danh sách.
-    pub fn group_names(&self) -> Vec<&str> {
-        self.groups
-            .iter()
-            .map(|g| g.name.as_str())
-            .filter(|n| !n.is_empty())
-            .collect()
-    }
 }
 
 /// Logo PNG 128 px vẽ lại từ [`logo_svg`] (assets/logos/README.md), cho VietLauncher: launcher chỉ
@@ -431,7 +422,36 @@ pub async fn upsert(
     }
     tx.commit().await?;
     cache.clear();
+    refresh_any(db).await;
     Ok(())
+}
+
+/// Còn phần mềm sắp ra mắt nào không, để header ẩn mục "Sắp ra mắt" khi trống (thay đổi
+/// launch-upcoming-app). Mặc định `true`: chưa đọc được danh mục thì vẫn hiện mục này.
+static ANY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Header có mục "Sắp ra mắt" không (đọc trong `base.html`).
+pub fn any() -> bool {
+    ANY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Đặt cờ của [`any`] (máy chủ và test).
+pub fn set_any(value: bool) {
+    ANY.store(value, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Đọc lại cờ của [`any`] từ CSDL. Gọi khi khởi động, mỗi phút (thay đổi từ `veco-catalog` ở tiến
+/// trình khác), sau khi nạp và sau khi ra mắt. Lỗi CSDL thì giữ giá trị cũ.
+pub async fn refresh_any(db: &Db) {
+    match sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM catalog_apps WHERE status = 'upcoming')",
+    )
+    .fetch_one(db)
+    .await
+    {
+        Ok(value) => set_any(value),
+        Err(e) => tracing::warn!(error = %e, "không đọc được phần mềm sắp ra mắt cho header"),
+    }
 }
 
 /// Các phần mềm sắp ra mắt, theo thứ tự ưu tiên.
@@ -536,7 +556,9 @@ pub async fn visible(state: &AppState) -> Vec<Product> {
     all
 }
 
-/// GET /upcoming/{slug}/shots/{n} (công khai): một ảnh chụp màn hình.
+/// GET /upcoming/{slug}/shots/{n} (công khai): một ảnh chụp màn hình. Phục vụ cả app đã ra mắt:
+/// trang Store của nó dùng các địa chỉ này khi `app.json` không khai báo ảnh
+/// (`catalog::launch_in`, thay đổi launch-upcoming-app), nên không bỏ route khi còn app dùng.
 pub async fn shot(
     State(state): State<Arc<AppState>>,
     Path((slug, n)): Path<(String, String)>,
@@ -547,7 +569,7 @@ pub async fn shot(
     let row: Result<Option<(String, Vec<u8>)>, _> = sqlx::query_as(
         "SELECT s.mime, s.bytes FROM catalog_upcoming_shots s
          JOIN catalog_apps a ON a.id = s.app_id
-         WHERE s.app_id = $1 AND s.position = $2 AND a.status = 'upcoming'",
+         WHERE s.app_id = $1 AND s.position = $2 AND a.status IN ('upcoming', 'listed')",
     )
     .bind(&slug)
     .bind(position)
@@ -582,6 +604,27 @@ pub fn api_entry(base: &url::Url, p: &Product) -> serde_json::Value {
         "tint": if valid_tint(&p.tint) { p.tint.as_str() } else { "#475569" },
         "url": base.join(&format!("upcoming/{}", p.slug)).map(|u| u.to_string()).ok(),
         "icon": logo_png(&p.slug).map(|b| base64::engine::general_purpose::STANDARD.encode(b)),
+        // Trang giới thiệu trong VietLauncher: đoạn giới thiệu, tính năng và ảnh chụp màn hình
+        // (ảnh phục vụ từ chính máy chủ, như trang web).
+        "intro": p.intro,
+        "features": p
+            .groups
+            .iter()
+            .flat_map(|g| {
+                g.items.iter().map(|f| {
+                    serde_json::json!({ "group": g.name, "title": f.title, "desc": f.desc })
+                })
+            })
+            .collect::<Vec<_>>(),
+        "shots": p
+            .shots
+            .iter()
+            .filter_map(|s| {
+                base.join(&format!("upcoming/{}/shots/{}", p.slug, s.position))
+                    .map(|u| u.to_string())
+                    .ok()
+            })
+            .collect::<Vec<_>>(),
     })
 }
 
@@ -619,7 +662,12 @@ struct UpcomingPage {
 #[template(path = "upcoming_index.html")]
 struct UpcomingIndex {
     i18n: Lang,
+    /// App đầu tiên (theo thứ tự ưu tiên) có ảnh chụp màn hình: khung nổi bật ở đầu trang.
+    spotlight: Option<Product>,
+    /// Các app còn lại, giữ thứ tự ưu tiên.
     products: Vec<Product>,
+    total: usize,
+    features: usize,
 }
 
 /// GET /upcoming (công khai): mọi phần mềm sắp ra mắt, theo thứ tự ưu tiên.
@@ -633,10 +681,19 @@ pub async fn index(State(state): State<Arc<AppState>>, lang: Lang) -> Response {
     }
 }
 
-fn render_index(lang: Lang, products: Vec<Product>) -> Response {
+fn render_index(lang: Lang, mut products: Vec<Product>) -> Response {
+    let total = products.len();
+    let features = products.iter().map(Product::feature_count).sum();
+    let spotlight = products
+        .iter()
+        .position(|p| !p.shots.is_empty())
+        .map(|i| products.remove(i));
     match (UpcomingIndex {
         i18n: lang,
+        spotlight,
         products,
+        total,
+        features,
     })
     .render()
     {
@@ -648,7 +705,8 @@ fn render_index(lang: Lang, products: Vec<Product>) -> Response {
     }
 }
 
-/// GET /upcoming/{slug} (công khai)
+/// GET /upcoming/{slug} (công khai). Phần mềm đã ra mắt thì chuyển hướng `308` tới trang Store của
+/// nó, để liên kết đã chia sẻ vẫn dùng được (thay đổi launch-upcoming-app, design D5).
 pub async fn show(
     State(state): State<Arc<AppState>>,
     Path(slug): Path<String>,
@@ -661,7 +719,27 @@ pub async fn show(
             return (StatusCode::SERVICE_UNAVAILABLE, lang.t("error.unavailable")).into_response();
         }
     };
+    if !all.iter().any(|p| p.slug == slug) {
+        if let Some(to) = launched(&state.db, &slug).await {
+            return axum::response::Redirect::permanent(&to).into_response();
+        }
+    }
     render(lang, &slug, all)
+}
+
+/// Trang Store của `slug` nếu app đó đang hiện trong Store. Mã sai dạng thì không truy vấn.
+async fn launched(db: &Db, slug: &str) -> Option<String> {
+    if !feco_manifest::valid_app_id(slug) || slug.contains("..") {
+        return None;
+    }
+    match catalog::detail(db, slug).await {
+        Ok(Some(_)) => Some(format!("/store/{slug}")),
+        Ok(None) => None,
+        Err(e) => {
+            tracing::warn!(error = %e, "không đọc được app cho chuyển hướng /upcoming");
+            None
+        }
+    }
 }
 
 fn render(lang: Lang, slug: &str, all: Vec<Product>) -> Response {
@@ -725,6 +803,26 @@ mod tests {
         assert!(png.starts_with(&[0x89, b'P', b'N', b'G']));
         assert_eq!(sniff_image(&png).map(|(_, w, h)| (w, h)), Some((128, 128)));
         // Chưa có logo thiết kế: không có icon (launcher vẽ ô chữ cái), màu sai thì dùng màu mặc định.
+        // Trang giới thiệu trong launcher: giới thiệu, tính năng, địa chỉ ảnh trên chính máy chủ.
+        assert_eq!(v["intro"][0], "Duyệt web nhanh, chặn quảng cáo.");
+        assert!(v["features"].as_array().is_some_and(|f| !f.is_empty()));
+        assert!(v["features"][0]["title"]
+            .as_str()
+            .is_some_and(|t| !t.is_empty()));
+        assert!(v["features"][0]["group"].is_string());
+        assert!(v["features"][0]["desc"].is_string());
+        assert_eq!(v["shots"], serde_json::json!([]));
+        let mut shot = product("vietbrowser", "VietBrowser", BROWSER);
+        shot.shots = vec![Shot {
+            position: 0,
+            width: 1280,
+            height: 800,
+            alt: String::new(),
+        }];
+        assert_eq!(
+            api_entry(&base, &shot)["shots"],
+            serde_json::json!(["https://store.example/upcoming/vietbrowser/shots/0"])
+        );
         let mut other = product("vietchat", "VietChat", BROWSER);
         other.tint = "red".into();
         let v = api_entry(&base, &other);
@@ -856,11 +954,44 @@ mod tests {
             .expect("có VietBrowser");
         assert!(pdf < browser, "giữ thứ tự ưu tiên");
         assert!(html.contains("<b>3</b> tính năng dự kiến"));
-        assert!(html.contains("<li>Riêng tư và bảo mật</li><li>Tích hợp Store</li>"));
+        assert!(html.contains("<b>3</b> tính năng dự kiến"));
+        // Không app nào có ảnh: không có khung nổi bật, lưới có đủ app.
+        assert!(!html.contains(r#"<article class="upx-spot""#));
         assert!(html.contains("Duyệt web nhanh, chặn quảng cáo."));
 
         let empty = body(render_index(Lang::Vi, Vec::new())).await;
         assert!(empty.contains("Chưa có phần mềm nào sắp ra mắt."));
+    }
+
+    /// App đầu tiên có ảnh chụp màn hình lên khung nổi bật (ảnh vị trí 0) và không lặp lại trong
+    /// lưới; các app khác giữ thứ tự ưu tiên.
+    #[tokio::test]
+    async fn index_spotlights_the_first_app_with_screenshots() {
+        let mut browser = product("vietbrowser", "VietBrowser", BROWSER);
+        browser.shots = vec![Shot {
+            position: 0,
+            width: 1280,
+            height: 800,
+            alt: String::new(),
+        }];
+        let all = vec![
+            product("vietpdf", "VietPDF", "Đọc PDF.\n- Xem, ghi chú PDF\n"),
+            browser,
+            product("vietmail", "VietMail", "Thư.\n- Hộp thư\n"),
+        ];
+        let html = body(render_index(Lang::Vi, all)).await;
+        assert!(
+            html.contains(r#"<img src="/upcoming/vietbrowser/shots/0" width="1280" height="800""#)
+        );
+        assert_eq!(
+            html.matches("href=\"/upcoming/vietbrowser\"").count(),
+            2,
+            "nút và ảnh, không có thẻ trong lưới"
+        );
+        let pdf = html.find("href=\"/upcoming/vietpdf\"").unwrap();
+        let mail = html.find("href=\"/upcoming/vietmail\"").unwrap();
+        assert!(pdf < mail);
+        assert!(html.contains("Các phần mềm sắp ra mắt khác"));
     }
 
     fn png(w: u32, h: u32) -> Vec<u8> {

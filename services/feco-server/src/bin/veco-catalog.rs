@@ -75,6 +75,9 @@ Kho phân phối (TUF; mọi lần ghi đi qua hàng đợi ký, xem /admin/tuf-
   veco-catalog tuf-enqueue maintain
                                                   thêm yêu cầu, in mã, chờ (mặc định 600 giây,
                                                   --wait SỐ-GIÂY) và in done hoặc lỗi
+                                                  publish --launch app.json: khi ký xong, ghi app
+                                                  (định dạng add-app) và phiên bản vào danh mục;
+                                                  phần mềm sắp ra mắt chuyển sang đã phát hành
   veco-catalog tuf-offline init|rotate <cờ của veco-tuf>   chạy veco-tuf khi giữ khóa của hàng đợi
                                                   (chờ lượt ký đang chạy xong; bộ xử lý bỏ lượt)
 
@@ -148,6 +151,7 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
             .cloned()
             .ok_or_else(|| format!("thiếu --{name}\n\n{USAGE}"))
     };
+    let mut launch = None;
     let (kind, changes) = match sub {
         "publish" => {
             let file = std::path::absolute(need("file")?).map_err(|e| e.to_string())?;
@@ -166,11 +170,27 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
                 ),
                 None => None,
             };
+            let name = need("name")?;
+            // `--launch app.json`: ra mắt phần mềm sắp ra mắt khi gói ký xong (launch-upcoming-app).
+            if let Some(path) = f.get("launch") {
+                let app = catalog::read_app_json(std::path::Path::new(path))?;
+                catalog::check_launch(&state.db, &meta.app, &app).await?;
+                launch = Some(tuf_queue::LaunchHook {
+                    app,
+                    version: meta.version.clone(),
+                    platform: meta.platform.clone(),
+                    size_bytes: std::fs::metadata(&file)
+                        .map_err(|e| format!("{}: {e}", file.display()))?
+                        .len(),
+                    tuf_target: name.clone(),
+                    changelog: f.get("release-notes").cloned().unwrap_or_default(),
+                });
+            }
             (
                 tuf_queue::PUBLISH,
                 vec![feco_tuf::Change::Publish {
                     file,
-                    name: need("name")?,
+                    name,
                     meta,
                     length,
                     sha256,
@@ -207,6 +227,7 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
     let payload = tuf_queue::Payload {
         changes,
         release: None,
+        launch,
     };
     let id = tuf_queue::enqueue(&state.db, kind, &payload, &format!("cli:{reviewer}"))
         .await
@@ -274,31 +295,7 @@ async fn run(args: Vec<String>) -> Result<(), String> {
     let reviewer = std::env::var("FECO_REVIEWER").unwrap_or_else(|_| "admin".into());
     match command.as_str() {
         "add-app" => {
-            let path = std::path::PathBuf::from(arg(&args, 1)?);
-            let json = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-            let mut value: serde_json::Value =
-                serde_json::from_str(&json).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
-            // "icon_file": đường dẫn tới logo PNG (tương đối với app.json), đổi thành base64.
-            if let Some(file) = value["icon_file"].as_str().map(str::to_owned) {
-                let file = path
-                    .parent()
-                    .unwrap_or(std::path::Path::new("."))
-                    .join(file);
-                let bytes = std::fs::read(&file)
-                    .map_err(|e| format!("không đọc được logo {}: {e}", file.display()))?;
-                value["icon"] = feco_tuf::repo::icon_from_png(&bytes)
-                    .map_err(|e| e.to_string())?
-                    .into();
-            }
-            let input: catalog::AppInput =
-                serde_json::from_value(value).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
-            if let Some(url) = &input.web_url {
-                if !feco_tuf::repo::valid_web_url(url) {
-                    return Err(format!(
-                        "web_url không hợp lệ: {url} (cần https://, hoặc http://localhost, http://127.0.0.1)"
-                    ));
-                }
-            }
+            let input = catalog::read_app_json(std::path::Path::new(arg(&args, 1)?))?;
             catalog::upsert_app(&state.db, &state.catalog, &input)
                 .await
                 .map_err(e)?;

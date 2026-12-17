@@ -1,6 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VietSoft">
-  <!-- A · "Verified V", check-mark proportions: short left stroke about half the long one. Flat, no shadow. -->
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="#4F46E5"/>
-  <path d="M28.4 47 46.8 15.9" fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round"/>
-  <path d="M17.4 32.8 28.4 47" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 240 240" width="240" height="240" role="img" aria-label="Logo chữ V">
+  <title>Logo chữ V</title>
+  <defs>
+    <linearGradient id="v-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#123563"/>
+      <stop offset="0.5" stop-color="#0D284C"/>
+      <stop offset="1" stop-color="#091B36"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#v-bg)"/>
+  <!-- nét trái màu xanh dương -->
+  <path fill="#1E88E5" d="M60 54h30l42.9 147h-31z"/>
+  <!-- nét phải dưới màu xanh lá, giáp mép phải nét xanh dương -->
+  <path fill="#2FB34B" d="M142 115h30l-38.5 86-12.3-40z"/>
+  <!-- nét phải trên màu cam -->
+  <path fill="#F37021" d="M170 54h30.5l-24 54.5H145z"/>
+  <!-- mũi tên -->
+  <path fill="#F37021" d="M225.5 32.5 209 37.5l12.5 11z"/>
 </svg>
