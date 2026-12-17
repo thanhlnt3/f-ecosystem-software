@@ -546,9 +546,9 @@ async fn registration_verification_login_and_throttling() {
     assert_eq!(message(&duplicate), message(&registered));
     wait_mail(&email, "Có người thử đăng ký").await;
 
-    // --- Đăng nhập khi chưa xác minh: được, nhưng trang chủ báo chưa xác minh.
+    // --- Đăng nhập khi chưa xác minh: được, nhưng trang tài khoản báo chưa xác minh.
     let form = parse_form(&get(&lan, "/login").await);
-    let home = submit(
+    submit(
         &lan,
         &form,
         &[
@@ -558,6 +558,8 @@ async fn registration_verification_login_and_throttling() {
         ],
     )
     .await;
+    // Trang chủ là trang chào; hồ sơ và trạng thái xác minh ở /account.
+    let home = get(&lan, "/account").await;
     assert!(
         home.contains(&email) && home.contains("Email chưa xác minh"),
         "{home}"
@@ -636,6 +638,8 @@ async fn registration_verification_login_and_throttling() {
         ],
     )
     .await;
+    assert!(!home.contains("không phải robot"), "{home}");
+    let home = get(&bot, "/account").await;
     assert!(home.contains("Xin chào") && home.contains(&email), "{home}");
 }
 
@@ -808,6 +812,8 @@ async fn totp_recovery_codes_and_second_factor_login() {
         &[("totp_code", &totp_now(&secret)), ("method", "totp")],
     )
     .await;
+    assert!(!home.contains("Xác thực hai lớp"), "{home}");
+    let home = get(&other, "/account").await;
     assert!(home.contains(&email) && home.contains("Xin chào"), "{home}");
 
     // Trình duyệt khác: dùng mã khôi phục thay cho TOTP.
@@ -7631,7 +7637,7 @@ async fn profile_page_and_french() {
         "{page}"
     );
     assert!(page.contains(r#"href="/lang/fr""#));
-    let page = get(&user, "/lang/fr?next=/").await;
+    let page = get(&user, "/lang/fr?next=/account").await;
     assert!(page.contains("Modifier le profil"), "{page}");
     let _ = get(&user, "/lang/vi").await;
 }
@@ -9047,14 +9053,13 @@ async fn app_logos_and_web_library() {
             .as_u16(),
         404
     );
-    // Biểu tượng trang là logo VietSoft, như logo trên header.
+    // Biểu tượng trang là logo VietSoft (assets/logos/vietsoft.svg), như logo trên header.
     let fav = reqwest::get(format!("{BASE}/favicon.svg")).await.unwrap();
     assert_eq!(fav.headers()["content-type"], "image/svg+xml");
-    assert!(fav
-        .text()
-        .await
-        .unwrap()
-        .contains("aria-label=\"VietSoft\""));
+    assert_eq!(
+        fav.text().await.unwrap(),
+        include_str!("../../../assets/logos/vietsoft.svg")
+    );
     assert!(page.contains(r#"href="/favicon.svg?v="#));
 
     // Scenario "Ứng dụng của tôi trên web": cài 1.0.0 qua launcher, có bản 1.1.0 → báo bản mới.
@@ -12346,7 +12351,7 @@ async fn local_ai_api_end_to_end() {
         .await
         .unwrap();
     assert_eq!(res.status(), 404);
-    let home = get(&user, &format!("{hidden_base}/")).await;
+    let home = get(&user, &format!("{hidden_base}/account")).await;
     assert!(home.contains("/account/export"), "{home}");
     assert!(
         !home.contains("/account/ai") && !home.contains("localai-->"),
@@ -12383,12 +12388,12 @@ async fn local_ai_api_end_to_end() {
         .as_array()
         .unwrap()
         .contains(&Value::from("veco-local-ai-*")));
-    // Máy chủ chính (Local AI bật): lựa chọn đã lưu vẫn là "local", Trang chủ có liên kết.
+    // Máy chủ chính (Local AI bật): lựa chọn đã lưu vẫn là "local", trang tài khoản có liên kết.
     assert_eq!(
         pref(ai_token.clone()).await.json::<Value>().await.unwrap()["mode"],
         "local"
     );
-    assert!(get(&user, &format!("{ai_base}/"))
+    assert!(get(&user, &format!("{ai_base}/account"))
         .await
         .contains("/account/ai"));
     let page = user
