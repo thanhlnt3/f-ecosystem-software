@@ -6,7 +6,7 @@ VietMeet là ứng dụng họp trực tuyến cho hệ sinh thái VietSoft/V-Ec
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop (`apps/desktop`), máy chủ `apps/api-rs` | https://github.com/Qaci-Vietsoft/VietMeet | `main` | `208717c84a373f4c13f581bb2c6d79c737f46cd2` |
+| App desktop (`apps/desktop`), máy chủ `apps/api-rs` | https://github.com/Qaci-Vietsoft/VietMeet | `main` | `47cdc5c566686c38f4c3faeb840110c03365a4ca` |
 
 Chưa đăng nhập bằng V-Eco: chỉ đọc `FECO_APP_DATA_DIR`. Cần máy chủ riêng (`apps/api-rs` + PostgreSQL + LiveKit SFU); không có máy chủ thì chỉ chạy được chế độ giao diện `VIETMEET_FAKE=1`.
 

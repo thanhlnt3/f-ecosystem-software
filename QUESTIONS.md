@@ -797,3 +797,32 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 196. **Ghi công thư viện trong gói VietMail.** ZIP phát hành VietMail v0.1.0 chỉ có ba tệp chạy và giấy phép
      phông OFL, không có danh sách giấy phép của các crate Rust liên kết tĩnh (MIT, Apache-2.0...). Có đề nghị nhóm
      VietMail đưa `THIRD_PARTY_NOTICES` vào ZIP từ bản sau không?
+
+## Cập nhật app con và PR #6 (17/12/2026)
+
+Đánh số từ 212: PR #6 (gộp nhánh dev của Azure DevOps) đã dùng số 197–211 cho các câu hỏi của Azure.
+
+212. **PR #6 chưa gộp.** PR #6 "Gộp nhánh dev từ Azure DevOps vào main" (481 tệp) chưa an toàn để gộp ngày 17/12/2026:
+     CI của PR báo lỗi ở chính mã của PR. `services/feco-server/src/tuf_queue.rs` gọi `AtomicUsize::fetch_update`, bị
+     đánh dấu deprecated trên Rust stable mới nên `-D warnings` dừng dựng; `openspec validate --strict` lỗi ở 5 thay
+     đổi của PR (`add-f-ecosystem-platform`, `blob-storage-for-distribution`, `desktop-release-environments`,
+     `repo-linked-submission`, `vietsoft-design-system`). Job `secrets` không quét được (gitleaks báo commit
+     `57f9e11` không có trong bản clone nông) nên chưa có lần quét bí mật đầy đủ; rà tay lịch sử PR không thấy bí
+     mật thật, chỉ có mẫu trong test và chỗ giữ chỗ. PR đổi số migration 0023–0027 thành 0027–0031: CSDL đã tạo từ
+     `main` (máy dev, mọi máy chủ đang chạy) phải tạo lại hoặc sửa `_sqlx_migrations` trước khi chạy bản gộp. Bốn
+     mục "Chưa xong" trong mô tả PR vẫn chưa đánh dấu. Cần tác giả PR sửa ba lỗi CI và hoàn tất các mục còn lại,
+     rồi duyệt lại?
+213. **Thư viện `tar` cũ trong công cụ của VietCell.** Quét VietCell `4cd98e8` có 21 phát hiện high, đều là npm
+     `tar` 7.5.24 trong `package-lock.json` ở gốc repo. Tệp này chỉ cài công cụ OpenSpec cho người phát triển,
+     không vào gói V-Eco. Có đề nghị nhóm VietCell nâng `@fission-ai/openspec` hoặc `tar` không?
+214. **VietWord ghi cấu hình MCP vào app khác.** VietWord `fa5a0d3` có nút "Thêm vào Claude Desktop" và "Thêm vào
+     Cursor": khi người dùng bấm, VietWord thêm máy chủ MCP của mình vào `claude_desktop_config.json` hoặc
+     `~/.cursor/mcp.json` (giữ phần cấu hình đã có, không sửa tệp sai định dạng JSON). Có chấp nhận app trong Cửa
+     hàng sửa cấu hình của app khác theo cách này không, hay cần ghi rõ trong trang app và quyền của gói?
+215. **VietMail chưa có bản phát hành mới.** Nhánh `main` của VietMail đã thêm 40 commit sau v0.1.0 (AI viết lại
+     thư, OpenPGP và S/MIME, kiểm tra chính tả, hẹn giờ gửi...) nhưng chưa có ZIP phát hành mới. V-Eco chỉ ký nguyên
+     ZIP phát hành của VietMail (`integrations/vietmail/DESKTOP_PACKAGE`) nên Cửa hàng vẫn là v0.1.0. Có đề nghị nhóm
+     VietMail phát hành bản mới không?
+216. **VietBrowser vẫn chưa tích hợp.** Từ lần xem ngày 16/12/2026 (câu 185), VietBrowser chỉ thêm một commit (biểu
+     tượng trên Windows, bản vá 0038) và chưa có bản phát hành mới; các vấn đề của câu 185 còn nguyên. Giữ chưa tích
+     hợp?
