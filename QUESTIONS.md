@@ -577,6 +577,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      GHSA-ghv9-86vm-4v8m để CI `integration-scan` không đỏ. Cần đề nghị hai tác giả nâng `cross-spawn`
      lên 7.1.0 trong lockfile (ví dụ `npm update cross-spawn`), rồi V-Eco ghim commit mới và bỏ hai mục
      cho phép. V-Eco không sửa repo của tác giả. Ai liên hệ tác giả?
+     Cập nhật 17/12/2026: BinhAI Office vẫn chưa có commit mới sau `86a1fa3`; theo yêu cầu của chủ dự án,
+     `scan-allow.toml` của BinhAI Office cho phép thêm hai mã HIGH, cùng lý do (bản dựng không chứa
+     `cross-spawn`). Khi tác giả nâng thư viện, bỏ cả ba mục.
 
 ## Thay đổi remove-store-apps (09/12/2026)
 

@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+Quét BinhAI Office (chủ dự án yêu cầu ngày 17/12/2026): `integrations/binhai-office/scan-allow.toml` cho phép thêm hai lỗ hổng HIGH của `cross-spawn` 7.0.6 (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) theo đúng mã, cùng lý do với mục CRITICAL ngày 09/12: thư viện chỉ là công cụ Node khi dựng, bản dựng tĩnh không chứa nó, và tác giả chưa có commit mới. Báo cáo quét nay không còn phát hiện nào chưa xử lý (SCAN.md, QUESTIONS.md 142).
+
 Thay đổi OpenSpec `hide-local-ai-and-binhai` (chủ dự án yêu cầu ngày 17/12/2026): tạm ẩn Local AI và BinhAI Office trên web, VietLauncher và điện thoại.
 
 - **Công tắc `FECO_LOCAL_AI`** (mặc định `false`) và **`FECO_HIDDEN_APPS`** (mã app cách nhau bằng dấu phẩy, `*` ở cuối là tiền tố; mặc định `binhai-office`; `none` là không ẩn gì). Khi Local AI ẩn, gói `veco-local-ai` và `veco-local-ai-*` cũng bị ẩn.
