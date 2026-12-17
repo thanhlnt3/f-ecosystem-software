@@ -28,7 +28,7 @@ use crate::{catalog, i18n::Lang, store::Db, AppState};
 pub const MAX_DESCRIPTION: usize = 8000;
 /// Số ảnh chụp màn hình tối đa mỗi phần mềm.
 pub const MAX_SHOTS: usize = 8;
-/// Dung lượng tối đa mỗi ảnh (byte); khớp ràng buộc trong migration 0024.
+/// Dung lượng tối đa mỗi ảnh (byte); khớp ràng buộc trong migration 0029.
 pub const MAX_SHOT_BYTES: usize = 2 * 1024 * 1024;
 /// Cạnh dài nhất của ảnh (pixel).
 pub const MAX_SHOT_PX: u32 = 4096;

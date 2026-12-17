@@ -462,7 +462,11 @@ pub async fn list(
                 .iter()
                 .filter(|a| !state.app_hidden(&a.id))
                 .map(|a| card(lang, a))
-                .chain(soon.iter().map(|p| upcoming_card(lang, p)))
+                .chain(
+                    soon.iter()
+                        .filter(|p| !state.app_hidden(&p.slug))
+                        .map(|p| upcoming_card(lang, p)),
+                )
                 .collect(),
             q: q.q.clone().unwrap_or_default(),
             category: q.category.clone().unwrap_or_default(),

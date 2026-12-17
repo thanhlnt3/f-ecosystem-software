@@ -32,6 +32,6 @@ Thay đổi `local-ai` (15/12/2026) ưu tiên AI tại chỗ cho mọi app deskt
 
 ## Impact
 
-- Migration `0031_ai_preference.sql`.
+- Migration `0027_ai_preference.sql`.
 - Mặc định đổi: trước đây app desktop dùng AI tại chỗ khi có; nay dùng đám mây cho tới khi người dùng chọn "Trên máy này". Thay đổi `local-ai` chưa phát hành nên không có người dùng cũ bị ảnh hưởng.
 - Máy chủ cần `FECO_AI_UPSTREAM` trỏ tới máy suy luận để AI đám mây trả lời; chưa cấu hình thì `503 ai_busy` như trước.

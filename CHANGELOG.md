@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+Gộp PR #6, nhánh dev từ Azure DevOps (chủ dự án yêu cầu sửa cho an toàn rồi gộp ngày 17/12/2026): migration mới của nhánh dev đổi số thành `0028_upcoming_apps`, `0029_upcoming_screenshots`, `0030_tuf_jobs`, `0031_repo_links` để giữ nguyên 0023–0027 của `main`; `tuf_queue.rs` không dùng `fetch_update` đã ngừng dùng; tách các yêu cầu OpenSpec quá dài; `f-dev` đóng gói Linux trên Windows giữ quyền chạy; `storage-migrate files` chuyển cả tệp cũ có đường dẫn Windows. CSDL đã chạy số migration cũ của nhánh dev cần sửa trước khi nâng (QUESTIONS.md 212).
+
 Thay đổi OpenSpec `hide-mentor` (chủ dự án yêu cầu ngày 17/12/2026): **tạm ẩn Mentor** (web và desktop) khỏi V-Store, tìm kiếm, Thư viện của VietLauncher, Ứng dụng của tôi và app di động, như BinhAI Office. `FECO_HIDDEN_APPS` mặc định thành `binhai-office,mentor`; `/store/mentor` trả 404. Gói Mentor trong kho không bị thu hồi; đặt `FECO_HIDDEN_APPS=binhai-office` để hiện lại.
 
 Bỏ Mentor khỏi job quét CI (chủ dự án yêu cầu ngày 17/12/2026): repo nguồn `katD2707/agent-mentor-maximum-experience` trả 404 nên `integration-scan` (CI và hằng tuần) không tải được mã Mentor và luôn đỏ. `scripts/scan-integrations-all.sh` không quét Mentor nữa; Mentor vẫn ở Cửa hàng (QUESTIONS.md 220).
@@ -83,7 +85,7 @@ Thay đổi OpenSpec `repo-linked-submission`: nộp app từ repo, quản trị
   - Người duyệt là thành viên tài khoản nhà phát triển của app thì bị từ chối.
   - Mỗi lần phát hành ghi nhật ký kiểm toán `release`, và nhà phát triển nhận email.
   - Người duyệt nhận cảnh báo "… chờ phát hành" khi bản qua kiểm tra tự động, hoặc "… cần duyệt tay"; duyệt xong không báo lần hai.
-- **Bỏ phát hành dần.** Migration `0026` nâng bản đang phát hành dưới 100% (hay kênh beta) lên 100% `stable`. Bản đang tạm dừng giữ nguyên.
+- **Bỏ phát hành dần.** Migration `0031` nâng bản đang phát hành dưới 100% (hay kênh beta) lên 100% `stable`. Bản đang tạm dừng giữ nguyên.
 - **Nộp app từ repo**: hộp thoại "Nộp app" trên `/developer`, cho GitHub, GitLab và Azure DevOps.
   - Mỗi release có tên là phiên bản SemVer thành một phiên bản và qua cùng luồng kiểm duyệt. Commit mới trên nhánh đích được quét sớm.
   - Token chỉ đọc được mã hóa và không bao giờ hiện lại. Webhook ký bằng khóa riêng của liên kết, khóa chỉ hiện một lần.
@@ -161,7 +163,7 @@ Thay đổi OpenSpec `integration-proposals` (chủ dự án yêu cầu ngày 12
 - **Gửi đề xuất** ở `/developer/integrations`: mã app, tên, mô tả, giấy phép khai báo, loại app, redirect URI và nguồn mã (repo công khai GitHub hoặc GitLab.com kèm commit 40 ký tự, hoặc zip tối đa 200 MB); tối đa 5 đề xuất mở mỗi tài khoản; người đề xuất theo dõi trạng thái, rút, gửi lại khi được yêu cầu sửa hoặc khi quét lỗi.
 - **Quét tự động** (worker 10 giây của máy chủ): tải mã qua `codeload.github.com` hoặc `gitlab.com/<dự án>/-/archive/<commit>/...zip` (`FECO_GITLAB_URL`), giải nén an toàn, quét bằng `feco-codescan`; lỗi mạng thử lại sau 10 phút, tối đa 5 lần; repo riêng tư hoặc commit không tồn tại báo lỗi và gửi email.
 - **Kiểm tra vi phạm**: bí mật lộ, mã đáng ngờ mức cao chặn duyệt; lỗ hổng thư viện cần người duyệt xác nhận kèm lý do; giấy phép GPL/AGPL/SSPL trong mã chặn, giấy phép không khớp khai báo cần xem; mã app đã dùng hoặc sai dạng chặn; tên giả thương hiệu V-Eco chặn, trùng tên app trong kho cần xem.
-- **Vai trò quản trị mới "Duyệt tích hợp"** (`integration_reviewer`, migration 0028): hàng chờ `/admin/integrations`, quét lại, ghi chú nội bộ, yêu cầu sửa, từ chối, duyệt với bốn mục kiểm tra tay (nội dung, khớp mô tả, quyền riêng tư, thương hiệu). Duyệt tạo app trong Developer Portal của tài khoản đề xuất, ghi nhật ký kiểm toán và gửi thông báo, email. Người duyệt là thành viên tài khoản đề xuất không được quyết định.
+- **Vai trò quản trị mới "Duyệt tích hợp"** (`integration_reviewer`, migration 0024): hàng chờ `/admin/integrations`, quét lại, ghi chú nội bộ, yêu cầu sửa, từ chối, duyệt với bốn mục kiểm tra tay (nội dung, khớp mô tả, quyền riêng tư, thương hiệu). Duyệt tạo app trong Developer Portal của tài khoản đề xuất, ghi nhật ký kiểm toán và gửi thông báo, email. Người duyệt là thành viên tài khoản đề xuất không được quyết định.
 - **CI**: bước E2E của job `infra` chạy thêm `e2e_integrations`; `vnd_purchase_and_device_licenses` lọc danh mục theo giá kèm tag riêng để không nhận danh sách cũ từ bộ đệm 60 giây của máy chủ.
 - **Kiểm thử**: `tests/e2e_integrations.rs` (GitHub, GitLab, zip giả trên loopback; quyền Viewer, tài khoản khác, quản trị không có vai trò; xung đột lợi ích), `feco-codescan` thêm kiểm thử tải GitLab.
 
@@ -182,7 +184,7 @@ Thay đổi OpenSpec `rename-to-v-eco` (chủ dự án yêu cầu ngày 11/12/20
 
 Thay đổi OpenSpec `vnd-prices-and-device-licenses` (chủ dự án yêu cầu ngày 10/12/2026): giá app bằng Việt Nam Đồng, mua qua cổng thanh toán, bản cài chỉ có giá trị trên máy đã cài.
 
-- **Giá bằng ₫**: `developer_apps.price_vnd` và `catalog_apps.price_vnd` là giá chính (migration 0027 đổi giá V-Coin cũ theo 1 V-Coin = 1.000 ₫). Cổng nhà phát triển đặt giá bằng ₫ (0 đến 100.000.000 ₫); V-Store, trang app, bộ lọc giá, `/v1/catalog` (`price_vnd`), VietLauncher và điện thoại hiện giá bằng ₫. Bộ lọc giá và ô đặt giá không còn bị ẩn cùng V-Coin.
+- **Giá bằng ₫**: `developer_apps.price_vnd` và `catalog_apps.price_vnd` là giá chính (migration 0023 đổi giá V-Coin cũ theo 1 V-Coin = 1.000 ₫). Cổng nhà phát triển đặt giá bằng ₫ (0 đến 100.000.000 ₫); V-Store, trang app, bộ lọc giá, `/v1/catalog` (`price_vnd`), VietLauncher và điện thoại hiện giá bằng ₫. Bộ lọc giá và ô đặt giá không còn bị ẩn cùng V-Coin.
 - **Mua app qua cổng**: `POST /store/{id}/pay` tạo đơn mua app (`app_orders`, mã `MUA-000001`) và khoản phải thu `payment_requests.app_order_id`, rồi sang trang chọn ZaloPay, VNPAY, MoMo. Cổng xác nhận đã thu thì ghi `app_purchases` (`price_vnd`, `app_order_id`) và quyền `license` (`vnd:MUA-...`) trong một giao dịch, gửi thông báo và email. Bấm Mua lần nữa khi chưa trả thì dùng lại đơn đang chờ; trả hai lần thì khoản sau được hoàn tự động. Lịch sử thanh toán, trang kết quả ("Về trang app") và danh sách giao dịch trong trang quản trị có đơn mua app. Chưa có hóa đơn điện tử cho đơn mua app (QUESTIONS.md 148). Mua bằng V-Coin vẫn còn khi `FECO_FCOIN=true`.
 - **Giấy phép cài theo máy**: `POST /v1/licenses` (token của V-Launcher) cấp giấy phép ký Ed25519 (`ring`, khóa dẫn xuất từ `FECO_DATA_KEY`) cho (người dùng, app, mã máy); app có giá chưa mua trả `402 purchase_required`. `GET /v1/licenses?device=` và `GET /v1/licenses/key`. Mã khởi chạy của app desktop trong danh mục cần trường `device` có giấy phép còn hiệu lực, không thì `403 license_required`. Trang Ứng dụng của tôi có mục "Máy đã cài" và nút "Gỡ máy này".
 - **V-Launcher**: mã máy từ hệ điều hành (băm SHA-256, không bao giờ thay bằng mã ngẫu nhiên); cài app cần đăng nhập ("Đăng nhập để cài") và xin giấy phép trước khi tải; chỉ mở và cập nhật app có giấy phép đúng máy, bản cài chép từ máy khác hiện "Bản cài này không thuộc máy này" với nút Cài lại; bản cài có từ trước được kích hoạt ở lần đăng nhập đầu tiên; giấy phép của máy bị gỡ trên web bị bỏ khi đồng bộ. App có giá bằng ₫ hiện nút "Mua · 49.000 ₫" mở trang app trên web.

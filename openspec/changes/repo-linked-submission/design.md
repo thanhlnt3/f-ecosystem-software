@@ -56,7 +56,7 @@ Phương án bị loại:
 - chạy `git clone` (cần binary `git` trong image, khó giới hạn dung lượng, token lộ qua tham số tiến trình);
 - `gix` (thêm nhiều crate, không cần lịch sử đầy đủ).
 
-### L2. Bảng `repo_links` (migration `0026_repo_links.sql`)
+### L2. Bảng `repo_links` (migration `0031_repo_links.sql`)
 
 ```sql
 CREATE TABLE repo_links (
@@ -177,7 +177,7 @@ Trang `/admin/reviews` có bảng "Chờ phát hành": `status = 'approved'`, s�
 
 ### L10. Quay lại phiên bản trước
 
-**Trạng thái mới `withdrawn`** cho `app_versions.status` và `catalog_versions.status` (migration `0026` sửa hai ràng buộc CHECK). Nghĩa là: đã phát hành, bị quản trị rút, không thu hồi trong TUF.
+**Trạng thái mới `withdrawn`** cho `app_versions.status` và `catalog_versions.status` (migration `0031` sửa hai ràng buộc CHECK). Nghĩa là: đã phát hành, bị quản trị rút, không thu hồi trong TUF.
 
 **`review::rollback(state, app_id, target_version, reviewer, reason)`**:
 1. Kiểm vai trò Người duyệt app, `reviewer_is_member`, và lý do không rỗng.
@@ -215,7 +215,7 @@ Trang `/admin/reviews` có bảng "Chờ phát hành": `status = 'approved'`, s�
 
 ## Migration Plan
 
-1. Migration `0026` thêm bảng và cột. Nó cũng nâng bản đang phát hành dần lên 100% `stable` (`app_versions` và `catalog_versions` có `status = 'released' AND rollout_percent < 100`), rồi xếp lại job TUF cho các app đó.
+1. Migration `0031` thêm bảng và cột. Nó cũng nâng bản đang phát hành dần lên 100% `stable` (`app_versions` và `catalog_versions` có `status = 'released' AND rollout_percent < 100`), rồi xếp lại job TUF cho các app đó.
 2. Triển khai máy chủ. Route phát hành cũ trả 403 ngay; hàng "Chờ phát hành" hiện các bản `approved` sẵn có.
 3. Rollback: bản máy chủ cũ bỏ qua `repo_links` và giá trị `origin = 'repo_link'`. Trước khi rollback phải chạy `UPDATE source_submissions SET origin='git' WHERE origin='repo_link' AND repository LIKE 'https://github.com/%'`, và xóa các dòng `repo_link` khác (vi phạm CHECK cũ).
 

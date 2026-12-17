@@ -15,21 +15,28 @@ Trang `/developer` SHALL có nút "Nộp app" mở hộp thoại gồm các trư
 - tệp app cho mỗi nền tảng khai trong manifest (bắt buộc);
 - tên app và mô tả (bắt buộc).
 
-Khi nộp, nền tảng SHALL:
+#### Scenario: Thiếu gói cho một nền tảng
+- **GIVEN** manifest khai `windows-x64` và `linux-x64`
+- **WHEN** nhà phát triển chỉ đính kèm gói `windows-x64`
+- **THEN** hộp thoại báo thiếu gói `linux-x64`
+
+### Requirement: Xử lý khi nộp app
+Khi nộp qua hộp thoại nộp app, nền tảng SHALL:
 1. kiểm tra repo và nhánh đọc được;
 2. đọc `f-app.toml` ở gốc repo tại commit mới nhất của nhánh đích;
 3. tạo app, liên kết repo và phiên bản đầu;
 4. lưu tệp app và gửi phiên bản đi kiểm duyệt.
 
-Mọi lỗi MUST được báo ngay trong hộp thoại, nêu rõ trường sai, và MUST không để lại app hay phiên bản dở dang. Tên và mô tả trong hộp thoại SHALL là tên và mô tả hiện trên Store; tên trong manifest MUST trùng tên trong hộp thoại, nếu không việc nộp bị từ chối.
-
-Hộp thoại MUST chỉ mở được với người có vai trò Chủ sở hữu, Quản trị hoặc Phát triển của tài khoản nhà phát triển đã chấp nhận thỏa thuận.
+Tên và mô tả trong hộp thoại SHALL là tên và mô tả hiện trên Store; tên trong manifest MUST trùng tên trong hộp thoại, nếu không việc nộp bị từ chối.
 
 #### Scenario: Nộp lần đầu thành công
 - **GIVEN** repo GitHub công khai có nhánh `releases` chứa `f-app.toml` hợp lệ, phiên bản 1.0.0, nền tảng `windows-x64`
 - **WHEN** nhà phát triển điền hộp thoại, đính kèm gói `windows-x64` và bấm Nộp
 - **THEN** app và phiên bản 1.0.0 được tạo ở trạng thái "Chờ duyệt"
 - **AND** liên kết repo lưu commit đầu nhánh `releases` làm commit đã xử lý
+
+### Requirement: Báo lỗi khi nộp app
+Mọi lỗi khi nộp qua hộp thoại nộp app MUST được báo ngay trong hộp thoại, nêu rõ trường sai, và MUST không để lại app hay phiên bản dở dang.
 
 #### Scenario: Nhánh không tồn tại
 - **WHEN** nhà phát triển nhập nhánh đích `release` mà repo chỉ có `releases`
@@ -39,10 +46,13 @@ Hộp thoại MUST chỉ mở được với người có vai trò Chủ sở h�
 - **WHEN** nhánh đích không có `f-app.toml` ở gốc
 - **THEN** hộp thoại báo "Không tìm thấy f-app.toml ở gốc nhánh releases" và không có app nào được tạo
 
-#### Scenario: Thiếu gói cho một nền tảng
-- **GIVEN** manifest khai `windows-x64` và `linux-x64`
-- **WHEN** nhà phát triển chỉ đính kèm gói `windows-x64`
-- **THEN** hộp thoại báo thiếu gói `linux-x64`
+### Requirement: Quyền mở hộp thoại nộp app
+Hộp thoại nộp app MUST chỉ mở được với người có vai trò Chủ sở hữu, Quản trị hoặc Phát triển của tài khoản nhà phát triển đã chấp nhận thỏa thuận.
+
+#### Scenario: Tài khoản chưa chấp nhận thỏa thuận
+- **GIVEN** tài khoản nhà phát triển chưa chấp nhận thỏa thuận
+- **WHEN** người có vai trò Chủ sở hữu của tài khoản đó tìm cách mở hộp thoại nộp app
+- **THEN** hộp thoại không mở và không có app nào được tạo
 
 ### Requirement: Nhà cung cấp repo
 Nền tảng SHALL nhận URL repo HTTPS của:
@@ -97,16 +107,7 @@ Release mới SHALL tạo một phiên bản mới khi đủ các điều kiện
 - `f-app.toml` tại commit đó có phiên bản lớn hơn mọi phiên bản đã có của app;
 - tên tag là phiên bản đó, có thể kèm tiền tố `v`.
 
-Với mỗi nền tảng trong manifest, nền tảng SHALL tải tệp đính kèm release khớp mẫu tên tệp (`{app}`, `{version}`, `{platform}` được thay). Mã nguồn SHALL được lấy tại commit của tag. Phiên bản SHALL qua đúng luồng kiểm tra tự động như phiên bản nộp tay.
-
 Release không đủ điều kiện, hoặc thiếu tệp cho một nền tảng, MUST không tạo phiên bản; nhà phát triển SHALL được báo lý do.
-
-Với Azure DevOps (không có release), tag mới trên nhánh đích SHALL tạo phiên bản nháp và báo nhà phát triển tải tệp app lên. Phiên bản chỉ được gửi duyệt khi đủ tệp.
-
-#### Scenario: Release mới qua kiểm tra
-- **GIVEN** SoundLab 1.2.0 đã phát hành, liên kết theo dõi nhánh `releases`, mẫu `{app}-{version}-{platform}.zip`
-- **WHEN** nhà phát triển tạo release `v1.3.0` trên commit đầu `releases`, đính kèm `soundlab-1.3.0-windows-x64.zip`
-- **THEN** phiên bản 1.3.0 được tạo và gửi duyệt mà nhà phát triển không phải làm gì thêm
 
 #### Scenario: Phiên bản không tăng
 - **GIVEN** đã có 1.3.0
@@ -116,6 +117,23 @@ Với Azure DevOps (không có release), tag mới trên nhánh đích SHALL t�
 #### Scenario: Thiếu tệp release
 - **WHEN** release `v1.4.0` không có tệp khớp `soundlab-1.4.0-windows-x64.zip`
 - **THEN** không có phiên bản nào được tạo, và nhà phát triển được báo tên tệp còn thiếu
+
+### Requirement: Lấy tệp và mã nguồn của bản mới từ release
+Khi release mới tạo phiên bản mới, với mỗi nền tảng trong manifest, nền tảng SHALL tải tệp đính kèm release khớp mẫu tên tệp (`{app}`, `{version}`, `{platform}` được thay). Mã nguồn SHALL được lấy tại commit của tag. Phiên bản SHALL qua đúng luồng kiểm tra tự động như phiên bản nộp tay.
+
+#### Scenario: Release mới qua kiểm tra
+- **GIVEN** SoundLab 1.2.0 đã phát hành, liên kết theo dõi nhánh `releases`, mẫu `{app}-{version}-{platform}.zip`
+- **WHEN** nhà phát triển tạo release `v1.3.0` trên commit đầu `releases`, đính kèm `soundlab-1.3.0-windows-x64.zip`
+- **THEN** phiên bản 1.3.0 được tạo và gửi duyệt mà nhà phát triển không phải làm gì thêm
+
+### Requirement: Bản mới từ tag trên Azure DevOps
+Với Azure DevOps (không có release), tag mới trên nhánh đích SHALL tạo phiên bản nháp và báo nhà phát triển tải tệp app lên. Phiên bản chỉ được gửi duyệt khi đủ tệp.
+
+#### Scenario: Tag mới trên Azure DevOps
+- **GIVEN** SoundLab liên kết repo Azure DevOps, theo dõi nhánh `releases`, và đã có 1.3.0
+- **WHEN** tag `v1.4.0` mới được tạo trên nhánh `releases`
+- **THEN** phiên bản nháp 1.4.0 được tạo và nhà phát triển được báo tải tệp app lên
+- **AND** 1.4.0 chỉ được gửi duyệt khi đã có đủ tệp cho mọi nền tảng trong manifest
 
 ### Requirement: Quét sớm commit mới
 Commit mới trên nhánh đích không kèm release SHALL được quét mã nguồn (như `source-scan`). Nền tảng MUST không tạo phiên bản và MUST không báo quản trị. Có phát hiện `critical` thì nhà phát triển SHALL được báo, kèm commit và luật vi phạm, không chép bí mật. Kết quả quét gần nhất SHALL hiện ở trang app của nhà phát triển.
