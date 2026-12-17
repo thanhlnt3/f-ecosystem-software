@@ -25,11 +25,12 @@ Khi một phiên bản qua kiểm tra tự động (được tự duyệt, hoặ
 - thông báo trong bảng quản trị (mục "Cảnh báo kiểm duyệt");
 - email tới các địa chỉ kiểm duyệt đã cấu hình, như cảnh báo quản trị hiện có.
 
-Thông báo nêu app, phiên bản, nguồn (nộp tay hay release từ repo) và việc cần làm (duyệt tay hay phát hành), kèm đường dẫn tới `/admin/reviews`. Mỗi phiên bản MUST chỉ được báo một lần cho mỗi việc. Phiên bản bị từ chối MUST không được báo cho quản trị, trừ cảnh báo mã độc hiện có.
-
 #### Scenario: Bản mới qua kiểm tra
 - **WHEN** SoundLab 1.3.0 tạo từ release qua kiểm tra tự động và được tự duyệt
 - **THEN** người duyệt nhận thông báo "SoundLab 1.3.0 chờ phát hành" kèm đường dẫn tới hàng chờ
+
+### Requirement: Nội dung và số lần báo phiên bản chờ phát hành
+Thông báo nêu app, phiên bản, nguồn (nộp tay hay release từ repo) và việc cần làm (duyệt tay hay phát hành), kèm đường dẫn tới `/admin/reviews`. Mỗi phiên bản MUST chỉ được báo một lần cho mỗi việc. Phiên bản bị từ chối MUST không được báo cho quản trị, trừ cảnh báo mã độc hiện có.
 
 #### Scenario: Bản mới cần duyệt tay
 - **WHEN** SoundLab 1.3.0 qua kiểm tra tự động nhưng thêm scope `phone`

@@ -54,22 +54,31 @@ Danh mục SHALL đánh dấu các app do chính V-Eco phát triển (gồm Viet
 - **THEN** trang có nhãn "Của V-Eco" và vẫn hiện đầy đủ scope dữ liệu cùng chính sách quyền riêng tư
 
 ### Requirement: Phần mềm sắp ra mắt
-Danh mục SHALL lưu được phần mềm chưa phát hành ở trạng thái "sắp ra mắt", gồm tên, câu giới thiệu, thứ tự ưu tiên, màu logo và danh sách tính năng dự kiến. Danh sách tính năng MUST viết trong phần mô tả theo quy ước: dòng `## Tên nhóm` mở một nhóm, dòng `- Tính năng: mô tả` là một tính năng (mô tả có thể bỏ trống); mô tả MUST NOT chứa HTML. Phần mềm sắp ra mắt MUST hiện ở trang chủ (lưới logo và phần ứng dụng nổi bật), ở trang danh sách "Sắp ra mắt" (theo thứ tự ưu tiên, có số tính năng dự kiến), ở trang giới thiệu riêng, và trong danh sách Store trên web sau các app đã phát hành, kèm nhãn "Sắp ra mắt" và dẫn tới trang giới thiệu. Chúng MUST NOT có trang chi tiết Store, MUST NOT mua hay cài được, và MUST NOT có trong danh mục mà launcher đọc (API) cho tới khi được phát hành. Khi lọc Store theo nhóm, hệ điều hành hoặc giá, phần mềm sắp ra mắt không hiện vì chưa có các thông tin đó. Nạp lại dữ liệu MUST NOT ghi đè app đã phát hành. Trang giới thiệu SHALL có khu ảnh chụp màn hình (tối đa 8 ảnh PNG, JPEG hoặc WebP, mỗi ảnh tối đa 2 MB, cạnh dài tối đa 4096 pixel); ảnh MUST được phục vụ từ chính nền tảng, không nhúng từ trang ngoài, và MUST được nhận dạng theo nội dung tệp chứ không theo đuôi tệp. Khi chưa có ảnh, trang MUST hiện chỗ dành sẵn kèm lời báo ảnh sẽ được cập nhật.
+Danh mục SHALL lưu được phần mềm chưa phát hành ở trạng thái "sắp ra mắt", gồm tên, câu giới thiệu, thứ tự ưu tiên, màu logo và danh sách tính năng dự kiến. Danh sách tính năng MUST viết trong phần mô tả theo quy ước: dòng `## Tên nhóm` mở một nhóm, dòng `- Tính năng: mô tả` là một tính năng (mô tả có thể bỏ trống); mô tả MUST NOT chứa HTML.
 
 #### Scenario: Trang giới thiệu phần mềm sắp ra mắt
 - **GIVEN** VietBrowser ở trạng thái sắp ra mắt, mô tả có nhóm "Riêng tư và bảo mật" với tính năng "Quản lý quyền từng trang: Camera, micro, vị trí"
 - **WHEN** khách mở trang giới thiệu VietBrowser
 - **THEN** trang hiện nhãn "Sắp ra mắt", logo, nhóm "Riêng tư và bảo mật" với tên tính năng và mô tả của nó, cùng liên kết tới các phần mềm sắp ra mắt khác
 
+### Requirement: Nơi hiện phần mềm sắp ra mắt
+Phần mềm sắp ra mắt MUST hiện ở trang chủ (lưới logo và phần ứng dụng nổi bật), ở trang danh sách "Sắp ra mắt" (theo thứ tự ưu tiên, có số tính năng dự kiến), ở trang giới thiệu riêng, và trong danh sách Store trên web sau các app đã phát hành, kèm nhãn "Sắp ra mắt" và dẫn tới trang giới thiệu. Khi lọc Store theo nhóm, hệ điều hành hoặc giá, phần mềm sắp ra mắt không hiện vì chưa có các thông tin đó.
+
 #### Scenario: Phần mềm sắp ra mắt trong Store có nhãn
 - **GIVEN** VietBrowser ở trạng thái sắp ra mắt
 - **WHEN** khách tìm "quan ly quyen" trong Store trên web
 - **THEN** thẻ VietBrowser hiện sau các app đã phát hành, có nhãn "Sắp ra mắt", không có giá và điểm đánh giá, và dẫn tới trang giới thiệu VietBrowser
 
+### Requirement: Phần mềm sắp ra mắt chưa cài được
+Phần mềm sắp ra mắt MUST NOT có trang chi tiết Store, MUST NOT mua hay cài được, và MUST NOT có trong danh mục mà launcher đọc (API) cho tới khi được phát hành.
+
 #### Scenario: Phần mềm sắp ra mắt không cài được
 - **GIVEN** VietBrowser ở trạng thái sắp ra mắt
 - **WHEN** launcher đọc danh mục, mở trang chi tiết Store của VietBrowser hoặc báo đã cài VietBrowser
 - **THEN** danh mục của launcher không có VietBrowser, trang chi tiết Store trả "không tìm thấy" và lượt cài không được ghi nhận
+
+### Requirement: Ảnh chụp màn hình của phần mềm sắp ra mắt
+Trang giới thiệu phần mềm sắp ra mắt SHALL có khu ảnh chụp màn hình (tối đa 8 ảnh PNG, JPEG hoặc WebP, mỗi ảnh tối đa 2 MB, cạnh dài tối đa 4096 pixel); ảnh MUST được phục vụ từ chính nền tảng, không nhúng từ trang ngoài, và MUST được nhận dạng theo nội dung tệp chứ không theo đuôi tệp. Khi chưa có ảnh, trang MUST hiện chỗ dành sẵn kèm lời báo ảnh sẽ được cập nhật.
 
 #### Scenario: Xem ảnh chụp màn hình
 - **GIVEN** VietWord ở trạng thái sắp ra mắt, có 3 ảnh chụp màn hình
@@ -79,6 +88,9 @@ Danh mục SHALL lưu được phần mềm chưa phát hành ở trạng thái 
 #### Scenario: Ảnh không hợp lệ
 - **WHEN** quản trị viên nạp một tệp SVG hoặc GIF làm ảnh chụp màn hình
 - **THEN** lệnh nạp báo lỗi và ảnh đang có của phần mềm vẫn giữ nguyên
+
+### Requirement: Nạp lại phần mềm sắp ra mắt
+Nạp lại dữ liệu phần mềm sắp ra mắt MUST NOT ghi đè app đã phát hành.
 
 #### Scenario: Nạp lại không ghi đè app đã phát hành
 - **GIVEN** app "vietpdf" đã phát hành trong Store

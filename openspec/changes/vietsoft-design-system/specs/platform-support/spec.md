@@ -54,9 +54,19 @@ Mọi trang web SHALL dùng token và component của design system VietSoft:
 - bảng, dialog, toast, breadcrumb;
 - thanh điều hướng, chân trang.
 
+#### Scenario: Trang mẫu component chỉ có ở dev
+- **WHEN** người dùng mở `/ui/kit` trên máy chủ chạy với `FECO_ENV=production`
+- **THEN** máy chủ trả `404`
+
+### Requirement: Bố cục trang web theo bản thiết kế VietSoft
 Trang có trong bản thiết kế đã duyệt (`docs/design/template/`) SHALL theo bố cục của bản thiết kế, gồm trang chào, Store, chi tiết app, đăng nhập và đăng ký, đăng app, thanh toán, kết quả thanh toán, lịch sử thanh toán. Trang khác MUST ghép từ component có sẵn và MUST không định nghĩa màu, bo góc hay khoảng cách riêng ngoài token.
 
-Mọi trang MUST đáp ứng các điều kiện sau:
+#### Scenario: Trang theo bản thiết kế
+- **WHEN** người dùng mở trang Store
+- **THEN** trang theo bố cục trang Store trong bản thiết kế đã duyệt `docs/design/template/`, dùng token và component của design system VietSoft
+
+### Requirement: Trang web dùng được trên điện thoại, bàn phím và không cần JavaScript
+Mọi trang web MUST đáp ứng các điều kiện sau:
 - dùng được ở bề rộng 375px mà không cuộn ngang;
 - vùng bấm cao ít nhất 44px;
 - vòng focus luôn thấy khi dùng bàn phím;
@@ -78,10 +88,6 @@ Mọi trang MUST đáp ứng các điều kiện sau:
 - **WHEN** người dùng mở trang chào
 - **THEN** các thẻ hiện ngay ở vị trí cuối, không có hiệu ứng xuất hiện lần lượt
 
-#### Scenario: Trang mẫu component chỉ có ở dev
-- **WHEN** người dùng mở `/ui/kit` trên máy chủ chạy với `FECO_ENV=production`
-- **THEN** máy chủ trả `404`
-
 ### Requirement: Thương hiệu VietSoft trên giao diện
 Khung giao diện của web, VietLauncher và ứng dụng điện thoại SHALL hiện tên và logo VietSoft:
 - web: thanh trên cùng, tiêu đề trang, favicon;
@@ -95,19 +101,21 @@ Chân trang web SHALL ghi rằng VietSoft chạy trên nền tảng V-EcoSystem-
 - **THEN** tiêu đề trang kết thúc bằng "· VietSoft" và thanh trên cùng hiện logo VietSoft
 
 ### Requirement: Phông chữ và icon có license rõ, không tải từ bên thứ ba
-Giao diện SHALL dùng Space Grotesk cho tiêu đề, DM Sans cho nội dung và JetBrains Mono cho mã (OFL 1.1), cùng icon Lucide (ISC). Phông và icon MUST được đóng gói và phục vụ từ chính V-Eco. Trang web MUST không tải phông, icon hay CSS từ máy chủ bên thứ ba.
-
-Giao diện MUST không dùng logo của hãng hệ điều hành hay cổng thanh toán. Nền tảng và phương thức thanh toán hiện bằng chữ kèm icon chung. License của phông và icon MUST có trong `THIRD_PARTY_NOTICES`.
-
-Chữ tiếng Việt có dấu MUST hiện đầy đủ. Phông thiếu chữ MUST rơi về phông dự phòng của hệ thống.
+Giao diện SHALL dùng Space Grotesk cho tiêu đề, DM Sans cho nội dung và JetBrains Mono cho mã (OFL 1.1), cùng icon Lucide (ISC). Phông và icon MUST được đóng gói và phục vụ từ chính V-Eco. Trang web MUST không tải phông, icon hay CSS từ máy chủ bên thứ ba. License của phông và icon MUST có trong `THIRD_PARTY_NOTICES`.
 
 #### Scenario: Không gọi máy chủ bên ngoài
 - **WHEN** kiểm thử tự động tải mọi trang công khai và liệt kê tài nguyên mà trang tham chiếu
 - **THEN** mọi tài nguyên (CSS, phông, icon, ảnh, script) có cùng nguồn với V-Eco
 
+### Requirement: Không dùng logo của hãng hệ điều hành hay cổng thanh toán
+Giao diện MUST không dùng logo của hãng hệ điều hành hay cổng thanh toán. Nền tảng và phương thức thanh toán hiện bằng chữ kèm icon chung.
+
 #### Scenario: Phương thức thanh toán không dùng logo
 - **WHEN** người dùng mở trang chọn phương thức thanh toán
 - **THEN** VNPAY, ZaloPay, MoMo, VietQR và thẻ quốc tế hiện bằng tên chữ kèm icon chung
+
+### Requirement: Chữ tiếng Việt có dấu hiện đầy đủ
+Chữ tiếng Việt có dấu trên giao diện MUST hiện đầy đủ. Phông thiếu chữ MUST rơi về phông dự phòng của hệ thống.
 
 #### Scenario: Chữ tiếng Việt đủ dấu
 - **WHEN** kiểm thử vẽ chuỗi "Đăng nhập tài khoản — Ứng dụng đã kết nối" bằng từng phông
