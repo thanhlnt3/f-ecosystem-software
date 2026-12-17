@@ -12,6 +12,7 @@ An open platform for third-party developers to publish **sub-apps** through a sh
 > - **New name V-Eco (1.24.1)**: the ecosystem is renamed from F-Eco to V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK become VietLauncher, VietBuilder, V-Store, V-Coin, V-SDK, with a new V logo. The programs are renamed: `veco-server`, `veco-catalog`, `veco-tuf`, `vietlauncher`, `v-dev`, `vietbuilder`, `vietbuilder-cli`. The `FECO_*` environment variables, the Cargo package names (`cargo run -p feco-server`), saved sign-ins, installed apps and VietBuilder projects are kept.
 > - **App prices in Vietnamese dong, installs bound to a computer**: paid apps are priced in VND and paid with ZaloPay, VNPAY or MoMo right on the app page (app order `MUA-000001`, listed in Payment history). Downloading and installing apps in VietLauncher needs sign-in; each install has a license signed by the server (Ed25519) and bound to the computer's ID, so a copy on another computer won't open or update and the server issues no sign-in code for it. There is no limit on computers; the My apps page lists the computers with installs and can remove each one.
 > - **V-Coin is temporarily hidden** on the web, VietLauncher, mobile and the admin console (`FECO_FCOIN=false`, the default): no wallet or project escrow; paid apps can still be bought in VND through a payment gateway. Wallet data and purchased apps are kept; set `FECO_FCOIN=true` to turn it back on.
+> - **Local AI and BinhAI Office are temporarily hidden** on the web, VietLauncher and mobile (`FECO_LOCAL_AI=false` and `FECO_HIDDEN_APPS=binhai-office`, the defaults): the Store, Library and My apps have no BinhAI Office, Local AI package or Local AI models; there is no "AI for apps" section (`/account/ai` returns 404); every sub-app uses cloud AI. Saved AI choices, installed apps and repository packages are kept; set `FECO_LOCAL_AI=true` and `FECO_HIDDEN_APPS=none` to turn them back on.
 > - Accounts: sign-up, email verification, sign-in, password-guessing protection, two-factor authentication (TOTP, recovery codes), signed-in devices, password recovery, account deletion after a 30-day waiting period.
 > - Single sign-on for sub-apps via OAuth 2.0/OIDC, a scope-based consent screen, the `/v1/me` API, a connected-apps page, permission revocation, webhooks, personal data export.
 > - Web UI in Vietnamese, English, French and Japanese; the Appearance (Giao diện) page (`/preferences`) lets you choose language, theme, accent color, the same 10 styles as VietLauncher, density and font size. A profile page for signed-in users (role, stat cards, security, privacy). Documentation has English versions in `docs/en/`.
@@ -501,7 +502,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
       ```bash
       scripts/scan-integration.sh katD2707/agent-mentor-maximum-experience "$(cat integrations/mentor/MENTOR_COMMIT)" integrations/mentor/scan-allow.toml
       ```
-17. **BinhAI Office web app**: a prototype "AI office" with 18 agents and a 3D office, running entirely in the browser with no sign-in. V-Eco builds the app from the scanned source, then compares it with the author's prebuilt copy:
+17. **BinhAI Office web app** (temporarily hidden; run `veco-server` with `FECO_HIDDEN_APPS=none` to see it in the Store): a prototype "AI office" with 18 agents and a 3D office, running entirely in the browser with no sign-in. V-Eco builds the app from the scanned source, then compares it with the author's prebuilt copy:
 
     ```bash
     integrations/binhai-office/build.sh ~/.feco-dev-ext/binhai-office/site --verify-dist
@@ -689,6 +690,9 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app or client ID> <email
 ```
 
 #### AI for sub-apps
+
+> Local AI is temporarily hidden (`FECO_LOCAL_AI=false`, the default): every account uses cloud AI and
+> there is no "On this computer" choice. To try what follows, run `veco-server` with `FECO_LOCAL_AI=true`.
 
 Every sub-app asks the same open-weight AI model (Qwen3.5 9B) through V-SDK (`fsdk::ai`, `fsdk.ai`,
 `ai`, `fsdk_ai_new`), using the OpenAI `chat/completions` protocol; questions never go to an outside

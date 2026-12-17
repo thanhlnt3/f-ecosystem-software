@@ -260,7 +260,29 @@ impl Launcher {
             .into_iter()
             .filter(|e| e.app != SELF_APP)
             .filter(|e| !e.private || self.state.private_apps.contains(&e.app))
+            .filter(|e| !self.is_hidden(&e.app))
             .collect()
+    }
+
+    /// App máy chủ đang tạm ẩn (thay đổi hide-local-ai-and-binhai): không hiện trong Cửa hàng và
+    /// Thư viện. `*` ở cuối mẫu là tiền tố.
+    pub fn is_hidden(&self, app: &str) -> bool {
+        self.state
+            .hidden_apps
+            .iter()
+            .any(|p| match p.strip_suffix('*') {
+                Some(prefix) => app.starts_with(prefix),
+                None => app == p,
+            })
+    }
+
+    /// Mẫu app bị ẩn theo `GET /v1/catalog`; lưu vào trạng thái khi đổi.
+    pub fn set_hidden_apps(&mut self, apps: Vec<String>) -> Result<(), LauncherError> {
+        if self.state.hidden_apps == apps {
+            return Ok(());
+        }
+        self.state.hidden_apps = apps;
+        self.save()
     }
 
     /// Bản VietLauncher mới hơn `current` cho nền tảng của máy, trong kho phân phối đã ký (thay đổi
@@ -413,6 +435,7 @@ impl Launcher {
         self.state
             .apps
             .values()
+            .filter(|a| !self.is_hidden(&a.current.app))
             .map(|a| MyApp {
                 app: a.current.app.clone(),
                 title: a.current.title.clone(),

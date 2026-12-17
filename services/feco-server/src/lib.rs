@@ -57,6 +57,7 @@ pub mod ui_prefs;
 
 pub mod apps_buy;
 pub mod fcoin;
+pub mod hidden;
 pub mod licenses;
 pub mod review;
 pub mod roles;
@@ -158,6 +159,11 @@ pub struct AppState {
     pub withdrawals_enabled: bool,
     /// Hiện V-Coin (`FECO_FCOIN`); `false` thì `fcoin::gate` ẩn ví, giá và ký quỹ.
     pub fcoin_enabled: bool,
+    /// Hiện Local AI (`FECO_LOCAL_AI`, thay đổi hide-local-ai-and-binhai); `false` thì ẩn gói
+    /// Local AI, trang `/account/ai` và coi mọi tài khoản dùng AI đám mây.
+    pub local_ai_enabled: bool,
+    /// Mẫu mã app bị ẩn khỏi Cửa hàng (`FECO_HIDDEN_APPS`); xem [`AppState::app_hidden`].
+    pub hidden_apps: Vec<String>,
     /// Proxy được tin `X-Forwarded-For` (`FECO_TRUSTED_PROXIES`).
     pub trusted_proxies: Vec<std::net::IpAddr>,
     /// Chat: sự kiện tin mới (từ `LISTEN feco_chat`) và người đang mở hội thoại.
@@ -201,6 +207,27 @@ impl AppState {
         [&self.launcher_client_id, &self.mobile_client_id]
             .iter()
             .any(|c| c.as_deref() == Some(client_id))
+    }
+
+    /// Mẫu mã app đang bị ẩn (thay đổi hide-local-ai-and-binhai): `FECO_HIDDEN_APPS`, cộng gói
+    /// Local AI khi Local AI ẩn. `*` ở cuối là tiền tố.
+    pub fn hidden_patterns(&self) -> Vec<String> {
+        let mut out = self.hidden_apps.clone();
+        if !self.local_ai_enabled {
+            for p in hidden::LOCAL_AI_APPS {
+                if !out.iter().any(|o| o == p) {
+                    out.push((*p).to_owned());
+                }
+            }
+        }
+        out
+    }
+
+    /// App bị ẩn khỏi Cửa hàng, Thư viện và API danh mục.
+    pub fn app_hidden(&self, app: &str) -> bool {
+        self.hidden_patterns()
+            .iter()
+            .any(|p| hidden::matches(p, app))
     }
 
     /// Dựng trạng thái từ cấu hình. Kết nối cơ sở dữ liệu được mở khi dùng lần đầu;
@@ -268,6 +295,8 @@ impl AppState {
                 .unwrap_or_else(|| a.public_url.clone()),
             withdrawals_enabled: !config.payments.withdrawals_disabled,
             fcoin_enabled: config.payments.fcoin_enabled,
+            local_ai_enabled: config.features.local_ai_enabled,
+            hidden_apps: config.features.hidden_apps.clone(),
             trusted_proxies: config.security.trusted_proxies.clone(),
             chat: chat::Hub::default(),
             ai: ai::Ai::new(config.ai.clone()),
@@ -607,6 +636,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         state.clone(),
         fcoin::gate,
     ))
+    .layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        hidden::gate,
+    ))
     .layer(axum::middleware::from_fn(ui_prefs::apply))
     .layer(axum::middleware::from_fn_with_state(
         state.clone(),
@@ -668,6 +701,8 @@ mod tests {
             payment_callback_base: Url::parse("http://127.0.0.1:8080/").unwrap(),
             withdrawals_enabled: true,
             fcoin_enabled: true,
+            local_ai_enabled: true,
+            hidden_apps: Vec::new(),
             trusted_proxies: Vec::new(),
             chat: chat::Hub::default(),
             ai: ai::Ai::new(feco_config::AiConfig {

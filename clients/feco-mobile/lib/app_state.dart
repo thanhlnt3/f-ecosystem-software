@@ -213,6 +213,9 @@ class AppState extends ChangeNotifier {
   /// V-Coin có bật trên máy chủ (hide-fcoin).
   bool get fcoin => backend.fcoin;
 
+  /// Local AI có hiện trên máy chủ (hide-local-ai-and-binhai).
+  bool get localAi => backend.localAi;
+
   int priceOf(CatalogApp app) => wallet?.prices[app.id] ?? app.priceCoin;
   bool owns(String appId) => wallet?.owns(appId) ?? false;
 

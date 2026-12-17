@@ -29,6 +29,10 @@ abstract class Backend {
   /// V-Coin có bật trên máy chủ (thay đổi hide-fcoin): `false` thì ẩn tab Ví, giá và nút Mua.
   /// Đọc từ lần tải danh mục gần nhất.
   bool get fcoin;
+
+  /// Local AI có hiện trên máy chủ (thay đổi hide-local-ai-and-binhai): `false` thì ẩn lựa chọn
+  /// nơi chạy AI. Đọc từ lần tải danh mục gần nhất.
+  bool get localAi;
   Future<Wallet> wallet();
   Future<PurchaseResult> purchase(String appId, int expectedPrice);
   Future<List<LibraryItem>> library();
@@ -114,8 +118,16 @@ class HttpBackend implements Backend {
         if (body != null) 'Content-Type': 'application/json',
       };
       return switch (method) {
-        'POST' => _http.post(_api(path), headers: headers, body: jsonEncode(body)),
-        'PUT' => _http.put(_api(path), headers: headers, body: jsonEncode(body)),
+        'POST' => _http.post(
+          _api(path),
+          headers: headers,
+          body: jsonEncode(body),
+        ),
+        'PUT' => _http.put(
+          _api(path),
+          headers: headers,
+          body: jsonEncode(body),
+        ),
         _ => _http.get(_api(path), headers: headers),
       };
     }
@@ -143,6 +155,9 @@ class HttpBackend implements Backend {
   bool fcoin = false;
 
   @override
+  bool localAi = false;
+
+  @override
   Future<List<CatalogApp>> catalog() async {
     final r = await _http.get(
       _api('v1/catalog'),
@@ -153,6 +168,9 @@ class HttpBackend implements Backend {
     // Máy chủ cũ không có trường `fcoin`: coi như bật.
     final f = j['fcoin'];
     fcoin = f is bool ? f : true;
+    // Máy chủ cũ không có trường `local_ai`: coi như hiện (hide-local-ai-and-binhai).
+    final l = j['local_ai'];
+    localAi = l is bool ? l : true;
     return CatalogApp.listFromJson(j);
   }
 

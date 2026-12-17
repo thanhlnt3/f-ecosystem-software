@@ -826,3 +826,14 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 216. **VietBrowser vẫn chưa tích hợp.** Từ lần xem ngày 16/12/2026 (câu 185), VietBrowser chỉ thêm một commit (biểu
      tượng trên Windows, bản vá 0038) và chưa có bản phát hành mới; các vấn đề của câu 185 còn nguyên. Giữ chưa tích
      hợp?
+
+## Thay đổi hide-local-ai-and-binhai (17/12/2026)
+
+217. **Người đã chọn "Trên máy này" khi Local AI bị ẩn.** Máy chủ coi mọi tài khoản dùng AI đám mây nhưng giữ
+     nguyên lựa chọn đã lưu, nên bật lại `FECO_LOCAL_AI=true` thì những tài khoản đó lại chạy AI trên máy. Có cần
+     báo cho họ (thông báo trong VietLauncher hoặc email) rằng câu hỏi AI giờ gửi lên máy chủ V-Eco không?
+218. **BinhAI Office đã cài trên máy người dùng.** Khi bị ẩn, BinhAI Office không còn trong Thư viện của
+     VietLauncher và Ứng dụng của tôi, nhưng gói vẫn nằm trên máy và trong kho TUF (không thu hồi). Có cần thu
+     hồi gói hoặc gỡ khỏi máy người dùng, hay chỉ ẩn như hiện nay?
+219. **Bao lâu thì bật lại.** Hai công tắc mặc định ẩn trên mọi máy chủ. Khi nào bật lại Local AI và BinhAI
+     Office, và có cần ẩn thêm app nào khác (ví dụ app có trợ lý AI dùng khóa riêng như VietPDF) không?

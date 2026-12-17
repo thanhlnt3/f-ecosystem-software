@@ -2,6 +2,14 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `hide-local-ai-and-binhai` (chủ dự án yêu cầu ngày 17/12/2026): tạm ẩn Local AI và BinhAI Office trên web, VietLauncher và điện thoại.
+
+- **Công tắc `FECO_LOCAL_AI`** (mặc định `false`) và **`FECO_HIDDEN_APPS`** (mã app cách nhau bằng dấu phẩy, `*` ở cuối là tiền tố; mặc định `binhai-office`; `none` là không ẩn gì). Khi Local AI ẩn, gói `veco-local-ai` và `veco-local-ai-*` cũng bị ẩn.
+- **Web và API**: app bị ẩn không có trong V-Store, kết quả tìm, Ứng dụng của tôi, `GET /v1/catalog`, `/v1/library`, `/v1/catalog/private`; `/store/{id}` trả 404 và `/v1/catalog/{id}` trả `404 app_hidden`. Khi Local AI ẩn: Trang chủ không có liên kết "AI cho app", `/account/ai` trả 404, mọi tài khoản dùng AI đám mây (không trả `409 ai_local_only`), `PUT /v1/ai/preference` với `"local"` trả `404 local_ai_hidden`. `GET /v1/catalog` có thêm `local_ai` và `hidden_apps`.
+- **VietLauncher**: Cửa hàng và Thư viện không có app bị ẩn (danh sách lưu cùng trạng thái, dùng được khi ngoại tuyến); Cài đặt không có mục "AI cho app"; app con nhận `ai_mode=cloud`. Máy chủ cũ không có hai trường mới thì không ẩn gì.
+- **Điện thoại**: phần Tài khoản không có lựa chọn nơi chạy AI; dữ liệu mẫu ẩn BinhAI Office như máy chủ.
+- Không đổi: lựa chọn AI đã lưu, app đã cài, gói trong kho TUF, bảng quản trị, Developer Portal, API AI đám mây.
+
 Cập nhật app con trong Cửa hàng (chủ dự án yêu cầu ngày 17/12/2026). Mỗi bản được quét bằng `veco-codescan` ở commit mới (không có phát hiện critical), dựng từ mã nguồn, kiểm giấy phép thư viện theo danh sách cho phép rồi ký vào kho TUF dev:
 
 - **VietSlide 0.2.0-beta** (tag `v0.2-beta`, `ced7a75`): thiết kế bài từ câu mô tả, thêm bố cục và chủ đề, lịch sử phiên bản, ghi hình màn hình.

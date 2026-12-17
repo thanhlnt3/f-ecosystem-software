@@ -12,6 +12,7 @@ Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con**
 > - **Tên mới V-Eco (1.24.1)**: hệ sinh thái đổi tên từ F-Eco thành V-Eco; F-Launcher, F-Builder, F-Store, F-Coin, F-SDK thành VietLauncher, VietBuilder, V-Store, V-Coin, V-SDK, logo mới chữ V. Tệp chương trình đổi tên: `veco-server`, `veco-catalog`, `veco-tuf`, `vietlauncher`, `v-dev`, `vietbuilder`, `vietbuilder-cli`. Biến môi trường `FECO_*`, tên gói Cargo (`cargo run -p feco-server`), đăng nhập đã lưu, app đã cài và dự án VietBuilder giữ nguyên.
 > - **Giá app bằng Việt Nam Đồng, bản cài theo máy**: app có giá bán bằng ₫, trả qua ZaloPay, VNPAY hoặc MoMo ngay trên trang app (đơn mua `MUA-000001`, có trong Lịch sử thanh toán). Tải và cài app trong VietLauncher cần đăng nhập; mỗi bản cài có giấy phép do máy chủ ký (Ed25519) gắn với mã máy, nên chép sang máy khác thì không mở, không cập nhật được và máy chủ không cấp mã đăng nhập. Không giới hạn số máy; trang Ứng dụng của tôi liệt kê máy đã cài và gỡ được từng máy.
 > - **V-Coin đang tạm ẩn** trên web, VietLauncher, điện thoại và bảng quản trị (`FECO_FCOIN=false`, mặc định): không có ví hay ký quỹ dự án; app có giá vẫn mua được bằng ₫ qua cổng thanh toán. Dữ liệu ví và app đã mua giữ nguyên; đặt `FECO_FCOIN=true` để bật lại.
+> - **Local AI và BinhAI Office đang tạm ẩn** trên web, VietLauncher và điện thoại (`FECO_LOCAL_AI=false` và `FECO_HIDDEN_APPS=binhai-office`, mặc định): Cửa hàng, Thư viện, Ứng dụng của tôi không có BinhAI Office, gói Local AI và mô hình của nó; không có mục "AI cho app" (`/account/ai` trả 404); mọi app con dùng AI đám mây. Lựa chọn AI đã lưu, app đã cài và gói trong kho giữ nguyên; đặt `FECO_LOCAL_AI=true` và `FECO_HIDDEN_APPS=none` để bật lại.
 > - Tài khoản: đăng ký, xác minh email, đăng nhập, chống dò mật khẩu, xác thực hai lớp (TOTP, mã khôi phục), thiết bị đang đăng nhập, khôi phục mật khẩu, xóa tài khoản sau 30 ngày chờ.
 > - Đăng nhập một lần cho app con qua OAuth 2.0/OIDC, màn hình đồng ý theo scope, API `/v1/me`, trang ứng dụng đã kết nối, thu hồi quyền, webhook, xuất dữ liệu cá nhân.
 > - Giao diện web tiếng Việt, tiếng Anh, tiếng Pháp và tiếng Nhật; trang Giao diện (`/preferences`) chọn ngôn ngữ, chủ đề, màu nhấn, 10 phong cách như VietLauncher, mật độ, cỡ chữ. Trang hồ sơ cho người đã đăng nhập (vai trò, thẻ số liệu, bảo mật, quyền riêng tư). Tài liệu có bản tiếng Anh trong `docs/en/`.
@@ -500,7 +501,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
       ```bash
       scripts/scan-integration.sh katD2707/agent-mentor-maximum-experience "$(cat integrations/mentor/MENTOR_COMMIT)" integrations/mentor/scan-allow.toml
       ```
-17. **App web BinhAI Office**: bản thử "phòng AI" với 18 agent và văn phòng 3D, chạy hoàn toàn trong trình duyệt, không cần đăng nhập. V-Eco dựng app từ mã nguồn đã quét, rồi so với bản dựng sẵn của tác giả:
+17. **App web BinhAI Office** (đang tạm ẩn; chạy `veco-server` với `FECO_HIDDEN_APPS=none` để thấy trong Cửa hàng): bản thử "phòng AI" với 18 agent và văn phòng 3D, chạy hoàn toàn trong trình duyệt, không cần đăng nhập. V-Eco dựng app từ mã nguồn đã quét, rồi so với bản dựng sẵn của tác giả:
 
     ```bash
     integrations/binhai-office/build.sh ~/.feco-dev-ext/binhai-office/site --verify-dist
@@ -688,6 +689,9 @@ cargo run -p feco-server --bin veco-catalog -- ungrant <app hoặc client ID> <e
 ```
 
 #### AI cho app con
+
+> Local AI đang tạm ẩn (`FECO_LOCAL_AI=false`, mặc định): mọi tài khoản dùng AI đám mây và không có lựa
+> chọn "Trên máy này". Để thử phần dưới, chạy `veco-server` với `FECO_LOCAL_AI=true`.
 
 Mọi app con hỏi cùng một mô hình AI mở trọng số (Qwen3.5 9B) qua V-SDK (`fsdk::ai`, `fsdk.ai`, `ai`,
 `fsdk_ai_new`), giao thức OpenAI `chat/completions`; câu hỏi không gửi tới dịch vụ AI bên ngoài

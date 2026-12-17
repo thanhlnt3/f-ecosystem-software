@@ -27,13 +27,25 @@ class DemoAuth implements Auth {
 }
 
 class DemoBackend implements Backend {
-  DemoBackend({this.balance = 10, this.fcoin = false});
+  DemoBackend({
+    this.balance = 10,
+    this.fcoin = false,
+    this.localAi = false,
+    this.hiddenApps = const {'binhai-office'},
+  });
 
   int balance;
 
   /// V-Coin có bật không; mặc định ẩn như máy chủ (thay đổi hide-fcoin).
   @override
   bool fcoin;
+
+  /// Local AI có hiện không; mặc định ẩn như máy chủ (thay đổi hide-local-ai-and-binhai).
+  @override
+  bool localAi;
+
+  /// App bị ẩn như trên máy chủ (`FECO_HIDDEN_APPS` mặc định `binhai-office`).
+  Set<String> hiddenApps;
 
   /// Lỗi giả lập khi tải danh mục (widget test thông báo lỗi); `null`: bình thường.
   Exception? failure;
@@ -90,7 +102,10 @@ class DemoBackend implements Backend {
   @override
   Future<List<CatalogApp>> catalog() async {
     if (failure case final e?) throw e;
-    return apps;
+    return [
+      for (final a in apps)
+        if (!hiddenApps.contains(a.id)) a,
+    ];
   }
 
   @override
@@ -120,17 +135,18 @@ class DemoBackend implements Backend {
   @override
   Future<List<LibraryItem>> library() async => [
     for (final e in _library.entries)
-      LibraryItem(
-        id: e.key,
-        name: apps.firstWhere((a) => a.id == e.key).name,
-        hasIcon: false,
-        installedVersion: e.value,
-        purchased: _owned.contains(e.key),
-        latest: apps.firstWhere((a) => a.id == e.key).latestVersion,
-        webUrl: apps.firstWhere((a) => a.id == e.key).webUrl,
-        updateAvailable:
-            e.value != apps.firstWhere((a) => a.id == e.key).latestVersion,
-      ),
+      if (!hiddenApps.contains(e.key))
+        LibraryItem(
+          id: e.key,
+          name: apps.firstWhere((a) => a.id == e.key).name,
+          hasIcon: false,
+          installedVersion: e.value,
+          purchased: _owned.contains(e.key),
+          latest: apps.firstWhere((a) => a.id == e.key).latestVersion,
+          webUrl: apps.firstWhere((a) => a.id == e.key).webUrl,
+          updateAvailable:
+              e.value != apps.firstWhere((a) => a.id == e.key).latestVersion,
+        ),
   ];
 
   @override

@@ -326,6 +326,9 @@ struct Shared {
     prices: std::sync::Mutex<std::collections::HashMap<String, i64>>,
     /// V-Coin có bật trên máy chủ (hide-fcoin); `false` tới khi hỏi được `/v1/catalog`.
     fcoin: std::sync::atomic::AtomicBool,
+    /// Local AI có hiện trên máy chủ (hide-local-ai-and-binhai); `false` tới khi hỏi được
+    /// `/v1/catalog`. Khi ẩn: không có mục "AI cho app", app con luôn dùng AI đám mây.
+    local_ai_shown: std::sync::atomic::AtomicBool,
     /// Giá bằng ₫ của app có giá (vnd-prices-and-device-licenses).
     prices_vnd: std::sync::Mutex<std::collections::HashMap<String, i64>>,
     /// Mã máy này (giấy phép cài theo máy); `None` khi không đọc được.
@@ -377,6 +380,8 @@ struct View {
     ai_local: bool,
     /// Mô hình Local AI đã cài, để chọn trong Cài đặt (thay đổi local-ai-model-choice).
     ai_models: Vec<feco_launcher::local_ai::ModelChoice>,
+    /// Local AI có hiện (hide-local-ai-and-binhai): `false` thì ẩn mục "AI cho app".
+    ai_shown: bool,
 }
 
 async fn snapshot(shared: &Shared) -> View {
@@ -390,10 +395,11 @@ async fn snapshot(shared: &Shared) -> View {
             .map(|p| p.working_dir)
     };
     let model_dirs = l
-        .my_apps()
-        .iter()
-        .filter(|a| a.app.starts_with(feco_launcher::local_ai::MODEL_APP_PREFIX))
-        .filter_map(|a| dir(&a.app))
+        .installed()
+        .into_iter()
+        .map(|(a, _)| a)
+        .filter(|a| a.starts_with(feco_launcher::local_ai::MODEL_APP_PREFIX))
+        .filter_map(|a| dir(&a))
         .collect();
     shared
         .local_ai
@@ -424,6 +430,9 @@ async fn snapshot(shared: &Shared) -> View {
         ai_usage: shared.local_ai.usage(),
         ai_local: shared.local_ai.is_enabled(),
         ai_models: shared.local_ai.models(),
+        ai_shown: shared
+            .local_ai_shown
+            .load(std::sync::atomic::Ordering::Relaxed),
     }
 }
 
@@ -812,6 +821,7 @@ impl LauncherApp {
             wallet: std::sync::Mutex::new(None),
             prices: std::sync::Mutex::new(Default::default()),
             fcoin: std::sync::atomic::AtomicBool::new(false),
+            local_ai_shown: std::sync::atomic::AtomicBool::new(false),
             prices_vnd: std::sync::Mutex::new(Default::default()),
             device,
             config,
@@ -3412,6 +3422,8 @@ impl LauncherApp {
                 });
                 ui.add_space(8.0);
 
+                // Local AI bị ẩn trên máy chủ (hide-local-ai-and-binhai): không có mục này.
+                if self.view.ai_shown {
                 card_frame(ui).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.strong(t("AI cho app"));
@@ -3451,6 +3463,7 @@ impl LauncherApp {
                     }
                 });
                 ui.add_space(8.0);
+                }
 
                 card_frame(ui).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -4616,6 +4629,11 @@ async fn sync(s: Arc<Shared>) -> Result<String, String> {
             *s.prices.lock().expect("khóa") = p.coin;
             *s.prices_vnd.lock().expect("khóa") = p.vnd;
             s.fcoin.store(p.fcoin, std::sync::atomic::Ordering::Relaxed);
+            s.local_ai_shown
+                .store(p.local_ai, std::sync::atomic::Ordering::Relaxed);
+            if let Err(e) = l.set_hidden_apps(p.hidden_apps) {
+                eprintln!("không lưu được danh sách app bị ẩn: {e}");
+            }
         }
         Err(e) => eprintln!("không lấy được giá app: {e}"),
     }
@@ -4943,7 +4961,9 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
     // Nơi chạy AI theo tài khoản (thay đổi ai-cloud-or-local). Chọn "trên máy này" thì app nhận AI
     // tại chỗ khi máy dùng được (spec local-ai, design D4, D5); không thì app báo bận, không gửi
     // câu hỏi lên máy chủ.
-    let local = s.local_ai.is_enabled();
+    // Local AI bị ẩn (hide-local-ai-and-binhai): app dùng AI đám mây, lựa chọn đã lưu giữ nguyên.
+    let local =
+        s.local_ai.is_enabled() && s.local_ai_shown.load(std::sync::atomic::Ordering::Relaxed);
     let ai_key = if local {
         s.local_ai_url
             .as_ref()
