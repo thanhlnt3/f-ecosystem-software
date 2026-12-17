@@ -567,6 +567,69 @@ impl Auth {
         Ok(parse_upcoming(&body, &self.server))
     }
 
+    /// Địa chỉ ảnh chụp màn hình của một app trong danh mục (`GET /v1/catalog/{id}`, cùng dữ liệu
+    /// với trang Store trên web). App không có trong danh mục web thì không có ảnh.
+    pub async fn screenshots(&self, app: &str) -> Result<Vec<Url>, AuthError> {
+        let url = self
+            .server
+            .join("v1/catalog/")
+            .and_then(|u| u.join(app))
+            .map_err(|e| AuthError::Failed(e.to_string()))?;
+        let res = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        if res.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(Vec::new());
+        }
+        if !res.status().is_success() {
+            return Err(AuthError::Failed(format!(
+                "/v1/catalog/{app} trả {}",
+                res.status()
+            )));
+        }
+        let body: Value = res
+            .json()
+            .await
+            .map_err(|e| AuthError::Failed(e.to_string()))?;
+        Ok(crate::shots::parse_catalog_shots(&body, &self.server))
+    }
+
+    /// Tải một ảnh chụp màn hình (đã qua [`crate::shots::resolve`]), tối đa
+    /// [`crate::shots::MAX_BYTES`].
+    pub async fn shot_bytes(&self, url: &Url) -> Result<Vec<u8>, AuthError> {
+        if url.origin() != self.server.origin() {
+            return Err(AuthError::Failed("ảnh không ở máy chủ V-Eco".into()));
+        }
+        let mut res = self
+            .http
+            .get(url.clone())
+            .send()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?;
+        if !res.status().is_success() {
+            return Err(AuthError::Failed(format!("ảnh trả {}", res.status())));
+        }
+        let limit = crate::shots::MAX_BYTES;
+        if res.content_length().is_some_and(|n| n as usize > limit) {
+            return Err(AuthError::Failed("ảnh quá lớn".into()));
+        }
+        let mut out = Vec::new();
+        while let Some(chunk) = res
+            .chunk()
+            .await
+            .map_err(|e| AuthError::Offline(e.to_string()))?
+        {
+            if out.len() + chunk.len() > limit {
+                return Err(AuthError::Failed("ảnh quá lớn".into()));
+            }
+            out.extend_from_slice(&chunk);
+        }
+        Ok(out)
+    }
+
     /// Giá V-Coin của các app có giá, từ danh mục công khai (`GET /v1/catalog`), để hiện giá cả
     /// khi chưa đăng nhập.
     /// Giá V-Coin và trạng thái V-Coin của máy chủ (`fcoin`, thay đổi hide-fcoin).
@@ -983,6 +1046,95 @@ impl Auth {
 }
 
 /// Chờ trình duyệt quay về `http://127.0.0.1:<cổng>/callback?code=...&state=...`.
+/// Trang trình duyệt hiện sau khi quay về địa chỉ loopback: logo VietSoft, kết quả và lời nhắc
+/// quay lại VietLauncher, theo ngôn ngữ đang chọn và chế độ sáng/tối của hệ thống. Trang tự chứa
+/// (không tải gì từ mạng).
+pub fn callback_page(ok: bool) -> String {
+    use crate::i18n::{language, t, Language};
+    let lang = match language() {
+        Language::Vi => "vi",
+        Language::En => "en",
+        Language::Fr => "fr",
+        Language::Ja => "ja",
+    };
+    // Vòng tròn tự vẽ rồi tới dấu (chuyển động duy nhất của trang, tắt khi giảm chuyển động).
+    let ring = r#"<circle class="ring" cx="12" cy="12" r="10.5"/>"#;
+    let (title, text, mark, tone, extra) = if ok {
+        (
+            t("Đã đăng nhập"),
+            t("Bạn có thể đóng tab này và quay lại VietLauncher."),
+            r#"<path class="glyph" d="m7.5 12.4 3 3L16.6 9"/>"#,
+            "ok",
+            format!(
+                r#"<div class="next"><span>{close}</span><span class="keys"><kbd>Ctrl</kbd><b>+</b><kbd>W</kbd></span><span class="sep" aria-hidden="true"></span><span class="keys keys--mac"><kbd>Cmd</kbd><b>+</b><kbd>W</kbd><span class="os">macOS</span></span></div>
+<p class="foot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>{secure}</p>"#,
+                close = t("Đóng tab này bằng"),
+                secure = t("Đăng nhập an toàn qua tài khoản V-Eco"),
+            ),
+        )
+    } else {
+        (
+            t("Liên kết đăng nhập không hợp lệ"),
+            t("Hãy quay lại VietLauncher và bấm Đăng nhập lần nữa."),
+            r#"<path class="glyph" d="M12 7.5v5.5M12 16.5h.01"/>"#,
+            "bad",
+            format!(
+                r#"<div class="next why"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>{why}</span></div>"#,
+                why = t("Liên kết này đã được dùng hoặc thuộc về một lần đăng nhập cũ."),
+            ),
+        )
+    };
+    let logo = include_str!("../../../assets/logos/vietsoft.svg");
+    format!(
+        r#"<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>{title} · VietLauncher</title>
+<style>
+:root{{--bg:#F5F5F7;--card:#FFFFFF;--fg:#3A3A3C;--muted:#626267;--heading:#1D1D1F;--border:#E0E0E5;--chip:#F0F0F3;--ok:#15803D;--ok-bg:#E8F5EC;--bad:#B91C1C;--bad-bg:#FDECEC;--glow-ok:rgb(34 197 94 / 16%);--glow-bad:rgb(239 68 68 / 14%);--dot:rgb(29 29 31 / 7%);--shadow:0 1px 2px rgb(0 0 0 / 4%),0 24px 48px -12px rgb(0 0 0 / 12%);color-scheme:light dark}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#0E0E10;--card:#1C1C1E;--fg:#D1D1D6;--muted:#A1A1A6;--heading:#F5F5F7;--border:#2E2E31;--chip:#2C2C2E;--ok:#4ADE80;--ok-bg:#14301F;--bad:#F87171;--bad-bg:#3A1717;--glow-ok:rgb(74 222 128 / 12%);--glow-bad:rgb(248 113 113 / 12%);--dot:rgb(255 255 255 / 6%);--shadow:0 24px 64px -16px rgb(0 0 0 / 70%)}}}}
+*{{box-sizing:border-box}}
+html,body{{height:100%}}
+body{{margin:0;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse 60% 50% at 50% 38%,var(--glow) 0%,transparent 70%),radial-gradient(var(--dot) 1px,transparent 1.2px) 0 0/22px 22px,var(--bg);color:var(--fg);font:16px/1.55 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;-webkit-font-smoothing:antialiased}}
+body.ok{{--glow:var(--glow-ok);--tone:var(--ok);--tone-bg:var(--ok-bg)}}
+body.bad{{--glow:var(--glow-bad);--tone:var(--bad);--tone-bg:var(--bad-bg)}}
+main{{width:100%;max-width:460px;padding:36px 32px 28px;border:1px solid var(--border);border-radius:24px;background:var(--card);box-shadow:var(--shadow);text-align:center}}
+.brand{{display:inline-flex;align-items:center;gap:10px;margin:0 0 32px;padding:6px 14px 6px 6px;border-radius:999px;background:var(--chip);color:var(--heading);font-weight:700;font-size:.95rem}}
+.brand svg{{width:28px;height:28px;border-radius:8px}}
+.mark{{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 22px;border-radius:50%;background:var(--tone-bg);color:var(--tone)}}
+.mark svg{{width:52px;height:52px;overflow:visible}}
+.ring{{fill:none;stroke:currentColor;stroke-width:1.4;opacity:.35;stroke-dasharray:66;stroke-dashoffset:0;transform:rotate(-90deg);transform-box:fill-box;transform-origin:center}}
+.glyph{{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:16;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:no-preference){{
+ .ring{{animation:draw-ring .6s cubic-bezier(.2,.8,.2,1) both}}
+ .glyph{{animation:draw-glyph .35s .45s cubic-bezier(.2,.8,.2,1) both}}
+ .mark{{animation:pop .5s cubic-bezier(.34,1.4,.64,1) both}}
+ @keyframes draw-ring{{from{{stroke-dashoffset:66}}}}
+ @keyframes draw-glyph{{from{{stroke-dashoffset:16}}}}
+ @keyframes pop{{from{{transform:scale(.85);opacity:0}}}}
+}}
+h1{{margin:0 0 8px;color:var(--heading);font-size:clamp(1.5rem,5vw,1.75rem);line-height:1.2;letter-spacing:-.02em;text-wrap:balance}}
+p{{margin:0;color:var(--muted)}}
+.lead{{max-width:34ch;margin:0 auto;font-size:1.02rem;text-wrap:balance}}
+.next{{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;margin:28px 0 0;padding:14px 16px;border-radius:14px;background:var(--chip);color:var(--fg);font-size:.9rem}}
+.keys{{display:inline-flex;align-items:center;gap:4px}}
+.keys b{{color:var(--muted);font-weight:500}}
+kbd{{display:inline-grid;place-items:center;min-width:28px;height:26px;padding:0 7px;border:1px solid var(--border);border-bottom-width:2px;border-radius:7px;background:var(--card);color:var(--heading);font-family:inherit;font-size:.8rem;font-weight:600;line-height:1}}
+.sep{{width:1px;height:18px;background:var(--border)}}
+.os{{margin-left:4px;color:var(--muted);font-size:.8rem}}
+.why{{flex-wrap:nowrap;align-items:flex-start;gap:10px;text-align:left;justify-content:flex-start}}
+.why span{{flex:1}}
+.why svg{{flex:none;margin-top:2px;color:var(--tone)}}
+.foot{{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:20px;font-size:.825rem}}
+.foot svg{{color:var(--ok)}}
+@media (max-width:420px){{main{{padding:28px 20px 22px;border-radius:20px}}.sep,.os,.keys--mac{{display:none}}}}
+</style></head><body class="{tone}"><main>
+<div class="brand">{logo}<span>VietLauncher</span></div>
+<div class="mark {tone}" role="img" aria-label="{title}"><svg viewBox="0 0 24 24" aria-hidden="true">{ring}{mark}</svg></div>
+<h1>{title}</h1>
+<p class="lead">{text}</p>
+{extra}
+</main></body></html>"#
+    )
+}
+
 pub async fn wait_for_callback(
     listener: tokio::net::TcpListener,
     expected_state: &str,
@@ -1002,25 +1154,12 @@ pub async fn wait_for_callback(
                 // Yêu cầu có state lạ (trang khác gọi vào cổng loopback) bị bỏ qua; vẫn chờ
                 // callback đúng tới hết thời gian.
                 if q.get("state") != Some(&expected) {
-                    return (
-                        StatusCode::BAD_REQUEST,
-                        Html(
-                            "<!doctype html><meta charset=utf-8><title>VietLauncher</title>\
-                             <p>Yêu cầu không hợp lệ.</p><p>Invalid request.</p>",
-                        ),
-                    );
+                    return (StatusCode::BAD_REQUEST, Html(callback_page(false)));
                 }
                 if let Some(tx) = tx.lock().expect("khóa").take() {
                     let _ = tx.send(q);
                 }
-                (
-                    StatusCode::OK,
-                    Html(
-                        "<!doctype html><meta charset=utf-8><title>VietLauncher</title>\
-                         <p>Đã đăng nhập. Hãy quay lại VietLauncher.</p>\
-                         <p>Signed in. Return to VietLauncher.</p>",
-                    ),
-                )
+                (StatusCode::OK, Html(callback_page(true)))
             }
         }),
     );
@@ -1190,6 +1329,26 @@ pub struct UpcomingApp {
     /// Logo PNG mã hóa base64.
     #[serde(default)]
     pub icon: Option<String>,
+    /// Đoạn giới thiệu (trang giới thiệu trong launcher).
+    #[serde(default)]
+    pub intro: Vec<String>,
+    /// Tính năng dự kiến (nhóm, tên, mô tả).
+    #[serde(default)]
+    pub features: Vec<UpcomingFeature>,
+    /// Địa chỉ ảnh chụp màn hình trên chính máy chủ.
+    #[serde(default)]
+    pub shots: Vec<String>,
+}
+
+/// Một tính năng dự kiến của phần mềm sắp ra mắt.
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct UpcomingFeature {
+    /// Tên nhóm; rỗng nếu tính năng chưa chia nhóm.
+    #[serde(default)]
+    pub group: String,
+    pub title: String,
+    #[serde(default)]
+    pub desc: String,
 }
 
 impl UpcomingApp {
@@ -1231,8 +1390,54 @@ pub fn parse_upcoming(body: &Value, server: &Url) -> Vec<UpcomingApp> {
                     .filter(|u| Url::parse(u).is_ok_and(|u| u.origin() == server.origin()))
                     .map(str::to_owned),
                 icon: a["icon"].as_str().map(str::to_owned),
+                intro: strings(&a["intro"]),
+                features: features(&a["features"]),
+                // Chỉ ảnh trên chính máy chủ (crate::shots::resolve).
+                shots: a["shots"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| v.as_str())
+                    .filter_map(|u| crate::shots::resolve(server, u))
+                    .take(crate::shots::MAX_SHOTS)
+                    .map(String::from)
+                    .collect(),
             })
         })
+        .collect()
+}
+
+/// Tính năng dự kiến: đối tượng `{group, title, desc}`, hoặc chuỗi (chỉ có tên).
+fn features(v: &Value) -> Vec<UpcomingFeature> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|f| {
+            let text = |k: &str| f[k].as_str().unwrap_or_default().trim().to_owned();
+            let feature = match f.as_str() {
+                Some(title) => UpcomingFeature {
+                    title: title.trim().to_owned(),
+                    ..Default::default()
+                },
+                None => UpcomingFeature {
+                    group: text("group"),
+                    title: text("title"),
+                    desc: text("desc"),
+                },
+            };
+            (!feature.title.is_empty()).then_some(feature)
+        })
+        .collect()
+}
+
+/// Các chuỗi khác rỗng trong một mảng JSON.
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|x| x.as_str())
+        .map(|x| x.trim().to_owned())
+        .filter(|x| !x.is_empty())
         .collect()
 }
 
@@ -1396,7 +1601,12 @@ mod notification_tests {
         let body = serde_json::json!({ "apps": [
             { "slug": "vietword", "name": "VietWord", "developer": "VietSoft",
               "tagline": "Soạn thảo văn bản tiếng Việt", "tint": "#2865F6",
-              "url": "https://store.example/upcoming/vietword", "icon": "iVBORw0KGgo=" },
+              "url": "https://store.example/upcoming/vietword", "icon": "iVBORw0KGgo=",
+              "intro": ["Soạn văn bản.", " "],
+              "features": [{"group": "Soạn thảo", "title": "Mẫu văn bản", "desc": "Hơn 50 mẫu"},
+                           "Gõ tiếng Việt", {"title": " "}],
+              "shots": ["https://store.example/upcoming/vietword/shots/0",
+                        "https://evil.example/x.png"] },
             { "slug": "vietcell", "name": "VietCell", "tint": "xanh",
               "url": "javascript:alert(1)" },
             { "slug": "vietmail", "name": "VietMail", "url": "https://evil.example/upcoming/vietmail" },
@@ -1418,6 +1628,27 @@ mod notification_tests {
         );
         assert_eq!(apps[0].icon.as_deref(), Some("iVBORw0KGgo="));
         assert_eq!(apps[0].tint_rgb(), [0x28, 0x65, 0xF6]);
+        // Trang giới thiệu trong launcher: giới thiệu, tính năng, chỉ ảnh trên chính máy chủ.
+        assert_eq!(apps[0].intro, ["Soạn văn bản."]);
+        assert_eq!(
+            apps[0].features,
+            [
+                UpcomingFeature {
+                    group: "Soạn thảo".into(),
+                    title: "Mẫu văn bản".into(),
+                    desc: "Hơn 50 mẫu".into(),
+                },
+                UpcomingFeature {
+                    title: "Gõ tiếng Việt".into(),
+                    ..Default::default()
+                },
+            ]
+        );
+        assert_eq!(
+            apps[0].shots,
+            ["https://store.example/upcoming/vietword/shots/0"]
+        );
+        assert!(apps[1].shots.is_empty());
         // Liên kết lạ hoặc tới máy chủ khác bị bỏ; màu sai dạng thì màu mặc định.
         assert_eq!(apps[1].url, None);
         assert_eq!(apps[1].tint_rgb(), [0x47, 0x55, 0x69]);

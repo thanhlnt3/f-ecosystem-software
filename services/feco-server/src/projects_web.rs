@@ -53,6 +53,10 @@ pub struct RoleChoice {
     pub code: &'static str,
     pub label: &'static str,
     pub organization: bool,
+    /// Khóa i18n mô tả quyền của vai trò.
+    pub cap: &'static str,
+    /// Vai trò hiện tại của người dùng (thẻ hiện "Hiện tại", không chọn được).
+    pub current: bool,
 }
 
 #[derive(Template)]
@@ -64,9 +68,21 @@ struct RolePage {
     role: &'static str,
     role_code: &'static str,
     choices: Vec<RoleChoice>,
+    /// Thẻ được chọn sẵn: vai trò xin được đầu tiên, khác vai trò hiện tại.
+    default_role: &'static str,
     pending: Option<String>,
     last_decision: Option<String>,
     is_admin: bool,
+    /// Bước chào sau lần đầu đăng ký bằng Google/GitHub: tiêu đề "Bạn dùng V-Eco để làm gì?" và
+    /// nút bỏ qua về `next`.
+    welcome: bool,
+    next: String,
+}
+
+#[derive(serde::Deserialize, Default)]
+pub struct RoleQuery {
+    welcome: Option<String>,
+    next: Option<String>,
 }
 
 async fn render_role(
@@ -76,6 +92,7 @@ async fn render_role(
     subject: Uuid,
     messages: Vec<Msg>,
     status: StatusCode,
+    welcome: Option<String>,
 ) -> Response {
     let role = roles::role_of(&state.db, subject)
         .await
@@ -92,13 +109,25 @@ async fn render_role(
             csrf: token,
             role: role.label(lang),
             role_code: role.as_str(),
-            choices: PlatformRole::REQUESTABLE
+            default_role: PlatformRole::REQUESTABLE
                 .into_iter()
-                .filter(|r| *r != role)
+                .find(|r| *r != role)
+                .map(PlatformRole::as_str)
+                .unwrap_or(""),
+            choices: std::iter::once(PlatformRole::User)
+                .chain(PlatformRole::REQUESTABLE)
                 .map(|r| RoleChoice {
                     code: r.as_str(),
                     label: r.label(lang),
                     organization: r.is_organization(),
+                    cap: match r {
+                        PlatformRole::User => "role.cap.user",
+                        PlatformRole::Customer => "role.cap.customer",
+                        PlatformRole::BusinessCustomer => "role.cap.business_customer",
+                        PlatformRole::Developer => "role.cap.developer",
+                        _ => "role.cap.dev_company",
+                    },
+                    current: r == role,
                 })
                 .collect(),
             pending: latest
@@ -109,6 +138,8 @@ async fn render_role(
                 .filter(|r| r.status == "rejected")
                 .and_then(|r| r.decision_note),
             is_admin: role == PlatformRole::Admin,
+            welcome: welcome.is_some(),
+            next: welcome.unwrap_or_else(|| "/".into()),
         },
         lang,
         status,
@@ -121,12 +152,26 @@ pub async fn role_page(
     State(state): State<Arc<AppState>>,
     lang: Lang,
     headers: HeaderMap,
+    Query(q): Query<RoleQuery>,
 ) -> Response {
     let subject = match current_subject(&state, lang, &headers, "/account/role").await {
         Ok(s) => s,
         Err(r) => return *r,
     };
-    render_role(&state, lang, &headers, subject, Vec::new(), StatusCode::OK).await
+    let welcome = q
+        .welcome
+        .filter(|w| w == "1")
+        .map(|_| crate::auth::safe_next(&state.public_url, q.next.as_deref()));
+    render_role(
+        &state,
+        lang,
+        &headers,
+        subject,
+        Vec::new(),
+        StatusCode::OK,
+        welcome,
+    )
+    .await
 }
 
 /// POST /account/role
@@ -144,6 +189,8 @@ pub async fn role_request(
         Ok(s) => s,
         Err(r) => return *r,
     };
+    let welcome = (get(&f, "welcome") == "1")
+        .then(|| crate::auth::safe_next(&state.public_url, Some(get(&f, "next"))));
     let Some(role) = PlatformRole::parse(get(&f, "role")) else {
         return render_role(
             &state,
@@ -152,6 +199,7 @@ pub async fn role_request(
             subject,
             vec![Msg::error(lang.t("role.err.not_requestable"))],
             StatusCode::BAD_REQUEST,
+            welcome,
         )
         .await;
     };
@@ -176,7 +224,7 @@ pub async fn role_request(
                 (vec![Msg::error(lang.t(e.key()))], status)
             }
         };
-    render_role(&state, lang, &headers, subject, messages, status).await
+    render_role(&state, lang, &headers, subject, messages, status, welcome).await
 }
 
 // ---------- Danh sách, người nhận việc, hồ sơ, yêu cầu mới ----------
@@ -1120,4 +1168,68 @@ pub async fn admin_message(
         &ListQuery::default(),
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn role_page(welcome: bool, pending: Option<String>) -> String {
+        RolePage {
+            i18n: Lang::Vi,
+            messages: vec![],
+            csrf: "tok".into(),
+            role: "Người dùng phổ thông",
+            role_code: "user",
+            default_role: "customer",
+            choices: vec![
+                RoleChoice {
+                    code: "user",
+                    label: "Người dùng phổ thông",
+                    organization: false,
+                    cap: "role.cap.user",
+                    current: true,
+                },
+                RoleChoice {
+                    code: "customer",
+                    label: "Khách hàng cá nhân",
+                    organization: false,
+                    cap: "role.cap.customer",
+                    current: false,
+                },
+            ],
+            pending,
+            last_decision: None,
+            is_admin: false,
+            welcome,
+            next: "/store".into(),
+        }
+        .render()
+        .unwrap()
+    }
+
+    /// Bước chào sau lần đầu đăng ký bằng Google: tiêu đề riêng, nút bỏ qua về đích ban đầu, form
+    /// mang theo `welcome` và `next`; trang Vai trò thường không có các phần này (QUESTIONS 216).
+    #[test]
+    fn role_page_welcome_step() {
+        let page = role_page(true, None);
+        assert!(page.contains("Bạn dùng V-Eco để làm gì?"), "{page}");
+        assert!(page.contains(r#"id="role-skip""#) && page.contains(r#"href="/store""#));
+        assert!(page.contains(r#"name="welcome" value="1""#));
+        assert!(page.contains(r#"name="next" value="/store""#));
+        // Thẻ vai trò: chỉ vai trò xin được đầu tiên được chọn sẵn; vai trò hiện tại không chọn được.
+        assert_eq!(page.matches(" checked").count(), 1, "{page}");
+        assert!(
+            page.contains(r#"value="customer" data-org="false" checked"#),
+            "{page}"
+        );
+        assert!(
+            page.contains(r#"value="user" data-org="false" disabled"#),
+            "{page}"
+        );
+        let sent = role_page(true, Some("Khách hàng cá nhân".into()));
+        assert!(sent.contains(r#"id="role-continue""#));
+        let plain = role_page(false, None);
+        assert!(!plain.contains("role-skip") && !plain.contains(r#"name="welcome""#));
+    }
 }

@@ -1884,3 +1884,77 @@ pub async fn api_crash(
         Err(e) => api_problem(e),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn page(blocked: bool, registered: bool) -> HomePage {
+        HomePage {
+            i18n: Lang::Vi,
+            messages: vec![Msg::error(
+                "Bạn cần bật xác thực hai lớp (ứng dụng xác thực TOTP) trong Cài đặt tài khoản trước khi đăng ký nhà phát triển.",
+            )],
+            csrf: "tok".into(),
+            secret: None,
+            blocked,
+            needs_role: false,
+            platform_role: String::new(),
+            request_status: String::new(),
+            request_note: String::new(),
+            registered,
+            invitations: Vec::new(),
+            agreement_version: dev::AGREEMENT_VERSION,
+            agreement_current: true,
+            suspended: false,
+            name: "Acme".into(),
+            organization: true,
+            role: "Chủ sở hữu".into(),
+            can_manage: true,
+            can_edit: true,
+            domain: "acme.vn".into(),
+            domain_verified: false,
+            txt_record: "v-eco-verify=abc".into(),
+            members: Vec::new(),
+            apps: Vec::new(),
+            app_rows: Vec::new(),
+            can_submit: true,
+            submit: SubmitForm::default(),
+            platforms: SUBMIT_PLATFORMS,
+        }
+    }
+
+    /// Cổng nhà phát triển khi chưa đủ điều kiện: thẻ chặn có thông báo và nút sang Cài đặt;
+    /// khi đã đăng ký: mỗi mục là một thẻ, vẫn giữ các id mà test e2e dùng.
+    #[test]
+    fn developer_page_layout() {
+        let blocked = page(true, false).render().unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/developer_blocked.html"), &blocked).unwrap();
+        }
+        assert!(blocked.contains(r#"id="dev-blocked""#));
+        assert!(blocked.contains("Bạn cần bật xác thực hai lớp"));
+        assert_eq!(blocked.matches("Bạn cần bật xác thực hai lớp").count(), 1);
+
+        let register = page(false, false).render().unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/developer_register.html"), &register).unwrap();
+        }
+        assert!(register.contains(r#"id="register-form""#));
+
+        let home = page(false, true).render().unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/developer.html"), &home).unwrap();
+        }
+        for id in [
+            "txt-record",
+            "members",
+            "invite-form",
+            "apps-title",
+            "start",
+            "submit-app",
+        ] {
+            assert!(home.contains(&format!(r#"id="{id}""#)), "thiếu #{id}");
+        }
+    }
+}

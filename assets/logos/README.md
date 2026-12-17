@@ -9,7 +9,7 @@ Logo được nhúng (PNG 128 px, mã hóa base64) vào metadata TUF đã ký v�
 
 | Tệp | Nguồn | Giấy phép |
 |---|---|---|
-| `vietsoft.svg` | Logo VietSoft (`docs/design/template/assets/vietsoft.svg`), dùng làm biểu tượng trang web | MIT OR Apache-2.0 (như dự án) |
+| `vietsoft.svg` | Logo chữ V của VietSoft (chủ dự án gửi 16/12/2026), dùng làm biểu tượng trang web và logo ở đầu, cuối trang | MIT OR Apache-2.0 (như dự án) |
 | `f-launcher.svg` | V-Eco tự thiết kế | MIT OR Apache-2.0 (như dự án) |
 | `upcoming/viet*.svg` (8 tệp) | Bộ logo la bàn nền ngọc của 8 phần mềm Việt sắp ra mắt (`docs/design/logos/bo-8-app-la-ban-nen-ngoc/svg`), bỏ `<title>` và kích thước cố định. Bản `*-128.png` nhúng vào máy chủ cho `GET /v1/upcoming` (Store của VietLauncher) | Thiết kế của dự án; chờ xác nhận giấy phép và tên (QUESTIONS 199) |
 

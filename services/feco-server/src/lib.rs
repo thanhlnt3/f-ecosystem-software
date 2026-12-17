@@ -334,6 +334,7 @@ pub fn router(state: Arc<AppState>) -> Router {
     let mut r = Router::new()
         .route("/healthz", get(healthz))
         .route("/", get(auth::home))
+        .route("/account", get(auth::account))
         .route("/logout", get(auth::logout))
         .route("/auth/after-login", get(auth::after_login))
         .route("/oauth2/token", post(token_proxy::token))
@@ -492,6 +493,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(admin::decide_role_request),
         )
         .route("/notifications", get(notifications::center))
+        .route("/notifications/panel", get(notifications::panel))
         .route(
             "/notifications/settings",
             post(notifications::save_settings),
@@ -536,6 +538,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/store/{id}/pay", post(store_web::pay_app))
         .route("/favicon.svg", get(ui_prefs::favicon))
+        .route("/images/trong-dong.webp", get(ui_prefs::drum_image))
+        .route("/images/vietlauncher.svg", get(ui_prefs::launcher_logo))
+        .route("/images/vietbuilder.svg", get(ui_prefs::builder_logo))
+        .route("/landing.js", get(ui_prefs::landing_js))
         // Kho TUF cho VietLauncher (blob-storage-for-distribution, design B4); `get` nhận cả HEAD.
         .route("/tuf/{*path}", get(tuf_files::serve))
         .route("/admin/tuf-jobs", get(tuf_web::page))

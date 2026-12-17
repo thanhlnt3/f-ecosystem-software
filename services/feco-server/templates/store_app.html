@@ -136,6 +136,30 @@
     </div>
     {% endif %}
     {% if card.web_url.is_empty() %}
+    {#- Cài qua VietLauncher (openspec launcher-open-from-web): web không phục vụ gói app. Bấm nút thì
+        hệ điều hành mở VietLauncher tới trang app này; sau 2 giây trang vẫn được xem thì gợi ý tải VietLauncher. -#}
+    <div class="vl-open" id="open-launcher">
+      <a class="button cta" id="open-launcher-btn" href="vn.feco.launcher://store/{{ card.id }}">{{ i18n.t("store.open_launcher") }}</a>
+      <p class="muted" id="get-launcher">{{ i18n.t("store.no_launcher") }} <a href="/download/auto?app={{ card.id }}">{{ i18n.t("store.get_launcher") }}</a></p>
+      <div class="note" id="launcher-missing" hidden role="status"><p><strong>{{ i18n.t("store.launcher_missing") }}</strong> {{ i18n.t("store.launcher_missing_d") }}</p><a class="button secondary" href="/download/auto?app={{ card.id }}">{{ i18n.t("store.get_launcher") }}</a></div>
+    </div>
+    <script>
+    (function () {
+      var btn = document.getElementById('open-launcher-btn');
+      var box = document.getElementById('launcher-missing');
+      if (!btn || !box) return;
+      var timer = null;
+      function cancel() { clearTimeout(timer); timer = null; }
+      // VietLauncher mở thì trình duyệt mất tiêu điểm hoặc trang bị ẩn: khi đó không gợi ý tải.
+      window.addEventListener('blur', cancel);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) cancel(); });
+      btn.addEventListener('click', function () {
+        box.hidden = true;
+        cancel();
+        timer = setTimeout(function () { if (document.hasFocus() && !document.hidden) box.hidden = false; }, 2000);
+      });
+    })();
+    </script>
     <p id="install" class="note"><span><strong>{{ i18n.t("store.install") }}</strong>: {{ i18n.t("store.install_hint") }}</span></p>
     {% else %}
     <p id="open-web"><a class="button" href="{{ card.web_url }}" rel="noopener" target="_blank">{{ i18n.t("store.open_web") }}</a></p>

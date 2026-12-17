@@ -925,3 +925,34 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      duyệt app, giới hạn chung 30 giây với webhook; nhà phát triển không có nút này. Nếu "quản trị" là
      vai trò khác (ví dụ Quản trị hệ thống) hay là vai trò Quản trị của tài khoản nhà phát triển thì
      cần đổi lại.
+216. **Giao diện VietLauncher lệch với spec `vietsoft-design-system` (16/12/2026).** Scenario
+     "Giao diện mặc định" của spec launcher ghi nền `#EEF2FF`, nút chính `#4F46E5`, phông DM Sans và
+     tiêu đề cửa sổ "VietSoft". Chủ dự án yêu cầu (16/12/2026) làm VietLauncher hoàn toàn theo trang
+     "Kiểu App Store" của canvas thiết kế "V-Launcher — layout desktop": nền `#F5F5F7`/trắng, màu nhấn
+     xanh ngọc `#0F766E` (nền nhạt `#E3F4F1`), phông Inter, chỉ chủ đề sáng trước, bỏ chọn phong cách
+     và màu nhấn; thanh bên có Khám phá, Danh mục, Cập nhật, Thư viện, ô tìm ở thanh bên. Launcher đã
+     làm theo (`clients/feco-launcher/src/vs.rs`, `main.rs`). Cần: (a) sửa spec launcher (scenario
+     màu, điều hướng mới, ô tìm ở thanh bên; trang Cửa hàng không còn bố cục lưới/danh sách, chỉ Thư
+     viện còn); (b) màu nhấn xanh ngọc khác màu cam của web VietSoft: giữ khác nhau hay thống nhất;
+     (c) **đã trả lời (16/12/2026):** chủ dự án chọn Inter cho VietLauncher; `ttf` 400/700 chuyển từ
+     các tệp `woff2` có sẵn (`assets/fonts/inter/README.md`), phông hệ thống chỉ làm dự phòng; (d) tiêu đề cửa sổ vẫn là "VietLauncher" hay đổi thành "VietSoft".
+     (e) **đã làm theo yêu cầu chủ dự án (16/12/2026):** trang chi tiết app mở ngay trong cửa sổ chính
+     (nút quay lại, trước/sau), không còn cửa sổ chi tiết riêng; cần sửa requirement "Cửa sổ con là
+     cửa sổ chặn" (thay đổi launcher-logos-and-updates): Cài đặt cũng mở thành hộp thoại ngay trong cửa
+     sổ chính (16/12/2026), nên launcher không còn cửa sổ con nào; bỏ requirement đó và scenario "Cửa sổ ở
+     giữa màn hình". Trang có mục
+     "Xem trước" hiện ảnh chụp màn hình lấy từ máy chủ như trang Store trên web (`GET
+     /v1/catalog/{id}`; phần mềm sắp ra mắt: `GET /v1/upcoming` trả thêm `shots`, `intro`,
+     `features`), chỉ nhận ảnh trên chính máy chủ, tối đa 8 ảnh, 8 MB mỗi ảnh. Thanh trạng thái dưới
+     cùng đổi thành toast (thông báo tự ẩn sau 4 giây, lỗi giữ tới khi đóng). Cần thêm Requirement và
+     Scenario cho các điểm này vào spec launcher.
+
+216. **Chọn vai trò sau khi đăng ký bằng Google/GitHub (16/12/2026).** Đăng ký bằng mật khẩu hỏi vai
+     trò ngay trên biểu mẫu; đăng ký bằng Google/GitHub đi thẳng qua Kratos nên tài khoản luôn là
+     Người dùng phổ thông, và người dùng khó tìm thấy trang `/account/role`. **Đã trả lời
+     (16/12/2026):** chủ dự án yêu cầu (1) thêm mục "Vai trò" vào menu Tài khoản ở header, (2) lần
+     đầu đăng nhập bằng Google/GitHub, nếu tài khoản tạo trong 10 phút, vai trò mặc định và chưa từng
+     xin vai trò, `/auth/after-login` chuyển tới `/account/role?welcome=1&next=…`: tiêu đề "Bạn dùng
+     V-Eco để làm gì?", chọn vai trò như trang Vai trò (vẫn cần quản trị viên duyệt) hoặc "Bỏ qua, để
+     sau" về đích ban đầu. Không lưu thêm trạng thái: tài khoản quá 10 phút thì không hỏi lại.
+

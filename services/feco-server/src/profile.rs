@@ -160,7 +160,7 @@ pub async fn load(state: &AppState, lang: Lang, session: &Value) -> Profile {
             id: "stat-unread",
             label: lang.t("profile.stat.unread"),
             value: count(unread.map(|n| n as usize), "unread"),
-            href: "/notifications",
+            href: "#notify-settings-sec",
         },
     ];
     Profile {

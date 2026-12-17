@@ -1,63 +1,98 @@
 {% extends "base.html" %}
-{% block main_class %}wide{% endblock %}
 {% block title %}{{ i18n.t("nav.projects") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("nav.projects") }}</h1>
+{% block page %}
+<main class="page">
+{#- Trang Dự án: đầu trang có vai trò và nút chính, tab gạch chân, danh sách dạng thẻ. -#}
+<header class="pj-head">
+  <div>
+    <h1>{{ i18n.t("nav.projects") }}</h1>
+    <p class="pj-sub">{{ i18n.t("proj.page_sub") }}</p>
+    <p class="pj-role">{{ i18n.t("role.current") }}: <span class="badge brand">{{ role }}</span> <a href="/account/role">{{ i18n.t("role.page") }}</a></p>
+  </div>
+  {% if can_commission && section != "new" %}<a class="btn pj-cta" href="/projects/providers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ i18n.t("proj.request") }}</a>{% endif %}
+</header>
 {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-<nav class="chips" aria-label="{{ i18n.t("nav.projects") }}">
-  <a class="btn{% if section != "mine" %} secondary{% endif %}" href="/projects">{{ i18n.t("proj.mine") }}</a>
-  <a class="btn{% if section != "providers" %} secondary{% endif %}" href="/projects/providers" id="link-providers">{{ i18n.t("proj.providers") }}</a>
+<nav class="pj-tabs" aria-label="{{ i18n.t("nav.projects") }}">
+  <a href="/projects"{% if section == "mine" %} aria-current="page"{% endif %}>{{ i18n.t("proj.mine") }}{% if !projects.is_empty() %} <span class="pj-tabs__n">{{ projects.len() }}</span>{% endif %}</a>
+  <a href="/projects/providers" id="link-providers"{% if section == "providers" %} aria-current="page"{% endif %}>{{ i18n.t("proj.providers") }}</a>
 </nav>
 
 {% if section == "mine" %}
-<p class="muted">{{ i18n.t("role.current") }}: <span class="badge brand">{{ role }}</span> · <a href="/account/role">{{ i18n.t("role.page") }}</a></p>
-{% if projects.is_empty() %}<p class="muted" id="no-projects">{{ i18n.t("proj.none") }}</p>{% endif %}
-<table id="project-list">
-{% for p in projects %}<tr class="project" data-code="{{ p.code }}" data-status="{{ p.status }}"><td><a href="/projects/{{ p.id }}"><strong>{{ p.code }}</strong> · {{ p.title }}</a><br><span class="muted">{{ i18n.t(p.side) }} · {{ p.other }} · {{ p.updated }}</span></td><td>{{ p.price }}</td><td>{{ i18n.t(p.status_label) }}</td></tr>{% endfor %}
-</table>
+<div class="pj-layout{% if can_take %} pj-layout--side{% endif %}">
+  <section aria-label="{{ i18n.t("proj.mine") }}">
+    {% if projects.is_empty() %}
+    <div class="pj-empty" id="no-projects">
+      <span class="pj-empty__icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <h2>{{ i18n.t("proj.none") }}</h2>
+      {% if can_commission %}<p>{{ i18n.t("proj.empty_customer") }}</p><a class="btn" href="/projects/providers">{{ i18n.t("proj.find_provider") }}</a>
+      {% else if can_take %}<p>{{ i18n.t("proj.empty_provider") }}</p>
+      {% else %}<p id="need-role">{{ i18n.t("proj.need_role") }}</p><a class="btn" href="/account/role">{{ i18n.t("role.page") }}</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if !projects.is_empty() %}
+    <ul class="pj-list" id="project-list">
+    {% for p in projects %}<li class="project" data-code="{{ p.code }}" data-status="{{ p.status }}">
+      <a class="pj-item" href="/projects/{{ p.id }}">
+        <span class="pj-item__main">
+          <span class="pj-item__code">{{ p.code }}</span>
+          <b>{{ p.title }}</b>
+          <span class="pj-item__meta">{{ i18n.t(p.side) }} · {{ p.other }} · {{ p.updated }}</span>
+        </span>
+        <span class="pj-item__price">{{ p.price }}</span>
+        <span class="pj-st pj-st--{{ p.status }}">{{ i18n.t(p.status_label) }}</span>
+      </a>
+    </li>{% endfor %}
+    </ul>
+    {% endif %}
+  </section>
 
-{% if can_take %}
-<section class="card" id="provider-profile" style="margin-top:16px">
-  <h2>{{ i18n.t("proj.profile") }}</h2>
-  <p class="muted">{{ i18n.t("proj.profile_note") }}</p>
-  <form method="post" action="/projects/profile" id="profile-form">
-    <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-    <label for="pf-name">{{ i18n.t("proj.display_name") }}</label>
-    <input type="text" name="display_name" id="pf-name" value="{{ profile_name }}" maxlength="100" required>
-    <label for="pf-headline">{{ i18n.t("proj.headline") }}</label>
-    <input type="text" name="headline" id="pf-headline" value="{{ profile_headline }}" maxlength="300">
-    <label for="pf-skills">{{ i18n.t("proj.skills") }}</label>
-    <input type="text" name="skills" id="pf-skills" value="{{ profile_skills }}" maxlength="300" placeholder="Rust, Flutter, React">
-    <div><input type="checkbox" name="accepting" id="pf-accepting"{% if profile_accepting %} checked{% endif %}> <label for="pf-accepting" style="display:inline;font-weight:400">{{ i18n.t("proj.accepting") }}</label></div>
-    <button type="submit">{{ i18n.t("pay.save") }}</button>
-  </form>
-</section>
-{% endif %}
-{% if !can_take && !can_commission %}<p class="muted" id="need-role">{{ i18n.t("proj.need_role") }} <a href="/account/role">{{ i18n.t("role.page") }}</a></p>{% endif %}
+  {% if can_take %}
+  <aside class="card pj-profile" id="provider-profile">
+    <h2>{{ i18n.t("proj.profile") }}</h2>
+    <p class="muted">{{ i18n.t("proj.profile_note") }}</p>
+    <form method="post" action="/projects/profile" id="profile-form">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <label for="pf-name">{{ i18n.t("proj.display_name") }}</label>
+      <input type="text" name="display_name" id="pf-name" value="{{ profile_name }}" maxlength="100" required>
+      <label for="pf-headline">{{ i18n.t("proj.headline") }}</label>
+      <input type="text" name="headline" id="pf-headline" value="{{ profile_headline }}" maxlength="300">
+      <label for="pf-skills">{{ i18n.t("proj.skills") }}</label>
+      <input type="text" name="skills" id="pf-skills" value="{{ profile_skills }}" maxlength="300" placeholder="Rust, Flutter, React">
+      <label class="pj-check"><input type="checkbox" name="accepting" id="pf-accepting"{% if profile_accepting %} checked{% endif %}><span>{{ i18n.t("proj.accepting") }}</span></label>
+      <button type="submit">{{ i18n.t("pay.save") }}</button>
+    </form>
+  </aside>
+  {% endif %}
+</div>
 {% endif %}
 
 {% if section == "providers" %}
-<form method="get" action="/projects/providers" class="filters" id="provider-search">
+<form method="get" action="/projects/providers" class="pj-search" id="provider-search">
   <span class="search-field"><svg width="18" height="18" aria-hidden="true"><use href="#h-search"/></svg><input type="search" name="q" value="{{ query }}" placeholder="{{ i18n.t("proj.search") }}" aria-label="{{ i18n.t("proj.search") }}"></span>
   <button type="submit">{{ i18n.t("store.search") }}</button>
 </form>
-{% if providers.is_empty() %}<p class="muted" id="no-providers">{{ i18n.t("proj.no_providers") }}</p>{% endif %}
-<div class="grid" id="providers">
+{% if !can_commission %}<p class="msg info" id="need-customer">{{ i18n.t("proj.need_customer") }} <a href="/account/role">{{ i18n.t("role.page") }}</a></p>{% endif %}
+{% if providers.is_empty() %}<div class="pj-empty" id="no-providers"><h2>{{ i18n.t("proj.no_providers") }}</h2></div>{% endif %}
+<ul class="pj-providers" id="providers">
 {% for p in providers %}
-  <div class="app provider" data-provider="{{ p.id }}">
-    <h3>{{ p.name }}</h3>
-    <p><span class="badge brand">{{ i18n.t(p.kind) }}</span></p>
-    {% if !p.headline.is_empty() %}<p>{{ p.headline }}</p>{% endif %}
-    {% if !p.skills.is_empty() %}<p class="muted">{{ p.skills }}</p>{% endif %}
-    {% if can_commission %}<a class="btn" href="/projects/new?provider={{ p.id }}">{{ i18n.t("proj.request") }}</a>{% endif %}
-    <form method="post" action="/messages/start" class="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="developer" value="{{ p.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form>
-  </div>
+  <li class="provider" data-provider="{{ p.id }}">
+    <div class="pj-prov__top">
+      <span class="pj-prov__av" aria-hidden="true">{% for c in p.name.chars() %}{% if loop.first %}{{ c }}{% endif %}{% endfor %}</span>
+      <div><h3>{{ p.name }}</h3><span class="badge brand">{{ i18n.t(p.kind) }}</span></div>
+    </div>
+    {% if !p.headline.is_empty() %}<p class="pj-prov__headline">{{ p.headline }}</p>{% endif %}
+    {% if !p.skills.is_empty() %}<p class="pj-prov__skills">{{ p.skills }}</p>{% endif %}
+    <div class="pj-prov__actions">
+      {% if can_commission %}<a class="btn" href="/projects/new?provider={{ p.id }}">{{ i18n.t("proj.request") }}</a>{% endif %}
+      <form method="post" action="/messages/start" class="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="developer" value="{{ p.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form>
+    </div>
+  </li>
 {% endfor %}
-</div>
-{% if !can_commission %}<p class="muted" id="need-customer">{{ i18n.t("proj.need_customer") }} <a href="/account/role">{{ i18n.t("role.page") }}</a></p>{% endif %}
+</ul>
 {% endif %}
 
 {% if section == "new" %}
+<section class="card pj-new">
 <h2>{{ i18n.t("proj.request") }}</h2>
 {% if !can_commission %}
 <p class="msg error" id="need-customer">{{ i18n.t("proj.need_customer") }} <a href="/account/role">{{ i18n.t("role.page") }}</a></p>
@@ -82,6 +117,7 @@
 <p class="muted">{{ i18n.t("proj.pick_provider") }} <a href="/projects/providers">{{ i18n.t("proj.providers") }}</a></p>
 {% endmatch %}
 {% endif %}
+</section>
 {% endif %}
-<div class="links"><!--fcoin--><a href="/wallet">{{ i18n.t("wallet.title") }}</a><!--/fcoin--><a href="/">{{ i18n.t("home.title") }}</a></div>
+</main>
 {% endblock %}

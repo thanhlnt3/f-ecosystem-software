@@ -1,18 +1,23 @@
 {% extends "base.html" %}
-{% block main_class %}wide{% endblock %}
 {% block title %}{{ i18n.t("dev.title") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("dev.title") }}</h1>
-{% for m in messages %}<div class="msg {{ m.kind }}" style="white-space:pre-line">{{ m.text }}</div>{% endfor %}
+{% block page %}
+<main class="page">
+<header class="acct-head">
+  <div>
+    <h1>{{ i18n.t("dev.title") }}</h1>
+    <p>{{ i18n.t("dev.intro") }}</p>
+  </div>
+  <div class="head-actions"><a class="btn secondary" href="/developer/docs">{{ i18n.t("dev.docs") }}</a></div>
+</header>
+{% if !blocked %}{% for m in messages %}<div class="msg {{ m.kind }}" style="white-space:pre-line">{{ m.text }}</div>{% endfor %}{% endif %}
 {% match secret %}{% when Some with (value) %}
 <div class="msg success" id="secret">{{ i18n.t("dev.secret_once") }}<br><code>{{ value }}</code></div>
 {% when None %}{% endmatch %}
 
 {% if needs_role %}
-<section id="need-role">
-  <h2>{{ i18n.t("dev.need_role") }}</h2>
+<section id="need-role" class="acct-sec">
+  <div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-user"/></svg></span><div><h2>{{ i18n.t("dev.need_role") }}</h2><p>{{ i18n.t("dev.need_role_text") }}</p></div></div>
   <p>{{ i18n.t("dev.your_role") }}: <strong class="platform-role">{{ platform_role }}</strong></p>
-  <p>{{ i18n.t("dev.need_role_text") }}</p>
   {% if request_status == "pending" %}
   <div class="msg" id="request-pending">{{ i18n.t("dev.request_pending") }}</div>
   {% else %}
@@ -21,100 +26,135 @@
     <input type="hidden" name="feco_csrf" value="{{ csrf }}">
     <label for="note">{{ i18n.t("dev.request_note") }}</label>
     <textarea name="note" id="note" maxlength="1000" rows="3"></textarea>
-    <button type="submit">{{ i18n.t("dev.request_send") }}</button>
+    <div class="acct-foot"><button type="submit">{{ i18n.t("dev.request_send") }}</button></div>
   </form>
   {% endif %}
-  <div class="links"><a href="/">{{ i18n.t("link.back_home") }}</a></div>
 </section>
 {% else if blocked %}
-<div class="links"><a href="/settings">{{ i18n.t("home.settings") }}</a><a href="/">{{ i18n.t("link.back_home") }}</a></div>
+<section class="acct-sec" id="dev-blocked" aria-labelledby="dev-blocked-title">
+  <div class="acct-sec__head">
+    <span class="acct-ico acct-ico--danger" aria-hidden="true"><svg><use href="#h-shield"/></svg></span>
+    <div><h2 id="dev-blocked-title">{{ i18n.t("dev.blocked_title") }}</h2><p>{{ i18n.t("dev.blocked_desc") }}</p></div>
+  </div>
+  {% for m in messages %}<div class="msg {{ m.kind }}" style="white-space:pre-line">{{ m.text }}</div>{% endfor %}
+  <div class="acct-actions">
+    <a class="btn" href="/settings">{{ i18n.t("home.settings") }}</a>
+    <a class="btn secondary" href="/">{{ i18n.t("link.back_home") }}</a>
+  </div>
+</section>
 {% else if !registered %}
 {% for inv in invitations %}
-<form method="post" action="/developer/join" class="invitation">
+<form method="post" action="/developer/join" class="invitation acct-sec" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
   <input type="hidden" name="account" value="{{ inv.account }}">
-  <p>{{ i18n.t("dev.invited_to") }} <strong>{{ inv.name }}</strong> ({{ inv.role }})</p>
-  <button type="submit">{{ i18n.t("dev.accept_invite") }}</button>
+  <span class="acct-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.7 5.5"/></svg></span>
+  <p style="flex:1 1 240px;margin:0">{{ i18n.t("dev.invited_to") }} <strong>{{ inv.name }}</strong> ({{ inv.role }})</p>
+  <button type="submit" style="width:auto;margin:0">{{ i18n.t("dev.accept_invite") }}</button>
 </form>
 {% endfor %}
-<h2>{{ i18n.t("dev.register") }}</h2>
+<section class="acct-sec" aria-labelledby="register-title">
+<div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-user"/></svg></span><div><h2 id="register-title">{{ i18n.t("dev.register") }}</h2><p>{{ i18n.t("dev.agreement_note") }}</p></div></div>
 <form method="post" action="/developer/register" id="register-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label for="kind">{{ i18n.t("dev.kind") }}</label>
-  <select name="kind" id="kind">
-    <option value="individual">{{ i18n.t("dev.kind_individual") }}</option>
-    <option value="organization">{{ i18n.t("dev.kind_organization") }}</option>
-  </select>
-  <label for="display_name">{{ i18n.t("dev.display_name") }}</label>
-  <input type="text" name="display_name" id="display_name" maxlength="80" required>
-  <p class="muted">{{ i18n.t("dev.org_only") }}</p>
-  <label for="legal_name">{{ i18n.t("dev.legal_name") }}</label>
-  <input type="text" name="legal_name" id="legal_name">
-  <label for="business_id">{{ i18n.t("dev.business_id") }}</label>
-  <input type="text" name="business_id" id="business_id">
-  <label for="domain">{{ i18n.t("dev.domain") }}</label>
-  <input type="text" name="domain" id="domain" placeholder="acme.vn">
-  <label style="font-weight:400"><input type="checkbox" name="accept_agreement"> {{ i18n.t("dev.accept_agreement") }} ({{ agreement_version }})</label>
-  <p class="muted">{{ i18n.t("dev.agreement_note") }}</p>
-  <button type="submit">{{ i18n.t("dev.register") }}</button>
+  <div class="acct-fields">
+    <div>
+      <label for="kind">{{ i18n.t("dev.kind") }}</label>
+      <select name="kind" id="kind">
+        <option value="individual">{{ i18n.t("dev.kind_individual") }}</option>
+        <option value="organization">{{ i18n.t("dev.kind_organization") }}</option>
+      </select>
+    </div>
+    <div>
+      <label for="display_name">{{ i18n.t("dev.display_name") }}</label>
+      <input type="text" name="display_name" id="display_name" maxlength="80" required>
+    </div>
+    <p class="hint full" style="margin-top:20px">{{ i18n.t("dev.org_only") }}</p>
+    <div>
+      <label for="legal_name">{{ i18n.t("dev.legal_name") }}</label>
+      <input type="text" name="legal_name" id="legal_name">
+    </div>
+    <div>
+      <label for="business_id">{{ i18n.t("dev.business_id") }}</label>
+      <input type="text" name="business_id" id="business_id">
+    </div>
+    <div>
+      <label for="domain">{{ i18n.t("dev.domain") }}</label>
+      <input type="text" name="domain" id="domain" placeholder="acme.vn">
+    </div>
+  </div>
+  <div class="check-row"><input type="checkbox" name="accept_agreement" id="accept_agreement"><label for="accept_agreement">{{ i18n.t("dev.accept_agreement") }} ({{ agreement_version }})</label></div>
+  <div class="acct-foot"><button type="submit">{{ i18n.t("dev.register") }}</button></div>
 </form>
+</section>
 {% else %}
 {% if suspended %}<div class="msg error" id="suspended">{{ i18n.t("dev.suspended") }}</div>{% endif %}
-<div class="facts">
-  <span class="muted">{{ i18n.t("dev.account") }}</span><span><strong>{{ name }}</strong>{% if domain_verified %}<span class="badge ok" id="verified">{{ i18n.t("store.verified") }}</span>{% endif %}</span>
-  <span class="muted">{{ i18n.t("dev.your_role") }}</span><span id="role">{{ role }}</span>
-</div>
+<section class="acct-sec" aria-label="{{ i18n.t("dev.account") }}">
+  <div class="acct-sec__head" style="align-items:center"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-user"/></svg></span>
+    <dl class="dev-facts" style="margin:0">
+      <div><dt>{{ i18n.t("dev.account") }}</dt><dd>{{ name }}{% if domain_verified %}<span class="badge ok" id="verified">{{ i18n.t("store.verified") }}</span>{% endif %}</dd></div>
+      <div><dt>{{ i18n.t("dev.your_role") }}</dt><dd id="role">{{ role }}</dd></div>
+    </dl>
+  </div>
+</section>
 
 {% if !agreement_current %}
-<h2>{{ i18n.t("dev.agreement") }}</h2>
-<p>{{ i18n.t("dev.agreement_required") }}</p>
+<section class="acct-sec">
+<div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg></span><div><h2>{{ i18n.t("dev.agreement") }}</h2><p>{{ i18n.t("dev.agreement_required") }}</p></div></div>
 {% if can_manage %}
 <form method="post" action="/developer/agreement" id="agreement-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label style="font-weight:400"><input type="checkbox" name="accept_agreement"> {{ i18n.t("dev.accept_agreement") }} ({{ agreement_version }})</label>
-  <button type="submit">{{ i18n.t("dev.agreement_submit") }}</button>
+  <div class="check-row"><input type="checkbox" name="accept_agreement" id="agreement-accept"><label for="agreement-accept">{{ i18n.t("dev.accept_agreement") }} ({{ agreement_version }})</label></div>
+  <div class="acct-foot"><button type="submit">{{ i18n.t("dev.agreement_submit") }}</button></div>
 </form>
 {% endif %}
+</section>
 {% endif %}
 
 {% if organization %}
-<h2>{{ i18n.t("dev.domain") }}</h2>
-{% if domain_verified %}
-<p>{{ domain }}: {{ i18n.t("store.verified") }}</p>
-{% else %}
-<p>{{ i18n.t("dev.domain_howto") }} <strong>{{ domain }}</strong>:</p>
+<section class="acct-sec">
+<div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-globe"/></svg></span><div><h2>{{ i18n.t("dev.domain") }}</h2>{% if domain_verified %}<p>{{ domain }}: {{ i18n.t("store.verified") }}</p>{% else %}<p>{{ i18n.t("dev.domain_howto") }} <strong>{{ domain }}</strong>:</p>{% endif %}</div></div>
+{% if !domain_verified %}
 <p><code id="txt-record">{{ txt_record }}</code></p>
 {% if can_manage %}
 <form method="post" action="/developer/domain" id="domain-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <button type="submit">{{ i18n.t("dev.domain_check") }}</button>
+  <div class="acct-foot"><button type="submit">{{ i18n.t("dev.domain_check") }}</button></div>
 </form>
 {% endif %}
 {% endif %}
+</section>
 
-<h2>{{ i18n.t("dev.members") }}</h2>
+<section class="acct-sec">
+<div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.7 5.5"/></svg></span><div><h2>{{ i18n.t("dev.members") }}</h2></div></div>
 <table id="members">
 {% for mb in members %}<tr><td>{{ mb.email }}</td><td>{{ mb.role }}</td><td>{% if !mb.active %}{{ i18n.t("dev.pending") }}{% endif %}</td></tr>{% endfor %}
 </table>
 {% if can_manage %}
 <form method="post" action="/developer/members" id="invite-form">
   <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label for="email">{{ i18n.t("dev.invite_email") }}</label>
-  <input type="email" name="email" id="email" required>
-  <label for="invite-role">{{ i18n.t("dev.role") }}</label>
-  <select name="role" id="invite-role">
-    <option value="developer">{{ i18n.t("dev.role_developer") }}</option>
-    <option value="admin">{{ i18n.t("dev.role_admin") }}</option>
-    <option value="viewer">{{ i18n.t("dev.role_viewer") }}</option>
-    <option value="owner">{{ i18n.t("dev.role_owner") }}</option>
-  </select>
-  <button type="submit">{{ i18n.t("dev.invite") }}</button>
+  <div class="acct-fields">
+    <div>
+      <label for="email">{{ i18n.t("dev.invite_email") }}</label>
+      <input type="email" name="email" id="email" required>
+    </div>
+    <div>
+      <label for="invite-role">{{ i18n.t("dev.role") }}</label>
+      <select name="role" id="invite-role">
+        <option value="developer">{{ i18n.t("dev.role_developer") }}</option>
+        <option value="admin">{{ i18n.t("dev.role_admin") }}</option>
+        <option value="viewer">{{ i18n.t("dev.role_viewer") }}</option>
+        <option value="owner">{{ i18n.t("dev.role_owner") }}</option>
+      </select>
+    </div>
+  </div>
+  <div class="acct-foot"><button type="submit">{{ i18n.t("dev.invite") }}</button></div>
 </form>
 {% endif %}
+</section>
 {% endif %}
 
-<h2 id="apps-title">{{ i18n.t("dev.apps") }}</h2>
-<p><a href="/developer/integrations" id="integrations-link">{{ i18n.t("int.dev.link") }}</a></p>
+<section class="acct-sec" aria-labelledby="apps-title">
+<div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-apps"/></svg></span><div><h2 id="apps-title">{{ i18n.t("dev.apps") }}</h2><p><a href="/developer/integrations" id="integrations-link">{{ i18n.t("int.dev.link") }}</a></p></div></div>
 {% if can_edit %}
 <style>
   .submit-dialog { width:min(40rem, calc(100vw - 2rem)); max-height:calc(100vh - 2rem); padding:0; border:1px solid var(--vs-border); border-radius:12px; background:var(--vs-card, var(--vs-bg)); color:var(--vs-fg); }
@@ -291,6 +331,7 @@
 </details>
 {% endif %}
 {% endif %}
-<div class="links"><a href="/developer/docs">{{ i18n.t("dev.docs") }}</a><a href="/store">Store</a></div>
+</section>
 {% endif %}
+</main>
 {% endblock %}

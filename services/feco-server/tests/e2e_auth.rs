@@ -573,7 +573,7 @@ async fn registration_verification_login_and_throttling() {
         verified.contains("Bạn đã xác minh email thành công"),
         "{verified}"
     );
-    let home = get(&lan, "/").await;
+    let home = get(&lan, "/account").await;
     // Hồ sơ chỉ hiện nhãn "Đã xác minh" cạnh email, không thêm thông báo riêng.
     assert_eq!(text_of(&home, "#verified-badge"), "Đã xác minh", "{home}");
     assert!(!home.contains(r#"id="verify-status""#), "{home}");
@@ -698,11 +698,13 @@ async fn device_list_and_remote_logout() {
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất thiết bị."), "{page}");
     assert!(
-        get(&office, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&office, "/")
+            .await
+            .contains(r#"data-feco-auth="guest""#),
         "máy văn phòng phải bị đăng xuất"
     );
     assert!(
-        get(&laptop, "/").await.contains(&email),
+        get(&laptop, "/account").await.contains(&email),
         "laptop vẫn đăng nhập"
     );
 
@@ -713,7 +715,7 @@ async fn device_list_and_remote_logout() {
     let form = parse_form_where(&page, "form[action=\"/sessions/revoke-others\"]");
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất mọi thiết bị khác."), "{page}");
-    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
+    assert!(get(&phone, "/").await.contains(r#"data-feco-auth="guest""#));
 
     // Biểu mẫu thiếu token CSRF bị từ chối.
     let page = submit(
@@ -869,7 +871,7 @@ async fn account_deletion_cancel_and_purge() {
     let page = request_deletion(&c).await;
     assert!(page.contains("đang chờ xóa"), "{page}");
     assert!(
-        get(&c, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&c, "/").await.contains(r#"data-feco-auth="guest""#),
         "mọi phiên phải bị đăng xuất"
     );
     assert!(deletion_mark(&email).await.is_some());
@@ -939,7 +941,9 @@ async fn password_recovery_signs_out_other_sessions() {
 
     // Thiết bị khác bị đăng xuất; mật khẩu cũ hết hiệu lực, mật khẩu mới dùng được.
     assert!(
-        get(&laptop, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&laptop, "/")
+            .await
+            .contains(r#"data-feco-auth="guest""#),
         "laptop phải bị đăng xuất"
     );
     assert!(login(&browser(), &email, &password)
@@ -1728,8 +1732,10 @@ async fn new_device_alert_and_not_me() {
     let form = parse_form_where(&page, "form[action^=\"/security/not-me/\"]");
     let done = submit(&owner, &form, &[]).await;
     assert!(done.contains("Đã đăng xuất mọi thiết bị"), "{done}");
-    assert!(get(&laptop, "/").await.contains("Chào mừng tới V-Eco"));
-    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
+    assert!(get(&laptop, "/")
+        .await
+        .contains(r#"data-feco-auth="guest""#));
+    assert!(get(&phone, "/").await.contains(r#"data-feco-auth="guest""#));
     // Liên kết chỉ dùng được một lần.
     assert!(get(&owner, &link).await.contains("Liên kết không hợp lệ"));
 }
@@ -2184,6 +2190,7 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
     let scope_at = page
         .find(scope_line)
         .unwrap_or_else(|| panic!("thiếu scope:\n{page}"));
+    assert!(page[scope_at..].contains("Hiển thị trên bản nhạc bạn chia sẻ"));
     assert!(scope_at < page.find("Cài bằng VietLauncher").expect("nút cài"));
     assert!(page.contains("Địa chỉ email (không bắt buộc): Gửi bản tin"));
     assert!(page.contains("https://app.example/privacy") && page.contains("MIT"));
@@ -4264,7 +4271,8 @@ async fn notifications_follow_the_user_language() {
         mail.contains("within 3 business days") && !mail.contains("ngày làm việc"),
         "{mail}"
     );
-    let center = get(&user, "/notifications").await;
+    // Trung tâm thông báo trên web: dropdown chuông ở header (đoạn HTML /notifications/panel).
+    let center = get(&user, "/notifications/panel").await;
     assert!(
         center.contains(&format!("Request {} received", order.code)),
         "{center}"
@@ -6156,7 +6164,7 @@ async fn admin_console_end_to_end() {
     // Passkey bắt buộc (cờ dev tắt): không có cảnh báo.
     assert!(!home.contains("dev-no-passkey"));
     // Trang hồ sơ: người đã có passkey thấy xác thực hai lớp đang bật, và lối tắt Bảng quản trị.
-    let profile = get(&support, "/").await;
+    let profile = get(&support, "/account").await;
     assert!(profile.contains("Đang bật xác thực hai lớp"), "{profile}");
     assert!(profile.contains("link-admin"), "{profile}");
     assert_eq!(
@@ -6651,11 +6659,13 @@ async fn admin_console_end_to_end() {
     );
 
     // Scenario "Tắt thông báo cập nhật": không còn email cập nhật app, vẫn nhận email bảo mật.
-    let page = get(&customer_browser, "/notifications").await;
+    let page = get(&customer_browser, "/notifications/panel").await;
     assert!(
         page.contains("Báo giá cho đơn"),
         "trung tâm thông báo trên web"
     );
+    // Cài đặt thông báo nằm ở trang tài khoản.
+    let page = get(&customer_browser, "/account").await;
     let (_, page) = post(
         &customer_browser,
         "/notifications/settings",
@@ -6700,7 +6710,7 @@ async fn admin_console_end_to_end() {
         !notifications::enabled(&state, customer, Category::Newsletter).await,
         "bản tin mặc định tắt"
     );
-    let page = get(&customer_browser, "/notifications").await;
+    let page = get(&customer_browser, "/account").await;
     post(
         &customer_browser,
         "/notifications/settings",
@@ -7381,7 +7391,7 @@ async fn profile_page_and_french() {
     let form = parse_form_where(&sessions_page, "form[action=\"/sessions/revoke-others\"]");
     submit(&user, &form, &[]).await;
 
-    let page = get(&user, "/").await;
+    let page = get(&user, "/account").await;
     let doc = Html::parse_document(&page);
     let text = |sel: &str| -> String {
         doc.select(&Selector::parse(sel).unwrap())
@@ -7419,7 +7429,6 @@ async fn profile_page_and_french() {
         "/account/delete",
         "/orders",
         "/payments",
-        "/notifications",
         "/preferences",
         "/logout",
     ] {
@@ -7430,7 +7439,7 @@ async fn profile_page_and_french() {
     }
     // Lập trình viên thấy lối tắt Cổng nhà phát triển.
     grant_developer(&email).await;
-    let page = get(&user, "/").await;
+    let page = get(&user, "/account").await;
     assert!(
         page.contains("link-developer") && page.contains("Lập trình viên"),
         "{page}"
@@ -8324,7 +8333,7 @@ async fn six_roles_and_role_requests() {
             .unwrap(),
         PlatformRole::Developer
     );
-    let home = get(&lan, "/").await;
+    let home = get(&lan, "/account").await;
     assert_eq!(text_of(&home, "#platform-role"), "Lập trình viên cá nhân");
     assert!(get(&lan, "/developer").await.contains("register-form"));
 
@@ -10297,7 +10306,8 @@ async fn external_login_with_fake_oidc_provider() {
     let page = get(&browser_with(UA_WINDOWS_CHROME, "ja"), "/registration").await;
     assert!(page.contains("Google で登録"), "{page}");
 
-    // Đăng nhập Google lần đầu: tài khoản mới, email đã xác minh, vào thẳng trang chủ.
+    // Đăng nhập Google lần đầu: tài khoản mới, email đã xác minh, rồi tới bước chọn vai trò
+    // (có nút bỏ qua, QUESTIONS 216).
     let (email, _) = unique("google");
     let stamp = uuid::Uuid::new_v4().simple().to_string();
     oidc.next_user(
@@ -10307,6 +10317,7 @@ async fn external_login_with_fake_oidc_provider() {
     let c = browser();
     let home = sign_in_with(&c, "/login", "google").await;
     assert!(home.contains(&email), "{home}");
+    assert!(home.contains(r#"id="role-welcome""#), "{home}");
     let identity = identity_of(&email).await.expect("tài khoản mới");
     assert_eq!(identity["traits"]["name"], "Lan Google");
     let address = &identity["verifiable_addresses"][0];
@@ -11310,7 +11321,7 @@ async fn fcoin_hidden_end_to_end() {
     assert_eq!(res.status(), 404);
 
     // Bật lại: máy chủ kiểm thử chạy với FECO_FCOIN=true.
-    let home = get(&user, "/").await;
+    let home = get(&user, "/account").await;
     assert!(home.contains("nav-wallet"), "{home}");
     let page = get(&user, &format!("/store/{paid}")).await;
     assert!(

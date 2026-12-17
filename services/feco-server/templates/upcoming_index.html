@@ -1,35 +1,69 @@
 {% extends "base.html" %}
 {% block title %}{{ i18n.t("upcoming.title") }}{% endblock %}
 {% block page %}
-<main class="wide up">
+<main class="wide up upx">
   <ol class="crumbs"><li><a href="/">{{ i18n.t("home.title") }}</a></li><li aria-current="page">{{ i18n.t("upcoming.title") }}</li></ol>
 
-  <header class="up-head">
-    <p class="up-badge">{{ i18n.t("upcoming.badge") }}</p>
-    <h1>{{ i18n.t("upcoming.title") }}</h1>
-    <p>{{ i18n.t("upcoming.index_sub") }}</p>
+  <header class="upx-head">
+    <div>
+      <p class="up-badge">{{ i18n.t("upcoming.badge") }}</p>
+      <h1>{{ i18n.t("upcoming.title") }}</h1>
+      <p>{{ i18n.t("upcoming.index_sub") }}</p>
+    </div>
+    {% if total > 0 %}<dl class="upx-stats">
+      <div><dt>{{ i18n.t("upcoming.stat_apps") }}</dt><dd>{{ total }}</dd></div>
+      <div><dt>{{ i18n.t("upcoming.feature_count") }}</dt><dd>{{ features }}</dd></div>
+    </dl>{% endif %}
   </header>
 
-  {% if products.is_empty() %}
+  {% if total == 0 %}
   <p class="up-note">{{ i18n.t("upcoming.empty") }}</p>
   {% else %}
-  <ul class="up-list">
-    {% for p in products %}<li class="up-item" style="--tint:{{ p.tint }}">
-      <div class="up-item__top">
+  {% if let Some(p) = spotlight %}
+  {#- App nổi bật: app đầu tiên có ảnh chụp màn hình (ảnh vị trí 0). -#}
+  <article class="upx-spot" style="--tint:{{ p.tint }}" aria-labelledby="spot-{{ p.slug }}">
+    <div class="upx-spot__text">
+      <p class="upx-spot__kicker">{{ i18n.t("upcoming.spotlight") }}</p>
+      <div class="upx-spot__id">
         <span class="up-item__logo">{{ p.logo()|safe }}</span>
         <div>
-          <h2><a href="/upcoming/{{ p.slug }}">{{ p.name }}</a></h2>
+          <h2 id="spot-{{ p.slug }}">{{ p.name }}</h2>
           <p class="up-item__tag">{{ p.tagline }}</p>
         </div>
       </div>
-      {% for para in p.intro %}{% if loop.first %}<p class="up-item__intro">{{ para }}</p>{% endif %}{% endfor %}
-      {% if !p.group_names().is_empty() %}<ul class="up-item__groups">
-        {% for g in p.group_names() %}<li>{{ g }}</li>{% endfor %}
-      </ul>{% endif %}
-      <p class="up-item__foot"><span><b>{{ p.feature_count() }}</b> {{ i18n.t("upcoming.feature_count") }}</span><span aria-hidden="true">{{ i18n.t("upcoming.view") }} →</span></p>
-    </li>
-    {% endfor %}
-  </ul>
+      {% for para in p.intro %}{% if loop.first %}<p class="upx-spot__intro">{{ para }}</p>{% endif %}{% endfor %}
+      <div class="upx-spot__cta">
+        <a class="btn" href="/upcoming/{{ p.slug }}">{{ i18n.t("upcoming.view") }} <span aria-hidden="true">→</span></a>
+        <span class="upx-spot__count"><b>{{ p.feature_count() }}</b> {{ i18n.t("upcoming.feature_count") }}</span>
+      </div>
+    </div>
+    {% for s in p.shots %}{% if loop.first %}<a class="upx-spot__shot" href="/upcoming/{{ p.slug }}" tabindex="-1" aria-hidden="true"><img src="/upcoming/{{ p.slug }}/shots/{{ s.position }}" width="{{ s.width }}" height="{{ s.height }}" alt="" decoding="async"></a>{% endif %}{% endfor %}
+  </article>
+  {% endif %}
+
+  {% if !products.is_empty() %}
+  <section aria-labelledby="upx-all">
+    <h2 class="upx-h2" id="upx-all">{% if spotlight.is_some() %}{{ i18n.t("upcoming.others") }}{% else %}{{ i18n.t("upcoming.all") }}{% endif %}</h2>
+    <ul class="upx-grid">
+      {% for p in products %}<li class="upx-card" style="--tint:{{ p.tint }}">
+        <span class="up-item__logo">{{ p.logo()|safe }}</span>
+        <h3><a href="/upcoming/{{ p.slug }}">{{ p.name }}</a></h3>
+        <p class="up-item__tag">{{ p.tagline }}</p>
+        {% for para in p.intro %}{% if loop.first %}<p class="upx-card__intro">{{ para }}</p>{% endif %}{% endfor %}
+        <p class="upx-card__foot"><span><b>{{ p.feature_count() }}</b> {{ i18n.t("upcoming.feature_count") }}</span><span class="upx-card__go" aria-hidden="true">{{ i18n.t("upcoming.view") }} →</span></p>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <aside class="upx-dev">
+    <div>
+      <h2>{{ i18n.t("upcoming.dev_title") }}</h2>
+      <p>{{ i18n.t("upcoming.dev_d") }}</p>
+    </div>
+    <a class="btn secondary" href="/developer">{{ i18n.t("upcoming.dev_cta") }}</a>
+  </aside>
   <p class="up-note">{{ i18n.t("upcoming.note") }}</p>
   {% endif %}
 </main>

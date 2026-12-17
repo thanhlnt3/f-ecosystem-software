@@ -1,0 +1,19 @@
+{#- Menu bên của khu tài khoản. Trang gọi đặt `{% let acct_active = "..." %}` trước khi include. -#}
+<nav class="acct-nav" aria-label="{{ i18n.t("acct.nav") }}">
+  <p class="acct-nav__label" aria-hidden="true">{{ i18n.t("acct.nav") }}</p>
+  <a class="acct-nav__item" href="/account"{% if acct_active == "profile" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#h-user"/></svg>{{ i18n.t("acct.profile") }}</a>
+  <a class="acct-nav__item" href="/settings"{% if acct_active == "settings" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#h-shield"/></svg>{{ i18n.t("home.settings") }}</a>
+  <a class="acct-nav__item" href="/account/role"{% if acct_active == "role" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#h-badge"/></svg>{{ i18n.t("role.page") }}</a>
+  <a class="acct-nav__item" href="/sessions"{% if acct_active == "sessions" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#h-device"/></svg>{{ i18n.t("link.sessions") }}</a>
+  <a class="acct-nav__item" href="/apps"{% if acct_active == "apps" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="#h-apps"/></svg>{{ i18n.t("link.apps") }}</a>
+  <a class="acct-nav__item" href="/account/export"{% if acct_active == "export" %} aria-current="page"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg>{{ i18n.t("link.export") }}</a>
+  <hr>
+  <a class="acct-nav__item acct-nav__danger" href="/account/delete"{% if acct_active == "delete" %} aria-current="page"{% endif %}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>{{ i18n.t("link.delete_account") }}</a>
+</nav>
+<script>
+(function () {
+  /* Màn hẹp: menu thành hàng chip cuộn ngang, đưa mục đang chọn vào tầm nhìn. */
+  var n = document.currentScript.previousElementSibling, a = n.querySelector('[aria-current]');
+  if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - 16;
+})();
+</script>
