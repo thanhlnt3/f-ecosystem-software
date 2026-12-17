@@ -8,6 +8,8 @@
   - Xác minh: `scripts/test-desktop-plan.sh` (chạy trong job `spec` của CI).
 - [x] 1.3 `release.yml` chỉ chạy tay.
   - Xác minh: `on:` chỉ còn `workflow_dispatch`.
+- [x] 1.4 `auto-tag.yml`, `scripts/auto-tag.sh`, `scripts/next-version.sh`.
+  - Xác minh: `scripts/test-auto-tag.sh` (job `spec` của CI, `gh` giả): gộp PR, chạy lại, hai lần gộp cùng lúc, đẩy thẳng, PR vào nhánh khác.
 
 ## 2. Tài liệu
 

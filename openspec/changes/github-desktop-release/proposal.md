@@ -10,6 +10,7 @@ Chủ dự án yêu cầu (17/12/2026): workflow GitHub làm việc như pipelin
 
 - `.github/workflows/desktop.yml` (gọi `desktop-build.yml` cho từng môi trường): Build (dev) → Upload (dev); từ tag thì tiếp Approve (prod) → Build (prod) → Upload (prod).
 - `scripts/desktop-plan.sh`: tag quyết định sản phẩm và phiên bản, cùng quy tắc với pipeline Azure.
+- `auto-tag.yml` (yêu cầu thêm ngày 17/12/2026): gộp pull request vào `dev` hoặc `releases` thì tạo tag tiếp theo và chạy `desktop.yml` từ tag đó.
 - `release.yml` chỉ chạy tay.
 - Phát hành vào kho TUF không đổi: `deploy/publish-launcher.sh`. CI (`ci.yml`, `integration-scan.yml`) không đổi.
 

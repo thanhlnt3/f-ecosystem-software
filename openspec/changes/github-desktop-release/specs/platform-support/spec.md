@@ -24,8 +24,26 @@ Workflow `desktop.yml` SHALL dựng app desktop và tải lên container `downlo
 - **THEN** lần chạy dừng trước khi dựng và không tải gì lên
 
 #### Scenario: Chạy từ nhánh
-- **WHEN** workflow chạy trên nhánh `releases`
+- **WHEN** có người chạy tay workflow trên nhánh `dev` hoặc `releases`
 - **THEN** chỉ dựng và tải lên dev, trong thư mục riêng của lần chạy đó
+
+### Requirement: Tự tăng phiên bản khi gộp pull request
+Khi một pull request được gộp vào `dev` hoặc `releases`, hệ thống SHALL tạo tag có số cuối lớn hơn một so với tag phiên bản lớn nhất, ở commit vừa gộp, rồi dựng app desktop từ tag đó như với tag đẩy tay.
+
+- Phiên bản MUST được so theo số, tính cả tag có hậu tố `.launcher`, `.builder`, `.fdev`.
+- Commit đẩy thẳng lên nhánh MUST NOT tạo tag.
+
+#### Scenario: Gộp pull request
+- **WHEN** tag lớn nhất là `v1.2.3` và một pull request được gộp vào `dev`
+- **THEN** tag `v1.2.4` được tạo ở commit gộp và `desktop.yml` chạy từ tag đó
+
+#### Scenario: Đẩy thẳng lên nhánh
+- **WHEN** một commit được đẩy lên `dev` mà không qua pull request
+- **THEN** không có tag mới và không dựng gì
+
+#### Scenario: Hai pull request gộp cùng lúc
+- **WHEN** hai pull request được gộp gần như cùng lúc
+- **THEN** mỗi lần gộp có một tag riêng
 
 ### Requirement: Bản phát hành nháp chỉ chạy tay
 Workflow `release.yml` SHALL chỉ chạy khi có người bấm chạy, để một tag không được dựng hai lần.

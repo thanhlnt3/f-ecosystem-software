@@ -376,6 +376,8 @@ lời gọi với `v-dev publish`).
 
 `.github/workflows/desktop.yml` làm cùng việc với pipeline Azure: dựng VietLauncher, V-Devkit, VietBuilder rồi tải lên container `downloads`. Cùng quy tắc tag, cùng thư mục trên Blob; tag đi dev trước, chờ duyệt, rồi dựng lại và tải lên prod. Workflow không phát hành vào kho TUF: vẫn chạy `deploy/publish-launcher.sh` trên máy ảo (mục 11).
 
+**Phiên bản tự động:** khi một pull request được gộp vào `dev` hoặc `releases`, `auto-tag.yml` lấy tag có phiên bản lớn nhất, tăng số cuối (`v1.2.3` → `v1.2.4`), tạo tag ở commit vừa gộp và chạy `desktop.yml` từ tag đó. Tag này không có hậu tố nên dựng cả ba sản phẩm, và đi cùng luồng như tag đẩy tay: dev, chờ duyệt, prod. Đẩy thẳng lên nhánh thì không tạo tag. Muốn tăng số giữa hoặc số đầu, đẩy tay một tag như `v1.3.0`; lần tự động sau tiếp từ đó.
+
 Chỉ để **một** trong hai pipeline nhận tag. Nếu cả hai cùng chạy một tag, bản sau ghi đè tệp của bản trước với mã băm khác.
 
 Thiết lập một lần, cần quyền quản trị repo (Settings):
@@ -390,8 +392,9 @@ Thiết lập một lần, cần quyền quản trị repo (Settings):
 | Environments > `vietsoft-prod-upload` | biến `STORAGE_ACCOUNT`, bí mật `DOWNLOADS_SAS` | tài khoản Blob và SAS của prod |
 
 - GitHub tự tạo môi trường còn thiếu mà **không** có người duyệt: tạo `vietsoft-prod` và đặt người duyệt trước khi đẩy tag đầu tiên.
-- Giới hạn `vietsoft-dev` cho `dev`, `releases` và tag `v*`; `vietsoft-prod`, `vietsoft-prod-upload` chỉ cho tag `v*` (Deployment branches and tags). Thêm ruleset để chỉ người phát hành tạo được tag `v*`: ai tạo được tag thì chạy được workflow đọc bí mật của prod.
+- Giới hạn `vietsoft-dev` cho `dev`, `releases` và tag `v*`; `vietsoft-prod`, `vietsoft-prod-upload` chỉ cho tag `v*` (Deployment branches and tags). Ai có quyền ghi cũng tạo được tag `v*` và chạy được workflow đọc bí mật của prod. Muốn chặn, đặt Required reviewers cho cả `vietsoft-prod-upload` (mỗi lần lên prod duyệt hai lần). Ruleset cấm tạo tag `v*` thì chặn luôn `auto-tag.yml`, trừ khi nó được phép bỏ qua.
 - Các biến là giá trị công khai, nằm sẵn trong launcher. Chỉ `DOWNLOADS_SAS` là bí mật, và chỉ job tải lên đọc nó.
+- `auto-tag.yml` cần `desktop.yml` có trên nhánh mặc định (`main`); trước đó tag vẫn được tạo nhưng bước chạy dựng báo lỗi.
 - Chạy tay: Actions > desktop > Run workflow (chỉ hiện khi tệp đã có trên nhánh mặc định). Nhánh khác `dev` và `releases` chỉ dựng thử, không tải lên.
 
 ## 9. Bản tải về trên Blob Storage
