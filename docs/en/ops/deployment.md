@@ -557,6 +557,33 @@ request ID, waits up to 10 minutes and prints `done` or the error; watch the que
 their next hourly sync, download it in the background and show "Restart to update". The launcher is
 **not** registered in the web catalog (`veco-catalog add-app`): it reads its own versions from TUF.
 
+### Launching a coming-soon app
+
+A coming-soon app (loaded with `veco-catalog add-upcoming`) goes live in the Store **at the same time**
+its first package is signed into TUF, so the web and VietLauncher never disagree and there is no
+separate "launch" step to forget.
+
+1. Create the app's OAuth client in Hydra (as for other apps) and note its `client_id`.
+2. Write `app.json` following `docs/catalog-app.example.json`, with `id` equal to the coming-soon
+   app's id, plus `client_id` and `license`. With `"screenshots": []` the Store uses the screenshots
+   loaded while the app was coming soon. Add `"icon_file": "logo.png"` for a Store logo.
+3. Copy the package and `app.json` into the container and sign each platform with `--launch`:
+
+```bash
+docker compose cp vietword/ vietsoft-server:/tmp/vietword
+docker compose exec vietsoft-server veco-catalog tuf-enqueue publish \
+  --file /tmp/vietword/vietword-1.0.0-windows-x64.zip --name vietword-1.0.0-windows-x64.zip \
+  --app vietword --version 1.0.0 --platform windows-x64 --title VietWord --entry vietword.exe \
+  --launch /tmp/vietword/app.json
+```
+
+The command refuses right away (nothing is queued) when `client_id`/`license` is missing, `id`
+differs from `--app`, or the app was removed. Once it prints `done`, the app is at `/store/vietword`,
+`/upcoming/vietword` redirects there, and the app leaves the home page and `/v1/upcoming`;
+VietLauncher sees it on its next sync. When no coming-soon app is left, the "Coming soon" header link
+disappears within a minute. Signing further platforms also uses `--launch` (it only adds the version).
+If signing fails, the app stays coming soon.
+
 ## 12. Operations and troubleshooting
 
 ```bash

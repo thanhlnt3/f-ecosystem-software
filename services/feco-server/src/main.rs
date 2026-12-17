@@ -99,6 +99,8 @@ fn spawn_background_jobs(state: Arc<AppState>) {
         loop {
             tick.tick().await;
             feco_server::status::run_once(&s).await;
+            // Header ẩn "Sắp ra mắt" khi trống; `veco-catalog` ở tiến trình khác đổi danh mục.
+            feco_server::upcoming::refresh_any(&s.db).await;
             if n.is_multiple_of(24 * 60) {
                 if let Err(e) =
                     feco_server::status::prune(&s.db, time::OffsetDateTime::now_utc()).await

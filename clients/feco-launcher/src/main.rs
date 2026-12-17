@@ -585,12 +585,15 @@ async fn snapshot(shared: &Shared) -> View {
             .filter(|p| p.web_url.is_none())
             .map(|p| p.working_dir),
     );
+    let catalog: Vec<_> = l.catalog_latest().into_iter().cloned().collect();
+    // Bỏ phần mềm đã ra mắt (đã có trong danh mục TUF), launch-upcoming-app D6.
+    let upcoming = library::not_yet_released(&l.state().upcoming, &catalog);
     View {
         online: l.is_online(),
         distribution_error: l.distribution_error(),
         self_update_ready: l.pending_self_update(),
         my_apps: l.my_apps(),
-        catalog: l.catalog_latest().into_iter().cloned().collect(),
+        catalog,
         auto_update: l.state().auto_update,
         user: l.state().user_name.clone(),
         role: l.state().account_role.clone(),
@@ -610,7 +613,7 @@ async fn snapshot(shared: &Shared) -> View {
         ai_hardware: shared.local_ai.hardware(),
         ai_usage: shared.local_ai.usage(),
         ai_local: shared.local_ai.is_enabled(),
-        upcoming: l.state().upcoming.clone(),
+        upcoming,
     }
 }
 

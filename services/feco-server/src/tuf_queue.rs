@@ -36,6 +36,35 @@ pub struct Payload {
     /// Việc trong CSDL khi phát hành xong (phát hành từ cổng nhà phát triển).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub release: Option<ReleaseHook>,
+    /// Ra mắt phần mềm sắp ra mắt cùng lần ký (`tuf-enqueue publish --launch`, thay đổi
+    /// launch-upcoming-app). Yêu cầu cũ không có trường này.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub launch: Option<LaunchHook>,
+}
+
+/// Ghi danh mục khi gói ký xong: thông tin app từ `app.json`, phiên bản vừa ký, và chuyển phần
+/// mềm sắp ra mắt sang đã phát hành ([`crate::catalog::launch_in`], design D1, D3).
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct LaunchHook {
+    pub app: crate::catalog::AppInput,
+    pub version: String,
+    pub platform: String,
+    pub size_bytes: u64,
+    pub tuf_target: String,
+    #[serde(default)]
+    pub changelog: String,
+}
+
+impl LaunchHook {
+    fn version_input(&self) -> crate::catalog::VersionInput {
+        crate::catalog::VersionInput {
+            version: self.version.clone(),
+            platform: self.platform.clone(),
+            size_bytes: self.size_bytes,
+            tuf_target: self.tuf_target.clone(),
+            changelog: self.changelog.clone(),
+        }
+    }
 }
 
 /// Phiên bản chuyển từ `releasing` sang `released` khi yêu cầu ký xong (B3.1).
@@ -405,6 +434,21 @@ async fn finish_done(state: &AppState, job: &Job) -> Result<(), sqlx::Error> {
             released = Some((hook.app_id.clone(), hook.version.clone()));
         }
     }
+    let mut launched: Option<String> = None;
+    if let Some(hook) = &job.payload.launch {
+        let app = &hook.app.id;
+        match crate::catalog::launch_in(&mut tx, &hook.app, &hook.version_input()).await? {
+            crate::catalog::LaunchOutcome::Skipped => tracing::warn!(
+                job = job.id,
+                app = %app,
+                "gói đã ký nhưng app đã gỡ hoặc không có: không đổi danh mục"
+            ),
+            outcome => {
+                tracing::info!(job = job.id, app = %app, ?outcome, "đã ghi danh mục khi ký xong");
+                launched = Some(app.clone());
+            }
+        }
+    }
     sqlx::query(
         "UPDATE tuf_jobs SET status = 'done', last_error = NULL, finished_at = now() WHERE id = $1",
     )
@@ -412,6 +456,13 @@ async fn finish_done(state: &AppState, job: &Job) -> Result<(), sqlx::Error> {
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
+    if let Some(app) = launched {
+        state.catalog.clear();
+        crate::upcoming::refresh_any(&state.db).await;
+        if let Err(e) = crate::notifications::announce_updates(state, Some(&app)).await {
+            tracing::error!(error = %e, app = %app, "không gửi được thông báo cập nhật");
+        }
+    }
     if let Some((app, version)) = released {
         state.catalog.clear();
         // Báo người đang cài bản cũ (thay đổi app-update-notices, design U1).

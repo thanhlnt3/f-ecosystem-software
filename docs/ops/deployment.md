@@ -549,6 +549,31 @@ phát hành thì xong mà không ký gì. Launcher đã cài thấy bản mới 
 giờ), tải nền và hiện nút "Khởi động lại để cập nhật". Launcher **không** được đăng ký vào danh mục
 web (`veco-catalog add-app`): nó đọc phiên bản của chính mình từ TUF.
 
+### Ra mắt phần mềm sắp ra mắt
+
+Phần mềm sắp ra mắt (nạp bằng `veco-catalog add-upcoming`) lên Store **cùng lúc** gói đầu tiên của nó
+được ký vào TUF, nên web và VietLauncher không lệch nhau và không có bước "ra mắt" riêng để quên.
+
+1. Tạo OAuth client của app trong Hydra (như app khác) và ghi lại `client_id`.
+2. Viết `app.json` theo `docs/catalog-app.example.json`, `id` trùng mã phần mềm sắp ra mắt, có
+   `client_id` và `license`. Để `"screenshots": []` thì Store dùng các ảnh đã nạp lúc sắp ra mắt.
+   Thêm `"icon_file": "logo.png"` để có logo trong Store.
+3. Chép gói và `app.json` vào container, ký từng nền tảng với `--launch`:
+
+```bash
+docker compose cp vietword/ vietsoft-server:/tmp/vietword
+docker compose exec vietsoft-server veco-catalog tuf-enqueue publish \
+  --file /tmp/vietword/vietword-1.0.0-windows-x64.zip --name vietword-1.0.0-windows-x64.zip \
+  --app vietword --version 1.0.0 --platform windows-x64 --title VietWord --entry vietword.exe \
+  --launch /tmp/vietword/app.json
+```
+
+Lệnh từ chối ngay (không xếp gì) khi thiếu `client_id`/`license`, `id` khác `--app`, hay app đã bị
+gỡ. Khi in `done`: app đã ở `/store/vietword`, `/upcoming/vietword` chuyển hướng tới đó, phần mềm rời
+trang chủ và `/v1/upcoming`; VietLauncher thấy app ở lần đồng bộ sau. Khi không còn phần mềm sắp ra
+mắt nào, mục "Sắp ra mắt" biến khỏi header trong vòng 1 phút. Ký thêm nền tảng khác vẫn dùng
+`--launch` (chỉ thêm phiên bản). Ký lỗi thì phần mềm vẫn ở trạng thái sắp ra mắt.
+
 ## 12. Vận hành và xử lý sự cố
 
 ```bash

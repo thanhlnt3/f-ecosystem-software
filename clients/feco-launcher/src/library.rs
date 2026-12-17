@@ -367,8 +367,50 @@ pub fn vnd(amount: i64) -> String {
     format!("{}{out} ₫", if amount < 0 { "-" } else { "" })
 }
 
+/// Phần mềm sắp ra mắt chưa có trong danh mục cài đặt: bỏ mục có `slug` trùng mã một app trong
+/// `catalog`. Danh sách sắp ra mắt là bản lưu từ lần đồng bộ trước nên có thể cũ hơn danh mục TUF
+/// sau khi phần mềm đã ra mắt (thay đổi launch-upcoming-app, design D6).
+pub fn not_yet_released(
+    upcoming: &[crate::auth::UpcomingApp],
+    catalog: &[CatalogEntry],
+) -> Vec<crate::auth::UpcomingApp> {
+    upcoming
+        .iter()
+        .filter(|u| !catalog.iter().any(|e| e.app == u.slug))
+        .cloned()
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
+    /// launch-upcoming-app, scenario "Danh sách sắp ra mắt cũ sau khi ra mắt".
+    #[test]
+    fn upcoming_apps_already_in_the_catalog_are_dropped() {
+        let up = |slug: &str| crate::auth::UpcomingApp {
+            slug: slug.into(),
+            name: slug.into(),
+            ..Default::default()
+        };
+        let entry = |app: &str| CatalogEntry {
+            app: app.into(),
+            title: app.into(),
+            version: "1.0.0".into(),
+            platform: "windows-x64".into(),
+            target: format!("{app}.zip"),
+            length: 1,
+            sha256: String::new(),
+            entry: "a.exe".into(),
+            client_id: None,
+            private: false,
+            info: AppInfo::default(),
+            platforms: vec!["windows-x64".into()],
+        };
+        let upcoming = [up("vietword"), up("vietcell")];
+        let left = not_yet_released(&upcoming, &[entry("vietword"), entry("vietpdf")]);
+        assert_eq!(left, [up("vietcell")]);
+        assert_eq!(not_yet_released(&upcoming, &[]), upcoming);
+    }
+
     use super::*;
     use crate::install::AppStatus;
 

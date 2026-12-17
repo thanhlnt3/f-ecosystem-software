@@ -860,6 +860,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
        và 3 tính năng đã dịch). Cần bản dịch không, và lưu ở đâu (cột hoặc bảng theo ngôn ngữ)?
      - Nhà phát triển ghi "VietSoft"; client_id và license để trống tới khi phát hành. Chưa có lệnh
        chuyển "sắp ra mắt" sang "đã phát hành" (sẽ cần OAuth client, giấy phép và phiên bản đã duyệt).
+       **Đã trả lời (17/12/2026, thay đổi launch-upcoming-app):** ra mắt cùng lần ký gói vào TUF bằng
+       `veco-catalog tuf-enqueue publish ... --launch app.json` (cần `client_id`, `license`); khi ký
+       xong, cùng giao dịch ghi phiên bản và chuyển sang đã phát hành. Không có lệnh ra mắt riêng.
      - Tên V-Eco/VietLauncher/V-Coin/V-SDK trong Excel đã đổi sang tên V- (mục 140).
      - Ảnh chụp màn hình (03/12/2026, migration 0024): trang chi tiết đã có khu ảnh, hiện chỗ dành
        sẵn khi chưa có ảnh. Cần nhóm sản phẩm gửi ảnh thật cho từng phần mềm (PNG/JPEG/WebP, tối đa

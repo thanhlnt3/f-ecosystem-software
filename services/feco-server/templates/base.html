@@ -1577,7 +1577,8 @@
   <a class="brand" href="/"><img class="brand-logo" src="/favicon.svg?v=vietsoft-2" width="36" height="36" alt="">VietSoft</a>
   <nav class="mainnav" aria-label="VietSoft">
     <a href="/store">{{ i18n.t("nav.store") }}</a>
-    <a href="/upcoming">{{ i18n.t("nav.upcoming") }}</a>
+    {#- Chỉ hiện khi còn phần mềm sắp ra mắt (launch-upcoming-app). -#}
+    {% if crate::upcoming::any() %}<a href="/upcoming">{{ i18n.t("nav.upcoming") }}</a>{% endif %}
     <a class="auth-only" href="/library" id="nav-library">{{ i18n.t("nav.library") }}</a>
     <a class="auth-only" href="/projects" id="nav-projects">{{ i18n.t("nav.projects") }}</a>
     <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>
@@ -1632,7 +1633,8 @@
       <summary class="hbtn" title="Menu"><svg width="22" height="22" aria-hidden="true"><use href="#h-menu"/></svg><span class="sr">Menu</span></summary>
       <nav class="hmenu__panel" aria-label="VietSoft">
         <a href="/store">{{ i18n.t("nav.store") }}</a>
-        <a href="/upcoming">{{ i18n.t("nav.upcoming") }}</a>
+        {% if crate::upcoming::any() %}<a href="/upcoming">{{ i18n.t("nav.upcoming") }}</a>{% endif %}
+        <a href="/download">{{ i18n.t("store.get_launcher") }}</a>
         <a class="auth-only" href="/library">{{ i18n.t("nav.library") }}</a>
         <a class="auth-only" href="/projects">{{ i18n.t("nav.projects") }}</a>
         <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>

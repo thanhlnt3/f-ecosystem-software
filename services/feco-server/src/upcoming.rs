@@ -422,7 +422,36 @@ pub async fn upsert(
     }
     tx.commit().await?;
     cache.clear();
+    refresh_any(db).await;
     Ok(())
+}
+
+/// Còn phần mềm sắp ra mắt nào không, để header ẩn mục "Sắp ra mắt" khi trống (thay đổi
+/// launch-upcoming-app). Mặc định `true`: chưa đọc được danh mục thì vẫn hiện mục này.
+static ANY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Header có mục "Sắp ra mắt" không (đọc trong `base.html`).
+pub fn any() -> bool {
+    ANY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Đặt cờ của [`any`] (máy chủ và test).
+pub fn set_any(value: bool) {
+    ANY.store(value, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Đọc lại cờ của [`any`] từ CSDL. Gọi khi khởi động, mỗi phút (thay đổi từ `veco-catalog` ở tiến
+/// trình khác), sau khi nạp và sau khi ra mắt. Lỗi CSDL thì giữ giá trị cũ.
+pub async fn refresh_any(db: &Db) {
+    match sqlx::query_scalar::<_, bool>(
+        "SELECT EXISTS (SELECT 1 FROM catalog_apps WHERE status = 'upcoming')",
+    )
+    .fetch_one(db)
+    .await
+    {
+        Ok(value) => set_any(value),
+        Err(e) => tracing::warn!(error = %e, "không đọc được phần mềm sắp ra mắt cho header"),
+    }
 }
 
 /// Các phần mềm sắp ra mắt, theo thứ tự ưu tiên.
@@ -520,7 +549,9 @@ pub async fn list_or_empty(db: &Db) -> Vec<Product> {
     })
 }
 
-/// GET /upcoming/{slug}/shots/{n} (công khai): một ảnh chụp màn hình.
+/// GET /upcoming/{slug}/shots/{n} (công khai): một ảnh chụp màn hình. Phục vụ cả app đã ra mắt:
+/// trang Store của nó dùng các địa chỉ này khi `app.json` không khai báo ảnh
+/// (`catalog::launch_in`, thay đổi launch-upcoming-app), nên không bỏ route khi còn app dùng.
 pub async fn shot(
     State(state): State<Arc<AppState>>,
     Path((slug, n)): Path<(String, String)>,
@@ -531,7 +562,7 @@ pub async fn shot(
     let row: Result<Option<(String, Vec<u8>)>, _> = sqlx::query_as(
         "SELECT s.mime, s.bytes FROM catalog_upcoming_shots s
          JOIN catalog_apps a ON a.id = s.app_id
-         WHERE s.app_id = $1 AND s.position = $2 AND a.status = 'upcoming'",
+         WHERE s.app_id = $1 AND s.position = $2 AND a.status IN ('upcoming', 'listed')",
     )
     .bind(&slug)
     .bind(position)
@@ -667,7 +698,8 @@ fn render_index(lang: Lang, mut products: Vec<Product>) -> Response {
     }
 }
 
-/// GET /upcoming/{slug} (công khai)
+/// GET /upcoming/{slug} (công khai). Phần mềm đã ra mắt thì chuyển hướng `308` tới trang Store của
+/// nó, để liên kết đã chia sẻ vẫn dùng được (thay đổi launch-upcoming-app, design D5).
 pub async fn show(
     State(state): State<Arc<AppState>>,
     Path(slug): Path<String>,
@@ -680,7 +712,27 @@ pub async fn show(
             return (StatusCode::SERVICE_UNAVAILABLE, lang.t("error.unavailable")).into_response();
         }
     };
+    if !all.iter().any(|p| p.slug == slug) {
+        if let Some(to) = launched(&state.db, &slug).await {
+            return axum::response::Redirect::permanent(&to).into_response();
+        }
+    }
     render(lang, &slug, all)
+}
+
+/// Trang Store của `slug` nếu app đó đang hiện trong Store. Mã sai dạng thì không truy vấn.
+async fn launched(db: &Db, slug: &str) -> Option<String> {
+    if !feco_manifest::valid_app_id(slug) || slug.contains("..") {
+        return None;
+    }
+    match catalog::detail(db, slug).await {
+        Ok(Some(_)) => Some(format!("/store/{slug}")),
+        Ok(None) => None,
+        Err(e) => {
+            tracing::warn!(error = %e, "không đọc được app cho chuyển hướng /upcoming");
+            None
+        }
+    }
 }
 
 fn render(lang: Lang, slug: &str, all: Vec<Product>) -> Response {
