@@ -2,6 +2,11 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `github-desktop-release` (chủ dự án yêu cầu ngày 17/12/2026):
+
+- **GitHub Actions dựng app desktop và tải lên Azure Blob Storage** (`desktop.yml`, `desktop-build.yml`), cùng luồng với pipeline Azure: tag đi dev, chờ duyệt, rồi prod. Thiết lập: `docs/ops/deployment.md` mục 8.
+- **`release.yml` chỉ còn chạy tay**: tag `v*` không còn tự tạo bản phát hành nháp, APK và gói iOS Simulator.
+
 Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
 
 - **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.

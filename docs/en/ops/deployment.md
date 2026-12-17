@@ -380,6 +380,28 @@ VietBuilder runs on its own and needs no server to start. Only **Submit to V-Sto
 - **Prerequisites on the server:** a developer account, the app created in `/developer` with the
   same `id` as in `f-app.toml`, and a token.
 
+### Building with GitHub Actions
+
+`.github/workflows/desktop.yml` does the same work as the Azure pipeline: it builds VietLauncher, V-Devkit and VietBuilder and uploads them to the `downloads` container. Same tag rules, same Blob folders; a tag goes to dev first, waits for approval, then is rebuilt and uploaded to prod. The workflow does not publish to the TUF repository: still run `deploy/publish-launcher.sh` on the VM (section 11).
+
+Let only **one** of the two pipelines react to tags. If both run for the same tag, the later one overwrites the earlier files with different hashes.
+
+One-time setup, needs repository admin rights (Settings):
+
+| Where | Name | Value |
+|---|---|---|
+| Secrets and variables > Actions > Variables | `DEV_LAUNCHER_SERVER_URL`, `PROD_LAUNCHER_SERVER_URL` | same as `LAUNCHER_SERVER_URL` in the Library |
+| same | `DEV_LAUNCHER_CLIENT_ID`, `PROD_LAUNCHER_CLIENT_ID` | same as `LAUNCHER_CLIENT_ID` |
+| same | `DEV_TUF_ROOT_JSON`, `PROD_TUF_ROOT_JSON` | contents of that environment's `1.root.json` |
+| Environments > `vietsoft-dev` | variable `STORAGE_ACCOUNT`, secret `DOWNLOADS_SAS` | dev storage account and SAS |
+| Environments > `vietsoft-prod` | Required reviewers | the approvers; keep no secrets here |
+| Environments > `vietsoft-prod-upload` | variable `STORAGE_ACCOUNT`, secret `DOWNLOADS_SAS` | prod storage account and SAS |
+
+- GitHub creates a missing environment by itself **without** reviewers: create `vietsoft-prod` and set its reviewers before pushing the first tag.
+- Limit `vietsoft-dev` to `dev`, `releases` and `v*` tags, and `vietsoft-prod` and `vietsoft-prod-upload` to `v*` tags (Deployment branches and tags). Add a ruleset so only release managers can create `v*` tags: whoever can create one can run a workflow that reads the prod secret.
+- The variables are public values that ship inside the launcher. Only `DOWNLOADS_SAS` is secret, and only the upload job reads it.
+- Manual run: Actions > desktop > Run workflow (shown only once the file is on the default branch). Branches other than `dev` and `releases` only build, without uploading.
+
 ## 9. Downloads in Blob Storage
 
 ```text

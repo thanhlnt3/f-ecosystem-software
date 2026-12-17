@@ -372,6 +372,28 @@ lời gọi với `v-dev publish`).
 - **Điều kiện trên máy chủ:** tài khoản nhà phát triển, app đã tạo trong `/developer` với cùng `id`
   như trong `f-app.toml`, và một token.
 
+### Dựng bằng GitHub Actions
+
+`.github/workflows/desktop.yml` làm cùng việc với pipeline Azure: dựng VietLauncher, V-Devkit, VietBuilder rồi tải lên container `downloads`. Cùng quy tắc tag, cùng thư mục trên Blob; tag đi dev trước, chờ duyệt, rồi dựng lại và tải lên prod. Workflow không phát hành vào kho TUF: vẫn chạy `deploy/publish-launcher.sh` trên máy ảo (mục 11).
+
+Chỉ để **một** trong hai pipeline nhận tag. Nếu cả hai cùng chạy một tag, bản sau ghi đè tệp của bản trước với mã băm khác.
+
+Thiết lập một lần, cần quyền quản trị repo (Settings):
+
+| Ở đâu | Tên | Giá trị |
+|---|---|---|
+| Secrets and variables > Actions > Variables | `DEV_LAUNCHER_SERVER_URL`, `PROD_LAUNCHER_SERVER_URL` | như `LAUNCHER_SERVER_URL` của Library |
+| như trên | `DEV_LAUNCHER_CLIENT_ID`, `PROD_LAUNCHER_CLIENT_ID` | như `LAUNCHER_CLIENT_ID` |
+| như trên | `DEV_TUF_ROOT_JSON`, `PROD_TUF_ROOT_JSON` | nội dung tệp `1.root.json` của môi trường |
+| Environments > `vietsoft-dev` | biến `STORAGE_ACCOUNT`, bí mật `DOWNLOADS_SAS` | tài khoản Blob và SAS của dev |
+| Environments > `vietsoft-prod` | Required reviewers | người duyệt; không đặt bí mật ở đây |
+| Environments > `vietsoft-prod-upload` | biến `STORAGE_ACCOUNT`, bí mật `DOWNLOADS_SAS` | tài khoản Blob và SAS của prod |
+
+- GitHub tự tạo môi trường còn thiếu mà **không** có người duyệt: tạo `vietsoft-prod` và đặt người duyệt trước khi đẩy tag đầu tiên.
+- Giới hạn `vietsoft-dev` cho `dev`, `releases` và tag `v*`; `vietsoft-prod`, `vietsoft-prod-upload` chỉ cho tag `v*` (Deployment branches and tags). Thêm ruleset để chỉ người phát hành tạo được tag `v*`: ai tạo được tag thì chạy được workflow đọc bí mật của prod.
+- Các biến là giá trị công khai, nằm sẵn trong launcher. Chỉ `DOWNLOADS_SAS` là bí mật, và chỉ job tải lên đọc nó.
+- Chạy tay: Actions > desktop > Run workflow (chỉ hiện khi tệp đã có trên nhánh mặc định). Nhánh khác `dev` và `releases` chỉ dựng thử, không tải lên.
+
 ## 9. Bản tải về trên Blob Storage
 
 ```text

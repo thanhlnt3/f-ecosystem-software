@@ -1,0 +1,145 @@
+name: desktop
+
+# Dựng ứng dụng desktop và tải lên Azure Blob Storage, container "downloads". Cùng luồng với
+# azure-pipelines-desktop.yml (thay đổi github-desktop-release):
+#   Build (dev) → Upload (dev)                        mọi lần chạy
+#   → Approve (prod) → Build (prod) → Upload (prod)   chỉ khi chạy từ tag, sau khi dev thành công
+#
+# Sản phẩm được dựng:
+#   tag vX.Y.Z            VietLauncher + V-Devkit + VietBuilder
+#   tag vX.Y.Z.launcher   chỉ VietLauncher
+#   tag vX.Y.Z.builder    chỉ VietBuilder
+#   tag vX.Y.Z.fdev       chỉ V-Devkit
+#   không phải tag        VietLauncher, cộng V-Devkit / VietBuilder khi đánh dấu ô bên dưới
+#
+# Tải lên Blob chưa phải phát hành: launcher đến người dùng khi chạy deploy/publish-launcher.sh trên
+# máy ảo. Thiết lập trên GitHub (biến, bí mật, môi trường): docs/ops/deployment.md.
+on:
+  push:
+    branches: [releases]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      devkit:
+        description: Build V-Devkit (v-dev, V-SDK)
+        type: boolean
+        default: false
+      builder:
+        description: Build VietBuilder
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Không hủy lần đang chạy: có thể đang tải lên.
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+# `shell: bash` bật pipefail: script lỗi trước `| tee` thì bước phải dừng.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      launcher: ${{ steps.plan.outputs.launcher }}
+      devkit: ${{ steps.plan.outputs.devkit }}
+      builder: ${{ steps.plan.outputs.builder }}
+      label: ${{ steps.plan.outputs.label }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Products and version
+        id: plan
+        env:
+          DEVKIT: ${{ inputs.devkit || false }}
+          BUILDER: ${{ inputs.builder || false }}
+        run: bash scripts/desktop-plan.sh "$GITHUB_REF" "$DEVKIT" "$BUILDER" "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
+
+  build-dev:
+    name: Build (dev)
+    needs: plan
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      env: dev
+      launcher: ${{ needs.plan.outputs.launcher == 'true' }}
+      devkit: ${{ needs.plan.outputs.devkit == 'true' }}
+      builder: ${{ needs.plan.outputs.builder == 'true' }}
+      server_url: ${{ vars.DEV_LAUNCHER_SERVER_URL }}
+      client_id: ${{ vars.DEV_LAUNCHER_CLIENT_ID }}
+      tuf_root: ${{ vars.DEV_TUF_ROOT_JSON }}
+
+  # Chỉ job tải lên đọc bí mật DOWNLOADS_SAS: các bước dựng chạy mã của thư viện bên ngoài.
+  upload-dev:
+    name: Upload (dev)
+    needs: [plan, build-dev]
+    # Như Azure: chạy tay ở nhánh khác thì chỉ dựng thử.
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/releases' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: vietsoft-dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dev-*
+          path: artifacts
+      - name: Upload to downloads container
+        env:
+          STORAGE_ACCOUNT: ${{ vars.STORAGE_ACCOUNT }}
+          DOWNLOADS_SAS: ${{ secrets.DOWNLOADS_SAS }}
+          LABEL: ${{ needs.plan.outputs.label }}
+        run: |
+          for d in artifacts/dev-*/; do d="${d%/}"; mv "$d" "artifacts/${d#artifacts/dev-}"; done
+          bash scripts/upload-desktop-builds.sh artifacts "$LABEL"
+
+  # Người duyệt: Settings > Environments > vietsoft-prod > Required reviewers.
+  approve-prod:
+    name: Approve (prod)
+    needs: upload-dev
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: vietsoft-prod
+    steps:
+      - run: echo "Đã duyệt; dựng bản prod."
+
+  build-prod:
+    name: Build (prod)
+    needs: [plan, approve-prod]
+    uses: ./.github/workflows/desktop-build.yml
+    with:
+      env: prod
+      launcher: ${{ needs.plan.outputs.launcher == 'true' }}
+      devkit: ${{ needs.plan.outputs.devkit == 'true' }}
+      builder: ${{ needs.plan.outputs.builder == 'true' }}
+      server_url: ${{ vars.PROD_LAUNCHER_SERVER_URL }}
+      client_id: ${{ vars.PROD_LAUNCHER_CLIENT_ID }}
+      tuf_root: ${{ vars.PROD_TUF_ROOT_JSON }}
+
+  upload-prod:
+    name: Upload (prod)
+    needs: [plan, build-prod]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Giữ bí mật của prod, tách khỏi vietsoft-prod để một lần chạy chỉ phải duyệt một lần.
+    environment: vietsoft-prod-upload
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prod-*
+          path: artifacts
+      - name: Upload to downloads container
+        env:
+          STORAGE_ACCOUNT: ${{ vars.STORAGE_ACCOUNT }}
+          DOWNLOADS_SAS: ${{ secrets.DOWNLOADS_SAS }}
+          LABEL: ${{ needs.plan.outputs.label }}
+        run: |
+          for d in artifacts/prod-*/; do d="${d%/}"; mv "$d" "artifacts/${d#artifacts/prod-}"; done
+          bash scripts/upload-desktop-builds.sh artifacts "$LABEL"
