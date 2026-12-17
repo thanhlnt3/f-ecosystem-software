@@ -484,7 +484,9 @@ impl LocalAi {
             return;
         }
         self.set_status(match self.chosen() {
-            Ok(c) => Status::Ready { model: c.model.name },
+            Ok(c) => Status::Ready {
+                model: c.model.name,
+            },
             Err(s) => s,
         });
     }
@@ -516,10 +518,16 @@ impl LocalAi {
                 }
             })
             .collect();
-        let before = self.chosen().ok().map(|c| (c.runtime_dir, c.model_dir, c.model.id));
+        let before = self
+            .chosen()
+            .ok()
+            .map(|c| (c.runtime_dir, c.model_dir, c.model.id));
         let changed = *self.inner.bundles.lock().expect("khóa AI") != parsed;
         *self.inner.bundles.lock().expect("khóa AI") = parsed;
-        let after = self.chosen().ok().map(|c| (c.runtime_dir, c.model_dir, c.model.id));
+        let after = self
+            .chosen()
+            .ok()
+            .map(|c| (c.runtime_dir, c.model_dir, c.model.id));
         if changed && before != after {
             self.restart_later();
         }
@@ -1009,7 +1017,11 @@ mod tests {
         ai.set_preferred(Some("ministral-3-8b".into()));
         let c = ai.chosen().ok().unwrap();
         assert_eq!(c.model.id, "ministral-3-8b");
-        assert_eq!(c.runtime_dir, main.path(), "runtime luôn lấy từ gói Local AI");
+        assert_eq!(
+            c.runtime_dir,
+            main.path(),
+            "runtime luôn lấy từ gói Local AI"
+        );
         assert_eq!(c.model_dir, other.path(), "mô hình lấy từ gói của nó");
         assert_eq!(
             ai.status(),

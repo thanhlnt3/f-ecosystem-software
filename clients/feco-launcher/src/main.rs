@@ -4850,7 +4850,10 @@ fn local_ai_model_picker(
                 &[&m.name, &m.license, &m.min_vram_gb],
             )
         } else {
-            tf("{} ({}, cần RAM {} GB)", &[&m.name, &m.license, &m.min_ram_gb])
+            tf(
+                "{} ({}, cần RAM {} GB)",
+                &[&m.name, &m.license, &m.min_ram_gb],
+            )
         }
     };
     let current = models
@@ -4864,10 +4867,8 @@ fn local_ai_model_picker(
             .show_ui(ui, |ui| {
                 ui.selectable_value(chosen, String::new(), t("Tự động theo phần cứng"));
                 for m in models {
-                    let r = ui.add_enabled(
-                        m.fits,
-                        egui::Button::selectable(chosen == &m.id, label(m)),
-                    );
+                    let r =
+                        ui.add_enabled(m.fits, egui::Button::selectable(chosen == &m.id, label(m)));
                     let r = if m.fits {
                         r
                     } else {
@@ -4899,7 +4900,10 @@ async fn open_app(s: &Shared, app: &str) -> Result<String, String> {
     }
     if feco_launcher::local_ai::is_package(app) {
         // Gói Local AI và gói mô hình không phải app mở được: runtime chạy khi app con cần AI.
-        return Ok(t("AI tại chỗ chạy tự động khi app cần; chọn mô hình và xem trạng thái trong Cài đặt.").into());
+        return Ok(t(
+            "AI tại chỗ chạy tự động khi app cần; chọn mô hình và xem trạng thái trong Cài đặt.",
+        )
+        .into());
     }
     // Giấy phép cài theo máy: bản cài chép từ máy khác không mở được.
     check_license(s, &*s.launcher.lock().await, app)?;

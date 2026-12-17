@@ -1071,7 +1071,10 @@ async fn listing_changes_keep_the_signed_file() {
     assert_eq!(meta.title.as_deref(), Some("Local AI"));
     assert_eq!(meta.features, ["Chạy trên máy"]);
     assert_eq!(meta.version, "1.2.0");
-    assert_eq!(after.sha256, before.sha256, "tệp không đổi: máy đã cài không tải lại");
+    assert_eq!(
+        after.sha256, before.sha256,
+        "tệp không đổi: máy đã cài không tải lại"
+    );
     assert_eq!(after.length, before.length);
 
     let bad = std::collections::HashMap::from([("version".to_owned(), serde_json::json!("9.9.9"))]);
