@@ -390,13 +390,18 @@ fn scope_lines(lang: Lang, app: &AppInfo) -> Vec<ScopeLine> {
                 Lang::Vi => (d.scope.description_vi(), d.purpose_vi.as_str()),
                 Lang::En | Lang::Ja | Lang::Fr => (d.scope.description_en(), d.purpose_en.as_str()),
             };
-            let flag = if d.required {
-                lang.t("store.required")
-            } else {
-                lang.t("store.optional")
+            let icon = match d.scope {
+                feco_core::Scope::Profile => "h-user",
+                feco_core::Scope::Email => "h-msg",
+                feco_core::Scope::Locale => "h-globe",
+                feco_core::Scope::Phone => "h-device",
+                feco_core::Scope::Billing => "h-wallet",
+                feco_core::Scope::Purchases => "h-badge",
+                feco_core::Scope::Ai => "h-pulse",
             };
             ScopeLine {
-                text: format!("{desc} ({flag}): {purpose}"),
+                name: desc.to_owned(),
+                purpose: purpose.to_owned(),
                 required: d.required,
                 icon,
             }

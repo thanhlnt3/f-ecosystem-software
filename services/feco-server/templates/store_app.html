@@ -33,9 +33,18 @@
     {% if scopes.is_empty() %}
     <p class="muted">{{ i18n.t("store.no_data") }}</p>
     {% else %}
-    <ul id="scopes" class="data-list">{% for s in scopes %}<li class="scope{% if s.required %} required{% endif %}">{{ s.text }}</li>{% endfor %}</ul>
+    <ul id="scopes" class="scope-list">{% for s in scopes %}
+      {#- Mỗi dòng: biểu tượng, tên dữ liệu kèm nhãn bắt buộc (bằng chữ, không chỉ bằng màu), mục đích. -#}
+      <li class="scope-row{% if s.required %} is-required{% endif %}">
+        <span class="scope-row__ic" aria-hidden="true"><svg width="20" height="20"><use href="#{{ s.icon }}"/></svg></span>
+        <div class="scope-row__body">
+          <p class="scope-row__head"><span class="scope-row__name">{{ s.name }}</span>{% if s.required %}<span class="scope-tag scope-tag--req">{{ i18n.t("store.required") }}</span>{% else %}<span class="scope-tag">{{ i18n.t("store.optional") }}</span>{% endif %}</p>
+          {% if !s.purpose.is_empty() %}<p class="scope-row__why">{{ s.purpose }}</p>{% endif %}
+        </div>
+      </li>{% endfor %}
+    </ul>
     {% endif %}
-    {% if card.web_url.is_empty() %}<p class="note" style="margin-top:12px">{{ i18n.t("store.isolation") }}</p>{% endif %}
+    {% if card.web_url.is_empty() %}<p class="scope-foot"><svg width="16" height="16" aria-hidden="true"><use href="#h-shield"/></svg><span>{{ i18n.t("store.isolation") }}</span></p>{% endif %}
   </section>
 
   <section class="pd-sec">

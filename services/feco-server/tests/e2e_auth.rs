@@ -2186,13 +2186,21 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
 
     // --- Trang chi tiết: scope và mục đích trước nút cài; license; chính sách; lịch sử.
     let page = get(&user, &format!("/store/{notebook}")).await;
-    let scope_line = "Tên hiển thị và ảnh đại diện (bắt buộc): Hiển thị trên bản nhạc bạn chia sẻ";
+    // Mỗi dòng: tên dữ liệu, nhãn bắt buộc bằng chữ, rồi mục đích.
+    let scope_line = concat!(
+        r#"<span class="scope-row__name">Tên hiển thị và ảnh đại diện</span>"#,
+        r#"<span class="scope-tag scope-tag--req">bắt buộc</span>"#
+    );
     let scope_at = page
         .find(scope_line)
         .unwrap_or_else(|| panic!("thiếu scope:\n{page}"));
     assert!(page[scope_at..].contains("Hiển thị trên bản nhạc bạn chia sẻ"));
     assert!(scope_at < page.find("Cài bằng VietLauncher").expect("nút cài"));
-    assert!(page.contains("Địa chỉ email (không bắt buộc): Gửi bản tin"));
+    assert!(page.contains(concat!(
+        r#"<span class="scope-row__name">Địa chỉ email</span>"#,
+        r#"<span class="scope-tag">không bắt buộc</span>"#
+    )));
+    assert!(page.contains("Gửi bản tin"));
     assert!(page.contains("https://app.example/privacy") && page.contains("MIT"));
     assert!(page.contains("1.2.0") && page.contains("Thay đổi của bản 1.1.0"));
     assert!(page.contains("quyền như mọi ứng dụng khác"));
@@ -2871,9 +2879,10 @@ async fn developer_portal_end_to_end() {
     let store = get(&owner, &format!("/store/{app_id}")).await;
     assert!(store.contains("Đã xác minh"), "{store}");
     assert!(
-        store.contains(
-            "Tên hiển thị và ảnh đại diện (bắt buộc): Hiển thị trên bản nhạc bạn chia sẻ"
-        ),
+        store.contains(concat!(
+            r#"<span class="scope-row__name">Tên hiển thị và ảnh đại diện</span>"#,
+            r#"<span class="scope-tag scope-tag--req">bắt buộc</span>"#
+        )) && store.contains("Hiển thị trên bản nhạc bạn chia sẻ"),
         "{store}"
     );
     assert!(store.contains("https://soundlab.example/privacy"));
