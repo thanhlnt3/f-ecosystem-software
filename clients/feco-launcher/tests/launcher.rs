@@ -1280,4 +1280,38 @@ echo hi
         ),
         0o644
     );
+
+/// Thay đổi hide-local-ai-and-binhai, "Tạm ẩn app khỏi Cửa hàng": app máy chủ ẩn (`hidden_apps`
+/// của `GET /v1/catalog`) không có trong Cửa hàng và Thư viện, kể cả khi đã cài; danh sách được
+/// lưu cùng trạng thái; bỏ ẩn thì app hiện lại.
+#[tokio::test]
+async fn hidden_apps_leave_store_and_library() {
+    let f = Fixture::new().await;
+    f.publish_app("paintbox", "0.9.0").await;
+    f.publish_app("binhai-office", "1.0.0").await;
+    f.publish_app("veco-local-ai-qwen", "1.0.0").await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.install(&entry(&l, "binhai-office", "1.0.0"), Timestamp::now())
+        .await
+        .unwrap();
+    let store = |l: &Launcher| -> Vec<String> {
+        l.catalog_latest().iter().map(|e| e.app.clone()).collect()
+    };
+    let library =
+        |l: &Launcher| -> Vec<String> { l.my_apps().into_iter().map(|a| a.app).collect() };
+    assert_eq!(
+        store(&l),
+        ["binhai-office", "paintbox", "veco-local-ai-qwen"]
+    );
+    assert_eq!(library(&l), ["binhai-office"]);
+    l.set_hidden_apps(vec!["binhai-office".into(), "veco-local-ai-*".into()])
+        .unwrap();
+    assert_eq!(store(&l), ["paintbox"]);
+    assert!(library(&l).is_empty(), "app đã cài bị ẩn khỏi Thư viện");
+    assert_eq!(l.installed().len(), 1, "app vẫn còn trên máy");
+    let l2 = f.launcher().await;
+    assert_eq!(store(&l2), ["paintbox"], "danh sách ẩn được lưu");
+    l.set_hidden_apps(Vec::new()).unwrap();
+    assert_eq!(library(&l), ["binhai-office"]);
 }

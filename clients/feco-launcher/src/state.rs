@@ -72,6 +72,10 @@ pub struct LocalState {
     /// App riêng tư mà máy chủ cho người dùng đang đăng nhập thấy (`GET /v1/catalog/private`).
     #[serde(default)]
     pub private_apps: std::collections::BTreeSet<String>,
+    /// Mẫu mã app máy chủ đang tạm ẩn (`"hidden_apps"` của `GET /v1/catalog`, thay đổi
+    /// hide-local-ai-and-binhai); giữ lại để khi ngoại tuyến app vẫn ẩn.
+    #[serde(default)]
+    pub hidden_apps: Vec<String>,
     /// Giấy phép cài theo máy của từng app (vnd-prices-and-device-licenses).
     #[serde(default)]
     pub licenses: BTreeMap<String, crate::license::InstallLicense>,

@@ -592,6 +592,8 @@ impl Auth {
             coin: parse_catalog_prices(&body),
             vnd: parse_catalog_vnd(&body),
             fcoin: parse_catalog_fcoin(&body),
+            local_ai: parse_catalog_local_ai(&body),
+            hidden_apps: parse_catalog_hidden_apps(&body),
         })
     }
 
@@ -1137,6 +1139,26 @@ pub fn parse_catalog_fcoin(body: &Value) -> bool {
     body["fcoin"].as_bool().unwrap_or(true)
 }
 
+/// Local AI có hiện trên máy chủ không (`"local_ai"` của `GET /v1/catalog`, thay đổi
+/// hide-local-ai-and-binhai). Máy chủ cũ không có trường này: coi như hiện.
+pub fn parse_catalog_local_ai(body: &Value) -> bool {
+    body["local_ai"].as_bool().unwrap_or(true)
+}
+
+/// Mẫu mã app máy chủ đang ẩn (`"hidden_apps"`; `*` ở cuối là tiền tố). Máy chủ cũ: không ẩn gì.
+pub fn parse_catalog_hidden_apps(body: &Value) -> Vec<String> {
+    body["hidden_apps"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str())
+                .filter(|s| !s.is_empty() && s.len() <= 65)
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Giá app của danh mục công khai.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct CatalogPrices {
@@ -1145,6 +1167,10 @@ pub struct CatalogPrices {
     /// Giá bằng ₫ (> 0, vnd-prices-and-device-licenses).
     pub vnd: HashMap<String, i64>,
     pub fcoin: bool,
+    /// Local AI có hiện (hide-local-ai-and-binhai).
+    pub local_ai: bool,
+    /// Mẫu mã app bị ẩn khỏi Cửa hàng và Thư viện.
+    pub hidden_apps: Vec<String>,
 }
 
 /// Lỗi khi xin giấy phép cài.
@@ -1333,6 +1359,23 @@ pub fn parse_notifications(body: &Value) -> Vec<Notification> {
 #[cfg(test)]
 mod notification_tests {
     use super::*;
+
+    /// hide-local-ai-and-binhai: máy chủ cũ (không có trường) thì không ẩn gì.
+    #[test]
+    fn hidden_features_are_parsed_with_old_server_defaults() {
+        let old = serde_json::json!({"apps": []});
+        assert!(parse_catalog_local_ai(&old));
+        assert!(parse_catalog_hidden_apps(&old).is_empty());
+        let new = serde_json::json!({
+            "apps": [], "local_ai": false,
+            "hidden_apps": ["binhai-office", "veco-local-ai-*", 3, ""],
+        });
+        assert!(!parse_catalog_local_ai(&new));
+        assert_eq!(
+            parse_catalog_hidden_apps(&new),
+            ["binhai-office", "veco-local-ai-*"]
+        );
+    }
 
     /// platform-roles: vai trò lạ coi như người sử dụng; chỉ nhận liên kết https (hoặc máy dev).
     #[test]

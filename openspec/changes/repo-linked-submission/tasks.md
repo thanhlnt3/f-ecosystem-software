@@ -20,13 +20,13 @@
 
 ## 2. Dữ liệu
 
-- [x] 2.1 Migration `0026_repo_links.sql`:
+- [x] 2.1 Migration `0031_repo_links.sql`:
   - bảng `repo_links`;
   - `source_submissions.origin` thêm `repo_link`;
   - `app_versions.origin_ref`;
 
   Xác minh bằng `sqlx migrate run` trên CSDL trống và trên bản sao CSDL dev
-  - Xác minh: Postgres 17 (`feco-test-pg`), mỗi tệp chạy trong một giao dịch như sqlx: CSDL trống chạy đủ 0001–0026; bản sao `feco_e2e` và `feco_scan_e2e` (đang ở 0025, có phiên bản released/revoked/pending và source_submissions upload/git) chạy 0026 không lỗi, dữ liệu giữ nguyên, bốn ràng buộc CHECK mới có mặt. CSDL dev `feco` trên máy này trống nên dùng bản sao CSDL E2E thay thế.
+  - Xác minh: Postgres 17 (`feco-test-pg`), mỗi tệp chạy trong một giao dịch như sqlx: CSDL trống chạy đủ 0001–0026 (nay là 0001–0031, sau khi gộp main ngày 17/12/2026); bản sao `feco_e2e` và `feco_scan_e2e` (đang ở 0025, có phiên bản released/revoked/pending và source_submissions upload/git) chạy 0026 không lỗi, dữ liệu giữ nguyên, bốn ràng buộc CHECK mới có mặt. CSDL dev `feco` trên máy này trống nên dùng bản sao CSDL E2E thay thế.
 - [x] 2.2 Mã hóa token và khóa webhook bằng `crypto::DataKey` (AAD `repo-token:<id>`, `repo-hook:<id>`); xác minh bằng unit test: bản mã không chép được sang liên kết khác, `Debug` không in token
   - Xác minh: `cargo test -p feco-server --lib repo_link::tests::secrets_are_bound_to_their_link_and_never_printed`: bản mã token/khóa webhook không giải mã được với id liên kết khác hay AAD loại khác; `Debug` của `Link` và `RepoClient` không chứa token, bản mã token hay bản mã khóa webhook.
 
@@ -92,7 +92,7 @@
 
 - [x] 7.1 Kiểm `veco-tuf`: phát hành bản mới không gỡ target của bản cũ; xác minh bằng unit test: phát hành 1.2.0 rồi 1.3.0, launcher thử vẫn tải và xác minh được 1.2.0
   - Xác minh: Unit test `older_version_stays_available_after_a_new_release` trong `crates/feco-tuf/tests/chain_of_trust.rs`: phát hành 1.2.0, 1.3.0 bằng `publish` và 1.4.0 bằng `apply` (đường hàng đợi ký của máy chủ dùng) → launcher thử đồng bộ thấy cả ba target, tải và xác minh được 1.2.0 và 1.3.0, không có thu hồi. Chạy xanh với kho thư mục; bản Azurite tự bỏ qua vì máy này không chạy Azurite.
-- [x] 7.2 Trạng thái `withdrawn` (migration `0026`), `review::rollback`, route `/admin/apps/{app}/rollback`, nút và hộp xác nhận ở trang app quản trị; xác minh bằng E2E scenario "Quay lại bản trước", "Quay lại một phiên bản cụ thể", "Không chọn được bản đã thu hồi"
+- [x] 7.2 Trạng thái `withdrawn` (migration `0031`), `review::rollback`, route `/admin/apps/{app}/rollback`, nút và hộp xác nhận ở trang app quản trị; xác minh bằng E2E scenario "Quay lại bản trước", "Quay lại một phiên bản cụ thể", "Không chọn được bản đã thu hồi"
   - Xác minh: E2E `reviewers_roll_back_versions` (FECO_E2E=1). "Quay lại một phiên bản cụ thể": trang `/admin/apps/{app}` liệt kê 1.2.0, 1.1.0, 1.0.0. Chọn 1.1.0 thì hộp xác nhận nêu bản bị rút "1.3.0, 1.2.0"; sau khi xác nhận cả hai `withdrawn`, `/update` và `/v1/catalog/{app}` trả 1.1.0, Store không còn 1.3.0. "Quay lại bản trước" từ 1.4.0 về 1.1.0 (bỏ qua bản đã rút): email nêu lý do, audit `rollback` của người duyệt ghi from/to/lý do. "Không chọn được bản đã thu hồi": thu hồi 1.0.0 thì danh sách chọn mất, gửi thẳng nhận 422. Vai trò Hỗ trợ và thành viên nhà phát triển bị 403 ("người duyệt khác"); thiếu lý do bị 422. Unit test `rollback_confirmation_lists_withdrawn_versions_and_missing_platforms`. axe trên trang app và hộp xác nhận: chỉ còn lỗi có sẵn `summary-name` ở header.
 - [x] 7.3 Repo theo dõi tính cả bản `withdrawn` khi so phiên bản; xác minh bằng E2E scenario "Bản mới sau khi quay lại"
   - Xác minh: Cùng E2E: sau khi 1.3.0 bị rút, release 1.3.0 tạo lại không tạo phiên bản, nhà phát triển nhận "phiên bản phải lớn hơn 1.3.0". `developer::release` từ chối bản đã rút; kiểm tra phiên bản khi nộp tay tính cả `withdrawn`. Cách test dùng tag tên khác (`1.3.0`), vì tag `v1.3.0` tạo lại bị `processed_tags` bỏ qua: đã ghi QUESTIONS.md mục 209.

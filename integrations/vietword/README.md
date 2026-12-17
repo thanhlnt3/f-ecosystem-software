@@ -6,7 +6,7 @@ VietWord là trình soạn thảo văn bản của bộ VietSoft viết bằng R
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop (`crates/vw-app`, tệp `vietword`) | https://github.com/Qaci-Vietsoft/VietWord | `main` | `32fe3d7fd21317d5019d5c7aa108e93c610beb7c` |
+| App desktop (`crates/vw-app`, tệp `vietword`) | https://github.com/Qaci-Vietsoft/VietWord | `main` | `fa5a0d378938baa485fd52e613850d1fadc0bb19` |
 
 Chưa đăng nhập bằng V-Eco (ADR-0006 của VietWord mới là kế hoạch).
 
@@ -23,5 +23,6 @@ scripts/dev-apps.sh vietword
 
 ## Lưu ý
 
-- Repo chưa có giấy phép và chưa có tag; ghim commit `main` mới nhất (gộp PR #3, khung ứng dụng). Chỉ đưa vào kho dev cho tới khi chủ dự án quyết định giấy phép (QUESTIONS.md).
+- Repo chưa có giấy phép và chưa có tag; ghim commit `main` mới nhất (gộp PR #7 ngày 16/12/2026; bản trước `32fe3d7`, gộp PR #3).
+- Từ bản này VietWord có trợ lý AI dùng khóa riêng hoặc tài khoản tổ chức, công cụ dòng lệnh `vietword-cli` (chưa đưa vào gói) và nút "Thêm vào Claude Desktop", "Thêm vào Cursor" ghi cấu hình MCP vào hai app đó khi người dùng bấm (QUESTIONS.md 214). Chỉ đưa vào kho dev cho tới khi chủ dự án quyết định giấy phép (QUESTIONS.md).
 - Chưa có tệp biểu tượng; danh mục dùng biểu tượng mặc định.

@@ -220,7 +220,16 @@ impl Mode {
     }
 }
 
-/// Nơi chạy AI của người dùng; chưa chọn thì đám mây.
+/// Nơi chạy AI có hiệu lực: khi Local AI ẩn (`FECO_LOCAL_AI=false`, thay đổi
+/// hide-local-ai-and-binhai) luôn là đám mây, lựa chọn đã lưu giữ nguyên để bật lại.
+pub async fn effective_mode(state: &AppState, user: Uuid) -> sqlx::Result<Mode> {
+    if !state.local_ai_enabled {
+        return Ok(Mode::Cloud);
+    }
+    mode_of(&state.db, user).await
+}
+
+/// Nơi chạy AI người dùng đã lưu; chưa chọn thì đám mây.
 pub async fn mode_of(db: &Db, user: Uuid) -> sqlx::Result<Mode> {
     let m: Option<String> =
         sqlx::query_scalar("SELECT mode FROM ai_preferences WHERE user_id = $1")
@@ -276,7 +285,7 @@ pub async fn preference(State(state): State<Arc<AppState>>, headers: HeaderMap) 
             "Đọc lựa chọn AI cần scope `ai`.",
         );
     }
-    match mode_of(&state.db, caller.user).await {
+    match effective_mode(&state, caller.user).await {
         Ok(m) => Json(json!({"mode": m.as_str(), "model": state.ai.config.model})).into_response(),
         Err(e) => {
             tracing::error!(error = %e, "không đọc được lựa chọn AI");
@@ -313,6 +322,14 @@ pub async fn set_preference(
             "`mode` phải là \"cloud\" hoặc \"local\".",
         );
     };
+    if mode == Mode::Local && !state.local_ai_enabled {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "local_ai_hidden",
+            "Local AI is temporarily hidden on this server.",
+            "Local AI đang tạm ẩn trên máy chủ này.",
+        );
+    }
     if let Err(e) = set_mode(&state.db, caller.user, mode).await {
         tracing::error!(error = %e, "không lưu được lựa chọn AI");
         return unavailable();
@@ -354,7 +371,7 @@ async fn account_page(
         Ok(s) => s,
         Err(r) => return *r,
     };
-    let mode = match mode_of(&state.db, user).await {
+    let mode = match effective_mode(state, user).await {
         Ok(m) => m,
         Err(e) => {
             tracing::error!(error = %e, "không đọc được lựa chọn AI");
@@ -496,7 +513,7 @@ pub async fn chat_completions(
         Ok(c) => c,
         Err(r) => return *r,
     };
-    match mode_of(&state.db, caller.user).await {
+    match effective_mode(&state, caller.user).await {
         Ok(Mode::Cloud) => {}
         Ok(Mode::Local) => return local_only(),
         Err(e) => {

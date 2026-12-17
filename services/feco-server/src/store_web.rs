@@ -408,8 +408,13 @@ pub async fn list(
             i18n: lang,
             cards: apps
                 .iter()
+                .filter(|a| !state.app_hidden(&a.id))
                 .map(|a| card(lang, a))
-                .chain(soon.iter().map(|p| upcoming_card(lang, p)))
+                .chain(
+                    soon.iter()
+                        .filter(|p| !state.app_hidden(&p.slug))
+                        .map(|p| upcoming_card(lang, p)),
+                )
                 .collect(),
             q: q.q.clone().unwrap_or_default(),
             category: q.category.clone().unwrap_or_default(),
@@ -753,7 +758,17 @@ pub async fn api_list(
     Query(q): Query<CatalogQuery>,
 ) -> Response {
     match catalog::search_cached(&state.db, &state.catalog, &q.filters()).await {
-        Ok(apps) => Json(json!({ "apps": apps, "fcoin": state.fcoin_enabled })).into_response(),
+        Ok(mut apps) => {
+            // Thay đổi hide-local-ai-and-binhai: client ẩn theo `local_ai` và `hidden_apps`.
+            apps.retain(|a| !state.app_hidden(&a.id));
+            Json(json!({
+                "apps": apps,
+                "fcoin": state.fcoin_enabled,
+                "local_ai": state.local_ai_enabled,
+                "hidden_apps": state.hidden_patterns(),
+            }))
+            .into_response()
+        }
         Err(e) => api_unavailable(e),
     }
 }
@@ -807,6 +822,7 @@ pub async fn library(
     };
     let rows: Vec<LibraryRow> = items
         .iter()
+        .filter(|i| !state.app_hidden(&i.id))
         .map(|i| LibraryRow {
             update: i.update_available(),
             id: i.id.clone(),
@@ -941,6 +957,7 @@ pub async fn api_library(State(state): State<Arc<AppState>>, headers: HeaderMap)
         Ok(items) => {
             let apps: Vec<serde_json::Value> = items
                 .iter()
+                .filter(|i| !state.app_hidden(&i.id))
                 .map(|i| {
                     json!({
                         "id": i.id,
@@ -1037,7 +1054,10 @@ pub async fn api_private(State(state): State<Arc<AppState>>, headers: HeaderMap)
         Err(r) => return *r,
     };
     match catalog::private_for(&state.db, subject).await {
-        Ok(apps) => Json(json!({ "apps": apps })).into_response(),
+        Ok(mut apps) => {
+            apps.retain(|a| !state.app_hidden(&a.id));
+            Json(json!({ "apps": apps })).into_response()
+        }
         Err(e) => api_unavailable(e),
     }
 }

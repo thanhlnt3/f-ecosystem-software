@@ -581,6 +581,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      GHSA-ghv9-86vm-4v8m để CI `integration-scan` không đỏ. Cần đề nghị hai tác giả nâng `cross-spawn`
      lên 7.1.0 trong lockfile (ví dụ `npm update cross-spawn`), rồi V-Eco ghim commit mới và bỏ hai mục
      cho phép. V-Eco không sửa repo của tác giả. Ai liên hệ tác giả?
+     Cập nhật 17/12/2026: BinhAI Office vẫn chưa có commit mới sau `86a1fa3`; theo yêu cầu của chủ dự án,
+     `scan-allow.toml` của BinhAI Office cho phép thêm hai mã HIGH, cùng lý do (bản dựng không chứa
+     `cross-spawn`). Khi tác giả nâng thư viện, bỏ cả ba mục.
 
 ## Thay đổi remove-store-apps (09/12/2026)
 
@@ -848,7 +851,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      - Có cần nút "Báo cho tôi khi ra mắt" (cần lưu email, chưa có trong spec) không? Chưa làm.
      - ~~Khi có dữ liệu thật, danh sách nên chuyển sang Store~~: đã chuyển, `catalog_apps.status = 'upcoming'` (mục 144).
 
-201. **Dữ liệu 8 phần mềm sắp ra mắt chuyển vào DB (03/12/2026, migration `0023_upcoming_apps.sql`, `veco-catalog add-upcoming`).**
+201. **Dữ liệu 8 phần mềm sắp ra mắt chuyển vào DB (03/12/2026, migration `0028_upcoming_apps.sql`, `veco-catalog add-upcoming`).**
      Nguồn: tệp "Vietsoft danh sach phan mem.xlsx" của nhóm sản phẩm, chuẩn hóa bằng
      `docs/design/du-lieu-8-app/build.py` thành `upcoming.json` (xem trước: `docs/design/du-lieu-8-app/index.html`).
      Thay cho 3 tính năng nháp của mục 143. Spec `app-catalog` thêm Requirement "Phần mềm sắp ra mắt".
@@ -861,7 +864,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      - Nhà phát triển ghi "VietSoft"; client_id và license để trống tới khi phát hành. Chưa có lệnh
        chuyển "sắp ra mắt" sang "đã phát hành" (sẽ cần OAuth client, giấy phép và phiên bản đã duyệt).
      - Tên V-Eco/VietLauncher/V-Coin/V-SDK trong Excel đã đổi sang tên V- (mục 140).
-     - Ảnh chụp màn hình (03/12/2026, migration 0024): trang chi tiết đã có khu ảnh, hiện chỗ dành
+     - Ảnh chụp màn hình (03/12/2026, migration 0029): trang chi tiết đã có khu ảnh, hiện chỗ dành
        sẵn khi chưa có ảnh. Cần nhóm sản phẩm gửi ảnh thật cho từng phần mềm (PNG/JPEG/WebP, tối đa
        8 ảnh, 2 MB, 4096 px) kèm chú thích ngắn; chú thích hiện chỉ có tiếng Việt.
 
@@ -925,3 +928,54 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      duyệt app, giới hạn chung 30 giây với webhook; nhà phát triển không có nút này. Nếu "quản trị" là
      vai trò khác (ví dụ Quản trị hệ thống) hay là vai trò Quản trị của tài khoản nhà phát triển thì
      cần đổi lại.
+
+## Cập nhật app con và PR #6 (17/12/2026)
+
+Đánh số từ 212: PR #6 (gộp nhánh dev của Azure DevOps) đã dùng số 197–211 cho các câu hỏi của Azure.
+
+212. **PR #6 chưa gộp.** PR #6 "Gộp nhánh dev từ Azure DevOps vào main" (481 tệp) chưa an toàn để gộp ngày 17/12/2026:
+     CI của PR báo lỗi ở chính mã của PR. `services/feco-server/src/tuf_queue.rs` gọi `AtomicUsize::fetch_update`, bị
+     đánh dấu deprecated trên Rust stable mới nên `-D warnings` dừng dựng; `openspec validate --strict` lỗi ở 5 thay
+     đổi của PR (`add-f-ecosystem-platform`, `blob-storage-for-distribution`, `desktop-release-environments`,
+     `repo-linked-submission`, `vietsoft-design-system`). Job `secrets` không quét được (gitleaks báo commit
+     `57f9e11` không có trong bản clone nông) nên chưa có lần quét bí mật đầy đủ; rà tay lịch sử PR không thấy bí
+     mật thật, chỉ có mẫu trong test và chỗ giữ chỗ. PR đổi số migration 0023–0027 thành 0027–0031: CSDL đã tạo từ
+     `main` (máy dev, mọi máy chủ đang chạy) phải tạo lại hoặc sửa `_sqlx_migrations` trước khi chạy bản gộp. Bốn
+     mục "Chưa xong" trong mô tả PR vẫn chưa đánh dấu. Cần tác giả PR sửa ba lỗi CI và hoàn tất các mục còn lại,
+     rồi duyệt lại?
+213. **Thư viện `tar` cũ trong công cụ của VietCell.** Quét VietCell `4cd98e8` có 21 phát hiện high, đều là npm
+     `tar` 7.5.24 trong `package-lock.json` ở gốc repo. Tệp này chỉ cài công cụ OpenSpec cho người phát triển,
+     không vào gói V-Eco. Có đề nghị nhóm VietCell nâng `@fission-ai/openspec` hoặc `tar` không?
+214. **VietWord ghi cấu hình MCP vào app khác.** VietWord `fa5a0d3` có nút "Thêm vào Claude Desktop" và "Thêm vào
+     Cursor": khi người dùng bấm, VietWord thêm máy chủ MCP của mình vào `claude_desktop_config.json` hoặc
+     `~/.cursor/mcp.json` (giữ phần cấu hình đã có, không sửa tệp sai định dạng JSON). Có chấp nhận app trong Cửa
+     hàng sửa cấu hình của app khác theo cách này không, hay cần ghi rõ trong trang app và quyền của gói?
+215. **VietMail chưa có bản phát hành mới.** Nhánh `main` của VietMail đã thêm 40 commit sau v0.1.0 (AI viết lại
+     thư, OpenPGP và S/MIME, kiểm tra chính tả, hẹn giờ gửi...) nhưng chưa có ZIP phát hành mới. V-Eco chỉ ký nguyên
+     ZIP phát hành của VietMail (`integrations/vietmail/DESKTOP_PACKAGE`) nên Cửa hàng vẫn là v0.1.0. Có đề nghị nhóm
+     VietMail phát hành bản mới không?
+216. **VietBrowser vẫn chưa tích hợp.** Từ lần xem ngày 16/12/2026 (câu 185), VietBrowser chỉ thêm một commit (biểu
+     tượng trên Windows, bản vá 0038) và chưa có bản phát hành mới; các vấn đề của câu 185 còn nguyên. Giữ chưa tích
+     hợp?
+
+## Thay đổi hide-local-ai-and-binhai (17/12/2026)
+
+217. **Người đã chọn "Trên máy này" khi Local AI bị ẩn.** Máy chủ coi mọi tài khoản dùng AI đám mây nhưng giữ
+     nguyên lựa chọn đã lưu, nên bật lại `FECO_LOCAL_AI=true` thì những tài khoản đó lại chạy AI trên máy. Có cần
+     báo cho họ (thông báo trong VietLauncher hoặc email) rằng câu hỏi AI giờ gửi lên máy chủ V-Eco không?
+218. **BinhAI Office đã cài trên máy người dùng.** Khi bị ẩn, BinhAI Office không còn trong Thư viện của
+     VietLauncher và Ứng dụng của tôi, nhưng gói vẫn nằm trên máy và trong kho TUF (không thu hồi). Có cần thu
+     hồi gói hoặc gỡ khỏi máy người dùng, hay chỉ ẩn như hiện nay?
+219. **Bao lâu thì bật lại.** Hai công tắc mặc định ẩn trên mọi máy chủ. Khi nào bật lại Local AI và BinhAI
+     Office, và có cần ẩn thêm app nào khác (ví dụ app có trợ lý AI dùng khóa riêng như VietPDF) không?
+
+## Bỏ Mentor khỏi job quét CI (17/12/2026)
+
+220. **Repo nguồn của Mentor không còn.** `https://github.com/katD2707/agent-mentor-maximum-experience` trả
+     404 (cả trang và API GitHub) nên job `integration-scan` và workflow quét hằng tuần không tải được mã ở
+     commit ghim (`5ad3c9f` bản web, `c7ac6f2` gói desktop) và đỏ. Theo yêu cầu của chủ dự án, hai lần quét
+     Mentor đã bỏ khỏi `scripts/scan-integrations-all.sh`. Mentor 0.2.2 (web) và 0.2.4 (desktop) vẫn ở Cửa
+     hàng nhưng không còn được quét lại khi có lỗ hổng thư viện mới. Repo đã đổi tên, chuyển sang riêng tư
+     hay bị xóa? Có giữ Mentor trong Cửa hàng, tạm ẩn (`FECO_HIDDEN_APPS`), hay thu hồi?
+     Cập nhật 17/12/2026: chủ dự án yêu cầu tạm ẩn Mentor (thay đổi hide-mentor); gói chưa thu hồi. Có cần thu
+     hồi hay gỡ khỏi máy người đã cài không?

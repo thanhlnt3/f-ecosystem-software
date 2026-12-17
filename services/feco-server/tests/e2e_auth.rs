@@ -245,6 +245,8 @@ fn e2e_ready() -> bool {
                     ("FECO_MOMO_SECRET_KEY", MOMO_SECRET.to_owned()),
                     ("FECO_MOMO_ENDPOINT", momo_endpoint),
                     ("FECO_FCOIN", "true".to_owned()),
+                    ("FECO_LOCAL_AI", "true".to_owned()),
+                    ("FECO_HIDDEN_APPS", "none".to_owned()),
                 ]
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v))
@@ -2031,6 +2033,172 @@ fn version(v: &str, platform: &str) -> feco_server::catalog::VersionInput {
         tuf_target: format!("app-{v}-{platform}.zip"),
         changelog: format!("Thay đổi của bản {v}"),
     }
+}
+
+/// Thay đổi hide-local-ai-and-binhai, "Tạm ẩn app khỏi Cửa hàng": máy chủ với
+/// `FECO_HIDDEN_APPS` và `FECO_LOCAL_AI=false` bỏ app bị ẩn (và gói Local AI) khỏi V-Store, tìm
+/// kiếm, Thư viện, `/v1/catalog`, `/v1/library`; trang và API chi tiết trả 404; app khác vẫn hiện.
+#[tokio::test]
+async fn hidden_apps_end_to_end() {
+    use feco_server::catalog;
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let state = local_state();
+    let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
+    let hidden_app = format!("an-app-{tag}");
+    let local_ai_model = format!("veco-local-ai-e2e-{tag}");
+    let shown_app = format!("hien-app-{tag}");
+    for (id, name) in [
+        (&hidden_app, format!("Văn Phòng Ẩn {tag}")),
+        (&local_ai_model, format!("Mô Hình Ẩn {tag}")),
+        (&shown_app, format!("Sổ Hiện {tag}")),
+    ] {
+        catalog::upsert_app(
+            &state.db,
+            &state.catalog,
+            &catalog_app(id, &format!("client-{id}"), &name),
+        )
+        .await
+        .unwrap();
+        catalog::release_version(
+            &state.db,
+            &state.catalog,
+            id,
+            &version("1.0.0", "windows-x64"),
+        )
+        .await
+        .unwrap();
+    }
+    let mut hidden = local_state();
+    hidden.local_ai_enabled = false;
+    hidden.hidden_apps = vec![format!("an-app-{tag}*")];
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hidden_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(std::sync::Arc::new(hidden))
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap();
+    });
+    let at = |p: &str| format!("{hidden_base}{p}");
+    let anon = reqwest::Client::new();
+
+    // V-Store và tìm kiếm.
+    let store = get(&anon, &at(&format!("/store?q={tag}"))).await;
+    assert!(store.contains(&shown_app), "{store}");
+    assert!(
+        !store.contains(&hidden_app) && !store.contains(&local_ai_model),
+        "{store}"
+    );
+    for path in [
+        format!("/store/{hidden_app}"),
+        format!("/store/{hidden_app}/icon.png"),
+        format!("/store/{local_ai_model}"),
+    ] {
+        assert_eq!(
+            anon.get(at(&path)).send().await.unwrap().status(),
+            404,
+            "{path}"
+        );
+    }
+    assert_eq!(
+        anon.get(at(&format!("/store/{shown_app}")))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    // API danh mục.
+    let list: Value = anon
+        .get(at(&format!("/v1/catalog?q={tag}")))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ids: Vec<&str> = list["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["id"].as_str())
+        .collect();
+    assert_eq!(ids, [shown_app.as_str()], "{list}");
+    assert_eq!(list["local_ai"], false);
+    assert_eq!(
+        list["hidden_apps"],
+        serde_json::json!([format!("an-app-{tag}*"), "veco-local-ai", "veco-local-ai-*"])
+    );
+    let res = anon
+        .get(at(&format!("/v1/catalog/{hidden_app}")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "app_hidden");
+    assert_eq!(
+        anon.get(at(&format!("/v1/catalog/{shown_app}")))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    // Thư viện: app đã cài bị ẩn không hiện.
+    let (email, password) = unique("an-app");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Lê Ẩn App").await;
+    let subject = subject_of(&email).await;
+    for id in [&hidden_app, &shown_app] {
+        catalog::record_install(&state.db, subject, id, Some("1.0.0"))
+            .await
+            .unwrap();
+    }
+    let library = get(&user, &at("/library")).await;
+    assert!(library.contains(&shown_app), "{library}");
+    assert!(!library.contains(&hidden_app), "{library}");
+    let launcher = LAUNCHER.get().unwrap().clone();
+    let a = authorize(&user, &launcher, "openid offline_access profile").await;
+    let token = exchange(&launcher, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let lib: Value = anon
+        .get(at("/v1/library"))
+        .bearer_auth(&token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ids: Vec<&str> = lib["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["id"].as_str())
+        .collect();
+    assert!(ids.contains(&shown_app.as_str()), "{lib}");
+    assert!(!ids.contains(&hidden_app.as_str()), "{lib}");
+
+    // Máy chủ chính (không ẩn gì): cả ba app hiện.
+    let main: Value = anon
+        .get(format!("{BASE}/v1/catalog?q={tag}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(main["apps"].as_array().unwrap().len(), 3, "{main}");
+    assert_eq!(main["local_ai"], true);
+    assert_eq!(main["hidden_apps"], serde_json::json!([]));
 }
 
 /// Spec app-catalog: chỉ hiện app đã duyệt, tìm không dấu và lọc, trang chi tiết có scope trước
@@ -12121,6 +12289,88 @@ async fn local_ai_api_end_to_end() {
         before,
         "không gửi tới máy suy luận"
     );
+
+    // Thay đổi hide-local-ai-and-binhai: máy chủ thứ hai với FECO_LOCAL_AI=false. Tài khoản đã
+    // chọn "Trên máy này" vẫn dùng AI đám mây; trang /account/ai và liên kết tới nó biến mất;
+    // VietLauncher không chọn được AI trên máy; lựa chọn đã lưu giữ nguyên.
+    let mut hidden_vars = vars.clone();
+    hidden_vars.insert("FECO_LOCAL_AI".into(), "false".into());
+    let hidden_state = AppState::from_config(&Config::from_vars(&hidden_vars).unwrap()).unwrap();
+    assert!(!hidden_state.local_ai_enabled);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hidden_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(std::sync::Arc::new(hidden_state))
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap()
+    });
+    let res = reqwest::Client::new()
+        .get(format!("{hidden_base}/v1/ai/preference"))
+        .bearer_auth(&ai_token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.json::<Value>().await.unwrap()["mode"], "cloud");
+    assert_eq!(
+        ai_chat(&hidden_base, &ai_token, hi.clone()).await.status(),
+        200,
+        "trả lời bằng AI đám mây, không 409 ai_local_only"
+    );
+    let res = user
+        .get(format!("{hidden_base}/account/ai"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    let home = get(&user, &format!("{hidden_base}/")).await;
+    assert!(home.contains("/account/export"), "{home}");
+    assert!(
+        !home.contains("/account/ai") && !home.contains("localai-->"),
+        "{home}"
+    );
+    let launcher = LAUNCHER.get().unwrap().clone();
+    let a = authorize(&user, &launcher, "openid offline_access profile").await;
+    let launcher_token = exchange(&launcher, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let res = reqwest::Client::new()
+        .put(format!("{hidden_base}/v1/ai/preference"))
+        .bearer_auth(&launcher_token)
+        .json(&serde_json::json!({"mode": "local"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    assert_eq!(
+        res.json::<Value>().await.unwrap()["error"],
+        "local_ai_hidden"
+    );
+    let catalog: Value = reqwest::Client::new()
+        .get(format!("{hidden_base}/v1/catalog"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(catalog["local_ai"], false);
+    assert!(catalog["hidden_apps"]
+        .as_array()
+        .unwrap()
+        .contains(&Value::from("veco-local-ai-*")));
+    // Máy chủ chính (Local AI bật): lựa chọn đã lưu vẫn là "local", Trang chủ có liên kết.
+    assert_eq!(
+        pref(ai_token.clone()).await.json::<Value>().await.unwrap()["mode"],
+        "local"
+    );
+    assert!(get(&user, &format!("{ai_base}/"))
+        .await
+        .contains("/account/ai"));
     let page = user
         .get(format!("{ai_base}/account/ai"))
         .send()

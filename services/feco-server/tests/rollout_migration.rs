@@ -1,9 +1,9 @@
-//! Thay đổi repo-linked-submission, task 6.4: migration `0026` bỏ phát hành dần. Bản đang phát
+//! Thay đổi repo-linked-submission, task 6.4: migration `0031` bỏ phát hành dần. Bản đang phát
 //! hành dưới 100% (hoặc kênh beta) lên 100% kênh `stable`; bản đang tạm dừng giữ nguyên.
 //!
 //! Chỉ chạy khi đặt `FECO_DB_TEST=1`; dùng `FECO_DATABASE_URL` (mặc định Postgres của
-//! infra/docker-compose.yml) để tạo một CSDL tạm, chạy các migration trước `0026`, ghi dữ liệu
-//! kiểu cũ, rồi chạy `0026`.
+//! infra/docker-compose.yml) để tạo một CSDL tạm, chạy các migration trước `0031`, ghi dữ liệu
+//! kiểu cũ, rồi chạy `0031`.
 //!
 //!     FECO_DB_TEST=1 FECO_DATABASE_URL=postgres://feco:feco-dev-only@127.0.0.1:5433/feco \
 //!         cargo test -p feco-server --test rollout_migration
@@ -62,7 +62,7 @@ async fn gradual_rollouts_become_full_stable_releases() {
     let Some((admin, db)) = fresh_database(&name).await else {
         return;
     };
-    apply(&db, 1..=25).await;
+    apply(&db, 1..=30).await;
 
     // Dữ liệu kiểu cũ: SoundLab 1.2.0 phát hành 10% stable, 1.3.0 đang tạm dừng ở 30%,
     // 1.1.0 đã phát hành 100% (beta), 1.0.0 phát hành đủ.
@@ -109,7 +109,7 @@ async fn gradual_rollouts_become_full_stable_releases() {
         .unwrap();
     }
 
-    apply(&db, 26..=26).await;
+    apply(&db, 31..=31).await;
 
     let versions: Vec<(String, String, Option<String>, i32)> = sqlx::query_as(
         "SELECT version, status, channel, rollout_percent FROM app_versions ORDER BY version",

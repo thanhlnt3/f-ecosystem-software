@@ -53,10 +53,10 @@ void main() {
     ]) {
       expect(find.byKey(Key('tab-$k')), findsOneWidget);
     }
-    // Cửa hàng: app web mở bằng trình duyệt; app desktop không có nút cài.
+    // Cửa hàng: app desktop không có nút cài; BinhAI Office đang tạm ẩn như trên máy chủ (thay đổi
+    // hide-local-ai-and-binhai).
     expect(find.byKey(const Key('desktop-vietpdf')), findsOneWidget);
-    await tapKey(tester, 'open-binhai-office');
-    expect(opened.last.host, 'binhai-office.example');
+    expect(find.byKey(const Key('open-binhai-office')), findsNothing);
 
     // Đăng nhập (dữ liệu mẫu); app có giá bằng ₫ mua trên trang V-Store.
     await tapKey(tester, 'tab-library');
@@ -65,10 +65,9 @@ void main() {
     expect(find.byKey(const Key('buy-so-tay-pro')), findsNothing);
     expect(find.byKey(const Key('buy-vnd-so-tay-pro')), findsOneWidget);
 
-    // Thêm app web vào Ứng dụng của tôi.
-    await tapKey(tester, 'add-binhai-office');
+    // Ứng dụng của tôi không có app bị ẩn.
     await tapKey(tester, 'tab-library');
-    expect(find.byKey(const Key('library-binhai-office')), findsOneWidget);
+    expect(find.byKey(const Key('library-binhai-office')), findsNothing);
 
     // Tin nhắn: mở hội thoại, gửi tin, tin hiện trong luồng.
     await tapKey(tester, 'tab-messages');

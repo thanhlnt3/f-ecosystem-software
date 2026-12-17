@@ -2,6 +2,31 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `hide-mentor` (chủ dự án yêu cầu ngày 17/12/2026): **tạm ẩn Mentor** (web và desktop) khỏi V-Store, tìm kiếm, Thư viện của VietLauncher, Ứng dụng của tôi và app di động, như BinhAI Office. `FECO_HIDDEN_APPS` mặc định thành `binhai-office,mentor`; `/store/mentor` trả 404. Gói Mentor trong kho không bị thu hồi; đặt `FECO_HIDDEN_APPS=binhai-office` để hiện lại.
+
+Bỏ Mentor khỏi job quét CI (chủ dự án yêu cầu ngày 17/12/2026): repo nguồn `katD2707/agent-mentor-maximum-experience` trả 404 nên `integration-scan` (CI và hằng tuần) không tải được mã Mentor và luôn đỏ. `scripts/scan-integrations-all.sh` không quét Mentor nữa; Mentor vẫn ở Cửa hàng (QUESTIONS.md 220).
+
+Quét BinhAI Office (chủ dự án yêu cầu ngày 17/12/2026): `integrations/binhai-office/scan-allow.toml` cho phép thêm hai lỗ hổng HIGH của `cross-spawn` 7.0.6 (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) theo đúng mã, cùng lý do với mục CRITICAL ngày 09/12: thư viện chỉ là công cụ Node khi dựng, bản dựng tĩnh không chứa nó, và tác giả chưa có commit mới. Báo cáo quét nay không còn phát hiện nào chưa xử lý (SCAN.md, QUESTIONS.md 142).
+
+Thay đổi OpenSpec `hide-local-ai-and-binhai` (chủ dự án yêu cầu ngày 17/12/2026): tạm ẩn Local AI và BinhAI Office trên web, VietLauncher và điện thoại.
+
+- **Công tắc `FECO_LOCAL_AI`** (mặc định `false`) và **`FECO_HIDDEN_APPS`** (mã app cách nhau bằng dấu phẩy, `*` ở cuối là tiền tố; mặc định `binhai-office`; `none` là không ẩn gì). Khi Local AI ẩn, gói `veco-local-ai` và `veco-local-ai-*` cũng bị ẩn.
+- **Web và API**: app bị ẩn không có trong V-Store, kết quả tìm, Ứng dụng của tôi, `GET /v1/catalog`, `/v1/library`, `/v1/catalog/private`; `/store/{id}` trả 404 và `/v1/catalog/{id}` trả `404 app_hidden`. Khi Local AI ẩn: Trang chủ không có liên kết "AI cho app", `/account/ai` trả 404, mọi tài khoản dùng AI đám mây (không trả `409 ai_local_only`), `PUT /v1/ai/preference` với `"local"` trả `404 local_ai_hidden`. `GET /v1/catalog` có thêm `local_ai` và `hidden_apps`.
+- **VietLauncher**: Cửa hàng và Thư viện không có app bị ẩn (danh sách lưu cùng trạng thái, dùng được khi ngoại tuyến); Cài đặt không có mục "AI cho app"; app con nhận `ai_mode=cloud`. Máy chủ cũ không có hai trường mới thì không ẩn gì.
+- **Điện thoại**: phần Tài khoản không có lựa chọn nơi chạy AI; dữ liệu mẫu ẩn BinhAI Office như máy chủ.
+- Không đổi: lựa chọn AI đã lưu, app đã cài, gói trong kho TUF, bảng quản trị, Developer Portal, API AI đám mây.
+
+Cập nhật app con trong Cửa hàng (chủ dự án yêu cầu ngày 17/12/2026). Mỗi bản được quét bằng `veco-codescan` ở commit mới (không có phát hiện critical), dựng từ mã nguồn, kiểm giấy phép thư viện theo danh sách cho phép rồi ký vào kho TUF dev:
+
+- **VietSlide 0.2.0-beta** (tag `v0.2-beta`, `ced7a75`): thiết kế bài từ câu mô tả, thêm bố cục và chủ đề, lịch sử phiên bản, ghi hình màn hình.
+- **VietNotion 1.4.0** (tag `VietNotion-v1.4`, `7f33833`): không gian làm việc dùng chung, bảng vẽ viết tay, công thức KaTeX, nâng thư viện vá lỗ hổng.
+- **VietWord 0.1.1** (`main` `fa5a0d3`): ribbon, công cụ ảnh, thẻ Thiết kế, trợ lý AI. `build.sh` tìm giấy phép font ở `vw-layout` (đã chuyển từ `vw-app`).
+- **VietPDF 0.2.2** (`mvp-wave1` `75c8f97`): nén nhiều tệp, trợ lý AI dùng khóa riêng, giao diện VietSoft mới.
+- **VietCell 0.1.0-preview.20261217** (tag `handoff-2026.12.17-4cd98e8`): ghi chú ô, định dạng có điều kiện, biểu đồ, in và xuất PDF, trợ lý công thức AI. 21 phát hiện high là npm `tar` của công cụ OpenSpec, không vào gói (QUESTIONS.md 213).
+- **VietMeet 0.1.1** (`main` `47cdc5c`, mốc MVP M1–M10): cùng bản libwebrtc (`webrtc-sys` 0.4.0) với ngoại lệ FFmpeg LGPL đã duyệt.
+- Không đổi: VietCalendar (không có bản mới), VietMail (chưa có ZIP phát hành mới, QUESTIONS.md 215), VietBrowser (vẫn chưa tích hợp, QUESTIONS.md 216).
+- Định dạng lại mã Local AI theo `cargo fmt` (CI của `main` báo lỗi từ commit `4f67044`).
+
 Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
 
 - **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.
@@ -58,7 +83,7 @@ Thay đổi OpenSpec `repo-linked-submission`: nộp app từ repo, quản trị
   - Người duyệt là thành viên tài khoản nhà phát triển của app thì bị từ chối.
   - Mỗi lần phát hành ghi nhật ký kiểm toán `release`, và nhà phát triển nhận email.
   - Người duyệt nhận cảnh báo "… chờ phát hành" khi bản qua kiểm tra tự động, hoặc "… cần duyệt tay"; duyệt xong không báo lần hai.
-- **Bỏ phát hành dần.** Migration `0026` nâng bản đang phát hành dưới 100% (hay kênh beta) lên 100% `stable`. Bản đang tạm dừng giữ nguyên.
+- **Bỏ phát hành dần.** Migration `0031` nâng bản đang phát hành dưới 100% (hay kênh beta) lên 100% `stable`. Bản đang tạm dừng giữ nguyên.
 - **Nộp app từ repo**: hộp thoại "Nộp app" trên `/developer`, cho GitHub, GitLab và Azure DevOps.
   - Mỗi release có tên là phiên bản SemVer thành một phiên bản và qua cùng luồng kiểm duyệt. Commit mới trên nhánh đích được quét sớm.
   - Token chỉ đọc được mã hóa và không bao giờ hiện lại. Webhook ký bằng khóa riêng của liên kết, khóa chỉ hiện một lần.
@@ -136,7 +161,7 @@ Thay đổi OpenSpec `integration-proposals` (chủ dự án yêu cầu ngày 12
 - **Gửi đề xuất** ở `/developer/integrations`: mã app, tên, mô tả, giấy phép khai báo, loại app, redirect URI và nguồn mã (repo công khai GitHub hoặc GitLab.com kèm commit 40 ký tự, hoặc zip tối đa 200 MB); tối đa 5 đề xuất mở mỗi tài khoản; người đề xuất theo dõi trạng thái, rút, gửi lại khi được yêu cầu sửa hoặc khi quét lỗi.
 - **Quét tự động** (worker 10 giây của máy chủ): tải mã qua `codeload.github.com` hoặc `gitlab.com/<dự án>/-/archive/<commit>/...zip` (`FECO_GITLAB_URL`), giải nén an toàn, quét bằng `feco-codescan`; lỗi mạng thử lại sau 10 phút, tối đa 5 lần; repo riêng tư hoặc commit không tồn tại báo lỗi và gửi email.
 - **Kiểm tra vi phạm**: bí mật lộ, mã đáng ngờ mức cao chặn duyệt; lỗ hổng thư viện cần người duyệt xác nhận kèm lý do; giấy phép GPL/AGPL/SSPL trong mã chặn, giấy phép không khớp khai báo cần xem; mã app đã dùng hoặc sai dạng chặn; tên giả thương hiệu V-Eco chặn, trùng tên app trong kho cần xem.
-- **Vai trò quản trị mới "Duyệt tích hợp"** (`integration_reviewer`, migration 0028): hàng chờ `/admin/integrations`, quét lại, ghi chú nội bộ, yêu cầu sửa, từ chối, duyệt với bốn mục kiểm tra tay (nội dung, khớp mô tả, quyền riêng tư, thương hiệu). Duyệt tạo app trong Developer Portal của tài khoản đề xuất, ghi nhật ký kiểm toán và gửi thông báo, email. Người duyệt là thành viên tài khoản đề xuất không được quyết định.
+- **Vai trò quản trị mới "Duyệt tích hợp"** (`integration_reviewer`, migration 0024): hàng chờ `/admin/integrations`, quét lại, ghi chú nội bộ, yêu cầu sửa, từ chối, duyệt với bốn mục kiểm tra tay (nội dung, khớp mô tả, quyền riêng tư, thương hiệu). Duyệt tạo app trong Developer Portal của tài khoản đề xuất, ghi nhật ký kiểm toán và gửi thông báo, email. Người duyệt là thành viên tài khoản đề xuất không được quyết định.
 - **CI**: bước E2E của job `infra` chạy thêm `e2e_integrations`; `vnd_purchase_and_device_licenses` lọc danh mục theo giá kèm tag riêng để không nhận danh sách cũ từ bộ đệm 60 giây của máy chủ.
 - **Kiểm thử**: `tests/e2e_integrations.rs` (GitHub, GitLab, zip giả trên loopback; quyền Viewer, tài khoản khác, quản trị không có vai trò; xung đột lợi ích), `feco-codescan` thêm kiểm thử tải GitLab.
 
@@ -157,7 +182,7 @@ Thay đổi OpenSpec `rename-to-v-eco` (chủ dự án yêu cầu ngày 11/12/20
 
 Thay đổi OpenSpec `vnd-prices-and-device-licenses` (chủ dự án yêu cầu ngày 10/12/2026): giá app bằng Việt Nam Đồng, mua qua cổng thanh toán, bản cài chỉ có giá trị trên máy đã cài.
 
-- **Giá bằng ₫**: `developer_apps.price_vnd` và `catalog_apps.price_vnd` là giá chính (migration 0027 đổi giá V-Coin cũ theo 1 V-Coin = 1.000 ₫). Cổng nhà phát triển đặt giá bằng ₫ (0 đến 100.000.000 ₫); V-Store, trang app, bộ lọc giá, `/v1/catalog` (`price_vnd`), VietLauncher và điện thoại hiện giá bằng ₫. Bộ lọc giá và ô đặt giá không còn bị ẩn cùng V-Coin.
+- **Giá bằng ₫**: `developer_apps.price_vnd` và `catalog_apps.price_vnd` là giá chính (migration 0023 đổi giá V-Coin cũ theo 1 V-Coin = 1.000 ₫). Cổng nhà phát triển đặt giá bằng ₫ (0 đến 100.000.000 ₫); V-Store, trang app, bộ lọc giá, `/v1/catalog` (`price_vnd`), VietLauncher và điện thoại hiện giá bằng ₫. Bộ lọc giá và ô đặt giá không còn bị ẩn cùng V-Coin.
 - **Mua app qua cổng**: `POST /store/{id}/pay` tạo đơn mua app (`app_orders`, mã `MUA-000001`) và khoản phải thu `payment_requests.app_order_id`, rồi sang trang chọn ZaloPay, VNPAY, MoMo. Cổng xác nhận đã thu thì ghi `app_purchases` (`price_vnd`, `app_order_id`) và quyền `license` (`vnd:MUA-...`) trong một giao dịch, gửi thông báo và email. Bấm Mua lần nữa khi chưa trả thì dùng lại đơn đang chờ; trả hai lần thì khoản sau được hoàn tự động. Lịch sử thanh toán, trang kết quả ("Về trang app") và danh sách giao dịch trong trang quản trị có đơn mua app. Chưa có hóa đơn điện tử cho đơn mua app (QUESTIONS.md 148). Mua bằng V-Coin vẫn còn khi `FECO_FCOIN=true`.
 - **Giấy phép cài theo máy**: `POST /v1/licenses` (token của V-Launcher) cấp giấy phép ký Ed25519 (`ring`, khóa dẫn xuất từ `FECO_DATA_KEY`) cho (người dùng, app, mã máy); app có giá chưa mua trả `402 purchase_required`. `GET /v1/licenses?device=` và `GET /v1/licenses/key`. Mã khởi chạy của app desktop trong danh mục cần trường `device` có giấy phép còn hiệu lực, không thì `403 license_required`. Trang Ứng dụng của tôi có mục "Máy đã cài" và nút "Gỡ máy này".
 - **V-Launcher**: mã máy từ hệ điều hành (băm SHA-256, không bao giờ thay bằng mã ngẫu nhiên); cài app cần đăng nhập ("Đăng nhập để cài") và xin giấy phép trước khi tải; chỉ mở và cập nhật app có giấy phép đúng máy, bản cài chép từ máy khác hiện "Bản cài này không thuộc máy này" với nút Cài lại; bản cài có từ trước được kích hoạt ở lần đăng nhập đầu tiên; giấy phép của máy bị gỡ trên web bị bỏ khi đồng bộ. App có giá bằng ₫ hiện nút "Mua · 49.000 ₫" mở trang app trên web.

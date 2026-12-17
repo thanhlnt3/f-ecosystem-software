@@ -20,8 +20,16 @@ Future<void> tapKey(WidgetTester tester, String key) async {
 }
 
 class Harness {
-  Harness({bool fcoin = true})
-    : backend = DemoBackend(balance: 10, fcoin: fcoin) {
+  Harness({
+    bool fcoin = true,
+    bool localAi = true,
+    Set<String> hiddenApps = const {},
+  }) : backend = DemoBackend(
+         balance: 10,
+         fcoin: fcoin,
+         localAi: localAi,
+         hiddenApps: hiddenApps,
+       ) {
     state = AppState(
       config: AppConfig(
         server: Uri.parse('https://f-eco.example/'),
@@ -53,6 +61,29 @@ class Harness {
 }
 
 void main() {
+  // Thay đổi hide-local-ai-and-binhai: như máy chủ mặc định, BinhAI Office không có trong Cửa
+  // hàng và Ứng dụng của tôi; phần Tài khoản không có lựa chọn nơi chạy AI.
+  testWidgets('scenario_an_local_ai_va_binhai', (tester) async {
+    final h = Harness(localAi: false, hiddenApps: {'binhai-office'});
+    await h.backend.addToLibrary('binhai-office', '0.1.0');
+    await h.pump(tester);
+    expect(find.text('BinhAI Office'), findsNothing);
+    expect(find.byKey(const Key('open-binhai-office')), findsNothing);
+    await h.state.signIn();
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'tab-library');
+    expect(find.byKey(const Key('library-binhai-office')), findsNothing);
+    await tapKey(tester, 'tab-account');
+    expect(find.byKey(const Key('sign-out')), findsOneWidget);
+    expect(find.byKey(const Key('ai-local')), findsNothing);
+    expect(find.byKey(const Key('ai-cloud')), findsNothing);
+    // Local AI hiện lại thì có lựa chọn.
+    h.backend.localAi = true;
+    await h.state.reload();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('ai-local')), findsOneWidget);
+  });
+
   testWidgets('scenario_chua_dang_nhap', (tester) async {
     final h = Harness();
     await h.pump(tester);

@@ -46,6 +46,8 @@ pub const CODES: &[(&str, u16, &str, &str)] = &[
     ("purchase_required", 402, "App có giá mà người dùng chưa mua: mua trong V-Store trước khi cài.", "A paid app the user hasn't bought: buy it in V-Store before installing."),
     ("license_required", 403, "Máy này không có giấy phép cài app còn hiệu lực. Cài lại app bằng VietLauncher trên máy này.", "This computer has no valid install license for the app. Reinstall the app with VietLauncher on this computer."),
     ("fcoin_hidden", 404, "V-Coin đang tạm ẩn trên máy chủ này (FECO_FCOIN=false): không mua app bằng V-Coin được.", "V-Coin is temporarily hidden on this server (FECO_FCOIN=false): apps can't be bought with V-Coin."),
+    ("app_hidden", 404, "App đang tạm ẩn trên máy chủ này (FECO_HIDDEN_APPS, FECO_LOCAL_AI): không xem, cài hay cập nhật qua Cửa hàng được.", "The app is temporarily hidden on this server (FECO_HIDDEN_APPS, FECO_LOCAL_AI): it can't be viewed, installed or updated from the Store."),
+    ("local_ai_hidden", 404, "Local AI đang tạm ẩn trên máy chủ này (FECO_LOCAL_AI=false): mọi tài khoản dùng AI đám mây, không chọn được AI trên máy.", "Local AI is temporarily hidden on this server (FECO_LOCAL_AI=false): every account uses cloud AI and can't choose on-device AI."),
     ("withdrawals_disabled", 503, "Máy chủ tạm không nhận lệnh rút V-Coin (FECO_WALLET_WITHDRAWALS=false).", "The server isn't accepting V-Coin withdrawals (FECO_WALLET_WITHDRAWALS=false)."),
     ("second_approver_required", 403, "Cần một quản trị viên khác duyệt.", "Another administrator must approve."),
     ("own_withdrawal", 403, "Quản trị viên không xử lý lệnh rút của chính mình.", "Administrators can't act on their own withdrawals."),
