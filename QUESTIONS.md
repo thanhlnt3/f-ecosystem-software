@@ -933,16 +933,20 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 
 Đánh số từ 212: PR #6 (gộp nhánh dev của Azure DevOps) đã dùng số 197–211 cho các câu hỏi của Azure.
 
-212. **PR #6 chưa gộp.** PR #6 "Gộp nhánh dev từ Azure DevOps vào main" (481 tệp) chưa an toàn để gộp ngày 17/12/2026:
-     CI của PR báo lỗi ở chính mã của PR. `services/feco-server/src/tuf_queue.rs` gọi `AtomicUsize::fetch_update`, bị
-     đánh dấu deprecated trên Rust stable mới nên `-D warnings` dừng dựng; `openspec validate --strict` lỗi ở 5 thay
-     đổi của PR (`add-f-ecosystem-platform`, `blob-storage-for-distribution`, `desktop-release-environments`,
-     `repo-linked-submission`, `vietsoft-design-system`). Job `secrets` không quét được (gitleaks báo commit
-     `57f9e11` không có trong bản clone nông) nên chưa có lần quét bí mật đầy đủ; rà tay lịch sử PR không thấy bí
-     mật thật, chỉ có mẫu trong test và chỗ giữ chỗ. PR đổi số migration 0023–0027 thành 0027–0031: CSDL đã tạo từ
-     `main` (máy dev, mọi máy chủ đang chạy) phải tạo lại hoặc sửa `_sqlx_migrations` trước khi chạy bản gộp. Bốn
-     mục "Chưa xong" trong mô tả PR vẫn chưa đánh dấu. Cần tác giả PR sửa ba lỗi CI và hoàn tất các mục còn lại,
-     rồi duyệt lại?
+212. **PR #6 (nhánh dev từ Azure DevOps) đã sửa để gộp.** Ngày 17/12/2026 chủ dự án yêu cầu sửa PR #6 cho an toàn
+     rồi gộp. Đã sửa: gộp `main` mới nhất (giải xung đột `store_web.rs`, `launcher.rs`, QUESTIONS.md); giữ số
+     migration của `main` (0023–0027, mọi CSDL đang chạy `main` đã áp dụng) và chuyển migration mới của nhánh dev
+     thành 0028–0031; `tuf_queue.rs` bỏ `fetch_update` đã ngừng dùng; tách 14 yêu cầu OpenSpec quá dài (50/50 thay
+     đổi hợp lệ); `f-dev` giữ quyền chạy khi đóng gói Linux trên Windows; `storage-migrate files` nhận cả đường dẫn
+     Windows (`C:\...`, `\\máy\...`), trước đây chỉ nhận `/...` nên bỏ sót tệp cũ trên máy chủ Windows. Quét bí mật bằng `veco-codescan` trên mọi
+     dòng PR thêm (76 commit) chỉ thấy mẫu trong test, quy tắc của bộ quét và khóa TOTP ví dụ đã có trên `main`.
+     Còn mở: (a) CSDL dev trên Azure DevOps đã chạy số migration cũ của nhánh dev (0023_upcoming_apps…0026_repo_links)
+     phải tạo lại hoặc sửa `_sqlx_migrations` trước khi chạy bản gộp; (b) ba bước `curl https://sh.rustup.rs | sh`
+     trong `ci/desktop-stages.yml` (máy dựng macOS/Linux) nên ghim phiên bản hoặc cài sẵn rustup; (c) các mục
+     "Chưa xong" trong mô tả PR (thử tay trang quản trị, dựng desktop Windows, ô số dư V-Coin khi V-Coin ẩn) chưa
+     làm; (d) trên máy Windows có Microsoft Defender, test E2E `attachments_are_scanned_before_download` trả 503 vì
+     Defender xóa tệp tạm chứa chuỗi thử EICAR trước khi đổi tên (nơi lưu tệp mới ghi tệp tạm rồi đổi tên); CI
+     Linux không bị. Ai xử lý (a) và (b)?
 213. **Thư viện `tar` cũ trong công cụ của VietCell.** Quét VietCell `4cd98e8` có 21 phát hiện high, đều là npm
      `tar` 7.5.24 trong `package-lock.json` ở gốc repo. Tệp này chỉ cài công cụ OpenSpec cho người phát triển,
      không vào gói V-Eco. Có đề nghị nhóm VietCell nâng `@fission-ai/openspec` hoặc `tar` không?

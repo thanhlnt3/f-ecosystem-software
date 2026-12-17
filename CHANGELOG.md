@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+Gộp PR #6, nhánh dev từ Azure DevOps (chủ dự án yêu cầu sửa cho an toàn rồi gộp ngày 17/12/2026): migration mới của nhánh dev đổi số thành `0028_upcoming_apps`, `0029_upcoming_screenshots`, `0030_tuf_jobs`, `0031_repo_links` để giữ nguyên 0023–0027 của `main`; `tuf_queue.rs` không dùng `fetch_update` đã ngừng dùng; tách các yêu cầu OpenSpec quá dài; `f-dev` đóng gói Linux trên Windows giữ quyền chạy; `storage-migrate files` chuyển cả tệp cũ có đường dẫn Windows. CSDL đã chạy số migration cũ của nhánh dev cần sửa trước khi nâng (QUESTIONS.md 212).
+
 Thay đổi OpenSpec `hide-mentor` (chủ dự án yêu cầu ngày 17/12/2026): **tạm ẩn Mentor** (web và desktop) khỏi V-Store, tìm kiếm, Thư viện của VietLauncher, Ứng dụng của tôi và app di động, như BinhAI Office. `FECO_HIDDEN_APPS` mặc định thành `binhai-office,mentor`; `/store/mentor` trả 404. Gói Mentor trong kho không bị thu hồi; đặt `FECO_HIDDEN_APPS=binhai-office` để hiện lại.
 
 Bỏ Mentor khỏi job quét CI (chủ dự án yêu cầu ngày 17/12/2026): repo nguồn `katD2707/agent-mentor-maximum-experience` trả 404 nên `integration-scan` (CI và hằng tuần) không tải được mã Mentor và luôn đỏ. `scripts/scan-integrations-all.sh` không quét Mentor nữa; Mentor vẫn ở Cửa hàng (QUESTIONS.md 220).
