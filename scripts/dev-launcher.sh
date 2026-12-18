@@ -33,7 +33,7 @@ build() {
   CATALOG="$(exe "$TARGET_DIR/debug/veco-catalog")"
 }
 
-# Ghi vào danh mục V-Store; không chặn nếu PostgreSQL chưa chạy.
+# Ghi vào danh mục Store; không chặn nếu PostgreSQL chưa chạy.
 catalog() { FECO_ENV="${FECO_ENV:-dev}" "$CATALOG" "$@" || echo "(bỏ qua danh mục: PostgreSQL chưa chạy?)" >&2; }
 
 platform() {

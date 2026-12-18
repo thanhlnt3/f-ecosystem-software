@@ -275,8 +275,8 @@ pub async fn issue(
             return api_error(
                 StatusCode::FORBIDDEN,
                 "not_entitled",
-                "You don't have access to this app. Buy it in V-Store first.",
-                "Bạn chưa có quyền dùng app này. Hãy mua app trong V-Store trước.",
+                "You don't have access to this app. Buy it in Store first.",
+                "Bạn chưa có quyền dùng app này. Hãy mua app trong Store trước.",
             );
         }
         Err(e) => {

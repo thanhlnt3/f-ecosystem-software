@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="VietSlide"><title>VietSlide</title><rect x="16" y="16" width="480" height="480" rx="112" fill="#EA580C"/>
+  <path d="M256 330v52M200 396h112" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round"/>
+  <rect x="96" y="112" width="320" height="224" rx="28" fill="#FFFFFF"/>
+  <path d="M228 170 312 220 228 270Z" fill="#EA580C" stroke="#EA580C" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="132" y="296" width="248" height="14" rx="7" fill="#FED7AA"/>
+  <rect x="132" y="296" width="150" height="14" rx="7" fill="#F59E0B"/>
+</svg>

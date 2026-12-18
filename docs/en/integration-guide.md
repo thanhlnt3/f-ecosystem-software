@@ -3,7 +3,7 @@
 > English translation of [the Vietnamese original](../integration-guide.md). If they differ, the Vietnamese version is authoritative.
 
 This document is for teams that want to bring a desktop application (Windows, macOS) into the V-Eco
-ecosystem: users find the app on V-Store, install and open it with VietLauncher, sign in once with
+ecosystem: users find the app on Store, install and open it with VietLauncher, sign in once with
 their V-Eco account, and the app receives exactly the data the user agreed to share.
 
 Applies to V-Eco 1.1. Compared with 1.0:
@@ -42,7 +42,7 @@ f-app.toml + package ──v-dev──▶ Developer portal
                             │ automated checks, review
                             ▼
                          Release ── sign TUF target ──▶ VietLauncher syncs, verifies signature,
-                         V-Store (catalog)                installs into the user's folder
+                         Store (catalog)                installs into the user's folder
                                                           │ user clicks "Open"
                          /v1/launch-codes ◀── request code ┤ (launcher already signed in to V-Eco)
                                                           ▼
@@ -78,13 +78,21 @@ f-app.toml + package ──v-dev──▶ Developer portal
 
 ## 3. Create the app and get the client ID
 
-On `/developer`, create an app with:
+On `/developer`, choose one of two ways:
+
+- **From a Git repo** (the **Link a repo** button): the app is created from `f-app.toml` in the
+  repository, and each new release becomes a version (see `/developer/docs#repo`).
+- **Upload yourself** (the **Create app** button): enter the app ID and name, then submit versions on
+  the app page or with `v-dev` (section 8).
+
+The app type and redirect URIs are under **Sign-in settings (optional)** in the create dialog, and
+can be changed later on the app page:
 
 | Field | Meaning |
 |---|---|
 | App ID (`app_id`) | Lowercase letters, digits, `.`, `_`, `-`; at most 63 characters. Matches `id` in the manifest. |
 | Type | **Desktop**: public client, uses PKCE, no client secret (most apps). **Own server**: has a client secret that can be rotated (shown once). |
-| Redirect URI | The callback address for browser sign-in. V-SDK defaults to `http://127.0.0.1:47280/callback`; declare exactly this address if you do not change it. |
+| Redirect URI | The callback address for browser sign-in. A desktop app left empty gets `http://127.0.0.1/callback`; loopback addresses match any port, so this works with V-SDK's default `http://127.0.0.1:47280/callback`. An app with its own server must enter `https` addresses. |
 
 The app page shows the **client ID**. This is also where you set the webhook address and receive
 the webhook signing key.
@@ -101,7 +109,7 @@ license = "MIT"
 privacy_policy = "https://kho.example/privacy"
 webhook = "https://kho.example/feco/webhook"   # optional
 summary = "Manage stock receipts, issues and inventory"         # optional
-description = "Long description shown on the V-Store detail page"
+description = "Long description shown on the Store detail page"
 category = "productivity"               # category code, see section 13
 source = "https://github.com/kho/quanlykho"    # optional; if present, the package must include LICENSE
 terminal = false                        # true: the launcher opens the app in a terminal window
@@ -113,7 +121,7 @@ features = [                            # optional, at most 12 lines, each ≤ 1
 release_notes = "Added inventory report"  # changes in this version, ≤ 2,000 characters
 
 [[platforms]]
-os = "windows"          # windows | macos
+os = "windows"          # windows | macos | linux
 arch = "x64"            # x64 | arm64
 entry = "QuanLyKho.exe" # path to the executable, relative to the package root
 
@@ -121,6 +129,11 @@ entry = "QuanLyKho.exe" # path to the executable, relative to the package root
 os = "macos"
 arch = "arm64"
 entry = "QuanLyKho.app/Contents/MacOS/QuanLyKho"
+
+[[platforms]]
+os = "linux"            # Ubuntu and other Linux distributions
+arch = "x64"
+entry = "bin/quanlykho" # ELF executable
 
 [scopes.profile]
 required = true
@@ -138,7 +151,7 @@ user_folders = ["documents"]   # documents, downloads, pictures, music, videos, 
 ```
 
 **Data scopes** (each scope must have a `purpose`, shown verbatim on the consent screen and in
-V-Store):
+Store):
 
 | Scope | Fields the app receives in `/v1/me` |
 |---|---|
@@ -260,7 +273,7 @@ Call with the app's `Authorization: Bearer <access token>`.
 | `GET /v1/me` | `profile`, `email`, ... | User information according to the granted scopes; `sub` is the app's pairwise identifier. Use `?fields=name,email` to fetch fewer fields. |
 | `GET /v1/entitlements` | `purchases` | The user's entitlements for the app: `owner`, `license`, `subscription` (with source, grant date, expiry). |
 | `POST /v1/apps/crashes` | (any) | Report that the app crashed: `{"version": "1.2.0"}`. Counted per version only, no user data is sent. V-SDK: `report_crash`. |
-| `GET /v1/catalog/{app}/update` | (public) | The version this device is eligible to receive (staged rollout). |
+| `GET /v1/catalog/{app}/update` | (public) | The version this device should use; `installed=<version>` is the installed version, and the response has `rollback: true` when an admin withdrew it. |
 
 **Errors** are always JSON:
 
@@ -285,7 +298,7 @@ web, VietLauncher Settings, the mobile app), and every app follows the same choi
 - **Cloud** (default once signed in): apps call the server's `POST /v1/ai/chat/completions` and
   `GET /v1/ai/models` with an access token that has scope `ai` (declared in `f-app.toml`). Defaults
   per user: 20 requests/minute, 2 at a time, at most 4,096 answer tokens.
-- **On this computer**: VietLauncher runs the model on the user's computer (the "VietLauncher AI"
+- **On this computer**: VietLauncher runs the model on the user's computer (the "Local AI"
   package, needs 12 GB of RAM) and sets `FECO_AI_URL` (API base, listening on `127.0.0.1` only) and
   `FECO_AI_KEY` (a key for this launch only, revoked when the app closes) for desktop apps. The
   server does not answer instead: the API returns `409 ai_local_only`, so web and mobile apps have
@@ -345,15 +358,19 @@ subfolders or zip files named `<os>-<arch>`:
 ```
 dist/
 ├── windows-x64/QuanLyKho.exe, data/...
-└── macos-arm64/QuanLyKho.app/...
+├── macos-arm64/QuanLyKho.app/...
+└── linux-x64/bin/quanlykho, data/...
 ```
 
 For a single platform, point directly at the package folder. A package is at most 2 GB. Do not put
 `../`-style paths in the zip: the launcher rejects such a package.
 
-**Code signing is mandatory:** Windows executables are signed with Authenticode, macOS apps with
-Developer ID (notarize them so Gatekeeper does not warn).
-An unsigned package is rejected (`invalid_package`).
+**Code signing is mandatory for Windows and macOS:** Windows executables are signed with
+Authenticode, macOS apps with Developer ID (notarize them so Gatekeeper does not warn).
+An unsigned package is rejected (`invalid_package`). Linux has no operating-system code signing:
+Linux packages need no signature, but the executable must be an ELF file for the declared
+architecture. V-Eco signs the package with TUF on release, and VietLauncher makes the executable
+runnable after install, even when the zip was made on Windows.
 
 **Submit:**
 
@@ -375,20 +392,29 @@ You can also upload the package and submit for review on the app page in the Dev
 
 ## 9. Review and release
 
-1. **Automated checks** (a few minutes): malware scanning with two engines, code signature
-   verification, executable architecture against the manifest, packer detection.
-2. **Manual review** when: it is the first version, a new scope or permission is added, or the
-   automated checks need a human to look. Reviewers clearly see the scope and permission
-   differences compared with the previous version.
+1. **Automated checks** (a few minutes): malware scanning with two engines, a check that the
+   executable carries a code signature, executable architecture against the manifest, packer
+   detection. A version that comes with source code also gets a source scan (leaked secrets,
+   suspicious code, library vulnerabilities via OSV.dev, license).
+2. **Manual review** when: it is the first version; compared with the last approved version, it
+   adds a scope or permission, changes `terminal` or changes an entry file; or the source scan
+   needs a human to look. Reviewers clearly see the scope and permission differences compared
+   with the previous version.
 3. **Rejections** always cite a clause of the Content Policy (`/policy/content`) and how to fix it.
    Each rejection can be appealed once.
-4. **Release** (Admin or Owner role): choose the `stable` or `beta` channel and the staged rollout
-   percentage; increase gradually up to 100% or pause. Releasing signs a TUF target; users'
-   VietLauncher receives the new version at its next sync (within 1 hour at most), and users who have
-   installed the app receive an update notification (if they enabled it).
-5. Every version is rescanned periodically every 7 days. If a serious violation is found, that
-   version is urgently revoked: removed from V-Store, blocked from opening by the launcher, and you
-   receive an email and the `app.version.revoked` webhook.
+4. **Release** is done by a V-Eco reviewer, not by the developer: an approved version goes to the
+   "Ready to release" queue and is released to every user, and you get an email. Releasing signs a
+   TUF target; users' VietLauncher receives the new version at its next sync (within 1 hour at most),
+   and users who have installed the app receive an update notification (if they enabled it). If a
+   version is broken, a reviewer can roll the app back to an earlier released version: newer
+   versions are withdrawn, and launchers move users back to it, keeping local data. Keep your data
+   format backward compatible for at least one version; fix problems in a new version greater than
+   every existing version.
+5. Every released version is rescanned every 7 days, both the packages and the submitted source.
+   If a newly published library vulnerability is found, you receive an email asking you to upgrade
+   the library. If malware is found, admins are alerted and can revoke the version urgently: it is
+   removed from Store, blocked from opening by the launcher, and you receive an email and the
+   `app.version.revoked` webhook.
 
 Aggregate statistics (installs, 7-day and 30-day active users, runtime crashes, ratings) are on
 the app page; V-Eco never tells developers the identity of users.
@@ -434,8 +460,8 @@ sets up a dev launcher; see the README section "Hướng dẫn chạy hệ thố
 - [ ] Each scope has a clear `purpose`; only scopes actually used are requested; non-essential
       scopes have `required = false`.
 - [ ] `privacy_policy` is an accessible HTTPS page.
-- [ ] The executable is signed with Authenticode / Developer ID; `entry` is the correct path in the
-      package.
+- [ ] The executable is signed with Authenticode / Developer ID (Linux: an ELF file, no signature
+      needed); `entry` is the correct path in the package.
 - [ ] The app uses V-SDK (or standard OIDC) to sign in; it never asks for the V-Eco password itself.
 - [ ] The refresh token is stored in the operating system's secure storage, not written to plain
       files.
@@ -461,7 +487,7 @@ Click an app (tile or row) to open its **detail page**. The page has:
 - buttons Install, Update, Open, Uninstall, Roll back to the previous version;
 - buttons and arrow keys to move to the previous or next app.
 
-Items with no data are not shown. `release_notes` is also the version's change history on V-Store.
+Items with no data are not shown. `release_notes` is also the version's change history on Store.
 
 All displayed information comes from the TUF metadata that the server signs at release time:
 
@@ -470,7 +496,7 @@ All displayed information comes from the TUF metadata that the server signs at r
 | Name | `name` |
 | Short description | `summary` |
 | Category | `category` |
-| Developer | name in the V-Store catalog |
+| Developer | name in the Store catalog |
 | "Source" button | `source` |
 | "Open (terminal)" | `terminal = true` |
 | Introduction, features | `description`, `features` |

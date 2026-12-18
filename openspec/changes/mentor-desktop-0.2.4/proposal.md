@@ -13,7 +13,7 @@ Mentor 0.2.4 đổi cách đóng gói. `Mentor.exe` tự bật gateway đi kèm 
 - **`fetch-desktop.sh`**: quét mã nguồn ở commit của tag, tải gói, so SHA-256, kiểm cấu trúc gói (có `Mentor.exe`, gateway; không có đường dẫn tuyệt đối hay `..`).
 - **Bản phát hành V-Eco**: job `mentor` của `release.yml` dùng `fetch-desktop.sh`, đính gói 0.2.4 nguyên vẹn, thay cho bản 0.2.2 tự dựng.
 - **Quét định kỳ**: `scan-integrations-all.sh` quét thêm commit của gói desktop (CI và mỗi thứ Hai).
-- **Kho dev**: `scripts/dev-apps.sh mentor` nhận `MENTOR_DESKTOP_VERSION` (phiên bản riêng của bản desktop) và `MENTOR_SKIP_WEB=1` (chỉ đăng bản desktop). Mô tả trên V-Store nói đúng hai dạng.
+- **Kho dev**: `scripts/dev-apps.sh mentor` nhận `MENTOR_DESKTOP_VERSION` (phiên bản riêng của bản desktop) và `MENTOR_SKIP_WEB=1` (chỉ đăng bản desktop). Mô tả trên Store nói đúng hai dạng.
 - **Bản web giữ 0.2.2** có vá đăng nhập V-Eco; job CI `mentor-desktop` vẫn kiểm các bản vá đó.
 
 ## Capabilities

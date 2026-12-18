@@ -290,17 +290,106 @@ pub fn css() -> &'static str {
     })
 }
 
-/// GET /favicon.svg: logo VietLauncher / V-Eco (assets/logos/f-launcher.svg), dùng làm biểu tượng
-/// trang và logo trên thanh trên cùng.
+/// GET /favicon.svg: logo VietSoft (assets/logos/vietsoft.svg), cùng logo trên thanh trên cùng, dùng làm biểu tượng
+/// trang.
 pub async fn favicon() -> Response {
     (
         [
             (header::CONTENT_TYPE, "image/svg+xml"),
             (header::CACHE_CONTROL, "public, max-age=86400"),
         ],
-        include_str!("../../../assets/logos/f-launcher.svg"),
+        include_str!("../../../assets/logos/vietsoft.svg"),
     )
         .into_response()
+}
+
+fn svg(body: &'static str) -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "image/svg+xml"),
+            (header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        body,
+    )
+        .into_response()
+}
+
+/// GET /images/vietlauncher.svg: logo VietLauncher (assets/logos/f-launcher.svg), cho khung
+/// giới thiệu ở trang đăng nhập, đăng ký.
+pub async fn launcher_logo() -> Response {
+    svg(include_str!("../../../assets/logos/f-launcher.svg"))
+}
+
+/// GET /images/vietbuilder.svg: logo VietBuilder (clients/f-builder/assets/app-icon).
+pub async fn builder_logo() -> Response {
+    svg(include_str!(
+        "../../../clients/f-builder/assets/app-icon/f-builder.svg"
+    ))
+}
+
+/// GET /images/trong-dong.webp: hoa văn mặt trống đồng Đông Sơn làm nền phần đầu trang chào
+/// (assets/images, CC0). Ảnh chỉ có kênh alpha; màu do CSS `mask-image` quyết định.
+pub async fn drum_image() -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "image/webp"),
+            (header::CACHE_CONTROL, "public, max-age=86400"),
+        ],
+        include_bytes!("../../../assets/images/trong-dong-dong-son.webp").as_slice(),
+    )
+        .into_response()
+}
+
+/// GET /landing.js: carousel ứng dụng nổi bật và hiệu ứng khi cuộn tới chương của trang chào
+/// (openspec landing-bronze-chapters).
+pub async fn landing_js() -> Response {
+    (
+        [
+            (header::CONTENT_TYPE, "text/javascript; charset=utf-8"),
+            // no-cache: trình duyệt hỏi lại máy chủ mỗi lần, để bản mới có hiệu lực ngay sau khi
+            // triển khai (bản cũ trong bộ nhớ đệm không có hiệu ứng mở đầu làm tiêu đề bị ẩn).
+            (header::CACHE_CONTROL, "no-cache"),
+        ],
+        include_str!("landing.js"),
+    )
+        .into_response()
+}
+
+/// Phông Inter (OFL-1.1, assets/fonts/inter) tự phục vụ, không gọi dịch vụ
+/// phông bên ngoài: tên tệp và nội dung cố định lúc dựng.
+macro_rules! fonts {
+    ($($name:literal),* $(,)?) => {
+        &[$(($name, include_bytes!(concat!("../../../assets/fonts/inter/", $name)) as &[u8])),*]
+    };
+}
+const FONTS: &[(&str, &[u8])] = fonts![
+    "inter-vietnamese-400-normal.woff2",
+    "inter-vietnamese-500-normal.woff2",
+    "inter-vietnamese-700-normal.woff2",
+    "inter-vietnamese-800-normal.woff2",
+    "inter-latin-400-normal.woff2",
+    "inter-latin-500-normal.woff2",
+    "inter-latin-700-normal.woff2",
+    "inter-latin-800-normal.woff2",
+    "inter-latin-ext-400-normal.woff2",
+    "inter-latin-ext-500-normal.woff2",
+    "inter-latin-ext-700-normal.woff2",
+    "inter-latin-ext-800-normal.woff2",
+];
+
+/// GET /fonts/{name}: một trong các tệp phông ở [`FONTS`], cache lâu vì tên tệp cố định.
+pub async fn font(axum::extract::Path(name): axum::extract::Path<String>) -> Response {
+    match FONTS.iter().find(|(n, _)| *n == name) {
+        Some((_, bytes)) => (
+            [
+                (header::CONTENT_TYPE, "font/woff2"),
+                (header::CACHE_CONTROL, "public, max-age=31536000, immutable"),
+            ],
+            *bytes,
+        )
+            .into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 /// GET /ui.css
@@ -574,6 +663,21 @@ fn urlencode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Phông tự phục vụ: tệp đã khai báo trả về woff2, tên khác (kể cả "../") trả 404.
+    #[tokio::test]
+    async fn serves_only_bundled_fonts() {
+        use axum::extract::Path;
+        let ok = font(Path("inter-vietnamese-700-normal.woff2".into())).await;
+        assert_eq!(ok.status(), StatusCode::OK);
+        assert_eq!(ok.headers()[header::CONTENT_TYPE], "font/woff2");
+        for bad in ["../Cargo.toml", "nope.woff2", ""] {
+            assert_eq!(font(Path(bad.into())).await.status(), StatusCode::NOT_FOUND);
+        }
+        for (name, bytes) in FONTS {
+            assert!(bytes.starts_with(b"wOF2"), "{name} không phải woff2");
+        }
+    }
 
     /// Scenario "Cookie hỏng".
     #[test]

@@ -1470,5 +1470,5 @@ Installing packages	Paket yükleme
 Network commands	Ağ komutları
 Running the app	Uygulamayı çalıştırma
 Installing packages, network commands and running the app ask first, even in Auto mode, unless you allow them here.	Paket yükleme, ağ komutları ve uygulamayı çalıştırma, burada izin vermezseniz otomatik modda bile önce sorar.
-Submit to V-Store	V-Store'a gönder
+Submit to Store	Store'a gönder
 Ask V-Eco to build it	V-Eco'dan yapmasını iste

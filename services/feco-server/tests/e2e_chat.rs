@@ -588,7 +588,7 @@ async fn message_notes(db: &store::Db, subject: Uuid, link: &str) -> Vec<(String
     .unwrap()
 }
 
-/// App trong V-Store do tài khoản nhà phát triển của `owner` sở hữu.
+/// App trong Store do tài khoản nhà phát triển của `owner` sở hữu.
 async fn owned_app(state: &AppState, owner: &User, account_name: &str) -> String {
     let tag = format!("{:x}", stamp() % 0xffff_ffff);
     let app_id = format!("mentor-{tag}");
@@ -1479,7 +1479,7 @@ async fn realtime_and_grouped_notifications() {
     assert_eq!(message_notes(db, dev5.subject, &link5).await.len(), 2);
 
     // Nhóm "Tin nhắn" trong cài đặt: bật mặc định, tắt được (tắt thì không gửi email).
-    let page = get(&dev5.c, "/notifications").await;
+    let page = get(&dev5.c, "/account").await;
     assert!(
         page.contains(r#"value="messages" id="n-messages" checked"#),
         "{page}"
@@ -1487,7 +1487,7 @@ async fn realtime_and_grouped_notifications() {
     let fields: Vec<(&str, &str)> = vec![("on", "app_updates"), ("on", "recommendations")];
     let (status, _, _) = post(&dev5.c, "/notifications/settings", &csrf_of(&page), &fields).await;
     assert_eq!(status, 200);
-    let page = get(&dev5.c, "/notifications").await;
+    let page = get(&dev5.c, "/account").await;
     assert!(
         page.contains(r#"value="messages" id="n-messages">"#),
         "{page}"

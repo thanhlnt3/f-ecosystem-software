@@ -45,7 +45,7 @@ use feco_core::Scope;
 use serde::{Deserialize, Serialize};
 use toml::{Table, Value};
 
-pub const OS: [&str; 2] = ["windows", "macos"];
+pub const OS: [&str; 3] = ["windows", "macos", "linux"];
 pub const ARCH: [&str; 2] = ["x64", "arm64"];
 pub const USER_FOLDERS: [&str; 6] = [
     "documents",
@@ -486,7 +486,7 @@ fn platforms(c: &mut Checker, table: &Table) -> Vec<Platform> {
         };
         let os = c.string(t, "os", &format!("{path}.os"));
         if os.as_ref().is_some_and(|o| !OS.contains(&o.as_str())) {
-            c.invalid(&format!("{path}.os"), "chỉ nhận windows hoặc macos");
+            c.invalid(&format!("{path}.os"), "chỉ nhận windows, macos hoặc linux");
         }
         let arch = c.string(t, "arch", &format!("{path}.arch"));
         if arch.as_ref().is_some_and(|a| !ARCH.contains(&a.as_str())) {
@@ -706,10 +706,10 @@ user_folders = ["music"]
             errors(&without("os = \"macos\"")),
             ["platforms[1].os là bắt buộc"]
         );
-        let e = errors(&FULL.replace("os = \"macos\"", "os = \"linux\""));
+        let e = errors(&FULL.replace("os = \"macos\"", "os = \"freebsd\""));
         assert_eq!(
             e,
-            ["platforms[1].os không hợp lệ: chỉ nhận windows hoặc macos"]
+            ["platforms[1].os không hợp lệ: chỉ nhận windows, macos hoặc linux"]
         );
         let e = errors(&FULL.replace("entry = \"SoundLab.exe\"", "entry = \"../evil.exe\""));
         assert!(e[0].starts_with("platforms[0].entry không hợp lệ"), "{e:?}");
@@ -953,5 +953,16 @@ commit = \"{commit}\"
             duplicate_package_path(["bin/", "bin/a.exe", "bin/b.exe", "Bin2/a.exe"]),
             None
         );
+    }
+
+    /// linux-app-packages 1.1: manifest khai nền tảng Linux.
+    #[test]
+    fn linux_platforms_are_accepted() {
+        let text = FULL
+            .replace("os = \"macos\"", "os = \"linux\"")
+            .replace("SoundLab.app/Contents/MacOS/SoundLab", "bin/soundlab");
+        let m = parse(&text).unwrap_or_else(|e| panic!("{e:?}"));
+        assert_eq!(m.platforms[1].key(), "linux-arm64");
+        assert_eq!(m.platforms[1].entry, "bin/soundlab");
     }
 }

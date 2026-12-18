@@ -1,44 +1,96 @@
 {% extends "base.html" %}
-{% block main_class %}wide{% endblock %}
 {% block title %}{{ i18n.t("order.title") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("order.title") }}</h1>
-<p class="muted">{{ i18n.t("order.intro") }}</p>
-{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+{% block page %}
+<main class="page">
+  <header class="acct-head">
+    <div>
+      <h1>{{ i18n.t("order.title") }}</h1>
+      <p>{{ i18n.t("order.intro") }}</p>
+    </div>
+  </header>
+  {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
 
-<h2>{{ i18n.t("order.mine") }}</h2>
-{% if orders.is_empty() %}<p class="muted" id="no-orders">{{ i18n.t("order.none") }}</p>{% endif %}
-<table id="orders">
-{% for o in orders %}
-  <tr class="order" data-code="{{ o.code }}"><td><a href="/orders/{{ o.id }}">{{ o.code }}</a></td><td>{{ o.title }}</td><td class="status">{{ o.status }}</td><td class="muted">{{ o.created }}</td></tr>
-{% endfor %}
-</table>
+  <div class="page-cols">
+    <section class="acct-sec" aria-labelledby="new-order-title">
+      <div class="acct-sec__head">
+        <span class="acct-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+        <div>
+          <h2 id="new-order-title">{{ i18n.t("order.new") }}</h2>
+          <p>{{ i18n.t("order.new_desc") }}</p>
+        </div>
+      </div>
+      {% if blocked %}
+      <div class="msg info" id="order-blocked">{{ i18n.t("order.verify_first") }} <a href="/verification">{{ i18n.t("home.resend") }}</a></div>
+      {% else %}
+      <form method="post" action="/orders" enctype="multipart/form-data" id="new-order">
+        <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+        <div class="acct-fields">
+          <div class="full">
+            <label for="title">{{ i18n.t("order.project") }}</label>
+            <input type="text" name="title" id="title" maxlength="120" value="{{ title }}" required>
+          </div>
+          <div class="full">
+            <label for="description">{{ i18n.t("order.description") }}</label>
+            <textarea name="description" id="description" rows="6" required>{{ description }}</textarea>
+          </div>
+          <div class="full">
+            <fieldset style="margin:0;padding:0;border:0">
+              <legend style="margin:16px 0 8px;padding:0;font-weight:700;font-size:.95rem;color:var(--vs-heading)">{{ i18n.t("order.platforms") }}</legend>
+              <div class="chip-checks">
+                <label for="p-win"><input type="checkbox" name="platform" value="windows" id="p-win" checked>Windows</label>
+                <label for="p-mac"><input type="checkbox" name="platform" value="macos" id="p-mac">macOS</label>
+              </div>
+            </fieldset>
+          </div>
+          <div>
+            <label for="wanted_by">{{ i18n.t("order.wanted_by") }}</label>
+            <input type="text" name="wanted_by" id="wanted_by" placeholder="2027-03-31">
+          </div>
+          <div>
+            <label for="budget">{{ i18n.t("order.budget") }}</label>
+            <input type="text" name="budget_vnd" id="budget" inputmode="numeric" placeholder="30000000">
+          </div>
+          <div class="full">
+            <label for="files">{{ i18n.t("order.attachments") }}</label>
+            <input type="file" name="files" id="files" multiple aria-describedby="files-hint">
+            <p class="hint" id="files-hint">{{ i18n.t("order.attachments_note") }}</p>
+          </div>
+        </div>
+        <div class="check-row">
+          <input type="checkbox" name="accept_tos" id="accept_tos" required>
+          <label for="accept_tos">{{ i18n.t("order.accept_tos") }} <a href="/policy/custom-build" target="_blank">{{ i18n.t("order.tos") }}</a> ({{ tos_version }})</label>
+        </div>
+        <div class="acct-foot">
+          <button type="submit">{{ i18n.t("order.submit") }}</button>
+        </div>
+      </form>
+      {% endif %}
+    </section>
 
-<h2>{{ i18n.t("order.new") }}</h2>
-{% if blocked %}
-<p class="muted">{{ i18n.t("order.verify_first") }}</p>
-{% else %}
-<form method="post" action="/orders" enctype="multipart/form-data" id="new-order">
-  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <label for="title">{{ i18n.t("order.project") }}</label>
-  <input type="text" name="title" id="title" maxlength="120" value="{{ title }}" required>
-  <label for="description">{{ i18n.t("order.description") }}</label>
-  <textarea name="description" id="description" required>{{ description }}</textarea>
-  <label>{{ i18n.t("order.platforms") }}</label>
-  <span><input type="checkbox" name="platform" value="windows" id="p-win" checked> <label for="p-win" style="display:inline">Windows</label></span>
-  <span><input type="checkbox" name="platform" value="macos" id="p-mac"> <label for="p-mac" style="display:inline">macOS</label></span>
-  <label for="wanted_by">{{ i18n.t("order.wanted_by") }}</label>
-  <input type="text" name="wanted_by" id="wanted_by" placeholder="2027-03-31">
-  <label for="budget">{{ i18n.t("order.budget") }}</label>
-  <input type="text" name="budget_vnd" id="budget" inputmode="numeric" placeholder="30000000">
-  <label for="files">{{ i18n.t("order.attachments") }}</label>
-  <input type="file" name="files" id="files" multiple>
-  <p class="muted">{{ i18n.t("order.attachments_note") }}</p>
-  <p><input type="checkbox" name="accept_tos" id="accept_tos" required>
-    <label for="accept_tos" style="display:inline">{{ i18n.t("order.accept_tos") }}</label>
-    <a href="/policy/custom-build" target="_blank">{{ i18n.t("order.tos") }}</a> ({{ tos_version }})</p>
-  <button type="submit">{{ i18n.t("order.submit") }}</button>
-</form>
-{% endif %}
-<div class="links"><a href="/">{{ i18n.t("home.title") }}</a><a href="/store">V-Store</a></div>
+    <aside>
+      <section class="acct-sec" aria-labelledby="my-orders-title">
+        <div class="acct-sec__head">
+          <span class="acct-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 12h6M9 16h4"/></svg></span>
+          <div><h2 id="my-orders-title">{{ i18n.t("order.mine") }}</h2></div>
+        </div>
+        {% if orders.is_empty() %}<p class="muted" id="no-orders">{{ i18n.t("order.none") }}</p>{% endif %}
+        <table id="orders" class="order-list">
+        {% for o in orders %}
+          <tr class="order" data-code="{{ o.code }}"><td class="code"><a href="/orders/{{ o.id }}">{{ o.code }}</a></td><td class="title">{{ o.title }}</td><td class="status"><span>{{ o.status }}</span></td><td class="date">{{ o.created }}</td></tr>
+        {% endfor %}
+        </table>
+      </section>
+      <section class="acct-sec" aria-labelledby="steps-title">
+        <h2 id="steps-title" style="margin:0;font-size:1.05rem">{{ i18n.t("order.steps_title") }}</h2>
+        <ol class="steps">
+          <li>{{ i18n.t("order.step1") }}</li>
+          <li>{{ i18n.t("order.step2") }}</li>
+          <li>{{ i18n.t("order.step3") }}</li>
+          <li>{{ i18n.t("order.step4") }}</li>
+          <li>{{ i18n.t("order.step5") }}</li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</main>
 {% endblock %}

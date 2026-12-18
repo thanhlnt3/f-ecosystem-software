@@ -1,48 +1,36 @@
 {% extends "base.html" %}
 {% block title %}{{ view.title }}{% endblock %}
-{% block content %}
-<h1>{{ view.title }}</h1>
-{% for m in view.messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-{% for form in view.forms %}
-<form method="post" action="{{ form.action }}" novalidate data-group="{{ form.group }}">
-  {% if view.forms.len() > 1 && !form.title.is_empty() %}<h2>{{ form.title }}</h2>{% endif %}
-  {% for (name, value) in form.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-  {% for src in form.images %}<img class="qr" src="{{ src }}" alt="QR">{% endfor %}
-  {% for t in form.texts %}
-    {% if t.lines.len() > 1 %}
-      <p>{{ t.label }}</p>
-      <ul class="codes" id="{{ t.id }}">{% for line in t.lines %}<li>{{ line }}</li>{% endfor %}</ul>
-    {% else %}
-      <p>{{ t.label }}<br><code id="{{ t.id }}">{% for line in t.lines %}{{ line }}{% endfor %}</code></p>
-    {% endif %}
-  {% endfor %}
-  {% for f in form.fields %}
-    <label for="f-{{ form.group }}-{{ f.name }}">{{ f.label }}</label>
-    {% if f.options.is_empty() %}
-      <input id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}" type="{{ f.input_type }}" value="{{ f.value }}"{% if f.required %} required{% endif %}{% if !f.autocomplete.is_empty() %} autocomplete="{{ f.autocomplete }}"{% endif %}>
-    {% else %}
-      <select id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}">
-        {% for o in f.options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
-      </select>
-    {% endif %}
-    {% for m in f.messages %}<div class="field-msg {{ m.kind }}">{{ m.text }}</div>{% endfor %}
-  {% endfor %}
-  {% if form.group == "password" %}{% if let Some(c) = challenge %}
-    {% match c.site_key %}{% when Some with (k) %}
-    <div class="challenge"><div class="cf-turnstile" data-sitekey="{{ k }}" data-response-field-name="{{ c.field }}"></div></div>
-    <script src="{{ c.script }}" async defer></script>
-    {% when None %}
-    <div class="challenge">
-      <input id="f-challenge" type="checkbox" name="{{ c.field }}" value="{{ c.value }}">
-      <label for="f-challenge" style="margin:0;font-weight:400">{{ c.label }}</label>
+{% block page %}
+{% if view.is_settings() %}
+<main class="acct">
+{% let acct_active = "settings" %}
+{% include "account_nav.html" %}
+{% include "settings_body.html" %}
+</main>
+{% else if view.forms.len() <= 2 %}
+<main class="auth">
+  <div class="auth__card card">
+{% include "flow_body.html" %}
+  </div>
+  <aside class="auth__art" aria-hidden="true">
+    <p class="auth__brand"><img src="/favicon.svg?v=vietsoft-2" width="32" height="32" alt="">VietSoft</p>
+    <div class="auth__intro">
+      <h2>{{ i18n.t("home.hero_title") }}</h2>
+      <p class="auth__lede">{{ i18n.t("auth.lede") }}</p>
     </div>
-    {% endmatch %}
-  {% endif %}{% endif %}
-  {% for b in form.buttons %}<button type="{{ b.button_type }}" name="{{ b.name }}" value="{{ b.value }}"{% if !b.onclick.is_empty() %} onclick="{{ b.onclick }}"{% endif %}>{{ b.label }}</button>{% endfor %}
-</form>
-{% endfor %}
-{% for s in view.scripts %}<script src="{{ s.src }}"{% if !s.id.is_empty() %} id="{{ s.id }}"{% endif %}{% if !s.integrity.is_empty() %} integrity="{{ s.integrity }}"{% endif %}{% if !s.crossorigin.is_empty() %} crossorigin="{{ s.crossorigin }}"{% endif %}{% if !s.referrerpolicy.is_empty() %} referrerpolicy="{{ s.referrerpolicy }}"{% endif %}{% if s.is_async %} async{% endif %}></script>{% endfor %}
-<div class="links">
-  {% for (href, label) in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}
-</div>
+    <ul class="auth__list">
+      <li><img class="auth__logo" src="/images/vietlauncher.svg" width="48" height="48" alt=""><span><b>VietLauncher</b><span>{{ i18n.t("home.product_launcher") }}</span></span></li>
+      <li><img class="auth__logo" src="/images/vietbuilder.svg" width="48" height="48" alt=""><span><b>VietBuilder</b><span>{{ i18n.t("home.product_builder") }}</span></span></li>
+      <li><span class="auth__logo auth__logo--icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span><b>{{ i18n.t("home.trust_title") }}</b><span>{{ i18n.t("auth.privacy_d") }}</span></span></li>
+    </ul>
+    <p class="auth__vn"><svg class="vn-flag" viewBox="0 0 30 20" width="24" height="16"><rect width="30" height="20" rx="3" fill="#DA251D"/><path fill="#FFCD00" d="M15 3.6l1.62 4.98h5.24l-4.24 3.08 1.62 4.98L15 13.56l-4.24 3.08 1.62-4.98-4.24-3.08h5.24z"/></svg>{{ i18n.t("home.guard_foot") }}</p>
+  </aside>
+</main>
+{% else %}
+<main>
+  <div class="card">
+{% include "flow_body.html" %}
+  </div>
+</main>
+{% endif %}
 {% endblock %}

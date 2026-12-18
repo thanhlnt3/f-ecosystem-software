@@ -2,7 +2,7 @@
 
 ## 1. Máy chủ
 
-- [x] 1.1 Migration 0023; giá ₫ trong danh mục, V-Store, trang app, Cổng nhà phát triển; xác minh bằng E2E, scenario "Nhà phát triển đặt giá bằng ₫"
+- [x] 1.1 Migration 0027; giá ₫ trong danh mục, V-Store, trang app, Cổng nhà phát triển; xác minh bằng E2E, scenario "Nhà phát triển đặt giá bằng ₫"
   Đã xác minh: E2E `developer_sets_app_price` (99.000 ₫ → `price_vnd` 99000, `price_coin` 99, trang app "99.000 ₫"), `vnd_purchase_and_device_licenses` (danh sách, trang app, `/v1/catalog` có `price_vnd`, bộ lọc giá), `fcoin_hidden_end_to_end` (bộ lọc giá vẫn hiện khi ẩn V-Coin).
 - [x] 1.2 Đơn mua app: tạo đơn, thanh toán qua cổng, ghi đã mua khi cổng xác nhận, hoàn khi trả hai lần, lịch sử thanh toán; xác minh bằng E2E với cổng giả ZaloPay, scenario "Mua qua cổng", "Chưa trả xong thì chưa có app", "Trả hai lần", "Lịch sử thanh toán có đơn mua app"
   Đã xác minh: E2E `vnd_purchase_and_device_licenses` với ZaloPay giả (402 trước khi trả, dùng lại đơn đang chờ, callback ghi `app_purchases` 49.000 ₫ và quyền `vnd:MUA-…`, email "Đã mua", Lịch sử thanh toán có mã MUA và liên kết `/store/{id}`, trang kết quả "Về trang app", trả hai lần thì có lệnh hoàn); `fcoin_hidden_end_to_end` (không có cổng thì "Chưa mở bán").
@@ -21,4 +21,4 @@
 - [x] 3.1 README hai thứ tiếng, CHANGELOG, QUESTIONS.md; xác minh bằng `scripts/check-docs-i18n.py`, `openspec validate vnd-prices-and-device-licenses --strict`
   Đã xác minh: `python -I scripts/check-docs-i18n.py` (đủ 8 cặp), `openspec validate vnd-prices-and-device-licenses --strict` hợp lệ; QUESTIONS.md 148–152.
 - [x] 3.2 Dựng lại bản release, chép vào `C:\t\feco-run`, mở VietLauncher và VietBuilder
-  Đã xác minh: bản release veco-server, veco-catalog, feco-launcher chép vào `C:\t\feco-run` ngày 10/12/2026; máy chủ chạy (healthz 1.23.0, migration 0023, `/v1/licenses/key` 200); VietLauncher và VietBuilder đã mở; bản web di động dựng lại.
+  Đã xác minh: bản release veco-server, veco-catalog, feco-launcher chép vào `C:\t\feco-run` ngày 10/12/2026; máy chủ chạy (healthz 1.23.0, migration 0027, `/v1/licenses/key` 200); VietLauncher và VietBuilder đã mở; bản web di động dựng lại.

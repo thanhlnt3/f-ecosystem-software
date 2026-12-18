@@ -72,7 +72,7 @@ Available actions:
 | Situation | Action |
 |---|---|
 | Account taken over | Kratos admin: `DELETE /admin/identities/{id}/sessions` (sign out of all devices); require the user to reset their password |
-| Sub-app in violation | Hydra admin: `DELETE /admin/oauth2/auth/sessions/consent?subject=...&client=...` (revoke the app's consent and tokens); disable the client; emergency removal of the app (task group 9) |
+| Sub-app in violation | Hydra admin: `DELETE /admin/oauth2/auth/sessions/consent?subject=...&client=...` (revoke the app's consent and tokens); disable the client; emergency removal of the app (`veco-catalog emergency <app> all "<reason>"`) |
 | `FECO_DATA_KEY` leaked | Create a new key; re-encrypt webhook keys (developers are issued new keys) and delete old export files; change the key in the secret store |
 | `FECO_PAIRWISE_SECRET` leaked | Assess the impact before changing it: changing the key changes the `sub` of every app |
 | Kratos or Hydra secrets leaked (`secrets.cookie`, `secrets.cipher`, `secrets.system`) | Rotate keys following Ory's guidance (add the new key at the top of the list); sign out all sessions if needed |

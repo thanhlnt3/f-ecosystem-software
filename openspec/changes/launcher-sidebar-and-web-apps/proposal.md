@@ -9,11 +9,11 @@ Chủ dự án muốn hai việc:
    - frontend: https://github.com/justAchillGuy8386/thesisai-fe (Next.js);
    - backend: https://github.com/justAchillGuy8386/thesisai-be (FastAPI, PostgreSQL pgvector, Ollama).
 
-   Chủ dự án xác nhận tác giả đồng ý cho V-Eco tích hợp và sửa phần đăng nhập. Chủ dự án chọn cách tích hợp "app web trong V-Store".
+   Chủ dự án xác nhận tác giả đồng ý cho V-Eco tích hợp và sửa phần đăng nhập. Chủ dự án chọn cách tích hợp "app web trong Store".
 
 Hiện trạng:
 - Thanh bên luôn rộng 210 px và mọi mục đều có chữ.
-- V-Eco chỉ phân phối app desktop: launcher tải gói zip đã ký qua TUF rồi chạy tệp trong gói. Không có cách nào đưa một ứng dụng web vào V-Store và launcher.
+- V-Eco chỉ phân phối app desktop: launcher tải gói zip đã ký qua TUF rồi chạy tệp trong gói. Không có cách nào đưa một ứng dụng web vào Store và launcher.
 - ThesisAI có tài khoản riêng (email, mật khẩu, JWT của nó), chưa đăng nhập được bằng tài khoản V-Eco.
 
 ## What Changes
@@ -29,7 +29,7 @@ Hiện trạng:
   - V-Store lưu `web_url` (`catalog_apps.web_url`), trang app có nút "Mở ứng dụng web", nền tảng ghi "Web", bộ lọc hệ điều hành vẫn hiện app web;
   - `veco-tuf publish --web-url`, `veco-catalog add-app` hiểu trường `web_url`.
 - **ThesisAI trong môi trường dev**:
-  - `scripts/dev-apps.sh thesisai`: client OAuth phía máy chủ (scope `openid profile email`, chuyển hướng về backend ThesisAI), gói app web, logo lấy từ repo gốc, danh mục V-Store;
+  - `scripts/dev-apps.sh thesisai`: client OAuth phía máy chủ (scope `openid profile email`, chuyển hướng về backend ThesisAI), gói app web, logo lấy từ repo gốc, danh mục Store;
   - `integrations/thesisai/`: hướng dẫn và bản vá cho hai repo ThesisAI để thêm "Đăng nhập bằng V-Eco". Backend dùng Authlib (BSD-3-Clause), không tự viết OAuth. Bản vá không đưa mã của ThesisAI vào V-Eco; tác giả áp dụng vào repo của mình.
 
 ## Capabilities
@@ -41,7 +41,7 @@ Không có.
 ### Modified Capabilities
 
 - `launcher`: thanh bên thu gọn; app web.
-- `app-catalog`: app web trên V-Store.
+- `app-catalog`: app web trên Store.
 
 ## Impact
 

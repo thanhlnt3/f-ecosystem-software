@@ -847,8 +847,8 @@ fn local_ai_not_ready() -> Error {
     Error::Api(ApiError {
         status: 503,
         error: "ai_busy".into(),
-        message: "AI on this computer is not ready (install VietLauncher AI, or choose cloud AI in your V-Eco account).".into(),
-        message_vi: "AI trên máy này chưa sẵn sàng (cài VietLauncher AI, hoặc chọn AI đám mây trong tài khoản V-Eco).".into(),
+        message: "AI on this computer is not ready (install Local AI, or choose cloud AI in your V-Eco account).".into(),
+        message_vi: "AI trên máy này chưa sẵn sàng (cài Local AI, hoặc chọn AI đám mây trong tài khoản V-Eco).".into(),
         request_id: String::new(),
     })
 }

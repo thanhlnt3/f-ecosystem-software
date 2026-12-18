@@ -1470,5 +1470,5 @@ Installing packages	패키지 설치
 Network commands	네트워크 명령
 Running the app	앱 실행
 Installing packages, network commands and running the app ask first, even in Auto mode, unless you allow them here.	패키지 설치, 네트워크 명령, 앱 실행은 자동 모드에서도 여기서 허용하지 않으면 먼저 묻습니다.
-Submit to V-Store	V-Store에 제출
+Submit to Store	Store에 제출
 Ask V-Eco to build it	V-Eco에 제작 요청

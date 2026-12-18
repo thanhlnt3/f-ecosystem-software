@@ -12,7 +12,7 @@ use std::sync::Arc;
 use askama::Template;
 use axum::{
     body::Bytes,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{Html, IntoResponse, Response},
     Json,
@@ -22,7 +22,7 @@ use serde_json::{json, Value};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::{connected::current_subject, csrf, i18n::Lang, views::Msg, AppState};
+use crate::{connected::current_subject, csrf, i18n::Lang, AppState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -37,8 +37,8 @@ pub enum Category {
     Newsletter,
     /// Tin nhắn chat (thay đổi chat-and-source-scan): tùy chọn, bật mặc định.
     Messages,
-    /// Việc của nhà phát triển, ví dụ kết quả duyệt đề xuất tích hợp (bắt buộc; thay đổi
-    /// integration-proposals).
+    /// Việc của nhà phát triển: kiểm duyệt, liên kết repo (repo-linked-submission), kết quả duyệt
+    /// đề xuất tích hợp (integration-proposals). Bắt buộc.
     Developer,
 }
 
@@ -374,6 +374,41 @@ pub async fn list(state: &AppState, subject: Uuid) -> sqlx::Result<Vec<Item>> {
         .collect())
 }
 
+/// Một trang thông báo cho dropdown chuông: `limit` mục cũ hơn `before` (mới nhất trước) và còn
+/// mục cũ hơn nữa hay không.
+pub async fn list_page(
+    state: &AppState,
+    subject: Uuid,
+    before: Option<i64>,
+    limit: i64,
+) -> sqlx::Result<(Vec<Item>, bool)> {
+    let rows: Vec<ItemRow> = sqlx::query_as(
+        "SELECT id, category, title, body, link, created_at, read_at FROM notifications
+         WHERE subject = $1 AND ($2::bigint IS NULL OR id < $2) ORDER BY id DESC LIMIT $3",
+    )
+    .bind(subject)
+    .bind(before)
+    .bind(limit + 1)
+    .fetch_all(&state.db)
+    .await?;
+    let more = rows.len() as i64 > limit;
+    Ok((
+        rows.into_iter()
+            .take(limit as usize)
+            .map(|r| Item {
+                id: r.0,
+                category: r.1,
+                title: r.2,
+                body: r.3,
+                link: format!("{}{}", state.public_url, r.4.trim_start_matches('/')),
+                created_at: r.5,
+                read: r.6.is_some(),
+            })
+            .collect(),
+        more,
+    ))
+}
+
 // ---------- Web ----------
 
 pub struct PrefView {
@@ -383,6 +418,7 @@ pub struct PrefView {
 }
 
 pub struct ItemView {
+    pub id: i64,
     pub title: String,
     pub body: String,
     pub link: String,
@@ -390,14 +426,66 @@ pub struct ItemView {
     pub read: bool,
 }
 
+/// Danh sách thông báo trong dropdown chuông ở header (đoạn HTML, không có khung trang).
 #[derive(Template)]
-#[template(path = "notifications.html")]
-struct CenterPage {
+#[template(path = "notifications_panel.html")]
+struct PanelFragment {
     i18n: Lang,
-    messages: Vec<Msg>,
-    csrf: String,
     items: Vec<ItemView>,
-    prefs: Vec<PrefView>,
+    /// Mã thông báo cũ nhất trong trang khi còn trang sau (nút "Tải thêm"); `None` khi hết.
+    next: Option<i64>,
+    /// Trang sau ("Tải thêm"): chỉ trả các mục, không có khung danh sách.
+    more_page: bool,
+}
+
+/// Số thông báo mỗi lần tải trong dropdown.
+const PANEL_PAGE: i64 = 10;
+
+/// Số thông báo chưa đọc (chấm đỏ trên chuông ở header).
+pub async fn unread_count(db: &crate::store::Db, subject: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM notifications WHERE subject = $1 AND read_at IS NULL")
+        .bind(subject)
+        .fetch_one(db)
+        .await
+        .unwrap_or(0)
+}
+
+/// Công tắc từng loại thông báo tùy chọn của người dùng (trang tài khoản `/account`).
+pub async fn prefs(state: &AppState, lang: Lang, subject: Uuid) -> Vec<PrefView> {
+    let mut out = Vec::new();
+    for c in Category::OPTIONAL {
+        out.push(PrefView {
+            code: c.as_str(),
+            label: lang.t(c.label_key()),
+            on: enabled(state, subject, c).await,
+        });
+    }
+    out
+}
+
+fn item_view(i: Item) -> ItemView {
+    ItemView {
+        id: i.id,
+        title: i.title,
+        body: i.body,
+        link: i.link,
+        at: i
+            .created_at
+            .format(&time::macros::format_description!(
+                "[day]/[month]/[year] [hour]:[minute]"
+            ))
+            .unwrap_or_default(),
+        read: i.read,
+    }
+}
+
+async fn mark_all_read(state: &AppState, subject: Uuid) {
+    let _ = sqlx::query(
+        "UPDATE notifications SET read_at = now() WHERE subject = $1 AND read_at IS NULL",
+    )
+    .bind(subject)
+    .execute(&state.db)
+    .await;
 }
 
 fn html(
@@ -419,69 +507,59 @@ fn html(
     res
 }
 
-async fn render_center(
-    state: &AppState,
-    lang: Lang,
-    headers: &HeaderMap,
-    subject: Uuid,
-    messages: Vec<Msg>,
-) -> Response {
-    let items = list(state, subject).await.unwrap_or_default();
-    // Mở trung tâm thông báo thì coi như đã đọc.
-    let _ = sqlx::query(
-        "UPDATE notifications SET read_at = now() WHERE subject = $1 AND read_at IS NULL",
-    )
-    .bind(subject)
-    .execute(&state.db)
-    .await;
-    let mut prefs = Vec::new();
-    for c in Category::OPTIONAL {
-        prefs.push(PrefView {
-            code: c.as_str(),
-            label: lang.t(c.label_key()),
-            on: enabled(state, subject, c).await,
-        });
-    }
-    let (token, set) = csrf::issue(headers, state.public_url.scheme() == "https");
-    html(
-        CenterPage {
-            i18n: lang,
-            messages,
-            csrf: token,
-            items: items
-                .into_iter()
-                .map(|i| ItemView {
-                    title: i.title,
-                    body: i.body,
-                    link: i.link,
-                    at: i
-                        .created_at
-                        .format(&time::macros::format_description!(
-                            "[day]/[month]/[year] [hour]:[minute]"
-                        ))
-                        .unwrap_or_default(),
-                    read: i.read,
-                })
-                .collect(),
-            prefs,
-        },
-        lang,
-        StatusCode::OK,
-        set,
-    )
+/// GET /notifications: trang thông báo cũ đã bỏ (thông báo nằm trong dropdown chuông ở header);
+/// đường dẫn cũ chuyển về trang tài khoản.
+pub async fn center() -> Response {
+    axum::response::Redirect::permanent("/account").into_response()
 }
 
-/// GET /notifications
-pub async fn center(
+#[derive(serde::Deserialize)]
+pub struct PanelQuery {
+    before: Option<i64>,
+}
+
+/// GET /notifications/panel[?before=ID]: một trang thông báo cho dropdown chuông ở header (đoạn
+/// HTML). Lần mở đầu coi mọi thông báo là đã đọc; `before` cho nút "Tải thêm". Chưa đăng nhập
+/// thì trả 401.
+pub async fn panel(
     State(state): State<Arc<AppState>>,
     lang: Lang,
     headers: HeaderMap,
+    Query(q): Query<PanelQuery>,
 ) -> Response {
-    let subject = match current_subject(&state, lang, &headers, "/notifications").await {
+    let subject = match current_subject(&state, lang, &headers, "/account").await {
         Ok(s) => s,
-        Err(r) => return *r,
+        Err(_) => return StatusCode::UNAUTHORIZED.into_response(),
     };
-    render_center(&state, lang, &headers, subject, Vec::new()).await
+    let (items, more) = match list_page(&state, subject, q.before, PANEL_PAGE).await {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!(error = %e, "không đọc được thông báo");
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+    };
+    if q.before.is_none() {
+        mark_all_read(&state, subject).await;
+    }
+    let next = if more {
+        items.last().map(|i| i.id)
+    } else {
+        None
+    };
+    let mut res = html(
+        PanelFragment {
+            i18n: lang,
+            items: items.into_iter().map(item_view).collect(),
+            next,
+            more_page: q.before.is_some(),
+        },
+        lang,
+        StatusCode::OK,
+        None,
+    );
+    res.headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    res
 }
 
 /// POST /notifications/settings: bật hoặc tắt từng loại tùy chọn (ô được đánh dấu là bật).
@@ -499,7 +577,7 @@ pub async fn save_settings(
     if !csrf::verify(&headers, token) {
         return (StatusCode::FORBIDDEN, lang.t("error.csrf")).into_response();
     }
-    let subject = match current_subject(&state, lang, &headers, "/notifications").await {
+    let subject = match current_subject(&state, lang, &headers, "/account").await {
         Ok(s) => s,
         Err(r) => return *r,
     };
@@ -509,14 +587,8 @@ pub async fn save_settings(
             tracing::error!(error = %e, "không lưu được tùy chọn thông báo");
         }
     }
-    render_center(
-        &state,
-        lang,
-        &headers,
-        subject,
-        vec![Msg::success(lang.t("notify.saved"))],
-    )
-    .await
+    // Cài đặt thông báo nằm ở trang tài khoản.
+    axum::response::Redirect::to("/account?notice=notify_saved#notify-settings").into_response()
 }
 
 #[derive(Template)]
@@ -619,6 +691,75 @@ pub async fn api_list(State(state): State<Arc<AppState>>, headers: HeaderMap) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn sample_items() -> Vec<ItemView> {
+        vec![
+            ItemView {
+                title: "Báo giá cho đơn VB-0001".into(),
+                body: "Đội V-Eco đã gửi báo giá 3 mốc.".into(),
+                link: "/orders/1".into(),
+                id: 3,
+                at: "16/12/2026 09:26".into(),
+                read: false,
+            },
+            ItemView {
+                title: "VietCalendar có bản <1.2>".into(),
+                body: "Mở VietLauncher để cập nhật.".into(),
+                link: "/library".into(),
+                id: 2,
+                at: "15/12/2026 18:02".into(),
+                read: true,
+            },
+        ]
+    }
+
+    /// Dropdown chuông: thông báo chưa đọc được đánh dấu, nội dung được thoát HTML; không có
+    /// thông báo thì hiện lời nhắn trống.
+    #[test]
+    fn panel_fragment_lists_items() {
+        let html = PanelFragment {
+            i18n: Lang::Vi,
+            items: sample_items(),
+            next: Some(2),
+            more_page: false,
+        }
+        .render()
+        .unwrap();
+        assert!(
+            html.contains(r#"<li class="is-unread"><a href="/orders/1">"#),
+            "{html}"
+        );
+        assert!(
+            html.contains("VietCalendar có bản &#60;1.2&#62;")
+                || html.contains("VietCalendar có bản &lt;1.2&gt;"),
+            "{html}"
+        );
+        assert!(!html.contains("<html"));
+        assert!(
+            html.contains(r#"data-before="2""#),
+            "còn trang sau: có nút Tải thêm"
+        );
+        // Trang sau chỉ trả các mục <li>, không có khung danh sách; hết thì không có nút.
+        let more = PanelFragment {
+            i18n: Lang::Vi,
+            items: sample_items(),
+            next: None,
+            more_page: true,
+        }
+        .render()
+        .unwrap();
+        assert!(more.trim_start().starts_with("<li"), "{more}");
+        assert!(!more.contains("data-before") && !more.contains("hnotif__list"));
+        let empty = PanelFragment {
+            i18n: Lang::Vi,
+            items: vec![],
+            next: None,
+            more_page: false,
+        }
+        .render()
+        .unwrap();
+        assert!(empty.contains("hnotif__empty"));
+    }
 
     /// Ngôn ngữ thông báo lấy từ trait `locale` (trước đây đọc nhầm `language`, nên mọi người dùng
     /// đều nhận tiếng Việt).

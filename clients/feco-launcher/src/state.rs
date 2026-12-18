@@ -62,9 +62,20 @@ pub struct LocalState {
     /// Phiên bản máy chủ cho phép thiết bị này nhận, theo từng app (phát hành dần).
     #[serde(default)]
     pub rollout: BTreeMap<String, String>,
+    /// Bản đang cài đã bị quản trị rút: app → phiên bản đích phải chuyển về (thay đổi
+    /// repo-linked-submission). Xóa khi đã chuyển.
+    #[serde(default)]
+    pub rollback: BTreeMap<String, String>,
+    /// Các lần hạ phiên bản đã báo người dùng (`app@phiên bản`), để mỗi lần chỉ báo một lần.
+    #[serde(default)]
+    pub downgrade_notices: std::collections::BTreeSet<String>,
     /// App riêng tư mà máy chủ cho người dùng đang đăng nhập thấy (`GET /v1/catalog/private`).
     #[serde(default)]
     pub private_apps: std::collections::BTreeSet<String>,
+    /// Mẫu mã app máy chủ đang tạm ẩn (`"hidden_apps"` của `GET /v1/catalog`, thay đổi
+    /// hide-local-ai-and-binhai); giữ lại để khi ngoại tuyến app vẫn ẩn.
+    #[serde(default)]
+    pub hidden_apps: Vec<String>,
     /// Giấy phép cài theo máy của từng app (vnd-prices-and-device-licenses).
     #[serde(default)]
     pub licenses: BTreeMap<String, crate::license::InstallLicense>,
@@ -75,6 +86,10 @@ pub struct LocalState {
     /// máy hiện tại nghĩa là thư mục dữ liệu bị chép từ máy khác.
     #[serde(default)]
     pub machine: Option<String>,
+    /// Phần mềm sắp ra mắt của lần đồng bộ gần nhất (giữ khi ngoại tuyến; thay đổi
+    /// launcher-store-sync).
+    #[serde(default)]
+    pub upcoming: Vec<crate::auth::UpcomingApp>,
 }
 
 impl LocalState {

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Kiểm tra tài liệu có đủ bản tiếng Anh (tasks.md 15.1; spec platform-support "Ngôn ngữ").
 
-Mỗi tài liệu tiếng Việt `docs/<đường dẫn>.md` (trừ biên bản trong `drills/` và `reports/`) phải có
+Mỗi tài liệu tiếng Việt `docs/<đường dẫn>.md` (trừ biên bản trong `drills/`, `reports/` và mẫu thiết
+kế trong `design/`) phải có
 bản tiếng Anh `docs/en/<đường dẫn>.md`; `README.md` phải có `README.en.md`. Hai bản phải cùng số
 tiêu đề (dòng `#` ngoài khối mã) và cùng số khối mã, để phát hiện bản dịch bị thiếu phần.
 
@@ -11,7 +12,7 @@ import pathlib
 import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
-SKIP_DIRS = {"en", "drills", "reports"}
+SKIP_DIRS = {"en", "design", "drills", "reports"}
 
 
 def outline(path):

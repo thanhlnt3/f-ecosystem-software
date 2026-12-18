@@ -3,6 +3,10 @@
 //! Cần gói thật (vài GB) nên bỏ qua mặc định:
 //!
 //!   FECO_LOCAL_AI_PKG=E:/F-Eco/VietAI/dist/0.1.0 cargo test -p feco-launcher --test local_ai_real -- --ignored --nocapture
+//!
+//! Thêm gói mô hình và chọn mô hình đó (thay đổi local-ai-model-choice):
+//!
+//!   FECO_LOCAL_AI_MODEL_PKG=E:/F-Eco/VietAI/dist/models/qwen3.5-4b/0.1.0 FECO_LOCAL_AI_MODEL=qwen3.5-4b
 
 use feco_launcher::events::EventLog;
 use feco_launcher::local_ai::{detect_hardware, LocalAi, Status};
@@ -23,7 +27,21 @@ async fn real_runtime_answers_through_the_proxy() {
         EventLog::new(tmp.path().join("events.jsonl")),
     );
     let addr = ai.serve().await.unwrap();
-    ai.set_bundle(Some(pkg));
+    let extra: Vec<PathBuf> = std::env::var("FECO_LOCAL_AI_MODEL_PKG")
+        .ok()
+        .map(PathBuf::from)
+        .into_iter()
+        .collect();
+    ai.set_bundles(Some(pkg), extra);
+    let preferred = std::env::var("FECO_LOCAL_AI_MODEL").ok();
+    ai.set_preferred(preferred.clone());
+    println!(
+        "mô hình đã cài: {:?}",
+        ai.models()
+            .iter()
+            .map(|m| (&m.id, m.fits))
+            .collect::<Vec<_>>()
+    );
     let Status::Ready { model } = ai.status() else {
         panic!("gói không dùng được trên máy này: {:?}", ai.status());
     };
@@ -31,6 +49,18 @@ async fn real_runtime_answers_through_the_proxy() {
     let key = ai.register("ai-demo").unwrap();
     let http = reqwest::Client::new();
     let base = format!("http://{addr}/v1");
+    if let Some(id) = &preferred {
+        let models: serde_json::Value = http
+            .get(format!("{base}/models"))
+            .bearer_auth(&key)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(models["data"][0]["id"], id.as_str(), "{models}");
+    }
 
     // Khóa sai không chạm tới runtime.
     let res = http

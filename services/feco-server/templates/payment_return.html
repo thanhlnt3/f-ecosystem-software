@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ i18n.t("pay.title") }}{% endblock %}
 {% block content %}
+<div class="res__ico" data-status="{{ status }}" aria-hidden="true">{% if status == "succeeded" %}✓{% else if status == "pending" %}…{% else %}!{% endif %}</div>
 <h1>{{ i18n.t("pay.title") }}</h1>
 <p>{{ i18n.t("pay.status") }}: <strong id="tx-status" data-status="{{ status }}">{{ label }}</strong></p>
 {% if status == "pending" %}<p class="muted">{{ i18n.t("pay.pending_note") }}</p>{% endif %}

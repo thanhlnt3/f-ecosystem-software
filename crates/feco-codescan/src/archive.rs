@@ -108,7 +108,7 @@ pub fn extract_limited(
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum FetchError {
-    /// Lỗi mạng (không kết nối được, hết giờ, máy chủ 5xx): thử lại sau.
+    /// Lỗi mạng (không kết nối được, hết giờ, máy chủ trả 5xx hoặc 429): thử lại sau.
     #[error("lỗi mạng khi tải mã nguồn: {0}")]
     Network(String),
     /// Máy chủ trả mã 4xx (repo riêng tư, commit không tồn tại).
@@ -118,6 +118,9 @@ pub enum FetchError {
     TooLarge(u64),
     #[error("{0}")]
     Io(String),
+    /// Địa chỉ bị chặn (ví dụ trỏ vào mạng nội bộ).
+    #[error("địa chỉ bị chặn: {0}")]
+    Blocked(String),
 }
 
 /// Tên chủ repo hoặc repo GitHub hợp lệ.

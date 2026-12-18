@@ -1,4 +1,4 @@
-//! Dữ liệu danh mục V-Store (spec app-catalog).
+//! Dữ liệu danh mục Store (spec app-catalog).
 //!
 //! - Chỉ hiện app ở trạng thái `listed` có ít nhất một phiên bản `released` (đã qua kiểm duyệt).
 //! - Tìm theo tên, mô tả, nhà phát triển, không phân biệt dấu tiếng Việt và hoa thường
@@ -156,7 +156,8 @@ pub struct Report {
 }
 
 /// App mới hoặc cập nhật thông tin app (cổng nhà phát triển và kiểm duyệt sẽ gọi ở nhóm 8, 9).
-#[derive(Debug, Clone, Default, Deserialize)]
+/// `Serialize` để nằm trong yêu cầu ký TUF có ra mắt (thay đổi launch-upcoming-app).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, serde::Serialize)]
 #[serde(default)]
 pub struct AppInput {
     pub id: String,
@@ -433,6 +434,13 @@ pub async fn icon(db: &Db, id: &str) -> sqlx::Result<Option<Vec<u8>>> {
 
 /// Thêm hoặc cập nhật app (trạng thái giữ nguyên nếu đã có).
 pub async fn upsert_app(db: &Db, cache: &Cache, a: &AppInput) -> sqlx::Result<()> {
+    write_app(db, a).await?;
+    cache.clear();
+    Ok(())
+}
+
+/// Câu ghi của [`upsert_app`], chạy được trên pool hay trong một giao dịch.
+async fn write_app<'e>(ex: impl sqlx::PgExecutor<'e>, a: &AppInput) -> sqlx::Result<()> {
     let search_text = normalize(&format!(
         "{} {} {} {}",
         a.name, a.summary, a.description, a.developer
@@ -473,16 +481,144 @@ pub async fn upsert_app(db: &Db, cache: &Cache, a: &AppInput) -> sqlx::Result<()
             .map(str::trim)
             .filter(|u| feco_tuf::repo::valid_web_url(u)),
     )
-    .execute(db)
+    .execute(ex)
     .await?;
-    cache.clear();
     Ok(())
+}
+
+/// Đọc `app.json` của `veco-catalog add-app` và `tuf-enqueue publish --launch`: `icon_file`
+/// (logo PNG, tương đối với `app.json`) đổi thành base64; `web_url` phải hợp lệ.
+pub fn read_app_json(path: &std::path::Path) -> Result<AppInput, String> {
+    let json = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut value: serde_json::Value =
+        serde_json::from_str(&json).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
+    if let Some(file) = value["icon_file"].as_str().map(str::to_owned) {
+        let file = path
+            .parent()
+            .unwrap_or(std::path::Path::new("."))
+            .join(file);
+        let bytes = std::fs::read(&file)
+            .map_err(|e| format!("không đọc được logo {}: {e}", file.display()))?;
+        value["icon"] = feco_tuf::repo::icon_from_png(&bytes)
+            .map_err(|e| e.to_string())?
+            .into();
+    }
+    let input: AppInput =
+        serde_json::from_value(value).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
+    if let Some(url) = &input.web_url {
+        if !feco_tuf::repo::valid_web_url(url) {
+            return Err(format!(
+                "web_url không hợp lệ: {url} (cần https://, hoặc http://localhost, http://127.0.0.1)"
+            ));
+        }
+    }
+    Ok(input)
+}
+
+/// Điều kiện ra mắt kiểm lúc xếp yêu cầu ký (`tuf-enqueue publish --launch`, thay đổi
+/// launch-upcoming-app, design D2): mã trong `app.json` trùng `--app`, có `client_id` và
+/// `license`, app có trong danh mục và chưa bị gỡ. Lỗi là câu báo cho người chạy lệnh.
+pub async fn check_launch(db: &Db, app: &str, a: &AppInput) -> Result<(), String> {
+    if a.id != app {
+        return Err(format!("mã trong app.json ({}) khác --app ({app})", a.id));
+    }
+    for (field, value) in [("client_id", &a.client_id), ("license", &a.license)] {
+        if value.trim().is_empty() {
+            return Err(format!("app.json thiếu {field}: chưa ra mắt được {app}"));
+        }
+    }
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM catalog_apps WHERE id = $1")
+            .bind(app)
+            .fetch_optional(db)
+            .await
+            .map_err(|e| e.to_string())?;
+    match status.as_deref() {
+        None => Err(format!(
+            "app {app} không có trong danh mục (nạp bằng add-upcoming hoặc add-app trước)"
+        )),
+        Some("removed") => Err(format!("app {app} đã bị gỡ khỏi danh mục")),
+        Some(_) => Ok(()),
+    }
+}
+
+/// Kết quả của [`launch_in`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaunchOutcome {
+    /// Phần mềm sắp ra mắt đã chuyển sang đã phát hành.
+    Launched,
+    /// App đã phát hành: chỉ ghi thông tin và phiên bản.
+    Updated,
+    /// App đã gỡ hoặc không có: không đổi gì.
+    Skipped,
+}
+
+/// Ra mắt cùng lần ký TUF (thay đổi launch-upcoming-app, design D3), trong giao dịch đánh dấu yêu
+/// cầu ký xong. Khóa dòng app; `upcoming` thì ghi thông tin, chuyển sang `listed` và ghi phiên bản;
+/// `listed` thì ghi thông tin và phiên bản; `removed` hay không có thì bỏ qua. Người gọi xóa bộ
+/// nhớ đệm sau khi commit.
+///
+/// `screenshots` rỗng mà app có ảnh đã nạp lúc sắp ra mắt thì dùng các ảnh đó
+/// (`/upcoming/{id}/shots/{n}`, design D4): route đó phải phục vụ cả app đã `listed`.
+pub async fn launch_in(
+    conn: &mut sqlx::PgConnection,
+    a: &AppInput,
+    v: &VersionInput,
+) -> sqlx::Result<LaunchOutcome> {
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM catalog_apps WHERE id = $1 FOR UPDATE")
+            .bind(&a.id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let outcome = match status.as_deref() {
+        Some("upcoming") => LaunchOutcome::Launched,
+        Some("listed") => LaunchOutcome::Updated,
+        _ => return Ok(LaunchOutcome::Skipped),
+    };
+    let mut a = a.clone();
+    if a.screenshots.is_empty() {
+        let positions: Vec<i16> = sqlx::query_scalar(
+            "SELECT position FROM catalog_upcoming_shots WHERE app_id = $1 ORDER BY position",
+        )
+        .bind(&a.id)
+        .fetch_all(&mut *conn)
+        .await?;
+        a.screenshots = positions
+            .iter()
+            .map(|n| format!("/upcoming/{}/shots/{n}", a.id))
+            .collect();
+    }
+    write_app(&mut *conn, &a).await?;
+    if outcome == LaunchOutcome::Launched {
+        sqlx::query(
+            "UPDATE catalog_apps SET status = 'listed', updated_at = now()
+             WHERE id = $1 AND status = 'upcoming'",
+        )
+        .bind(&a.id)
+        .execute(&mut *conn)
+        .await?;
+    }
+    release_version_in(conn, &a.id, v).await?;
+    Ok(outcome)
 }
 
 /// Ghi một phiên bản đã qua kiểm duyệt.
 pub async fn release_version(
     db: &Db,
     cache: &Cache,
+    app: &str,
+    v: &VersionInput,
+) -> sqlx::Result<()> {
+    let mut conn = db.acquire().await?;
+    release_version_in(&mut conn, app, v).await?;
+    cache.clear();
+    Ok(())
+}
+
+/// Như [`release_version`] nhưng trong một giao dịch có sẵn (hàng đợi ký, thay đổi
+/// blob-storage-for-distribution); người gọi xóa bộ nhớ đệm sau khi commit.
+pub async fn release_version_in(
+    conn: &mut sqlx::PgConnection,
     app: &str,
     v: &VersionInput,
 ) -> sqlx::Result<()> {
@@ -498,9 +634,8 @@ pub async fn release_version(
     .bind(v.size_bytes as i64)
     .bind(&v.tuf_target)
     .bind(&v.changelog)
-    .execute(db)
+    .execute(&mut *conn)
     .await?;
-    cache.clear();
     Ok(())
 }
 
@@ -583,7 +718,7 @@ pub async fn record_install(
 ) -> sqlx::Result<bool> {
     let n = sqlx::query(
         "INSERT INTO catalog_installs (subject, app_id, version)
-         SELECT $1, id, $3 FROM catalog_apps WHERE id = $2
+         SELECT $1, id, $3 FROM catalog_apps WHERE id = $2 AND status <> 'upcoming'
          ON CONFLICT (subject, app_id) DO UPDATE SET version = COALESCE($3, catalog_installs.version)",
     )
     .bind(subject)

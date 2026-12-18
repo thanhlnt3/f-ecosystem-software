@@ -15,3 +15,16 @@ path = "app/apps/web/package-lock.json"
 contains = "GHSA-ghv9-86vm-4v8m"
 reason = "cross-spawn 7.0.6 đến qua cross-env mà @react-three/drei khai báo; là mô-đun Node chạy tiến trình, không có trong bản dựng tĩnh cho trình duyệt. Lỗi chỉ xảy ra trên Windows khi gọi tệp .bat/.cmd; bản dựng chạy trên Linux (job CI binhai-office). Chờ tác giả nâng lên 7.1.0 (QUESTIONS.md 142)."
 
+# Quét 17/12/2026: hai lỗ hổng HIGH cùng thư viện. Chủ dự án yêu cầu sửa ngày 17/12/2026; cùng lý do với
+# mục CRITICAL ở trên.
+[[allow]]
+rule = "vulnerability.osv"
+path = "app/apps/web/package-lock.json"
+contains = "GHSA-m6qr-m48x-3xhh"
+reason = "cross-spawn 7.0.6 đến qua cross-env mà @react-three/drei khai báo; là mô-đun Node chạy tiến trình, được cài với --ignore-scripts khi dựng và không có trong bản dựng tĩnh cho trình duyệt (17/12/2026: 28 tệp của bản dựng không có cross-spawn, cross-env hay child_process). Lỗi chỉ xảy ra trên Windows khi chương trình gọi cross-spawn với đối số không tin cậy. Tác giả chưa có commit mới sau 86a1fa3; chờ nâng lên 7.1.0 (QUESTIONS.md 142)."
+
+[[allow]]
+rule = "vulnerability.osv"
+path = "app/apps/web/package-lock.json"
+contains = "GHSA-w3gc-668g-rf8f"
+reason = "cross-spawn 7.0.6 đến qua cross-env mà @react-three/drei khai báo; là mô-đun Node chạy tiến trình, được cài với --ignore-scripts khi dựng và không có trong bản dựng tĩnh cho trình duyệt (17/12/2026: 28 tệp của bản dựng không có cross-spawn, cross-env hay child_process). Lỗi chỉ xảy ra trên Windows khi chương trình gọi cross-spawn với đối số không tin cậy. Tác giả chưa có commit mới sau 86a1fa3; chờ nâng lên 7.1.0 (QUESTIONS.md 142)."

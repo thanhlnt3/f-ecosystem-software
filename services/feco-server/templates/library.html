@@ -1,30 +1,69 @@
 {% extends "base.html" %}
-{% block main_class %}wide{% endblock %}
 {% block title %}{{ i18n.t("lib.title") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("lib.title") }}</h1>
-<p class="muted">{{ i18n.t("lib.intro") }}</p>
-{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-{% if updates > 0 %}<div class="msg info" id="updates-banner">{{ i18n.t("lib.updates") }}: {{ updates }}. {{ i18n.t("lib.open_launcher") }}</div>{% endif %}
-{% if rows.is_empty() %}<p class="muted" id="library-empty">{{ i18n.t("lib.none") }} <a href="/store">{{ i18n.t("nav.store") }}</a></p>{% endif %}
-<div class="grid" id="library">
-{% for r in rows %}
-  <div class="app library-app" data-app="{{ r.id }}" data-update="{{ r.update }}">
-    <a class="app-head" href="/store/{{ r.id }}" style="color:inherit;text-decoration:none">{% if r.has_icon %}<img class="app-logo" src="/store/{{ r.id }}/icon.png" alt="" width="48" height="48" loading="lazy">{% else %}<span class="app-logo mono" style="background:var(--accent)" aria-hidden="true">{{ r.monogram }}</span>{% endif %}
-    <h3>{{ r.name }}</h3></a>
-    <div class="muted">{% if !r.installed.is_empty() %}{{ i18n.t("lib.installed") }} {{ r.installed }}{% else %}{{ i18n.t("lib.not_installed") }}{% endif %}{% if !r.latest.is_empty() %} · {{ i18n.t("lib.latest") }} {{ r.latest }}{% endif %}</div>
-    <div>{% if r.update %}<span class="badge warn update-badge">{{ i18n.t("lib.update") }}</span>{% endif %}{% if r.purchased %}<span class="badge ok">{{ i18n.t("lib.purchased") }}</span>{% endif %}{% if !r.web_url.is_empty() %}<span class="badge">{{ i18n.t("store.web_app") }}</span>{% endif %}</div>
-    {% if !r.web_url.is_empty() %}<p style="margin:8px 0 0"><a class="button open-web" href="{{ r.web_url }}" rel="noopener" target="_blank">{{ i18n.t("lib.open") }}</a></p>{% endif %}
+{% block page %}
+<main class="page">
+  <header class="acct-head">
+    <div>
+      <h1>{{ i18n.t("lib.title") }}</h1>
+      <p>{{ i18n.t("lib.intro") }}</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn" href="/store"><svg width="18" height="18" aria-hidden="true"><use href="#h-apps"/></svg>{{ i18n.t("lib.browse") }}</a>
+      <!--fcoin--><a class="btn secondary" href="/wallet">{{ i18n.t("wallet.title") }}</a><!--/fcoin-->
+    </div>
+  </header>
+  {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+  {% if updates > 0 %}<div class="msg info" id="updates-banner">{{ i18n.t("lib.updates") }}: {{ updates }}. {{ i18n.t("lib.open_launcher") }}</div>{% endif %}
+
+  {% if rows.is_empty() %}
+  <div class="acct-empty acct-empty--lg" id="library-empty">
+    <span class="acct-ico" aria-hidden="true"><svg><use href="#h-apps"/></svg></span>
+    <h2>{{ i18n.t("lib.none") }}</h2>
+    <p>{{ i18n.t("lib.empty_hint") }}</p>
+    <a class="btn" href="/store">{{ i18n.t("lib.browse") }}</a>
   </div>
-{% endfor %}
-</div>
-<h2 id="devices-title">{{ i18n.t("lib.devices") }}</h2>
-<p class="muted">{{ i18n.t("lib.devices_intro") }}</p>
-{% if devices.is_empty() %}<p class="muted" id="devices-empty">{{ i18n.t("lib.devices_none") }}</p>{% else %}
-<table id="devices">
-{% for d in devices %}<tr class="device" data-device="{{ d.device }}"><td><strong>{{ d.name }}</strong><br><span class="muted">{{ d.apps }} {{ i18n.t("lib.devices_apps") }} · {{ i18n.t("lib.devices_seen") }} {{ d.seen }}</span></td>
-<td class="row-actions"><form method="post" action="/library/devices/{{ d.device }}/revoke"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><button type="submit" class="danger">{{ i18n.t("lib.devices_revoke") }}</button></form></td></tr>{% endfor %}
-</table>
-{% endif %}
-<div class="links"><a href="/store">{{ i18n.t("nav.store") }}</a><!--fcoin--><a href="/wallet">{{ i18n.t("wallet.title") }}</a><!--/fcoin--></div>
+  {% else %}
+  <div class="grid" id="library">
+  {% for r in rows %}
+    <div class="app library-app" data-app="{{ r.id }}" data-update="{{ r.update }}">
+      <a class="app-head" href="/store/{{ r.id }}" style="color:inherit;text-decoration:none">{% if r.has_icon %}<img class="app-logo" src="/store/{{ r.id }}/icon.png" alt="" width="48" height="48" loading="lazy">{% else %}<span class="app-logo mono" style="background:var(--accent)" aria-hidden="true">{{ r.monogram }}</span>{% endif %}
+      <h3>{{ r.name }}</h3></a>
+      <div class="muted">{% if !r.installed.is_empty() %}{{ i18n.t("lib.installed") }} {{ r.installed }}{% else %}{{ i18n.t("lib.not_installed") }}{% endif %}{% if !r.latest.is_empty() %} · {{ i18n.t("lib.latest") }} {{ r.latest }}{% endif %}</div>
+      <div>{% if r.update %}<span class="badge warn update-badge">{{ i18n.t("lib.update") }}</span>{% endif %}{% if r.purchased %}<span class="badge ok">{{ i18n.t("lib.purchased") }}</span>{% endif %}{% if !r.web_url.is_empty() %}<span class="badge">{{ i18n.t("store.web_app") }}</span>{% endif %}</div>
+      {% if !r.web_url.is_empty() %}<p style="margin:8px 0 0"><a class="button open-web" href="{{ r.web_url }}" rel="noopener" target="_blank">{{ i18n.t("lib.open") }}</a></p>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="acct-sec" aria-labelledby="devices-title">
+    <div class="acct-sec__head">
+      <span class="acct-ico" aria-hidden="true"><svg><use href="#h-device"/></svg></span>
+      <div>
+        <h2 id="devices-title">{{ i18n.t("lib.devices") }}</h2>
+        <p>{{ i18n.t("lib.devices_intro") }}</p>
+      </div>
+    </div>
+    {% if devices.is_empty() %}
+    <div class="acct-empty" id="devices-empty">
+      <span class="acct-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 19h16"/></svg></span>
+      <p>{{ i18n.t("lib.devices_none") }}</p>
+    </div>
+    {% else %}
+    <table id="devices" class="acct-list" role="list">
+    {% for d in devices %}<tr class="device" role="listitem" data-device="{{ d.device }}">
+      <td><span class="acct-ico" aria-hidden="true"><svg><use href="#h-device"/></svg></span></td>
+      <td>
+        <p class="acct-item__title">{{ d.name }}</p>
+        <ul class="acct-meta">
+          <li><svg aria-hidden="true"><use href="#h-apps"/></svg><span><b>{{ d.apps }}</b> {{ i18n.t("lib.devices_apps") }}</span></li>
+          <li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{{ i18n.t("lib.devices_seen") }} <b>{{ d.seen }}</b></span></li>
+        </ul>
+      </td>
+      <td class="row-actions"><form method="post" action="/library/devices/{{ d.device }}/revoke"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><button type="submit" class="danger-outline">{{ i18n.t("lib.devices_revoke") }}</button></form></td>
+    </tr>{% endfor %}
+    </table>
+    {% endif %}
+  </section>
+</main>
 {% endblock %}

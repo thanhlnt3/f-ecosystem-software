@@ -245,6 +245,8 @@ fn e2e_ready() -> bool {
                     ("FECO_MOMO_SECRET_KEY", MOMO_SECRET.to_owned()),
                     ("FECO_MOMO_ENDPOINT", momo_endpoint),
                     ("FECO_FCOIN", "true".to_owned()),
+                    ("FECO_LOCAL_AI", "true".to_owned()),
+                    ("FECO_HIDDEN_APPS", "none".to_owned()),
                 ]
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v))
@@ -252,7 +254,7 @@ fn e2e_ready() -> bool {
                 // CSDL riêng cho máy chủ kiểm thử, để nhiều nhánh có migration khác nhau không dùng
                 // chung một lược đồ; tạo CSDL nếu chưa có. Không đặt FECO_E2E_DATABASE_URL thì dùng
                 // CSDL `feco_e2e` cạnh CSDL dev: test không bao giờ ghi vào dữ liệu dev (trước
-                // đây ghi vào `feco` và để lại hàng trăm app thử trên V-Store dev).
+                // đây ghi vào `feco` và để lại hàng trăm app thử trên Store dev).
                 let url = std::env::var("FECO_E2E_DATABASE_URL").unwrap_or_else(|_| {
                     let base = std::env::var("FECO_DATABASE_URL").unwrap_or_else(|_| {
                         "postgres://feco:feco-dev-only@127.0.0.1:5432/feco".to_owned()
@@ -285,6 +287,18 @@ fn e2e_ready() -> bool {
         rx.recv().unwrap();
     });
     true
+}
+
+/// Chạy hàng đợi ký kho phân phối tới khi hết yêu cầu đến hạn (máy chủ kiểm thử không chạy bộ xử
+/// lý nền; thay đổi blob-storage-for-distribution).
+async fn sign_queue(st: &AppState) {
+    for _ in 0..10 {
+        let round = feco_server::tuf_queue::process(st).await.unwrap();
+        assert_eq!((round.failed, round.retried), (0, 0), "{round:?}");
+        if round.done == 0 && !round.busy {
+            return;
+        }
+    }
 }
 
 /// AppState riêng cho runtime của từng test (pool kết nối CSDL gắn với runtime tạo ra nó).
@@ -532,9 +546,9 @@ async fn registration_verification_login_and_throttling() {
     assert_eq!(message(&duplicate), message(&registered));
     wait_mail(&email, "Có người thử đăng ký").await;
 
-    // --- Đăng nhập khi chưa xác minh: được, nhưng trang chủ báo chưa xác minh.
+    // --- Đăng nhập khi chưa xác minh: được, nhưng trang tài khoản báo chưa xác minh.
     let form = parse_form(&get(&lan, "/login").await);
-    let home = submit(
+    submit(
         &lan,
         &form,
         &[
@@ -544,6 +558,8 @@ async fn registration_verification_login_and_throttling() {
         ],
     )
     .await;
+    // Trang chủ là trang chào; hồ sơ và trạng thái xác minh ở /account.
+    let home = get(&lan, "/account").await;
     assert!(
         home.contains(&email) && home.contains("Email chưa xác minh"),
         "{home}"
@@ -561,8 +577,10 @@ async fn registration_verification_login_and_throttling() {
         verified.contains("Bạn đã xác minh email thành công"),
         "{verified}"
     );
-    let home = get(&lan, "/").await;
-    assert!(home.contains("Email đã xác minh"), "{home}");
+    let home = get(&lan, "/account").await;
+    // Hồ sơ chỉ hiện nhãn "Đã xác minh" cạnh email, không thêm thông báo riêng.
+    assert_eq!(text_of(&home, "#verified-badge"), "Đã xác minh", "{home}");
+    assert!(!home.contains(r#"id="verify-status""#), "{home}");
 
     // --- Scenario "Sai nhiều lần" (từ một trình duyệt khác).
     let bot = browser();
@@ -620,6 +638,8 @@ async fn registration_verification_login_and_throttling() {
         ],
     )
     .await;
+    assert!(!home.contains("không phải robot"), "{home}");
+    let home = get(&bot, "/account").await;
     assert!(home.contains("Xin chào") && home.contains(&email), "{home}");
 }
 
@@ -684,11 +704,13 @@ async fn device_list_and_remote_logout() {
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất thiết bị."), "{page}");
     assert!(
-        get(&office, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&office, "/")
+            .await
+            .contains(r#"data-feco-auth="guest""#),
         "máy văn phòng phải bị đăng xuất"
     );
     assert!(
-        get(&laptop, "/").await.contains(&email),
+        get(&laptop, "/account").await.contains(&email),
         "laptop vẫn đăng nhập"
     );
 
@@ -699,7 +721,7 @@ async fn device_list_and_remote_logout() {
     let form = parse_form_where(&page, "form[action=\"/sessions/revoke-others\"]");
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất mọi thiết bị khác."), "{page}");
-    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
+    assert!(get(&phone, "/").await.contains(r#"data-feco-auth="guest""#));
 
     // Biểu mẫu thiếu token CSRF bị từ chối.
     let page = submit(
@@ -790,6 +812,8 @@ async fn totp_recovery_codes_and_second_factor_login() {
         &[("totp_code", &totp_now(&secret)), ("method", "totp")],
     )
     .await;
+    assert!(!home.contains("Xác thực hai lớp"), "{home}");
+    let home = get(&other, "/account").await;
     assert!(home.contains(&email) && home.contains("Xin chào"), "{home}");
 
     // Trình duyệt khác: dùng mã khôi phục thay cho TOTP.
@@ -855,7 +879,7 @@ async fn account_deletion_cancel_and_purge() {
     let page = request_deletion(&c).await;
     assert!(page.contains("đang chờ xóa"), "{page}");
     assert!(
-        get(&c, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&c, "/").await.contains(r#"data-feco-auth="guest""#),
         "mọi phiên phải bị đăng xuất"
     );
     assert!(deletion_mark(&email).await.is_some());
@@ -925,7 +949,9 @@ async fn password_recovery_signs_out_other_sessions() {
 
     // Thiết bị khác bị đăng xuất; mật khẩu cũ hết hiệu lực, mật khẩu mới dùng được.
     assert!(
-        get(&laptop, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&laptop, "/")
+            .await
+            .contains(r#"data-feco-auth="guest""#),
         "laptop phải bị đăng xuất"
     );
     assert!(login(&browser(), &email, &password)
@@ -1714,8 +1740,10 @@ async fn new_device_alert_and_not_me() {
     let form = parse_form_where(&page, "form[action^=\"/security/not-me/\"]");
     let done = submit(&owner, &form, &[]).await;
     assert!(done.contains("Đã đăng xuất mọi thiết bị"), "{done}");
-    assert!(get(&laptop, "/").await.contains("Chào mừng tới V-Eco"));
-    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
+    assert!(get(&laptop, "/")
+        .await
+        .contains(r#"data-feco-auth="guest""#));
+    assert!(get(&phone, "/").await.contains(r#"data-feco-auth="guest""#));
     // Liên kết chỉ dùng được một lần.
     assert!(get(&owner, &link).await.contains("Liên kết không hợp lệ"));
 }
@@ -1960,7 +1988,7 @@ async fn launcher_login_and_single_use_launch_codes() {
     );
 }
 
-// ---------- Nhóm 7: danh mục V-Store (spec app-catalog) ----------
+// ---------- Nhóm 7: danh mục Store (spec app-catalog) ----------
 
 async fn register_in(user: &reqwest::Client, email: &str, password: &str, name: &str) {
     let form = parse_form(&get(user, "/registration").await);
@@ -2017,6 +2045,191 @@ fn version(v: &str, platform: &str) -> feco_server::catalog::VersionInput {
         tuf_target: format!("app-{v}-{platform}.zip"),
         changelog: format!("Thay đổi của bản {v}"),
     }
+}
+
+/// Thay đổi hide-local-ai-and-binhai, "Tạm ẩn app khỏi Cửa hàng": máy chủ với
+/// `FECO_HIDDEN_APPS` và `FECO_LOCAL_AI=false` bỏ app bị ẩn (và gói Local AI) khỏi V-Store, tìm
+/// kiếm, Thư viện, `/v1/catalog`, `/v1/library`; trang và API chi tiết trả 404; app khác vẫn hiện.
+#[tokio::test]
+async fn hidden_apps_end_to_end() {
+    use feco_server::catalog;
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let state = local_state();
+    let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
+    let hidden_app = format!("an-app-{tag}");
+    let local_ai_model = format!("veco-local-ai-e2e-{tag}");
+    let shown_app = format!("hien-app-{tag}");
+    for (id, name) in [
+        (&hidden_app, format!("Văn Phòng Ẩn {tag}")),
+        (&local_ai_model, format!("Mô Hình Ẩn {tag}")),
+        (&shown_app, format!("Sổ Hiện {tag}")),
+    ] {
+        catalog::upsert_app(
+            &state.db,
+            &state.catalog,
+            &catalog_app(id, &format!("client-{id}"), &name),
+        )
+        .await
+        .unwrap();
+        catalog::release_version(
+            &state.db,
+            &state.catalog,
+            id,
+            &version("1.0.0", "windows-x64"),
+        )
+        .await
+        .unwrap();
+    }
+    let mut hidden = local_state();
+    hidden.local_ai_enabled = false;
+    hidden.hidden_apps = vec![format!("an-app-{tag}*")];
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hidden_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(std::sync::Arc::new(hidden))
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap();
+    });
+    let at = |p: &str| format!("{hidden_base}{p}");
+    let anon = reqwest::Client::new();
+
+    // V-Store và tìm kiếm.
+    let store = get(&anon, &at(&format!("/store?q={tag}"))).await;
+    assert!(store.contains(&shown_app), "{store}");
+    assert!(
+        !store.contains(&hidden_app) && !store.contains(&local_ai_model),
+        "{store}"
+    );
+    for path in [
+        format!("/store/{hidden_app}"),
+        format!("/store/{hidden_app}/icon.png"),
+        format!("/store/{local_ai_model}"),
+    ] {
+        assert_eq!(
+            anon.get(at(&path)).send().await.unwrap().status(),
+            404,
+            "{path}"
+        );
+    }
+    assert_eq!(
+        anon.get(at(&format!("/store/{shown_app}")))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    // Trang chủ: "Ứng dụng nổi bật" và "Sắp ra mắt" không có app bị ẩn (kể cả gói Local AI).
+    let home = get(&anon, &at("/")).await;
+    let featured = home
+        .split("id=\"featured\"")
+        .nth(1)
+        .map(|s| s.split("</section>").next().unwrap_or(""))
+        .unwrap_or("");
+    for href in featured.split("href=\"/store/").skip(1) {
+        let id = href.split(['"', '/', '?']).next().unwrap();
+        assert!(
+            !id.starts_with(&format!("an-app-{tag}")) && !id.starts_with("veco-local-ai"),
+            "app ẩn trong Ứng dụng nổi bật: {id}"
+        );
+    }
+    assert!(
+        !home.contains(&format!("/store/{hidden_app}"))
+            && !home.contains(&format!("/store/{local_ai_model}")),
+        "{home}"
+    );
+    // API danh mục.
+    let list: Value = anon
+        .get(at(&format!("/v1/catalog?q={tag}")))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ids: Vec<&str> = list["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["id"].as_str())
+        .collect();
+    assert_eq!(ids, [shown_app.as_str()], "{list}");
+    assert_eq!(list["local_ai"], false);
+    assert_eq!(
+        list["hidden_apps"],
+        serde_json::json!([format!("an-app-{tag}*"), "veco-local-ai", "veco-local-ai-*"])
+    );
+    let res = anon
+        .get(at(&format!("/v1/catalog/{hidden_app}")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "app_hidden");
+    assert_eq!(
+        anon.get(at(&format!("/v1/catalog/{shown_app}")))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    // Thư viện: app đã cài bị ẩn không hiện.
+    let (email, password) = unique("an-app");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Lê Ẩn App").await;
+    let subject = subject_of(&email).await;
+    for id in [&hidden_app, &shown_app] {
+        catalog::record_install(&state.db, subject, id, Some("1.0.0"))
+            .await
+            .unwrap();
+    }
+    let library = get(&user, &at("/library")).await;
+    assert!(library.contains(&shown_app), "{library}");
+    assert!(!library.contains(&hidden_app), "{library}");
+    let launcher = LAUNCHER.get().unwrap().clone();
+    let a = authorize(&user, &launcher, "openid offline_access profile").await;
+    let token = exchange(&launcher, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let lib: Value = anon
+        .get(at("/v1/library"))
+        .bearer_auth(&token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ids: Vec<&str> = lib["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["id"].as_str())
+        .collect();
+    assert!(ids.contains(&shown_app.as_str()), "{lib}");
+    assert!(!ids.contains(&hidden_app.as_str()), "{lib}");
+
+    // Máy chủ chính (không ẩn gì): cả ba app hiện.
+    let main: Value = anon
+        .get(format!("{BASE}/v1/catalog?q={tag}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(main["apps"].as_array().unwrap().len(), 3, "{main}");
+    assert_eq!(main["local_ai"], true);
+    assert_eq!(main["hidden_apps"], serde_json::json!([]));
 }
 
 /// Spec app-catalog: chỉ hiện app đã duyệt, tìm không dấu và lọc, trang chi tiết có scope trước
@@ -2125,6 +2338,32 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
         catalog_ids(&format!("q={stamp}&os=macos")).await,
         vec![paid.clone()]
     );
+    // linux-app-packages, scenario "Lọc app Linux": chỉ VietBuilder có gói linux-x64.
+    catalog::release_version(
+        &st.db,
+        &st.catalog,
+        &builder,
+        &version("0.2.0", "linux-x64"),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        catalog_ids(&format!("q={stamp}&os=linux")).await,
+        vec![builder.clone()]
+    );
+    let list = reqwest::get(format!("{BASE}/store?q={stamp}&os=linux"))
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(
+        list.contains(r#"<option value="linux" selected>Linux</option>"#),
+        "{list}"
+    );
+    assert!(get(&user, &format!("/store/{builder}"))
+        .await
+        .contains("Linux (x64)"));
     assert_eq!(
         catalog_ids(&format!("q={stamp}&verified=1")).await,
         vec![paid.clone()]
@@ -2140,12 +2379,21 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
 
     // --- Trang chi tiết: scope và mục đích trước nút cài; license; chính sách; lịch sử.
     let page = get(&user, &format!("/store/{notebook}")).await;
-    let scope_line = "Tên hiển thị và ảnh đại diện (bắt buộc): Hiển thị trên bản nhạc bạn chia sẻ";
+    // Mỗi dòng: tên dữ liệu, nhãn bắt buộc bằng chữ, rồi mục đích.
+    let scope_line = concat!(
+        r#"<span class="scope-row__name">Tên hiển thị và ảnh đại diện</span>"#,
+        r#"<span class="scope-tag scope-tag--req">bắt buộc</span>"#
+    );
     let scope_at = page
         .find(scope_line)
         .unwrap_or_else(|| panic!("thiếu scope:\n{page}"));
+    assert!(page[scope_at..].contains("Hiển thị trên bản nhạc bạn chia sẻ"));
     assert!(scope_at < page.find("Cài bằng VietLauncher").expect("nút cài"));
-    assert!(page.contains("Địa chỉ email (không bắt buộc): Gửi bản tin"));
+    assert!(page.contains(concat!(
+        r#"<span class="scope-row__name">Địa chỉ email</span>"#,
+        r#"<span class="scope-tag">không bắt buộc</span>"#
+    )));
+    assert!(page.contains("Gửi bản tin"));
     assert!(page.contains("https://app.example/privacy") && page.contains("MIT"));
     assert!(page.contains("1.2.0") && page.contains("Thay đổi của bản 1.1.0"));
     assert!(page.contains("quyền như mọi ứng dụng khác"));
@@ -2501,6 +2749,14 @@ async fn rollout_version(app_id: &str, device: &str) -> String {
     body["version"].as_str().unwrap_or_default().to_owned()
 }
 
+/// Người duyệt V-Eco phát hành phiên bản đã duyệt tới mọi người dùng (thay đổi
+/// repo-linked-submission: nhà phát triển không còn tự phát hành).
+async fn reviewer_release(st: &AppState, version: uuid::Uuid) {
+    feco_server::developer::release(st, version, "nguoi-duyet@vietsoft.test")
+        .await
+        .unwrap();
+}
+
 /// Spec developer-portal: đăng ký (email đã xác minh, 2FA, thỏa thuận), xác minh tên miền bằng
 /// DNS TXT, client ID và địa chỉ chuyển hướng, nhóm và vai trò, manifest, nộp gói bằng `v-dev`
 /// (đã ký và chưa ký), phát hành dần 10%, số liệu tổng hợp, xóa app.
@@ -2779,34 +3035,47 @@ async fn developer_portal_end_to_end() {
     assert!(version_id.parse::<uuid::Uuid>().is_ok(), "{out}");
 
     // Chưa duyệt thì chưa phát hành được; bản đầu tiên qua kiểm tra tự động rồi duyệt thủ công.
-    let release_path = format!("/developer/versions/{version_id}/release");
-    let full: [(&str, &str); 2] = [("channel", "stable"), ("percent", "100")];
-    let (status, _) = post(&adm_c, &release_path, &csrf_adm, &full).await;
-    assert_eq!(status, 409, "chưa qua kiểm duyệt");
+    let id: uuid::Uuid = version_id.parse().unwrap();
+    let err = feco_server::developer::release(&st, id, "nguoi-duyet@vietsoft.test")
+        .await
+        .expect_err("chưa qua kiểm duyệt");
+    assert!(format!("{err:?}").contains("409"), "{err:?}");
     feco_server::review::process_due(&st).await.unwrap();
-    let id = version_id.parse().unwrap();
     feco_server::review::approve(&st, id, "e2e", "Đạt")
         .await
         .unwrap();
 
-    // Scenario "Phát triển viên phát hành".
-    let (status, body) = post(&dev_c, &release_path, &csrf_dev, &full).await;
-    assert_eq!(status, 403, "{body}");
-    assert!(
-        body.contains("Cần vai trò Quản trị hoặc Chủ sở hữu"),
-        "{body}"
-    );
-    let (_, page) = post(&adm_c, &release_path, &csrf_adm, &full).await;
+    // Scenario "Nhà phát triển gọi API phát hành" (thay đổi repo-linked-submission): mọi vai trò
+    // của tài khoản nhà phát triển, kể cả Quản trị, bị từ chối.
+    let release_path = format!("/developer/versions/{version_id}/release");
+    for (c, csrf) in [(&dev_c, &csrf_dev), (&adm_c, &csrf_adm)] {
+        let (status, body) = post(c, &release_path, csrf, &[]).await;
+        assert_eq!(status, 403, "{body}");
+        assert!(body.contains("quản trị V-Eco"), "{body}");
+    }
+    // Scenario "Phát hành chờ ký" (thay đổi blob-storage-for-distribution): phiên bản hiện "Đang
+    // phát hành" tới khi hàng đợi ký xong, rồi "Đã phát hành".
+    reviewer_release(&st, id).await;
+    let page = get(&adm_c, &format!("/developer/apps/{app_id}")).await;
     assert!(page.contains("Đang phát hành"), "{page}");
+    assert!(
+        page.contains(r#"http-equiv="refresh""#),
+        "trang tự tải lại khi đang phát hành"
+    );
+    sign_queue(&st).await;
+    let page = get(&adm_c, &format!("/developer/apps/{app_id}")).await;
+    assert!(page.contains("Đã phát hành"), "{page}");
+    assert!(!page.contains(r#"http-equiv="refresh""#), "{page}");
 
-    // Bản phát hành lên V-Store với dấu "Đã xác minh" và scope kèm mục đích từ manifest,
+    // Bản phát hành lên Store với dấu "Đã xác minh" và scope kèm mục đích từ manifest,
     // và được ký thành target TUF.
     let store = get(&owner, &format!("/store/{app_id}")).await;
     assert!(store.contains("Đã xác minh"), "{store}");
     assert!(
-        store.contains(
-            "Tên hiển thị và ảnh đại diện (bắt buộc): Hiển thị trên bản nhạc bạn chia sẻ"
-        ),
+        store.contains(concat!(
+            r#"<span class="scope-row__name">Tên hiển thị và ảnh đại diện</span>"#,
+            r#"<span class="scope-tag scope-tag--req">bắt buộc</span>"#
+        )) && store.contains("Hiển thị trên bản nhạc bạn chia sẻ"),
         "{store}"
     );
     assert!(store.contains("https://soundlab.example/privacy"));
@@ -2819,9 +3088,12 @@ async fn developer_portal_end_to_end() {
     let target = &synced.targets[&format!("{app_id}-1.2.0-windows-x64.zip")];
     // distribution-upkeep-and-real-email: metadata vừa ký thì máy chủ không ký lại; metadata đã
     // hết hạn (máy chủ tắt 3 ngày) thì việc định kỳ ký lại và launcher đồng bộ được.
+    feco_server::developer::maintain_tuf(&st).await.unwrap();
+    let round = feco_server::tuf_queue::process(&st).await.unwrap();
     assert_eq!(
-        feco_server::developer::maintain_tuf(&st).await.unwrap(),
-        Some(feco_tuf::Maintenance::Nothing)
+        (round.done, round.signed),
+        (1, false),
+        "metadata còn hạn: không ký lại"
     );
     let keys: Vec<_> = st
         .tuf
@@ -2846,9 +3118,12 @@ async fn developer_portal_end_to_end() {
     .await
     .unwrap();
     assert!(format!("{:?}", stale.sync().await.unwrap_err()).contains("ExpiredMetadata"));
+    feco_server::developer::maintain_tuf(&st).await.unwrap();
+    let round = feco_server::tuf_queue::process(&st).await.unwrap();
     assert_eq!(
-        feco_server::developer::maintain_tuf(&st).await.unwrap(),
-        Some(feco_tuf::Maintenance::Refreshed)
+        (round.done, round.signed),
+        (1, true),
+        "metadata hết hạn: ký lại"
     );
     stale.sync().await.expect("đồng bộ được sau khi ký lại");
     let meta = target.meta.as_ref().expect("metadata của target");
@@ -2870,67 +3145,36 @@ async fn developer_portal_end_to_end() {
         "{body}"
     );
 
-    // --- 8.5 Scenario "Phát hành 10%".
+    // --- Bản cập nhật 1.3.0: người duyệt phát hành tới mọi người dùng (thay đổi
+    // repo-linked-submission bỏ phát hành dần).
     std::fs::write(&manifest_file, app_manifest(&app_id, "1.3.0")).unwrap();
     let out = f_dev_publish(&manifest_file, &dist(work.path(), true), &token)
         .await
         .unwrap();
-    let next_id = out
+    let next_id: uuid::Uuid = out
         .rsplit("mã phiên bản: ")
         .next()
         .unwrap()
         .trim()
-        .to_owned();
+        .parse()
+        .unwrap();
     // Không đổi scope hay quyền: duyệt tự động.
     feco_server::review::process_due(&st).await.unwrap();
-    let next_release = format!("/developer/versions/{next_id}/release");
     // app-update-notices: chủ app cài 1.2.0 qua VietLauncher, theo dõi thông báo cập nhật và
-    // "Ứng dụng của tôi" qua các bước phát hành dần, tạm dừng, phát hành cho mọi người.
+    // "Ứng dụng của tôi" khi bản mới được phát hành.
     let owner_token = launcher_token_for(&owner).await;
     record_install_as(&owner_token, &app_id, "1.2.0").await;
     let owner_subject = subject_of(&email).await;
     assert_eq!(app_update_notes(owner_subject, &app_id).await, 0);
-    let (_, page) = post(
-        &adm_c,
-        &next_release,
-        &csrf_adm,
-        &[("channel", "stable"), ("percent", "10")],
-    )
-    .await;
-    assert!(page.contains("stable 10%"), "{page}");
-    let mut updated = Vec::new();
-    for i in 0..200 {
-        let device = format!("thiet-bi-{stamp}-{i}");
-        match rollout_version(&app_id, &device).await.as_str() {
-            "1.3.0" => updated.push(device),
-            "1.2.0" => {}
-            other => panic!("phiên bản lạ: {other:?}"),
-        }
+    for i in 0..20 {
+        assert_eq!(
+            rollout_version(&app_id, &format!("thiet-bi-{stamp}-{i}")).await,
+            "1.2.0"
+        );
     }
-    assert!(
-        (8..=36).contains(&updated.len()),
-        "{} / 200 thiết bị nhận 1.3.0",
-        updated.len()
-    );
-    // Scenario "Phát hành dần chưa báo" và "Bản đang phát hành dần".
-    assert_eq!(app_update_notes(owner_subject, &app_id).await, 0);
     assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
-    // Hỏi lại vẫn cùng kết quả; dừng phát hành dần thì không thiết bị nào nhận bản mới nữa.
-    assert_eq!(rollout_version(&app_id, &updated[0]).await, "1.3.0");
-    let (_, page) = post(
-        &adm_c,
-        &format!("/developer/versions/{next_id}/pause"),
-        &csrf_adm,
-        &[],
-    )
-    .await;
-    assert!(page.contains("Đã dừng phát hành"), "{page}");
-    for device in updated.iter().take(5) {
-        assert_eq!(rollout_version(&app_id, device).await, "1.2.0");
-    }
-    assert_eq!(app_update_notes(owner_subject, &app_id).await, 0);
-    assert_eq!(library_update(&owner_token, &app_id).await, Some(false));
-    post(&adm_c, &next_release, &csrf_adm, &full).await;
+    reviewer_release(&st, next_id).await;
+    sign_queue(&st).await;
     for i in 0..20 {
         assert_eq!(
             rollout_version(&app_id, &format!("thiet-bi-{stamp}-{i}")).await,
@@ -2950,7 +3194,6 @@ async fn developer_portal_end_to_end() {
     assert!(title.ends_with("có bản cập nhật 1.3.0"), "{title}");
     assert_eq!(library_update(&owner_token, &app_id).await, Some(true));
     // Scenario "Không báo hai lần".
-    post(&adm_c, &next_release, &csrf_adm, &full).await;
     feco_server::notifications::announce_updates(&st, None)
         .await
         .unwrap();
@@ -3118,7 +3361,7 @@ async fn developer_portal_end_to_end() {
         "{page}"
     );
 
-    // Chủ sở hữu xóa app: biến khỏi V-Store, OAuth client bị xóa.
+    // Chủ sở hữu xóa app: biến khỏi Store, OAuth client bị xóa.
     let (_, page) = post(&owner, &delete_path, &csrf, &[]).await;
     assert!(
         !page.contains(&format!("/developer/apps/{app_id}\"")),
@@ -3134,6 +3377,21 @@ async fn developer_portal_end_to_end() {
         .await
         .unwrap();
     assert_eq!(res.status(), 404);
+    // launcher-store-sync, scenario "App bị xóa trên web": target của app bị gỡ khỏi kho TUF nên
+    // VietLauncher không còn thấy app sau lần đồng bộ kế tiếp. Máy chủ kiểm thử có thể đã tự xử lý
+    // yêu cầu ký; xử lý thêm ở đây cho chắc rồi chờ tối đa 30 giây.
+    let prefix = format!("{app_id}-");
+    let mut gone = false;
+    for _ in 0..30 {
+        feco_server::tuf_queue::process(&st).await.unwrap();
+        let synced = tuf.sync().await.unwrap();
+        if !synced.targets.keys().any(|t| t.starts_with(&prefix)) {
+            gone = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+    assert!(gone, "app đã xóa vẫn còn trong kho TUF");
 }
 
 // ---------- Nhóm 9: kiểm duyệt (spec app-review) ----------
@@ -3358,15 +3616,8 @@ async fn app_review_end_to_end() {
     let page = get(&c, &format!("/developer/apps/{app}")).await;
     assert!(page.contains("Chờ duyệt thủ công"), "{page}");
     review::approve(&st, v120, "e2e", "Đạt").await.unwrap();
-    let csrf = csrf_of(&page);
-    let (_, page) = post(
-        &c,
-        &format!("/developer/versions/{v120}/release"),
-        &csrf,
-        &[("channel", "stable"), ("percent", "100")],
-    )
-    .await;
-    assert!(page.contains("Đang phát hành"), "{page}");
+    reviewer_release(&st, v120).await;
+    sign_queue(&st).await;
 
     // --- Scenario "Bản cập nhật không đổi quyền": 1.2.1 được duyệt tự động.
     let v121 = submit_version(work.path(), &token, &app_manifest(&app, "1.2.1"), &clean).await;
@@ -3550,7 +3801,9 @@ async fn app_review_end_to_end() {
     let elapsed = started.elapsed();
     assert!(elapsed < Duration::from_secs(5 * 60), "{elapsed:?}");
     eprintln!("app bị thu hồi biến khỏi danh mục sau {elapsed:?}");
-    // Launcher: metadata TUF mới có bản ghi thu hồi cho mọi phiên bản đã ký của app.
+    // Launcher: metadata TUF mới có bản ghi thu hồi cho mọi phiên bản đã ký của app, sau khi
+    // hàng đợi ký đưa việc thu hồi vào metadata (thay đổi blob-storage-for-distribution, B3.1).
+    sign_queue(&st).await;
     let repo = feco_tuf::Repo::open(TUF_REPO.get().unwrap());
     let tuf =
         feco_tuf::Client::for_local_repo(&repo, &repo.root_path(1), work.path().join("tuf-client"))
@@ -4220,7 +4473,8 @@ async fn notifications_follow_the_user_language() {
         mail.contains("within 3 business days") && !mail.contains("ngày làm việc"),
         "{mail}"
     );
-    let center = get(&user, "/notifications").await;
+    // Trung tâm thông báo trên web: dropdown chuông ở header (đoạn HTML /notifications/panel).
+    let center = get(&user, "/notifications/panel").await;
     assert!(
         center.contains(&format!("Request {} received", order.code)),
         "{center}"
@@ -4734,9 +4988,15 @@ async fn custom_build_order_end_to_end() {
     .await;
     assert!(page.contains(r#"data-status="completed""#), "{page}");
     assert!(page.contains(r#"id="handover""#), "{page}");
-    let zip = orders::handover_path(&state, &orders::get(&db, id).await.unwrap());
-    std::fs::create_dir_all(zip.parent().unwrap()).unwrap();
-    std::fs::write(&zip, b"PK\x05\x06 ban giao").unwrap();
+    let key = orders::handover_key(&orders::get(&db, id).await.unwrap());
+    feco_server::storage::files_store(&state)
+        .put(
+            &key,
+            feco_storage::Source::from(b"PK\x05\x06 ban giao".to_vec()),
+            &feco_storage::PutOptions::default(),
+        )
+        .await
+        .unwrap();
     let res = user
         .get(format!("{BASE}/orders/{id}/handover"))
         .send()
@@ -6106,7 +6366,7 @@ async fn admin_console_end_to_end() {
     // Passkey bắt buộc (cờ dev tắt): không có cảnh báo.
     assert!(!home.contains("dev-no-passkey"));
     // Trang hồ sơ: người đã có passkey thấy xác thực hai lớp đang bật, và lối tắt Bảng quản trị.
-    let profile = get(&support, "/").await;
+    let profile = get(&support, "/account").await;
     assert!(profile.contains("Đang bật xác thực hai lớp"), "{profile}");
     assert!(profile.contains("link-admin"), "{profile}");
     assert_eq!(
@@ -6253,6 +6513,13 @@ async fn admin_console_end_to_end() {
             .await
             .unwrap();
     let refunds = get(&pm, "/admin/refunds").await;
+    // Biểu mẫu hoàn tiền có nhãn cho từng ô.
+    for id in ["refund-tx", "refund-amount", "refund-reason"] {
+        assert!(
+            refunds.contains(&format!(r#"for="{id}""#)),
+            "thiếu nhãn {id}"
+        );
+    }
     let (status, page) = post(
         &pm,
         "/admin/refunds",
@@ -6490,6 +6757,19 @@ async fn admin_console_end_to_end() {
         PlatformRole::Developer
     );
     assert!(page.contains("platform-role"), "{page}");
+    // Dòng người giữ vai trò có nút "Sửa" mang sẵn email và mã vai trò để điền biểu mẫu.
+    let doc = Html::parse_document(&page);
+    let edit = doc
+        .select(
+            &Selector::parse(&format!(
+                r#"#members tr[data-subject="{customer}"] .member-edit"#
+            ))
+            .unwrap(),
+        )
+        .next()
+        .expect("dòng vừa cấp quyền có nút Sửa");
+    assert_eq!(edit.value().attr("data-email"), Some(cust_email.as_str()));
+    assert_eq!(edit.value().attr("data-platform"), Some("developer"));
     wait_mail(&cust_email, "Đã được cấp quyền Lập trình viên").await;
     let page = get(&customer_browser, "/developer").await;
     assert!(!page.contains("need-role"), "{page}");
@@ -6581,11 +6861,13 @@ async fn admin_console_end_to_end() {
     );
 
     // Scenario "Tắt thông báo cập nhật": không còn email cập nhật app, vẫn nhận email bảo mật.
-    let page = get(&customer_browser, "/notifications").await;
+    let page = get(&customer_browser, "/notifications/panel").await;
     assert!(
         page.contains("Báo giá cho đơn"),
         "trung tâm thông báo trên web"
     );
+    // Cài đặt thông báo nằm ở trang tài khoản.
+    let page = get(&customer_browser, "/account").await;
     let (_, page) = post(
         &customer_browser,
         "/notifications/settings",
@@ -6630,7 +6912,7 @@ async fn admin_console_end_to_end() {
         !notifications::enabled(&state, customer, Category::Newsletter).await,
         "bản tin mặc định tắt"
     );
-    let page = get(&customer_browser, "/notifications").await;
+    let page = get(&customer_browser, "/account").await;
     post(
         &customer_browser,
         "/notifications/settings",
@@ -6772,21 +7054,16 @@ purpose = "Kiểm tra bản quyền"
     feco_server::review::approve(&st, version, "e2e", "Đạt")
         .await
         .unwrap();
+    reviewer_release(&st, version).await;
     let page = get(&dev_c, &format!("/developer/apps/{app_id}")).await;
-    let (_, page) = post(
-        &dev_c,
-        &format!("/developer/versions/{version}/release"),
-        &csrf_of(&page),
-        &[("channel", "stable"), ("percent", "100")],
-    )
-    .await;
     assert!(page.contains("Đang phát hành"), "{page}");
+    sign_queue(&st).await;
     let detail = reqwest::Client::new()
         .get(format!("{BASE}/v1/catalog/{app_id}"))
         .send()
         .await
         .unwrap();
-    assert_eq!(detail.status().as_u16(), 200, "app hiện trong V-Store");
+    assert_eq!(detail.status().as_u16(), 200, "app hiện trong Store");
 
     // 3. VietLauncher: đồng bộ metadata TUF máy chủ đã ký, cài, kiểm tra tệp.
     let repo = feco_tuf::Repo::open(TUF_REPO.get().unwrap());
@@ -6830,7 +7107,7 @@ purpose = "Kiểm tra bản quyền"
         .as_deref()
         .is_some_and(|t| t.parse::<jiff::Timestamp>().is_ok()));
     assert_eq!(entry.platforms, ["windows-x64"]);
-    // Ghi chú phát hành cũng là lịch sử thay đổi trên V-Store.
+    // Ghi chú phát hành cũng là lịch sử thay đổi trên Store.
     let store_page = reqwest::Client::new()
         .get(format!("{BASE}/store/{app_id}"))
         .send()
@@ -7174,12 +7451,15 @@ async fn dev_admin_without_passkey() {
     ] {
         assert!(page.contains(id), "thiếu {id}");
     }
-    assert_eq!(
-        Html::parse_document(&page)
-            .select(&Selector::parse("#revenue-chart .bar").unwrap())
-            .count(),
-        14
-    );
+    // Biểu đồ 14 cột khi có doanh thu; không có thì hiện thông báo trống thay cho cột phẳng.
+    let bars = Html::parse_document(&page)
+        .select(&Selector::parse("#revenue-chart .bar").unwrap())
+        .count();
+    if page.contains(r#"id="revenue-chart-empty""#) {
+        assert_eq!(bars, 0);
+    } else {
+        assert_eq!(bars, 14);
+    }
     // Trang con cũng hiện cảnh báo.
     let members = c
         .get(format!("{dev_base}/admin/members"))
@@ -7307,7 +7587,13 @@ async fn profile_page_and_french() {
     let a = answer_consent(&user, a, "accept", &[]).await;
     let _ = exchange(&app, &a).await;
 
-    let page = get(&user, "/").await;
+    let other = browser();
+    login(&other, &email, &password).await;
+    let sessions_page = get(&user, "/sessions").await;
+    let form = parse_form_where(&sessions_page, "form[action=\"/sessions/revoke-others\"]");
+    submit(&user, &form, &[]).await;
+
+    let page = get(&user, "/account").await;
     let doc = Html::parse_document(&page);
     let text = |sel: &str| -> String {
         doc.select(&Selector::parse(sel).unwrap())
@@ -7323,7 +7609,17 @@ async fn profile_page_and_french() {
     assert_eq!(text("#platform-role"), "Người dùng phổ thông");
     assert_eq!(text("#stat-apps .stat-value"), "1");
     assert_eq!(text("#stat-orders .stat-value"), "0");
-    assert!(text("#stat-sessions .stat-value").parse::<u32>().unwrap() >= 1);
+    // Số thiết bị trên hồ sơ khớp trang "Thiết bị đang đăng nhập": phiên đã đăng xuất (ở đây:
+    // phiên trên máy khác vừa bị thu hồi) không được đếm.
+    let sessions_page = get(&user, "/sessions").await;
+    let rows = Html::parse_document(&sessions_page)
+        .select(&Selector::parse("#sessions tr[data-session]").unwrap())
+        .count();
+    assert_eq!(
+        text("#stat-sessions .stat-value"),
+        rows.to_string(),
+        "{sessions_page}"
+    );
     assert!(page.contains("Đã xác minh"), "{page}");
     assert!(text("#two-factor").contains("Chưa bật"));
     assert!(!page.contains("link-admin") && !page.contains("link-developer"));
@@ -7335,7 +7631,6 @@ async fn profile_page_and_french() {
         "/account/delete",
         "/orders",
         "/payments",
-        "/notifications",
         "/preferences",
         "/logout",
     ] {
@@ -7346,7 +7641,7 @@ async fn profile_page_and_french() {
     }
     // Lập trình viên thấy lối tắt Cổng nhà phát triển.
     grant_developer(&email).await;
-    let page = get(&user, "/").await;
+    let page = get(&user, "/account").await;
     assert!(
         page.contains("link-developer") && page.contains("Lập trình viên"),
         "{page}"
@@ -7361,7 +7656,7 @@ async fn profile_page_and_french() {
         "{page}"
     );
     assert!(page.contains(r#"href="/lang/fr""#));
-    let page = get(&user, "/lang/fr?next=/").await;
+    let page = get(&user, "/lang/fr?next=/account").await;
     assert!(page.contains("Modifier le profil"), "{page}");
     let _ = get(&user, "/lang/vi").await;
 }
@@ -7824,6 +8119,20 @@ async fn fcoin_wallet_end_to_end() {
     .await
     .unwrap();
     let admin_page = get(&finance, "/admin/wallet").await;
+    // Đã có lượt nạp trong 30 ngày: biểu đồ có 30 cột, không hiện thông báo trống.
+    assert_eq!(
+        Html::parse_document(&admin_page)
+            .select(&Selector::parse("#wallet-chart .bar").unwrap())
+            .count(),
+        30
+    );
+    assert!(!admin_page.contains("wallet-chart-empty"));
+    assert_eq!(
+        Html::parse_document(&admin_page)
+            .select(&Selector::parse("#wallet-kpis .kpi").unwrap())
+            .count(),
+        4
+    );
     let (status, page) = post(
         &finance,
         &format!("/admin/wallet/withdrawals/{wd}/approve"),
@@ -8226,7 +8535,7 @@ async fn six_roles_and_role_requests() {
             .unwrap(),
         PlatformRole::Developer
     );
-    let home = get(&lan, "/").await;
+    let home = get(&lan, "/account").await;
     assert_eq!(text_of(&home, "#platform-role"), "Lập trình viên cá nhân");
     assert!(get(&lan, "/developer").await.contains("register-form"));
 
@@ -8697,7 +9006,7 @@ async fn wallet_topup_for(state: &AppState, subject: uuid::Uuid, email: &str, co
     topup_manual(state, subject, email, coins).await;
 }
 
-/// Thay đổi launcher-logos-and-updates: logo app trên V-Store, biểu tượng trang, trang "Ứng dụng
+/// Thay đổi launcher-logos-and-updates: logo app trên Store, biểu tượng trang, trang "Ứng dụng
 /// của tôi" trên web báo bản mới như Thư viện của VietLauncher.
 #[tokio::test]
 async fn app_logos_and_web_library() {
@@ -8710,7 +9019,7 @@ async fn app_logos_and_web_library() {
     let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
     let png = include_bytes!("../../../assets/logos/f-launcher-128.png");
 
-    // Scenario "Logo app trên V-Store".
+    // Scenario "Logo app trên Store".
     let app = format!("logo-{tag}");
     let mut a = catalog_app(&app, &format!("client-{app}"), "Logo App");
     a.icon = Some(base64::engine::general_purpose::STANDARD.encode(png));
@@ -8763,11 +9072,14 @@ async fn app_logos_and_web_library() {
             .as_u16(),
         404
     );
-    // Biểu tượng trang là logo VietLauncher.
+    // Biểu tượng trang là logo VietSoft (assets/logos/vietsoft.svg), như logo trên header.
     let fav = reqwest::get(format!("{BASE}/favicon.svg")).await.unwrap();
     assert_eq!(fav.headers()["content-type"], "image/svg+xml");
-    assert!(fav.text().await.unwrap().contains("VietLauncher"));
-    assert!(page.contains(r#"href="/favicon.svg""#));
+    assert_eq!(
+        fav.text().await.unwrap(),
+        include_str!("../../../assets/logos/vietsoft.svg")
+    );
+    assert!(page.contains(r#"href="/favicon.svg?v="#));
 
     // Scenario "Ứng dụng của tôi trên web": cài 1.0.0 qua launcher, có bản 1.1.0 → báo bản mới.
     let (email, password) = unique("thu-vien-web");
@@ -9220,7 +9532,7 @@ async fn app_update_notices() {
     );
 }
 
-// ============ launcher-sidebar-and-web-apps: app web trên V-Store, đăng nhập phía máy chủ ============
+// ============ launcher-sidebar-and-web-apps: app web trên Store, đăng nhập phía máy chủ ============
 
 /// Địa chỉ chuyển hướng của backend ThesisAI trong môi trường dev.
 const WEB_APP_CALLBACK: &str = "http://localhost:8000/api/auth/feco/callback";
@@ -9290,7 +9602,7 @@ async fn exchange_with_secret(
     (res.status().as_u16(), res.json().await.unwrap())
 }
 
-/// Spec app-catalog "App web trên V-Store" và "Đăng nhập bằng V-Eco cho app web".
+/// Spec app-catalog "App web trên Store" và "Đăng nhập bằng V-Eco cho app web".
 #[tokio::test]
 async fn web_apps_and_server_side_login() {
     if !e2e_ready() {
@@ -10195,7 +10507,8 @@ async fn external_login_with_fake_oidc_provider() {
     let page = get(&browser_with(UA_WINDOWS_CHROME, "ja"), "/registration").await;
     assert!(page.contains("Google で登録"), "{page}");
 
-    // Đăng nhập Google lần đầu: tài khoản mới, email đã xác minh, vào thẳng trang chủ.
+    // Đăng nhập Google lần đầu: tài khoản mới, email đã xác minh, rồi tới bước chọn vai trò
+    // (có nút bỏ qua, QUESTIONS 226).
     let (email, _) = unique("google");
     let stamp = uuid::Uuid::new_v4().simple().to_string();
     oidc.next_user(
@@ -10205,6 +10518,7 @@ async fn external_login_with_fake_oidc_provider() {
     let c = browser();
     let home = sign_in_with(&c, "/login", "google").await;
     assert!(home.contains(&email), "{home}");
+    assert!(home.contains(r#"id="role-welcome""#), "{home}");
     let identity = identity_of(&email).await.expect("tài khoản mới");
     assert_eq!(identity["traits"]["name"], "Lan Google");
     let address = &identity["verifiable_addresses"][0];
@@ -11105,7 +11419,9 @@ async fn fcoin_hidden_end_to_end() {
     let page = get(&user, &at(&format!("/store/{paid}"))).await;
     assert!(page.contains("not-for-sale-note"), "{page}");
     assert!(
-        !page.contains("buy-form") && !page.contains("pay-form") && !page.contains("49 V-Coin"),
+        !page.contains("buy-form")
+            && !page.contains(r#"id="pay-form""#)
+            && !page.contains("49 V-Coin"),
         "{page}"
     );
     assert!(page.contains("49.000 ₫"), "giá bằng ₫ vẫn hiện: {page}");
@@ -11206,7 +11522,7 @@ async fn fcoin_hidden_end_to_end() {
     assert_eq!(res.status(), 404);
 
     // Bật lại: máy chủ kiểm thử chạy với FECO_FCOIN=true.
-    let home = get(&user, "/").await;
+    let home = get(&user, "/account").await;
     assert!(home.contains("nav-wallet"), "{home}");
     let page = get(&user, &format!("/store/{paid}")).await;
     assert!(
@@ -11417,7 +11733,7 @@ async fn vnd_purchase_and_device_licenses() {
     wait_mail(&email, &format!("Đã mua {name}")).await;
     let store = get(&user, &format!("/store/{app}")).await;
     assert!(
-        store.contains(r#"id="owned""#) && !store.contains("pay-form"),
+        store.contains(r#"id="owned""#) && !store.contains(r#"id="pay-form""#),
         "{store}"
     );
     let history = get(&user, "/payments").await;
@@ -12017,6 +12333,88 @@ async fn local_ai_api_end_to_end() {
         before,
         "không gửi tới máy suy luận"
     );
+
+    // Thay đổi hide-local-ai-and-binhai: máy chủ thứ hai với FECO_LOCAL_AI=false. Tài khoản đã
+    // chọn "Trên máy này" vẫn dùng AI đám mây; trang /account/ai và liên kết tới nó biến mất;
+    // VietLauncher không chọn được AI trên máy; lựa chọn đã lưu giữ nguyên.
+    let mut hidden_vars = vars.clone();
+    hidden_vars.insert("FECO_LOCAL_AI".into(), "false".into());
+    let hidden_state = AppState::from_config(&Config::from_vars(&hidden_vars).unwrap()).unwrap();
+    assert!(!hidden_state.local_ai_enabled);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hidden_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(std::sync::Arc::new(hidden_state))
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap()
+    });
+    let res = reqwest::Client::new()
+        .get(format!("{hidden_base}/v1/ai/preference"))
+        .bearer_auth(&ai_token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.json::<Value>().await.unwrap()["mode"], "cloud");
+    assert_eq!(
+        ai_chat(&hidden_base, &ai_token, hi.clone()).await.status(),
+        200,
+        "trả lời bằng AI đám mây, không 409 ai_local_only"
+    );
+    let res = user
+        .get(format!("{hidden_base}/account/ai"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    let home = get(&user, &format!("{hidden_base}/account")).await;
+    assert!(home.contains("/account/export"), "{home}");
+    assert!(
+        !home.contains("/account/ai") && !home.contains("localai-->"),
+        "{home}"
+    );
+    let launcher = LAUNCHER.get().unwrap().clone();
+    let a = authorize(&user, &launcher, "openid offline_access profile").await;
+    let launcher_token = exchange(&launcher, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let res = reqwest::Client::new()
+        .put(format!("{hidden_base}/v1/ai/preference"))
+        .bearer_auth(&launcher_token)
+        .json(&serde_json::json!({"mode": "local"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    assert_eq!(
+        res.json::<Value>().await.unwrap()["error"],
+        "local_ai_hidden"
+    );
+    let catalog: Value = reqwest::Client::new()
+        .get(format!("{hidden_base}/v1/catalog"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(catalog["local_ai"], false);
+    assert!(catalog["hidden_apps"]
+        .as_array()
+        .unwrap()
+        .contains(&Value::from("veco-local-ai-*")));
+    // Máy chủ chính (Local AI bật): lựa chọn đã lưu vẫn là "local", trang tài khoản có liên kết.
+    assert_eq!(
+        pref(ai_token.clone()).await.json::<Value>().await.unwrap()["mode"],
+        "local"
+    );
+    assert!(get(&user, &format!("{ai_base}/account"))
+        .await
+        .contains("/account/ai"));
     let page = user
         .get(format!("{ai_base}/account/ai"))
         .send()
@@ -12131,4 +12529,74 @@ async fn local_ai_api_end_to_end() {
     let res = ai_chat(BASE, &ai_token, hi).await;
     assert_eq!(res.status(), 503);
     assert_eq!(res.json::<Value>().await.unwrap()["error"], "ai_busy");
+}
+
+/// Thay đổi blob-storage-for-distribution, task 2.3: bảng quản trị hàng đợi ký. Chỉ Quản trị hệ
+/// thống vào được; hủy yêu cầu đang chờ ghi nhật ký kiểm toán; yêu cầu không còn chờ thì không
+/// hủy được.
+#[tokio::test]
+async fn admin_cancels_signing_request() {
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    use feco_server::admin::Role;
+    let state = local_state();
+    let (finance, _) = admin_with_passkey(&state, "tai-chinh-ky", &[Role::Finance]).await;
+    let (sysadmin, sysadmin_email) =
+        admin_with_passkey(&state, "he-thong-ky", &[Role::Sysadmin]).await;
+
+    // Yêu cầu chờ tới một giờ sau, để bộ xử lý của máy chủ không lấy trước khi bấm hủy.
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO tuf_jobs (kind, payload, requested_by, next_attempt_at)
+         VALUES ('maintain', '{}', 'test', now() + interval '1 hour') RETURNING id",
+    )
+    .fetch_one(&state.db)
+    .await
+    .unwrap();
+
+    let home = get(&finance, "/admin").await;
+    assert!(
+        !home.contains("/admin/tuf-jobs"),
+        "Tài chính không thấy hàng đợi ký"
+    );
+    let status = finance
+        .get(format!("{BASE}/admin/tuf-jobs"))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(status, 403);
+
+    let home = get(&sysadmin, "/admin").await;
+    assert!(home.contains("/admin/tuf-jobs"), "{home}");
+    let page = get(&sysadmin, "/admin/tuf-jobs").await;
+    assert!(page.contains("Hàng đợi ký"), "{page}");
+    assert!(
+        page.contains(&format!(r#"data-id="{id}" data-status="queued""#)),
+        "{page}"
+    );
+    let path = format!("/admin/tuf-jobs/{id}/cancel");
+    assert!(page.contains(&path), "{page}");
+
+    let (status, body) = post(&sysadmin, &path, &csrf_of(&page), &[]).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(body.contains("Đã hủy yêu cầu ký"), "{body}");
+    assert!(
+        body.contains(&format!(r#"data-id="{id}" data-status="cancelled""#)),
+        "{body}"
+    );
+    let audited: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE action = 'admin.tuf_job_cancel' AND actor_id = $1",
+    )
+    .bind(&sysadmin_email)
+    .fetch_one(&state.db)
+    .await
+    .unwrap();
+    assert_eq!(audited, 1);
+
+    // Bấm lại: yêu cầu không còn chờ.
+    let (status, body) = post(&sysadmin, &path, &csrf_of(&page), &[]).await;
+    assert_eq!(status, 409, "{body}");
+    assert!(body.contains("không còn chờ"), "{body}");
 }

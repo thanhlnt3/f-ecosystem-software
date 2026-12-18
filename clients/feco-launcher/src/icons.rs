@@ -11,7 +11,6 @@ use eframe::egui::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Icon {
     Library,
-    Store,
     Bell,
     Gear,
     Grid,
@@ -43,11 +42,23 @@ pub enum Icon {
     Chat,
     /// Máy bay giấy: gửi tin.
     Send,
+    /// La bàn: trang Khám phá.
+    Compass,
+    /// Kính lúp: ô tìm.
+    Search,
+    /// Dấu tích: thông báo đã xong.
+    Check,
+    /// Hai vạch: tạm dừng trình chiếu.
+    Pause,
 }
 
 #[cfg(test)]
 impl Icon {
-    pub const ALL: [Icon; 27] = [
+    pub const ALL: [Icon; 30] = [
+        Icon::Pause,
+        Icon::Check,
+        Icon::Compass,
+        Icon::Search,
         Icon::Chat,
         Icon::Send,
         Icon::Menu,
@@ -55,7 +66,6 @@ impl Icon {
         Icon::Wallet,
         Icon::Coin,
         Icon::Library,
-        Icon::Store,
         Icon::Bell,
         Icon::Gear,
         Icon::Grid,
@@ -109,44 +119,31 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
     let s = Stroke::new(w, color);
     use std::f32::consts::{FRAC_PI_2, PI, TAU};
     match icon {
-        Icon::Library => {
-            // Ba gáy sách và một cuốn nghiêng.
-            for x in [0.2, 0.38] {
-                p.rect_stroke(
-                    Rect::from_min_max(at(r, x, 0.18), at(r, x + 0.13, 0.84)),
-                    1.0,
-                    s,
-                    egui::StrokeKind::Middle,
-                );
-            }
-            line(
-                p,
-                r,
-                s,
-                &[
-                    (0.6, 0.24),
-                    (0.74, 0.2),
-                    (0.88, 0.8),
-                    (0.74, 0.84),
-                    (0.6, 0.24),
+        Icon::Library => library(p, r, s, BOOK_REST),
+        Icon::Compass => {
+            let c = r.center();
+            p.circle_stroke(c, r.width() * 0.38, s);
+            p.add(Shape::convex_polygon(
+                vec![
+                    at(r, 0.66, 0.34),
+                    at(r, 0.56, 0.56),
+                    at(r, 0.34, 0.66),
+                    at(r, 0.44, 0.44),
                 ],
-            );
+                Color32::TRANSPARENT,
+                s,
+            ));
         }
-        Icon::Store => {
-            // Túi mua hàng.
-            line(
-                p,
-                r,
-                s,
-                &[
-                    (0.18, 0.36),
-                    (0.82, 0.36),
-                    (0.76, 0.86),
-                    (0.24, 0.86),
-                    (0.18, 0.36),
-                ],
-            );
-            arc(p, at(r, 0.5, 0.36), r.width() * 0.17, PI, TAU, s);
+        Icon::Pause => {
+            line(p, r, s, &[(0.36, 0.24), (0.36, 0.76)]);
+            line(p, r, s, &[(0.64, 0.24), (0.64, 0.76)]);
+        }
+        Icon::Check => {
+            line(p, r, s, &[(0.2, 0.52), (0.42, 0.72), (0.8, 0.3)]);
+        }
+        Icon::Search => {
+            p.circle_stroke(at(r, 0.44, 0.44), r.width() * 0.26, s);
+            line(p, r, s, &[(0.63, 0.63), (0.84, 0.84)]);
         }
         Icon::Bell => {
             arc(p, at(r, 0.5, 0.46), r.width() * 0.24, PI, TAU, s);
@@ -173,7 +170,11 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             let mut pts = Vec::new();
             for i in 0..teeth * 4 {
                 let a = i as f32 / (teeth * 4) as f32 * TAU;
-                let rad = if (i / 2) % 2 == 0 { outer } else { inner };
+                let rad = if (i / 2usize).is_multiple_of(2) {
+                    outer
+                } else {
+                    inner
+                };
                 pts.push(c + vec2(a.cos(), a.sin()) * rad);
             }
             pts.push(pts[0]);
@@ -407,6 +408,218 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
     }
 }
 
+/// Góc nghiêng (radian) của quyển sách ngoài cùng khi đứng yên: hơi nghiêng về bên trái.
+const BOOK_REST: f32 = -0.23;
+/// Góc khi quyển sách tựa hẳn vào hai quyển bên trái.
+const BOOK_LEAN: f32 = -0.37;
+
+/// Icon Thư viện: hai gáy sách đứng và quyển ngoài cùng xoay góc `angle` quanh góc chân trái (âm là
+/// nghiêng về bên trái).
+fn library(p: &Painter, r: Rect, s: Stroke, angle: f32) {
+    for x in [0.2, 0.38] {
+        p.rect_stroke(
+            Rect::from_min_max(at(r, x, 0.18), at(r, x + 0.13, 0.84)),
+            1.0,
+            s,
+            egui::StrokeKind::Middle,
+        );
+    }
+    let pivot = at(r, 0.74, 0.84);
+    let (bw, bh) = (r.width() * 0.14, r.height() * 0.62);
+    let mut pts: Vec<Pos2> = [(0.0, 0.0), (bw, 0.0), (bw, -bh), (0.0, -bh), (0.0, 0.0)]
+        .iter()
+        .map(|(x, y)| rotate(pivot + vec2(*x, *y), pivot, angle))
+        .collect();
+    pts.dedup();
+    p.add(Shape::line(pts, s));
+}
+
+/// Góc của quyển sách theo tiến độ `t` (0..1): dựng thẳng, dừng, ngã tựa vào hai quyển bên trái
+/// (nảy nhẹ khi chạm), rồi về góc đứng yên.
+fn book_angle(t: f32) -> f32 {
+    let ease_out = |x: f32| 1.0 - (1.0 - x).powi(3);
+    let ease_in = |x: f32| x * x;
+    let span = |a: f32, b: f32| ((t - a) / (b - a)).clamp(0.0, 1.0);
+    if t < 0.25 {
+        BOOK_REST * (1.0 - ease_out(span(0.0, 0.25)))
+    } else if t < 0.35 {
+        0.0
+    } else if t < 0.6 {
+        BOOK_LEAN * ease_in(span(0.35, 0.6))
+    } else if t < 0.75 {
+        // Chạm vào sách bên trái: bật ra một chút rồi tựa lại.
+        BOOK_LEAN + 0.05 * (std::f32::consts::PI * span(0.6, 0.75)).sin()
+    } else {
+        let k = span(0.75, 1.0);
+        let k = k * k * (3.0 - 2.0 * k);
+        BOOK_LEAN + (BOOK_REST - BOOK_LEAN) * k
+    }
+}
+
+/// Thời gian chuyển động (giây) của icon khi bấm: quyển sách cần lâu hơn để kịp dựng thẳng rồi tựa.
+pub fn anim_duration(icon: Icon) -> f64 {
+    match icon {
+        Icon::Library => 1.1,
+        _ => 0.6,
+    }
+}
+
+/// Tiến độ đã làm mượt: chậm dần khi tới nơi, có vượt nhẹ rồi về (ease-out-back).
+fn ease_out_back(t: f32) -> f32 {
+    let c1 = 1.70158;
+    let c3 = c1 + 1.0;
+    1.0 + c3 * (t - 1.0).powi(3) + c1 * (t - 1.0).powi(2)
+}
+
+/// Dao động tắt dần: `n` nửa chu kỳ trong 0..1, biên độ giảm về 0.
+fn wobble(t: f32, n: f32) -> f32 {
+    (t * std::f32::consts::PI * n).sin() * (1.0 - t)
+}
+
+/// Xoay điểm `q` quanh `c` một góc `a` (radian).
+fn rotate(q: Pos2, c: Pos2, a: f32) -> Pos2 {
+    let (s, co) = a.sin_cos();
+    let d = q - c;
+    c + vec2(d.x * co - d.y * s, d.x * s + d.y * co)
+}
+
+/// Vẽ icon kèm chuyển động riêng khi vừa được bấm (`t`: tiến độ 0..1; từ 1 trở lên là icon tĩnh):
+/// la bàn quay kim, lưới bốn ô nảy lần lượt, mũi tên tải xuống rơi rồi bật lên, sách lắc, bong
+/// bóng tin nhắn nảy và ba chấm nhấp nháy, chuông lắc, bánh răng quay nửa vòng.
+pub fn paint_animated(p: &Painter, rect: Rect, icon: Icon, color: Color32, t: f32) {
+    if t >= 1.0 {
+        paint(p, rect, icon, color);
+        return;
+    }
+    let t = t.max(0.0);
+    let r = Rect::from_center_size(
+        rect.center(),
+        egui::Vec2::splat(rect.width().min(rect.height())),
+    );
+    let w = (r.width() / 11.0).max(1.4);
+    let s = Stroke::new(w, color);
+    use std::f32::consts::{PI, TAU};
+    match icon {
+        Icon::Compass => {
+            let c = r.center();
+            p.circle_stroke(c, r.width() * 0.38, s);
+            let a = TAU * ease_out_back(t);
+            let pts = [(0.66, 0.34), (0.56, 0.56), (0.34, 0.66), (0.44, 0.44)]
+                .iter()
+                .map(|(x, y)| rotate(at(r, *x, *y), c, a))
+                .collect();
+            p.add(Shape::convex_polygon(pts, Color32::TRANSPARENT, s));
+        }
+        Icon::Grid => {
+            for (i, (x, y)) in [(0.14, 0.14), (0.56, 0.14), (0.56, 0.56), (0.14, 0.56)]
+                .into_iter()
+                .enumerate()
+            {
+                let local = ((t - i as f32 * 0.12) / 0.5).clamp(0.0, 1.0);
+                let scale = 1.0 + 0.38 * (PI * local).sin();
+                let cell = Rect::from_min_max(at(r, x, y), at(r, x + 0.3, y + 0.3));
+                p.rect_filled(
+                    Rect::from_center_size(cell.center(), cell.size() * scale),
+                    1.0,
+                    color,
+                );
+            }
+        }
+        Icon::Download => {
+            let dy = r.height() * 0.16 * wobble(t, 3.0);
+            let shift = |pts: &[(f32, f32)]| -> Vec<Pos2> {
+                pts.iter()
+                    .map(|(x, y)| at(r, *x, *y) + vec2(0.0, dy))
+                    .collect()
+            };
+            p.add(Shape::line(shift(&[(0.5, 0.14), (0.5, 0.62)]), s));
+            p.add(Shape::line(
+                shift(&[(0.3, 0.44), (0.5, 0.64), (0.7, 0.44)]),
+                s,
+            ));
+            line(
+                p,
+                r,
+                s,
+                &[(0.18, 0.66), (0.18, 0.84), (0.82, 0.84), (0.82, 0.66)],
+            );
+        }
+        Icon::Library => library(p, r, s, book_angle(t)),
+        Icon::Chat => {
+            let dy = -r.height() * 0.18 * (t * PI * 2.0).sin().abs() * (1.0 - t);
+            let rr = r.translate(vec2(0.0, dy));
+            p.rect_stroke(
+                Rect::from_min_max(at(rr, 0.14, 0.18), at(rr, 0.86, 0.66)),
+                rr.width() * 0.1,
+                s,
+                egui::StrokeKind::Middle,
+            );
+            line(p, rr, s, &[(0.3, 0.66), (0.26, 0.86), (0.48, 0.66)]);
+            for (i, x) in [0.34, 0.5, 0.66].into_iter().enumerate() {
+                let local = ((t - i as f32 * 0.15) / 0.45).clamp(0.0, 1.0);
+                let grow = 1.0 + 0.8 * (PI * local).sin();
+                p.circle_filled(at(rr, x, 0.42), w * 0.7 * grow, color);
+            }
+        }
+        Icon::Bell => {
+            let pivot = at(r, 0.5, 0.16);
+            let a = 0.5 * wobble(t, 5.0);
+            let rot = |q: Pos2| rotate(q, pivot, a);
+            let c = at(r, 0.5, 0.46);
+            let rad = r.width() * 0.24;
+            let dome: Vec<Pos2> = (0..=20)
+                .map(|i| {
+                    let ang = PI + PI * i as f32 / 20.0;
+                    rot(c + vec2(ang.cos(), ang.sin()) * rad)
+                })
+                .collect();
+            p.add(Shape::line(dome, s));
+            let body: Vec<Pos2> = [
+                (0.26, 0.46),
+                (0.26, 0.66),
+                (0.16, 0.74),
+                (0.84, 0.74),
+                (0.74, 0.66),
+                (0.74, 0.46),
+            ]
+            .iter()
+            .map(|(x, y)| rot(at(r, *x, *y)))
+            .collect();
+            p.add(Shape::line(body, s));
+            // Quả lắc chuông lệch ngược chiều một chút.
+            let clap = rotate(at(r, 0.5, 0.84), pivot, -a * 0.6);
+            p.add(Shape::line(
+                vec![
+                    clap - vec2(r.width() * 0.06, 0.0),
+                    clap + vec2(r.width() * 0.06, 0.0),
+                ],
+                s,
+            ));
+        }
+        Icon::Gear => {
+            let c = r.center();
+            let a0 = PI * (1.0 - (1.0 - t).powi(3));
+            let outer = r.width() * 0.4;
+            let inner = r.width() * 0.29;
+            let teeth = 8;
+            let mut pts = Vec::new();
+            for i in 0..teeth * 4 {
+                let a = a0 + i as f32 / (teeth * 4) as f32 * TAU;
+                let rad = if (i / 2usize).is_multiple_of(2) {
+                    outer
+                } else {
+                    inner
+                };
+                pts.push(c + vec2(a.cos(), a.sin()) * rad);
+            }
+            pts.push(pts[0]);
+            p.add(Shape::line(pts, s));
+            p.circle_stroke(c, r.width() * 0.12, s);
+        }
+        _ => paint(p, rect, icon, color),
+    }
+}
+
 /// Nút chỉ có icon, cỡ `size`, kèm tooltip. `selected` tô nền như mục đang chọn.
 pub fn button(ui: &mut Ui, icon: Icon, tooltip: &str, selected: bool, enabled: bool) -> Response {
     let size = ui.spacing().interact_size.y.max(28.0);
@@ -430,6 +643,41 @@ pub fn button(ui: &mut Ui, icon: Icon, tooltip: &str, selected: bool, enabled: b
     response
 }
 
+/// Mục điều hướng của thanh bên thu gọn: ô vuông 44 px, icon 24 px cùng màu với [`nav_item`]
+/// (xám khi thường, xanh khi đang chọn) để thu gọn/mở rộng không đổi màu icon.
+pub fn nav_icon(ui: &mut Ui, icon: Icon, tooltip: &str, selected: bool, anim: f32) -> Response {
+    use crate::vs;
+    let (rect, response) = ui.allocate_exact_size(vec2(44.0, 44.0), Sense::click());
+    let response = response
+        .on_hover_text(tooltip)
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    if ui.is_rect_visible(rect) {
+        let hovered = response.hovered() || response.has_focus();
+        let fill = if selected {
+            Some(vs::ACCENT_SOFT)
+        } else if hovered {
+            Some(vs::BG)
+        } else {
+            None
+        };
+        if let Some(fill) = fill {
+            ui.painter().rect_filled(rect, vs::R_SM, fill);
+        }
+        if response.has_focus() {
+            ui.painter().rect_stroke(
+                rect,
+                vs::R_SM,
+                Stroke::new(2.0, vs::RING),
+                egui::StrokeKind::Inside,
+            );
+        }
+        let color = if selected { vs::RING } else { vs::MUTED_FG };
+        let icon_rect = Rect::from_center_size(rect.center(), vec2(24.0, 24.0));
+        paint_animated(ui.painter(), icon_rect, icon, color, anim);
+    }
+    response
+}
+
 /// Chữ của huy hiệu số (nằm trong thư viện để kiểm thử cùng lần đồng bộ số chưa đọc).
 pub use feco_launcher::library::badge_text;
 
@@ -449,24 +697,35 @@ pub fn badge(ui: &Ui, rect: Rect, n: usize, fill: Color32) {
         .galley(center - galley.size() / 2.0, galley, Color32::WHITE);
 }
 
-/// Nút hành động chính: nền `fill`, icon và chữ màu `fg`.
+/// Nút hành động chính: nền `fill` (`hover` khi rê chuột), icon và chữ màu `fg`. Bo góc theo
+/// `widgets.inactive` của giao diện hiện hành (8 px, hoặc dạng viên thuốc trong thẻ app).
 pub fn filled(
     ui: &mut Ui,
-    icon: Icon,
+    icon: Option<Icon>,
     text: &str,
-    fill: Color32,
-    fg: Color32,
+    [fill, hover, fg]: [Color32; 3],
     enabled: bool,
+    min_width: f32,
 ) -> Response {
     let h = ui.spacing().interact_size.y.max(28.0);
-    let icon_side = h * 0.5;
-    let galley = egui::WidgetText::from(egui::RichText::new(text).color(fg)).into_galley(
-        ui,
-        Some(egui::TextWrapMode::Extend),
-        f32::INFINITY,
-        egui::TextStyle::Button,
-    );
-    let width = 10.0 + icon_side + 6.0 + galley.size().x + 12.0;
+    let icon_side = if icon.is_some() { h * 0.5 } else { 0.0 };
+    let galley =
+        egui::WidgetText::from(egui::RichText::new(text).color(fg).font(crate::bold(14.0)))
+            .into_galley(
+                ui,
+                Some(egui::TextWrapMode::Extend),
+                f32::INFINITY,
+                egui::TextStyle::Button,
+            );
+    let content = if icon.is_some() {
+        12.0 + icon_side + 6.0 + galley.size().x + 14.0
+    } else {
+        // Nút chữ dạng viên thuốc: rộng tối thiểu 72 px (bố cục kiểu kho ứng dụng).
+        (galley.size().x + 32.0).max(72.0)
+    };
+    let width = content.max(min_width);
+    // Nút rộng hơn nội dung: canh giữa icon và chữ.
+    let inset = (width - content) / 2.0;
     let sense = if enabled {
         Sense::click()
     } else {
@@ -481,18 +740,26 @@ pub fn filled(
             bg = bg.gamma_multiply(0.45);
             color = color.gamma_multiply(0.7);
         } else if response.hovered() {
-            bg = bg.gamma_multiply(0.88);
+            bg = hover;
         }
         ui.painter().rect_filled(rect, radius, bg);
         let icon_rect = Rect::from_center_size(
-            pos2(rect.left() + 10.0 + icon_side / 2.0, rect.center().y),
+            pos2(
+                rect.left() + inset + 12.0 + icon_side / 2.0,
+                rect.center().y,
+            ),
             vec2(icon_side, icon_side),
         );
-        paint(ui.painter(), icon_rect, icon, color);
-        let pos = pos2(
-            icon_rect.right() + 6.0,
-            rect.center().y - galley.size().y / 2.0,
-        );
+        let pos = match icon {
+            Some(icon) => {
+                paint(ui.painter(), icon_rect, icon, color);
+                pos2(
+                    icon_rect.right() + 6.0,
+                    rect.center().y - galley.size().y / 2.0,
+                )
+            }
+            None => rect.center() - galley.size() / 2.0,
+        };
         ui.painter().galley(pos, galley, color);
     }
     if enabled {
@@ -502,46 +769,82 @@ pub fn filled(
     }
 }
 
-/// Nút có icon và chữ (mục ở thanh bên, nút hành động chính).
-pub fn labeled(
+/// Mục ở thanh bên: icon, tên, và huy hiệu số ở bên phải (bản cập nhật, tin chưa đọc). Mục đang
+/// chọn có nền cam nhạt và icon cam (design system VietSoft).
+pub fn nav_item(
     ui: &mut Ui,
     icon: Icon,
-    text: impl Into<egui::WidgetText>,
+    text: &str,
     selected: bool,
-    min_width: f32,
+    width: f32,
+    count: usize,
+    anim: f32,
 ) -> Response {
-    let h = ui.spacing().interact_size.y.max(30.0);
-    let icon_side = h * 0.55;
-    let pad = icon_side + 14.0;
-    let text: egui::WidgetText = text.into();
-    let galley = text.into_galley(
+    use crate::vs;
+    // Mục menu cao 44 px (vùng bấm khuyến nghị), icon 24 px, chữ 16 px.
+    let h = 44.0;
+    let icon_side = 24.0;
+    let pad = 12.0 + icon_side + 14.0;
+    let badge = badge_text(count).map(|n| {
+        ui.painter()
+            .layout_no_wrap(n, crate::bold(12.0), Color32::WHITE)
+    });
+    let badge_w = badge
+        .as_ref()
+        .map_or(0.0, |g| (g.size().x + 12.0).max(20.0) + 8.0);
+    let font = if selected {
+        crate::bold(16.0)
+    } else {
+        egui::FontId::proportional(16.0)
+    };
+    let galley = egui::WidgetText::from(egui::RichText::new(text).font(font)).into_galley(
         ui,
         Some(egui::TextWrapMode::Truncate),
-        min_width - pad - 8.0,
+        (width - pad - badge_w - 8.0).max(0.0),
         egui::TextStyle::Button,
     );
-    let width = min_width.max(pad + galley.size().x + 12.0);
     let (rect, response) = ui.allocate_exact_size(vec2(width, h), Sense::click());
     if ui.is_rect_visible(rect) {
-        let visuals = ui.style().interact_selectable(&response, selected);
-        if selected || response.hovered() || response.has_focus() {
-            ui.painter().rect(
+        let hovered = response.hovered() || response.has_focus();
+        let fill = if selected {
+            Some(vs::ACCENT_SOFT)
+        } else if hovered {
+            Some(vs::BG)
+        } else {
+            None
+        };
+        if let Some(fill) = fill {
+            ui.painter().rect_filled(rect, vs::R_SM, fill);
+        }
+        if response.has_focus() {
+            ui.painter().rect_stroke(
                 rect,
-                visuals.corner_radius,
-                visuals.weak_bg_fill,
-                visuals.bg_stroke,
+                vs::R_SM,
+                Stroke::new(2.0, vs::RING),
                 egui::StrokeKind::Inside,
             );
         }
         let icon_rect = Rect::from_center_size(
-            pos2(rect.left() + 8.0 + icon_side / 2.0, rect.center().y),
+            pos2(rect.left() + 12.0 + icon_side / 2.0, rect.center().y),
             vec2(icon_side, icon_side),
         );
-        paint(ui.painter(), icon_rect, icon, visuals.fg_stroke.color);
+        let icon_color = if selected { vs::RING } else { vs::MUTED_FG };
+        paint_animated(ui.painter(), icon_rect, icon, icon_color, anim);
+        let text_color = if selected { vs::HEADING } else { vs::FG };
         let text_pos = pos2(rect.left() + pad, rect.center().y - galley.size().y / 2.0);
-        ui.painter().galley(text_pos, galley, visuals.text_color());
+        ui.painter().galley(text_pos, galley, text_color);
+        if let Some(g) = badge {
+            let w = (g.size().x + 12.0).max(20.0);
+            let pill = Rect::from_center_size(
+                pos2(rect.right() - 8.0 - w / 2.0, rect.center().y),
+                vec2(w, 20.0),
+            );
+            ui.painter().rect_filled(pill, 10.0, vs::ACCENT);
+            ui.painter()
+                .galley(pill.center() - g.size() / 2.0, g, vs::ON_ACCENT);
+        }
     }
-    response
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 #[cfg(test)]
@@ -555,6 +858,38 @@ mod tests {
         assert_eq!(badge_text(3).as_deref(), Some("3"));
         assert_eq!(badge_text(9).as_deref(), Some("9"));
         assert_eq!(badge_text(12).as_deref(), Some("9+"));
+    }
+
+    /// Chuyển động khi bấm: ở mọi thời điểm, mọi icon vẫn vẽ ra hình và không ra ngoài ô quá vài
+    /// điểm ảnh (lưới nảy, chuông lắc, mũi tên rơi).
+    #[test]
+    fn animated_icons_stay_near_their_box() {
+        // Quyển sách: bắt đầu và kết thúc ở góc đứng yên, giữa chừng có lúc thẳng đứng và lúc
+        // tựa hẳn sang trái.
+        assert!((book_angle(0.0) - BOOK_REST).abs() < 1e-5);
+        assert!((book_angle(1.0) - BOOK_REST).abs() < 1e-5);
+        assert_eq!(book_angle(0.3), 0.0);
+        assert!((book_angle(0.6) - BOOK_LEAN).abs() < 1e-5);
+        let ctx = egui::Context::default();
+        let rect = Rect::from_min_size(pos2(10.0, 10.0), vec2(24.0, 24.0));
+        for icon in Icon::ALL {
+            for t in [0.0, 0.1, 0.25, 0.5, 0.75, 0.99, 1.0] {
+                let mut out = ctx.run_ui(Default::default(), |ui| {
+                    paint_animated(ui.painter(), rect, icon, Color32::RED, t)
+                });
+                out.textures_delta.clear();
+                assert!(!out.shapes.is_empty(), "{icon:?} t={t} không vẽ gì");
+                for clipped in &out.shapes {
+                    let bounds = clipped.shape.visual_bounding_rect();
+                    assert!(
+                        rect.expand(7.0).contains_rect(bounds),
+                        "{icon:?} t={t} vẽ ra ngoài ô: {bounds:?}"
+                    );
+                }
+            }
+        }
+        assert!((ease_out_back(1.0) - 1.0).abs() < 1e-5);
+        assert_eq!(wobble(1.0, 3.0), 0.0);
     }
 
     /// Mọi icon vẽ được, tạo hình trong ô và theo đúng màu được truyền vào.

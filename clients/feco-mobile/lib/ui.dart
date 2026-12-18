@@ -793,8 +793,9 @@ class AccountPage extends StatelessWidget {
               ),
           ],
         ),
-        // Nơi chạy AI cho mọi app con (thay đổi ai-cloud-or-local).
-        if (s.signedIn) ...[
+        // Nơi chạy AI cho mọi app con (thay đổi ai-cloud-or-local); ẩn khi máy chủ tạm ẩn Local AI
+        // (thay đổi hide-local-ai-and-binhai).
+        if (s.signedIn && s.localAi) ...[
           const Divider(height: 32),
           Text(s.t('ai.title'), style: Theme.of(context).textTheme.titleSmall),
           Wrap(

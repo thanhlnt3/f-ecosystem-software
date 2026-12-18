@@ -49,7 +49,8 @@ only needs read access; keys are not on the web server.
 ## Release and revocation
 
 ```bash
-# After a version passes moderation (task group 9 will call this step automatically):
+# The server does this through its signing queue when the developer releases an approved
+# version; the command below is the manual equivalent:
 veco-tuf publish --repo DIR --file soundlab.zip --name soundlab-1.2.0-windows-x64.zip \
   --app soundlab --version 1.2.0 --platform windows-x64 --sign <targets>,<snapshot>,<timestamp>
 

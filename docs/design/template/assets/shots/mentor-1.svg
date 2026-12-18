@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="Segoe UI, system-ui, sans-serif">
+  <!-- Mock screenshot: Mentor study dashboard (design preview) -->
+  <rect width="1280" height="800" fill="#F5F3FF"/>
+  <rect width="88" height="800" fill="#4C1D95"/>
+  <rect x="22" y="24" width="44" height="44" rx="12" fill="#A78BFA"/><path d="M34 52v-14l10 6 10-6v14" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="#7C3AED"><rect x="24" y="120" width="40" height="40" rx="10" fill="#6D28D9"/><rect x="24" y="184" width="40" height="40" rx="10" opacity=".45"/><rect x="24" y="248" width="40" height="40" rx="10" opacity=".45"/><rect x="24" y="312" width="40" height="40" rx="10" opacity=".45"/></g>
+  <path d="M34 140h20M34 132h20M34 148h12" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+
+  <text x="128" y="78" font-size="32" font-weight="700" fill="#1E1B4B">Good morning, Linh</text>
+  <text x="128" y="110" font-size="17" fill="#6B7280">Your exam is in 18 days. Today’s plan takes about 35 minutes.</text>
+  <rect x="1060" y="44" width="190" height="46" rx="23" fill="#FFFFFF"/><text x="1088" y="74" font-size="16" font-weight="600" fill="#7C3AED">12-day streak</text>
+
+  <rect x="128" y="146" width="360" height="300" rx="20" fill="#FFFFFF"/>
+  <text x="156" y="186" font-size="18" font-weight="700" fill="#1E1B4B">Weekly goal</text>
+  <circle cx="308" cy="306" r="92" fill="none" stroke="#EDE9FE" stroke-width="22"/>
+  <circle cx="308" cy="306" r="92" fill="none" stroke="#7C3AED" stroke-width="22" stroke-linecap="round" stroke-dasharray="416 578" transform="rotate(-90 308 306)"/>
+  <text x="308" y="314" text-anchor="middle" font-size="40" font-weight="700" fill="#1E1B4B">72%</text>
+  <text x="308" y="342" text-anchor="middle" font-size="15" fill="#6B7280">5 of 7 hours</text>
+
+  <text x="520" y="180" font-size="20" font-weight="700" fill="#1E1B4B">Today’s practice</text>
+  <g font-size="15">
+    <rect x="520" y="200" width="360" height="74" rx="16" fill="#FFFFFF"/>
+    <rect x="540" y="216" width="42" height="42" rx="12" fill="#EDE9FE"/><text x="552" y="244" font-size="18" font-weight="700" fill="#7C3AED">x²</text>
+    <text x="600" y="232" font-size="17" font-weight="700" fill="#1E1B4B">Algebra</text><text x="600" y="256" fill="#6B7280">12 questions, 15 min</text>
+    <rect x="790" y="222" width="70" height="30" rx="15" fill="#7C3AED"/><text x="806" y="243" font-weight="600" fill="#FFFFFF">Start</text>
+    <rect x="520" y="286" width="360" height="74" rx="16" fill="#FFFFFF"/>
+    <rect x="540" y="302" width="42" height="42" rx="12" fill="#DCFCE7"/><text x="552" y="330" font-size="18" font-weight="700" fill="#16A34A">Aa</text>
+    <text x="600" y="318" font-size="17" font-weight="700" fill="#1E1B4B">Reading</text><text x="600" y="342" fill="#6B7280">1 passage, 10 min</text>
+    <rect x="520" y="372" width="360" height="74" rx="16" fill="#FFFFFF"/>
+    <rect x="540" y="388" width="42" height="42" rx="12" fill="#FCE7F3"/><circle cx="561" cy="409" r="7" fill="#DB2777"/>
+    <text x="600" y="404" font-size="17" font-weight="700" fill="#1E1B4B">Speaking</text><text x="600" y="428" fill="#6B7280">5 minutes with feedback</text>
+    <text x="808" y="416" fill="#16A34A" font-weight="700">Done</text>
+  </g>
+
+  <rect x="912" y="146" width="338" height="300" rx="20" fill="#FFFFFF"/>
+  <text x="940" y="186" font-size="18" font-weight="700" fill="#1E1B4B">Stuck on</text>
+  <g font-size="15" fill="#374151">
+    <text x="940" y="228">Quadratic equations</text><rect x="940" y="240" width="282" height="10" rx="5" fill="#EDE9FE"/><rect x="940" y="240" width="96" height="10" rx="5" fill="#DB2777"/>
+    <text x="940" y="290">Word problems</text><rect x="940" y="302" width="282" height="10" rx="5" fill="#EDE9FE"/><rect x="940" y="302" width="150" height="10" rx="5" fill="#F59E0B"/>
+    <text x="940" y="352">Fractions</text><rect x="940" y="364" width="282" height="10" rx="5" fill="#EDE9FE"/><rect x="940" y="364" width="240" height="10" rx="5" fill="#16A34A"/>
+  </g>
+  <text x="940" y="414" font-size="15" font-weight="600" fill="#7C3AED">Ask your teacher</text>
+
+  <rect x="128" y="478" width="1122" height="290" rx="20" fill="#FFFFFF"/>
+  <text x="156" y="518" font-size="18" font-weight="700" fill="#1E1B4B">Study streak</text>
+  <g fill="#7C3AED">
+    <rect x="156" y="546" width="30" height="30" rx="7" opacity=".9"/><rect x="194" y="546" width="30" height="30" rx="7" opacity=".5"/><rect x="232" y="546" width="30" height="30" rx="7" opacity=".9"/><rect x="270" y="546" width="30" height="30" rx="7" opacity=".7"/><rect x="308" y="546" width="30" height="30" rx="7" opacity=".3"/><rect x="346" y="546" width="30" height="30" rx="7" opacity=".9"/><rect x="384" y="546" width="30" height="30" rx="7" opacity=".6"/>
+    <rect x="156" y="584" width="30" height="30" rx="7" opacity=".4"/><rect x="194" y="584" width="30" height="30" rx="7" opacity=".9"/><rect x="232" y="584" width="30" height="30" rx="7" opacity=".9"/><rect x="270" y="584" width="30" height="30" rx="7" opacity=".9"/><rect x="308" y="584" width="30" height="30" rx="7" opacity=".7"/><rect x="346" y="584" width="30" height="30" rx="7" opacity=".9"/><rect x="384" y="584" width="30" height="30" rx="7" opacity=".9"/>
+    <rect x="156" y="622" width="30" height="30" rx="7" opacity=".9"/><rect x="194" y="622" width="30" height="30" rx="7" opacity=".9"/><rect x="232" y="622" width="30" height="30" rx="7" opacity=".6"/><rect x="270" y="622" width="30" height="30" rx="7" opacity=".9"/><rect x="308" y="622" width="30" height="30" rx="7" opacity=".9"/><rect x="346" y="622" width="30" height="30" rx="7" opacity=".9"/><rect x="384" y="622" width="30" height="30" rx="7" fill="#EDE9FE" opacity="1"/>
+  </g>
+  <text x="480" y="560" font-size="15" fill="#6B7280">Minutes this week</text>
+  <g fill="#C4B5FD"><rect x="480" y="640" width="60" height="80" rx="8"/><rect x="560" y="600" width="60" height="120" rx="8"/><rect x="640" y="620" width="60" height="100" rx="8"/><rect x="720" y="580" width="60" height="140" rx="8"/><rect x="800" y="660" width="60" height="60" rx="8"/></g>
+  <rect x="880" y="590" width="60" height="130" rx="8" fill="#7C3AED"/>
+  <g font-size="13" fill="#6B7280"><text x="498" y="742">Mon</text><text x="580" y="742">Tue</text><text x="658" y="742">Wed</text><text x="740" y="742">Thu</text><text x="822" y="742">Fri</text><text x="898" y="742" fill="#7C3AED" font-weight="700">Sat</text></g>
+</svg>

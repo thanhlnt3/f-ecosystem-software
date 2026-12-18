@@ -1,18 +1,44 @@
 {% extends "base.html" %}
-{% block main_class %}wide{% endblock %}
 {% block title %}{{ i18n.t("chat.title") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("chat.title") }}</h1>
-{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-<nav class="filters" id="chat-filters" aria-label="{{ i18n.t("chat.filter") }}">
-  <a class="btn{% if !kind.is_empty() %} secondary{% endif %}" href="/messages"{% if kind.is_empty() %} aria-current="page"{% endif %}>{{ i18n.t("chat.filter.all") }}</a>
-  <a class="btn{% if kind != "direct" %} secondary{% endif %}" href="/messages?kind=direct"{% if kind == "direct" %} aria-current="page"{% endif %}>{{ i18n.t("chat.filter.direct") }}</a>
-  <a class="btn{% if kind != "project" %} secondary{% endif %}" href="/messages?kind=project"{% if kind == "project" %} aria-current="page"{% endif %}>{{ i18n.t("chat.filter.project") }}</a>
-</nav>
-{% if items.is_empty() %}<p class="muted" id="no-conversations">{{ i18n.t("chat.none") }}</p>{% endif %}
-<table id="chat-list">
-{% for c in items %}<tr class="conversation" data-id="{{ c.id }}" data-kind="{{ c.kind }}" data-unread="{{ c.unread }}"><td><a href="/messages/{{ c.id }}"><strong>{{ c.peer }}</strong> · {{ c.title }}</a>{% if c.unread > 0 %} <span class="badge brand unread">{{ c.unread }}</span>{% endif %}{% if c.blocked %} <span class="badge warn">{{ i18n.t("chat.blocked") }}</span>{% endif %}<br><span class="muted">{% if c.kind == "project" %}{{ i18n.t("chat.filter.project") }}{% else %}{{ i18n.t("chat.filter.direct") }}{% endif %} · {{ c.at }}</span>{% if !c.preview.is_empty() %}<div class="chat-preview">{{ c.preview }}</div>{% endif %}</td></tr>
-{% endfor %}
-</table>
+{% block page %}
+<main class="page">
+  <header class="acct-head">
+    <div>
+      <h1>{{ i18n.t("chat.title") }}</h1>
+      <p>{{ i18n.t("chat.intro") }}</p>
+    </div>
+    <div class="head-actions"><a class="btn secondary" href="/projects/providers">{{ i18n.t("proj.find_provider") }}</a></div>
+  </header>
+  {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+  <nav class="pj-tabs" id="chat-filters" aria-label="{{ i18n.t("chat.filter") }}">
+    <a href="/messages"{% if kind.is_empty() %} aria-current="page"{% endif %}>{{ i18n.t("chat.filter.all") }}</a>
+    <a href="/messages?kind=direct"{% if kind == "direct" %} aria-current="page"{% endif %}>{{ i18n.t("chat.filter.direct") }}</a>
+    <a href="/messages?kind=project"{% if kind == "project" %} aria-current="page"{% endif %}>{{ i18n.t("chat.filter.project") }}</a>
+  </nav>
+  {% if items.is_empty() %}
+  <div class="acct-empty acct-empty--lg" id="no-conversations">
+    <span class="acct-ico" aria-hidden="true"><svg><use href="#h-msg"/></svg></span>
+    <h2>{{ i18n.t("chat.empty_title") }}</h2>
+    <p>{{ i18n.t("chat.empty_hint") }}</p>
+    <div class="acct-actions" style="justify-content:center;margin-top:4px">
+      <a class="btn" href="/store">{{ i18n.t("nav.store") }}</a>
+      <a class="btn secondary" href="/projects/providers">{{ i18n.t("proj.find_provider") }}</a>
+    </div>
+  </div>
+  {% endif %}
+  {#- `chat.js` cần #chat-list (kể cả khi trống) để tải lại danh sách khi có tin mới. -#}
+  <table id="chat-list" class="chat-list" role="list">
+  {% for c in items %}<tr class="conversation{% if c.unread > 0 %} is-unread{% endif %}" role="listitem" data-id="{{ c.id }}" data-kind="{{ c.kind }}" data-unread="{{ c.unread }}">
+    <td class="chat-av" aria-hidden="true">{% for ch in c.peer.chars() %}{% if loop.first %}{{ ch }}{% endif %}{% endfor %}</td>
+    <td class="chat-main">
+      <p class="chat-top"><a href="/messages/{{ c.id }}"><strong>{{ c.peer }}</strong></a>{% if c.unread > 0 %}<span class="badge brand unread" aria-label="{{ c.unread }} {{ i18n.t("chat.unread") }}">{{ c.unread }}</span>{% endif %}{% if c.blocked %}<span class="badge warn">{{ i18n.t("chat.blocked") }}</span>{% endif %}</p>
+      <p class="chat-title">{{ c.title }}</p>
+      {% if !c.preview.is_empty() %}<p class="chat-preview">{{ c.preview }}</p>{% endif %}
+    </td>
+    <td class="chat-side"><span class="chat-at">{{ c.at }}</span><span class="badge">{% if c.kind == "project" %}{{ i18n.t("chat.filter.project") }}{% else %}{{ i18n.t("chat.filter.direct") }}{% endif %}</span></td>
+  </tr>
+  {% endfor %}
+  </table>
+</main>
 <script src="/messages/chat.js" defer></script>
 {% endblock %}

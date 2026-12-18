@@ -176,9 +176,138 @@ pub struct SecurityConfig {
 /// trong file; production dùng KMS (chưa chọn nhà cung cấp, xem QUESTIONS.md).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TufConfig {
+    /// Thư mục kho (`FECO_TUF_REPO`) khi [`StorageConfig::Fs`]; rỗng và không dùng khi kho nằm
+    /// trên Blob.
     pub repo: PathBuf,
     /// File khóa targets, snapshot, timestamp.
     pub sign_keys: Vec<PathBuf>,
+}
+
+/// Nơi lưu kho phân phối và gói (`FECO_STORAGE`, thay đổi blob-storage-for-distribution, design
+/// B7).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum StorageConfig {
+    /// Thư mục trên đĩa (`FECO_TUF_REPO`, `FECO_PACKAGE_DIR`). Mặc định, cho máy dev và test.
+    #[default]
+    Fs,
+    /// Azure Blob Storage.
+    Blob(BlobConfig),
+}
+
+/// Các container Blob và nơi đọc SAS. Máy chủ không giữ khóa tài khoản: container `blob-sas`
+/// ghi SAS ngắn hạn của từng container vào `<sas_dir>/<container>.sas` (design B6).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlobConfig {
+    /// Địa chỉ tài khoản, suy từ `FECO_DOWNLOADS_BASE_URL`: `https://<tài khoản>.blob.core.windows.net`,
+    /// hoặc `http://<máy>:10000/<tài khoản>` với Azurite (địa chỉ kiểu đường dẫn).
+    pub account_url: Url,
+    /// Container gói: phần cuối của `FECO_DOWNLOADS_BASE_URL`.
+    pub downloads_container: String,
+    /// `FECO_BLOB_TUF_CONTAINER`, mặc định `tuf`.
+    pub tuf_container: String,
+    /// `FECO_BLOB_FILES_CONTAINER`, mặc định `files`.
+    pub files_container: String,
+    /// `FECO_BLOB_SAS_DIR`.
+    pub sas_dir: PathBuf,
+}
+
+impl BlobConfig {
+    /// Ba container máy chủ dùng: gói, kho TUF, tệp riêng.
+    pub fn containers(&self) -> [&str; 3] {
+        [
+            &self.downloads_container,
+            &self.tuf_container,
+            &self.files_container,
+        ]
+    }
+
+    /// Tệp SAS của một container.
+    pub fn sas_file(&self, container: &str) -> PathBuf {
+        self.sas_dir.join(format!("{container}.sas"))
+    }
+}
+
+/// Tên container Blob hợp lệ (3–63 ký tự, chữ thường, số, `-`, không bắt đầu bằng `-`).
+fn valid_container(name: &str) -> bool {
+    (3..=63).contains(&name.len())
+        && !name.starts_with('-')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn storage_config<'a>(
+    environment: Environment,
+    get: &impl Fn(&str) -> Option<&'a str>,
+) -> Result<StorageConfig, ConfigError> {
+    let value = |var: &str| get(var).map(str::trim).filter(|v| !v.is_empty());
+    match value("FECO_STORAGE").unwrap_or("fs") {
+        "fs" => return Ok(StorageConfig::Fs),
+        "blob" => {}
+        other => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_STORAGE",
+                reason: format!("{other:?} không phải fs hay blob"),
+            })
+        }
+    }
+    const BASE: &str = "FECO_DOWNLOADS_BASE_URL";
+    // Lỗi không bao giờ chép lại giá trị: địa chỉ có thể bị dán kèm SAS.
+    let invalid = |reason: &str| ConfigError::Invalid {
+        var: BASE,
+        reason: reason.to_owned(),
+    };
+    let base = value(BASE).ok_or(ConfigError::Missing(BASE))?;
+    let mut url = Url::parse(base.trim_end_matches('/'))
+        .map_err(|_| invalid("không phải địa chỉ URL của một container"))?;
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err(invalid(
+            "không được kèm SAS hay tham số; SAS được đọc từ FECO_BLOB_SAS_DIR",
+        ));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(invalid("không được chứa tên đăng nhập hay mật khẩu"));
+    }
+    match url.scheme() {
+        "https" => {}
+        // Azurite (dev, test) chạy http.
+        "http" if !environment.is_production() => {}
+        scheme => {
+            return Err(ConfigError::InsecureScheme {
+                var: BASE,
+                scheme: scheme.to_owned(),
+            })
+        }
+    }
+    let mut segments: Vec<String> = url
+        .path_segments()
+        .map(|s| s.map(str::to_owned).collect())
+        .unwrap_or_default();
+    let downloads_container = segments
+        .pop()
+        .filter(|c| valid_container(c))
+        .ok_or_else(|| invalid("phần cuối phải là tên container, ví dụ /downloads"))?;
+    url.set_path(&segments.join("/"));
+    let container = |var: &'static str, default: &str| -> Result<String, ConfigError> {
+        let name = value(var).unwrap_or(default);
+        if valid_container(name) {
+            Ok(name.to_owned())
+        } else {
+            Err(ConfigError::Invalid {
+                var,
+                reason: format!("{name:?} không phải tên container Blob"),
+            })
+        }
+    };
+    Ok(StorageConfig::Blob(BlobConfig {
+        account_url: url,
+        downloads_container,
+        tuf_container: container("FECO_BLOB_TUF_CONTAINER", "tuf")?,
+        files_container: container("FECO_BLOB_FILES_CONTAINER", "files")?,
+        sas_dir: PathBuf::from(
+            value("FECO_BLOB_SAS_DIR").ok_or(ConfigError::Missing("FECO_BLOB_SAS_DIR"))?,
+        ),
+    }))
 }
 
 /// Cấu hình cổng nhà phát triển (spec developer-portal).
@@ -189,6 +318,8 @@ pub struct DeveloperConfig {
     /// Thư mục lưu gói nhà phát triển tải lên.
     pub package_dir: PathBuf,
     pub tuf: Option<TufConfig>,
+    /// Nơi lưu kho phân phối và gói.
+    pub storage: StorageConfig,
     /// ClamAV (`clamd`), engine quét thứ hai cạnh engine chữ ký của V-Eco. Bắt buộc ở production.
     pub clamd: Option<SocketAddr>,
     /// Địa chỉ nhận cảnh báo kiểm duyệt (mã độc, phát hiện muộn).
@@ -202,6 +333,38 @@ pub struct DeveloperConfig {
     /// Nơi tải mã nguồn GitLab tại một commit cho đề xuất tích hợp (`FECO_GITLAB_URL`, mặc định
     /// `https://gitlab.com`; kiểm thử dùng máy chủ giả; thay đổi integration-proposals).
     pub gitlab_url: Url,
+    /// Liên kết repo (thay đổi repo-linked-submission).
+    pub repo: RepoConfig,
+}
+
+/// Liên kết repo của app (thay đổi repo-linked-submission, design L1, L3).
+#[derive(Clone, PartialEq, Eq)]
+pub struct RepoConfig {
+    /// API GitHub (`FECO_GITHUB_API_URL`, mặc định `https://api.github.com`).
+    pub github_api_url: Url,
+    /// Gốc Azure DevOps (`FECO_AZURE_DEVOPS_URL`, mặc định `https://dev.azure.com`).
+    pub azure_devops_url: Url,
+    /// Token GitHub của nền tảng cho repo công khai (`FECO_GITHUB_TOKEN`, tùy chọn): tăng hạn mức
+    /// API từ 60 lên 5000 yêu cầu mỗi giờ (QUESTIONS.md 204).
+    pub github_token: Option<String>,
+    /// Cho phép repo GitLab trên `http://127.0.0.1` (`FECO_REPO_ALLOW_LOOPBACK`, chỉ dev; kiểm
+    /// thử dùng GitLab giả). Mặc định mọi máy repo phải là địa chỉ công cộng.
+    pub allow_loopback: bool,
+    /// Nhận repo Azure DevOps (`FECO_REPO_AZURE_DEVOPS`, mặc định tắt; thay đổi
+    /// disable-azure-devops-repos).
+    pub azure_devops: bool,
+}
+
+impl std::fmt::Debug for RepoConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RepoConfig")
+            .field("github_api_url", &self.github_api_url.as_str())
+            .field("azure_devops_url", &self.azure_devops_url.as_str())
+            .field("github_token", &self.github_token.as_ref().map(|_| "***"))
+            .field("allow_loopback", &self.allow_loopback)
+            .field("azure_devops", &self.azure_devops)
+            .finish()
+    }
 }
 
 /// AI tự host cho app con (spec `local-ai`). Máy chủ chỉ chuyển yêu cầu tới máy suy luận tự host,
@@ -252,6 +415,81 @@ pub struct Config {
     pub developer: DeveloperConfig,
     pub admin_bootstrap: AdminBootstrapConfig,
     pub ai: AiConfig,
+    pub features: FeaturesConfig,
+}
+
+/// App mặc định bị ẩn khi không đặt `FECO_HIDDEN_APPS` (thay đổi hide-local-ai-and-binhai; `mentor` từ
+/// thay đổi hide-mentor: repo nguồn trả 404, không còn được quét lại).
+pub const DEFAULT_HIDDEN_APPS: &[&str] = &["binhai-office", "mentor"];
+
+/// Tính năng tạm ẩn trên web, VietLauncher và di động (thay đổi hide-local-ai-and-binhai).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeaturesConfig {
+    /// `FECO_LOCAL_AI=true`: hiện Local AI (gói trong Cửa hàng, lựa chọn nơi chạy AI). Mặc định
+    /// `false`: tạm ẩn.
+    pub local_ai_enabled: bool,
+    /// `FECO_HIDDEN_APPS`: mã app bị ẩn khỏi Cửa hàng, cách nhau bằng dấu phẩy; `*` ở cuối là
+    /// tiền tố. Không đặt thì là [`DEFAULT_HIDDEN_APPS`]; `none` thì không ẩn app nào.
+    pub hidden_apps: Vec<String>,
+}
+
+impl Default for FeaturesConfig {
+    fn default() -> Self {
+        FeaturesConfig {
+            local_ai_enabled: false,
+            hidden_apps: DEFAULT_HIDDEN_APPS
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
+        }
+    }
+}
+
+fn features_config<'a>(
+    get: &impl Fn(&str) -> Option<&'a str>,
+) -> Result<FeaturesConfig, ConfigError> {
+    let local_ai_enabled = match get("FECO_LOCAL_AI") {
+        None | Some("false" | "0" | "") => false,
+        Some("true" | "1") => true,
+        Some(v) => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_LOCAL_AI",
+                reason: format!("cần true hoặc false, nhận {v:?}"),
+            })
+        }
+    };
+    let hidden_apps = match get("FECO_HIDDEN_APPS") {
+        None => DEFAULT_HIDDEN_APPS
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect(),
+        Some("none") => Vec::new(),
+        Some(raw) => {
+            let mut apps = Vec::new();
+            for item in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                let id = item.strip_suffix('*').unwrap_or(item);
+                let valid = !id.is_empty()
+                    && id.len() <= 64
+                    && id
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-.".contains(c));
+                if !valid {
+                    return Err(ConfigError::Invalid {
+                        var: "FECO_HIDDEN_APPS",
+                        reason: format!(
+                            "mỗi mục là mã app (chữ thường, số, - .), có thể kết thúc bằng *; nhận {item:?}"
+                        ),
+                    });
+                }
+                apps.push(item.to_owned());
+            }
+            apps
+        }
+    };
+    Ok(FeaturesConfig {
+        local_ai_enabled,
+        hidden_apps,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -486,6 +724,7 @@ impl Config {
         let developer = developer_config(environment, &get)?;
         let admin_bootstrap = admin_bootstrap_config(environment, &get)?;
         let ai = ai_config(&get)?;
+        let features = features_config(&get)?;
 
         let config = Config {
             environment,
@@ -496,6 +735,7 @@ impl Config {
             developer,
             admin_bootstrap,
             ai,
+            features,
             payments: PaymentsConfig {
                 vnpay,
                 momo,
@@ -866,14 +1106,17 @@ fn developer_config<'a>(
         }
         None => PathBuf::from("infra/.data/packages"),
     };
+    let storage = storage_config(environment, get)?;
+    // Kho trên Blob không cần thư mục kho, chỉ cần khóa ký.
+    let blob = matches!(storage, StorageConfig::Blob(_));
     let tuf = match (get("FECO_TUF_REPO"), get("FECO_TUF_SIGN_KEYS")) {
         (None, None) => None,
-        (Some(repo), Some(keys)) => Some(TufConfig {
-            repo: PathBuf::from(repo),
+        (repo, Some(keys)) if blob || repo.is_some() => Some(TufConfig {
+            repo: repo.map(PathBuf::from).unwrap_or_default(),
             sign_keys: keys.split(',').map(|k| PathBuf::from(k.trim())).collect(),
         }),
         (Some(_), None) => return Err(ConfigError::Missing("FECO_TUF_SIGN_KEYS")),
-        (None, Some(_)) => return Err(ConfigError::Missing("FECO_TUF_REPO")),
+        (_, Some(_)) => return Err(ConfigError::Missing("FECO_TUF_REPO")),
     };
     let clamd = match get("FECO_CLAMD_ADDR") {
         Some(v) => Some(v.parse::<SocketAddr>().map_err(|_| ConfigError::Invalid {
@@ -911,15 +1154,60 @@ fn developer_config<'a>(
         "FECO_GITLAB_URL",
         get("FECO_GITLAB_URL").unwrap_or("https://gitlab.com"),
     )?;
+    let allow_loopback = match get("FECO_REPO_ALLOW_LOOPBACK").map(str::trim) {
+        None | Some("" | "false" | "0") => false,
+        Some("true" | "1") if environment == Environment::Dev => true,
+        Some("true" | "1") => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_REPO_ALLOW_LOOPBACK",
+                reason: format!("chỉ được bật khi FECO_ENV=dev, không phải {environment}"),
+            })
+        }
+        Some(v) => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_REPO_ALLOW_LOOPBACK",
+                reason: format!("{v:?} không phải true hoặc false"),
+            })
+        }
+    };
+    let azure_devops = match get("FECO_REPO_AZURE_DEVOPS").map(str::trim) {
+        None | Some("" | "false" | "0") => false,
+        Some("true" | "1") => true,
+        Some(v) => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_REPO_AZURE_DEVOPS",
+                reason: format!("{v:?} không phải true hoặc false"),
+            })
+        }
+    };
+    let repo = RepoConfig {
+        github_api_url: gateway_url(
+            environment,
+            "FECO_GITHUB_API_URL",
+            get("FECO_GITHUB_API_URL").unwrap_or("https://api.github.com"),
+        )?,
+        azure_devops_url: gateway_url(
+            environment,
+            "FECO_AZURE_DEVOPS_URL",
+            get("FECO_AZURE_DEVOPS_URL").unwrap_or("https://dev.azure.com"),
+        )?,
+        github_token: get("FECO_GITHUB_TOKEN")
+            .map(|t| t.trim().to_owned())
+            .filter(|t| !t.is_empty()),
+        allow_loopback,
+        azure_devops,
+    };
     Ok(DeveloperConfig {
         dns_servers,
         package_dir,
         tuf,
+        storage,
         clamd,
         admin_emails,
         osv_url,
         source_fetch_url,
         gitlab_url,
+        repo,
     })
 }
 
@@ -1050,6 +1338,39 @@ mod tests {
             (c.ai.user_per_min, c.ai.max_concurrent, c.ai.max_tokens),
             (20, 2, 4096)
         );
+    }
+
+    // Thay đổi hide-local-ai-and-binhai: mặc định ẩn Local AI và BinhAI Office.
+    #[test]
+    fn local_ai_and_binhai_are_hidden_by_default() {
+        let c = Config::from_vars(&with_env("dev", &[])).unwrap();
+        assert!(!c.features.local_ai_enabled);
+        assert_eq!(c.features.hidden_apps, vec!["binhai-office", "mentor"]);
+        assert_eq!(c.features, FeaturesConfig::default());
+    }
+
+    #[test]
+    fn hidden_features_can_be_turned_back_on() {
+        let c = Config::from_vars(&with_env(
+            "dev",
+            &[("FECO_LOCAL_AI", "true"), ("FECO_HIDDEN_APPS", "none")],
+        ))
+        .unwrap();
+        assert!(c.features.local_ai_enabled);
+        assert!(c.features.hidden_apps.is_empty());
+        let c = Config::from_vars(&with_env(
+            "dev",
+            &[("FECO_HIDDEN_APPS", " binhai-office , vietai-* ")],
+        ))
+        .unwrap();
+        assert_eq!(c.features.hidden_apps, vec!["binhai-office", "vietai-*"]);
+        for bad in ["Binhai", "a b", "*", "app/x", "a*b"] {
+            assert!(
+                Config::from_vars(&with_env("dev", &[("FECO_HIDDEN_APPS", bad)])).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(Config::from_vars(&with_env("dev", &[("FECO_LOCAL_AI", "yes")])).is_err());
     }
 
     #[test]
@@ -1322,6 +1643,78 @@ mod tests {
         );
     }
 
+    /// Liên kết repo (thay đổi repo-linked-submission).
+    #[test]
+    fn repo_link_config() {
+        let c = Config::from_vars(&with_env("dev", &[])).unwrap();
+        assert_eq!(
+            c.developer.repo.github_api_url.as_str(),
+            "https://api.github.com/"
+        );
+        assert_eq!(
+            c.developer.repo.azure_devops_url.as_str(),
+            "https://dev.azure.com/"
+        );
+        assert_eq!(c.developer.repo.github_token, None);
+        assert!(!c.developer.repo.allow_loopback);
+        // Azure DevOps mặc định tắt (thay đổi disable-azure-devops-repos).
+        assert!(!c.developer.repo.azure_devops);
+        for (v, on) in [("true", true), ("1", true), ("false", false), ("", false)] {
+            let c = Config::from_vars(&with_env("dev", &[("FECO_REPO_AZURE_DEVOPS", v)]));
+            assert_eq!(c.unwrap().developer.repo.azure_devops, on, "{v:?}");
+        }
+        let err = Config::from_vars(&with_env("dev", &[("FECO_REPO_AZURE_DEVOPS", "yes")]));
+        assert!(
+            matches!(
+                err,
+                Err(ConfigError::Invalid {
+                    var: "FECO_REPO_AZURE_DEVOPS",
+                    ..
+                })
+            ),
+            "{err:?}"
+        );
+        let c = Config::from_vars(&with_env(
+            "dev",
+            &[
+                ("FECO_GITHUB_API_URL", "http://127.0.0.1:9300"),
+                ("FECO_GITHUB_TOKEN", " ghp_platform "),
+                ("FECO_REPO_ALLOW_LOOPBACK", "true"),
+            ],
+        ))
+        .unwrap();
+        assert_eq!(
+            c.developer.repo.github_api_url.as_str(),
+            "http://127.0.0.1:9300/"
+        );
+        assert_eq!(
+            c.developer.repo.github_token.as_deref(),
+            Some("ghp_platform")
+        );
+        assert!(c.developer.repo.allow_loopback);
+        assert!(!format!("{:?}", c.developer.repo).contains("ghp_platform"));
+        // Ngoài dev: không cho loopback, không cho API giả qua HTTP.
+        let err = Config::from_vars(&with_env(
+            "staging",
+            &[("FECO_REPO_ALLOW_LOOPBACK", "true")],
+        ));
+        assert!(
+            matches!(
+                err,
+                Err(ConfigError::Invalid {
+                    var: "FECO_REPO_ALLOW_LOOPBACK",
+                    ..
+                })
+            ),
+            "{err:?}"
+        );
+        assert!(Config::from_vars(&with_env(
+            "staging",
+            &[("FECO_GITHUB_API_URL", "http://127.0.0.1:9300")]
+        ))
+        .is_err());
+    }
+
     #[test]
     fn review_engines_and_alert_recipients() {
         let dev = Config::from_vars(&with_env(
@@ -1367,6 +1760,122 @@ mod tests {
                 var: "FECO_CLAMD_ADDR",
                 ..
             }
+        ));
+    }
+
+    /// blob-storage-for-distribution (design B7): scenario "Máy dev không cấu hình Blob" và
+    /// "Production thiếu thông tin kết nối" (thông báo không lộ SAS).
+    #[test]
+    fn storage_settings() {
+        let dev = Config::from_vars(&with_env("dev", &[])).unwrap();
+        assert_eq!(dev.developer.storage, StorageConfig::Fs);
+
+        let blob = |extra: &[(&str, &str)]| {
+            let mut v = vec![
+                ("FECO_STORAGE", "blob"),
+                (
+                    "FECO_DOWNLOADS_BASE_URL",
+                    "https://acct.blob.core.windows.net/downloads/",
+                ),
+                ("FECO_BLOB_SAS_DIR", "/run/blob-sas"),
+                (
+                    "FECO_TUF_SIGN_KEYS",
+                    "/k/targets.pk8,/k/snapshot.pk8,/k/timestamp.pk8",
+                ),
+            ];
+            v.extend_from_slice(extra);
+            Config::from_vars(&with_env("dev", &v))
+        };
+        let c = blob(&[]).unwrap();
+        let StorageConfig::Blob(b) = &c.developer.storage else {
+            panic!("cần Blob")
+        };
+        assert_eq!(
+            b.account_url.as_str(),
+            "https://acct.blob.core.windows.net/"
+        );
+        assert_eq!(b.containers(), ["downloads", "tuf", "files"]);
+        assert_eq!(b.sas_file("tuf"), PathBuf::from("/run/blob-sas/tuf.sas"));
+        // Kho trên Blob chỉ cần khóa ký, không cần FECO_TUF_REPO.
+        assert_eq!(c.developer.tuf.as_ref().unwrap().sign_keys.len(), 3);
+
+        // Azurite: địa chỉ kiểu đường dẫn; container riêng cho kho và tệp.
+        let c = blob(&[
+            (
+                "FECO_DOWNLOADS_BASE_URL",
+                "http://feco-azurite:10000/devstoreaccount1/downloads",
+            ),
+            ("FECO_BLOB_TUF_CONTAINER", "tuf-prod"),
+            ("FECO_BLOB_FILES_CONTAINER", "files-prod"),
+        ])
+        .unwrap();
+        let StorageConfig::Blob(b) = &c.developer.storage else {
+            panic!("cần Blob")
+        };
+        assert_eq!(
+            b.account_url.as_str(),
+            "http://feco-azurite:10000/devstoreaccount1"
+        );
+        assert_eq!(b.containers(), ["downloads", "tuf-prod", "files-prod"]);
+
+        // Thiếu địa chỉ hay thư mục SAS: nêu tên biến.
+        let mut v = vars(&[
+            ("FECO_STORAGE", "blob"),
+            ("FECO_BLOB_SAS_DIR", "/run/blob-sas"),
+        ]);
+        v.insert("FECO_ENV".into(), "dev".into());
+        assert_eq!(
+            Config::from_vars(&v).unwrap_err(),
+            ConfigError::Missing("FECO_DOWNLOADS_BASE_URL")
+        );
+        let mut v = vars(&[
+            ("FECO_STORAGE", "blob"),
+            (
+                "FECO_DOWNLOADS_BASE_URL",
+                "https://acct.blob.core.windows.net/downloads",
+            ),
+        ]);
+        v.insert("FECO_ENV".into(), "dev".into());
+        assert_eq!(
+            Config::from_vars(&v).unwrap_err(),
+            ConfigError::Missing("FECO_BLOB_SAS_DIR")
+        );
+
+        // Địa chỉ dán kèm SAS: từ chối mà không chép SAS vào thông báo.
+        let err = blob(&[(
+            "FECO_DOWNLOADS_BASE_URL",
+            "https://acct.blob.core.windows.net/downloads?sv=2022&sig=bimat",
+        )])
+        .unwrap_err();
+        assert!(!err.to_string().contains("bimat"), "{err}");
+        assert!(err.to_string().contains("FECO_DOWNLOADS_BASE_URL"), "{err}");
+        for bad in [
+            ("FECO_STORAGE", "s3"),
+            ("FECO_BLOB_TUF_CONTAINER", "Tuf_1"),
+            (
+                "FECO_DOWNLOADS_BASE_URL",
+                "https://acct.blob.core.windows.net",
+            ),
+        ] {
+            assert!(blob(&[bad]).is_err(), "{bad:?}");
+        }
+        // Production không dùng http.
+        let mut v = with_env(
+            "production",
+            &[
+                ("FECO_STORAGE", "blob"),
+                (
+                    "FECO_DOWNLOADS_BASE_URL",
+                    "http://acct.blob.core.windows.net/downloads",
+                ),
+                ("FECO_BLOB_SAS_DIR", "/run/blob-sas"),
+            ],
+        );
+        v.insert("FECO_PACKAGE_DIR".into(), "/srv/packages".into());
+        let get = |k: &str| v.get(k).map(String::as_str);
+        assert!(matches!(
+            storage_config(Environment::Production, &get).unwrap_err(),
+            ConfigError::InsecureScheme { .. }
         ));
     }
 

@@ -7,7 +7,7 @@ Chat giữa khách hàng và nhà phát triển, trên web, VietLauncher máy t�
 ## ADDED Requirements
 
 ### Requirement: Hội thoại trực tiếp
-Người dùng đã xác minh email SHALL bắt đầu được hội thoại với một nhà phát triển, từ trang app trong V-Store hoặc từ danh sách nhà phát triển trong Dự án. Mỗi cặp khách hàng và nhà phát triển SHALL có tối đa một hội thoại trực tiếp; bấm lại thì mở hội thoại đã có.
+Người dùng đã xác minh email SHALL bắt đầu được hội thoại với một nhà phát triển, từ trang app trong Store hoặc từ danh sách nhà phát triển trong Dự án. Mỗi cặp khách hàng và nhà phát triển SHALL có tối đa một hội thoại trực tiếp; bấm lại thì mở hội thoại đã có.
 
 #### Scenario: Nhắn từ trang app
 - **GIVEN** khách hàng đã đăng nhập và xác minh email

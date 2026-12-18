@@ -107,7 +107,7 @@ pub async fn load(state: &AppState, lang: Lang, session: &Value) -> Profile {
     let (role, apps, sessions, orders, unread, full, wallet) = tokio::join!(
         crate::roles::role_of(&state.db, subject),
         state.hydra.consent_sessions(&id),
-        state.kratos.identity_sessions(&id),
+        state.kratos.active_identity_sessions(&id),
         sqlx::query_scalar::<_, i64>("SELECT count(*) FROM orders WHERE customer = $1")
             .bind(subject)
             .fetch_one(&state.db),
@@ -160,7 +160,7 @@ pub async fn load(state: &AppState, lang: Lang, session: &Value) -> Profile {
             id: "stat-unread",
             label: lang.t("profile.stat.unread"),
             value: count(unread.map(|n| n as usize), "unread"),
-            href: "/notifications",
+            href: "#notify-settings-sec",
         },
     ];
     Profile {

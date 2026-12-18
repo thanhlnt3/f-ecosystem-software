@@ -1,0 +1,35 @@
+# Cấu hình Ory Hydra cho dev và production (deploy/docker-compose.yml).
+# Giống infra/hydra/hydra.yml (dev) về hành vi. Địa chỉ (URLS_*, WEBFINGER_*), bí mật
+# (SECRETS_SYSTEM, OIDC_SUBJECT_IDENTIFIERS_PAIRWISE_SALT) và DSN đến từ biến môi trường.
+serve:
+  public:
+    port: 4444
+    tls:
+      # TLS kết thúc ở Caddy (IP cố định trong compose). Hydra chỉ nhận yêu cầu public từ địa chỉ
+      # này kèm X-Forwarded-Proto: https.
+      allow_termination_from:
+        - 172.30.0.2/32
+  admin:
+    port: 4445
+    tls:
+      # Cổng admin chỉ mở trong mạng nội bộ của compose.
+      enabled: false
+
+ttl:
+  # Spec account-identity, "Phiên đăng nhập".
+  access_token: 15m
+  refresh_token: 720h
+
+oauth2:
+  pkce:
+    enforced_for_public_clients: true
+
+oidc:
+  subject_identifiers:
+    # Spec user-data-consent, "Định danh riêng cho từng app".
+    supported_types: [pairwise, public]
+
+log:
+  level: info
+  format: json
+  leak_sensitive_values: false

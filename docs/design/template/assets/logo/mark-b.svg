@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VietSoft">
+  <!-- B · "App grid + star": four app tiles, one is the yellow star of Vietnam -->
+  <g stroke="#1E1B4B" stroke-width="2.5">
+    <rect x="4" y="4" width="25" height="25" rx="8" fill="#4F46E5"/>
+    <rect x="4" y="35" width="25" height="25" rx="8" fill="#22C55E"/>
+    <rect x="35" y="35" width="25" height="25" rx="8" fill="#DB2777"/>
+    <path d="M47.5 3.5l3.9 8 8.8 1.2-6.4 6.1 1.6 8.7-7.9-4.2-7.9 4.2 1.6-8.7-6.4-6.1 8.8-1.2z" fill="#FBBF24" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -7,7 +7,7 @@
 VietBuilder là app con có sẵn của **V-EcoSystem-Software (V-Eco)**: giúp bạn tự xây một app mới từ
 mô tả bằng lời, từ một bộ spec (ví dụ OpenSpec) hoặc từ một trang web, ứng dụng để tham khảo, bằng
 coding agent và tài khoản AI của chính bạn. Mỗi lượt xây đi qua bốn bước **Tìm hiểu → Xây → Kiểm
-tra → Sẵn sàng**; khi xong, bạn chạy thử app ngay trong VietBuilder hoặc nộp lên V-Store.
+tra → Sẵn sàng**; khi xong, bạn chạy thử app ngay trong VietBuilder hoặc nộp lên Store.
 
 Yêu cầu của VietBuilder nằm trong spec `app-builder` của V-Eco
 (`openspec/changes/add-f-ecosystem-platform/specs/app-builder/spec.md`, nhóm task 11).
@@ -39,11 +39,11 @@ V-Eco thêm (nhóm task 11.2–11.6):
   Mỗi dự án có lịch sử các lượt (`runs.jsonl`).
 - Không bị treo im lặng: một bước 10 phút không có tiến triển (nhật ký, tệp, CPU) thì báo kèm Tiếp
   tục chờ, Chạy lại bước, Dừng; lượt kết thúc khi agent đã bàn giao kết quả.
-- Đọc sâu cần xác nhận quyền phân tích (ghi vào dự án) và dự án đọc sâu không nộp được lên V-Store;
+- Đọc sâu cần xác nhận quyền phân tích (ghi vào dự án) và dự án đọc sâu không nộp được lên Store;
   bước Kiểm tra cảnh báo khi app mới chứa tên sản phẩm tham khảo.
 - Khóa API chỉ ở kho bảo mật của hệ điều hành. Cài thư viện, lệnh mạng, chạy app luôn hỏi trước (kể
   cả chế độ tự động) trừ khi dự án cho phép; không ghi ngoài thư mục dự án.
-- Nộp lên V-Store (manifest nháp để xem lại, rồi nộp qua cổng nhà phát triển, "Chờ duyệt") và "Nhờ
+- Nộp lên Store (manifest nháp để xem lại, rồi nộp qua cổng nhà phát triển, "Chờ duyệt") và "Nhờ
   V-Eco xây hộ" (đơn nháp kèm spec).
 
 Việc còn mở: `docs/ROADMAP.md`.

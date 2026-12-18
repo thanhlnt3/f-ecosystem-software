@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 feco-core.workspace = true
-feco-tuf = { path = "../../crates/feco-tuf" }
+feco-tuf = { path = "../../crates/feco-tuf", default-features = false }
 feco-manifest = { path = "../../crates/feco-manifest" }
 tough = { version = "0.24.0", features = ["http"] }
 axum.workspace = true
@@ -32,6 +32,8 @@ sha2 = "0.11.0"
 ring = "0.17.14"
 base64 = "0.23.1"
 png = "0.18"
+# Ảnh chụp màn hình ở trang giới thiệu app (PNG, JPEG, WebP), cùng phiên bản với VietBuilder.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 getrandom = "0.4.3"
 hex = "0.4"
 semver = "1.0.28"

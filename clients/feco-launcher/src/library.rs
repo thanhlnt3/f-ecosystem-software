@@ -236,6 +236,13 @@ pub fn arrange<'a, T: Listed>(items: &'a [T], query: &Query) -> Vec<&'a T> {
     out
 }
 
+/// Mục khớp chuỗi tìm, giữ nguyên thứ tự (phần mềm sắp ra mắt theo thứ tự của máy chủ, thay đổi
+/// launcher-store-sync).
+pub fn search<'a, T: Listed>(items: &'a [T], text: &str) -> Vec<&'a T> {
+    let words: Vec<String> = fold(text).split_whitespace().map(str::to_owned).collect();
+    items.iter().filter(|i| matches(*i, &words)).collect()
+}
+
 /// Các nhóm có trong `items` (mã nhóm, tên hiển thị), theo tên hiển thị.
 pub fn categories<T: Listed>(items: &[T]) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = Vec::new();
@@ -352,7 +359,7 @@ pub fn vnd(amount: i64) -> String {
     let digits = amount.abs().to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push('.');
         }
         out.push(c);
@@ -360,8 +367,50 @@ pub fn vnd(amount: i64) -> String {
     format!("{}{out} ₫", if amount < 0 { "-" } else { "" })
 }
 
+/// Phần mềm sắp ra mắt chưa có trong danh mục cài đặt: bỏ mục có `slug` trùng mã một app trong
+/// `catalog`. Danh sách sắp ra mắt là bản lưu từ lần đồng bộ trước nên có thể cũ hơn danh mục TUF
+/// sau khi phần mềm đã ra mắt (thay đổi launch-upcoming-app, design D6).
+pub fn not_yet_released(
+    upcoming: &[crate::auth::UpcomingApp],
+    catalog: &[CatalogEntry],
+) -> Vec<crate::auth::UpcomingApp> {
+    upcoming
+        .iter()
+        .filter(|u| !catalog.iter().any(|e| e.app == u.slug))
+        .cloned()
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
+    /// launch-upcoming-app, scenario "Danh sách sắp ra mắt cũ sau khi ra mắt".
+    #[test]
+    fn upcoming_apps_already_in_the_catalog_are_dropped() {
+        let up = |slug: &str| crate::auth::UpcomingApp {
+            slug: slug.into(),
+            name: slug.into(),
+            ..Default::default()
+        };
+        let entry = |app: &str| CatalogEntry {
+            app: app.into(),
+            title: app.into(),
+            version: "1.0.0".into(),
+            platform: "windows-x64".into(),
+            target: format!("{app}.zip"),
+            length: 1,
+            sha256: String::new(),
+            entry: "a.exe".into(),
+            client_id: None,
+            private: false,
+            info: AppInfo::default(),
+            platforms: vec!["windows-x64".into()],
+        };
+        let upcoming = [up("vietword"), up("vietcell")];
+        let left = not_yet_released(&upcoming, &[entry("vietword"), entry("vietpdf")]);
+        assert_eq!(left, [up("vietcell")]);
+        assert_eq!(not_yet_released(&upcoming, &[]), upcoming);
+    }
+
     use super::*;
     use crate::install::AppStatus;
 
@@ -420,6 +469,19 @@ mod tests {
         let none = q("khong co app nay");
         assert!(arrange(&apps, &none).is_empty());
         assert!(none.is_filtered());
+    }
+
+    /// launcher-store-sync: tìm trong phần mềm sắp ra mắt giữ thứ tự của máy chủ.
+    #[test]
+    fn search_keeps_order() {
+        let apps = library();
+        assert_eq!(
+            titles(search(&apps, "")),
+            ["kibi", "Ghi chú", "Bấm giờ", "bottom"]
+        );
+        assert_eq!(titles(search(&apps, "mo ta")).len(), 4);
+        assert_eq!(titles(search(&apps, "bam GIO")), ["Bấm giờ"]);
+        assert!(search(&apps, "khong co").is_empty());
     }
 
     /// Scenario "Sắp xếp theo lần mở gần nhất": mở gần nhất trước, chưa mở xếp cuối theo tên.

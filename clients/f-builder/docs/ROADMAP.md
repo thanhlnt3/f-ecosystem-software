@@ -25,7 +25,7 @@ dòng `- [x]` là việc đã xong. Kế hoạch của Craft Anything 0.6.0 (b�
 
 ### R11.4 Clean room và thương hiệu
 - [x] Xác nhận quyền phân tích khi bật đọc sâu, ghi vào dự án
-- [x] Chặn nộp lên V-Store khi dự án có lượt chạy ở chế độ đọc sâu
+- [x] Chặn nộp lên Store khi dự án có lượt chạy ở chế độ đọc sâu
 - [x] Bước Kiểm tra cảnh báo khi giao diện app mới chứa tên sản phẩm tham khảo
 
 ### R11.5 Khóa API và chạy lệnh
@@ -35,6 +35,8 @@ dòng `- [x]` là việc đã xong. Kế hoạch của Craft Anything 0.6.0 (b�
 
 ### R11.6 Nộp app và nhờ xây hộ
 - [x] Tạo `f-app.toml` nháp và gói cài đặt từ dự án Sẵn sàng, nộp qua API cổng nhà phát triển
+- [x] Bản phát hành nộp tới máy chủ F-Eco đóng gói sẵn lúc dựng (`F_BUILDER_FECO_SERVER`, pipeline đặt);
+      `server` của công cụ và `FDEV_SERVER` vẫn ghi đè, không có thì dùng máy chủ cục bộ
 - [ ] Gói nhiều tệp (thư mục tài nguyên cạnh chương trình); hiện chỉ đóng gói tệp chạy chính
 - [ ] E2E nộp với môi trường sandbox (chờ task 8.6)
 - [ ] Đăng nhập V-Eco bằng V-SDK

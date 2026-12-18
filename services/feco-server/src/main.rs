@@ -27,6 +27,14 @@ async fn main() -> ExitCode {
             return ExitCode::from(78);
         }
     };
+    // Kho trên Blob ở production: chờ container blob-sas ghi SAS còn hạn cho cả ba container
+    // (tối đa 60 giây), không có thì không khởi động (blob-storage-for-distribution, design B7).
+    if let (true, Some(blob)) = (config.environment.is_production(), &state.blob) {
+        if let Err(e) = feco_server::storage::wait_for_sas(blob, Duration::from_secs(60)).await {
+            eprintln!("Chưa có SAS còn hạn cho Blob Storage, dịch vụ không khởi động: {e}");
+            return ExitCode::from(78);
+        }
+    }
     if let Err(e) = store::MIGRATOR.run(&state.db).await {
         eprintln!("Không cập nhật được lược đồ cơ sở dữ liệu: {e}");
         return ExitCode::FAILURE;
@@ -91,7 +99,9 @@ fn spawn_background_jobs(state: Arc<AppState>) {
         loop {
             tick.tick().await;
             feco_server::status::run_once(&s).await;
-            if n % (24 * 60) == 0 {
+            // Header ẩn "Sắp ra mắt" khi trống; `veco-catalog` ở tiến trình khác đổi danh mục.
+            feco_server::upcoming::refresh_any(&s.db).await;
+            if n.is_multiple_of(24 * 60) {
                 if let Err(e) =
                     feco_server::status::prune(&s.db, time::OffsetDateTime::now_utc()).await
                 {
@@ -135,6 +145,18 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             }
         }
     });
+    // Liên kết repo: hỏi các liên kết đến hạn (15 phút một lần, hoặc ngay sau webhook) mỗi 30 giây
+    // (thay đổi repo-linked-submission, design L4, L7).
+    let s = state.clone();
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(30));
+        loop {
+            tick.tick().await;
+            if let Err(e) = feco_server::repo_link::poll_due(&s).await {
+                tracing::error!(error = %e, "không hỏi được liên kết repo");
+            }
+        }
+    });
     // Chat: nghe `LISTEN feco_chat` để phát sự kiện tin mới; mỗi phút quét lại tệp đính kèm chưa
     // quét xong (thay đổi chat-and-source-scan).
     feco_server::chat::start_listener(&state);
@@ -148,17 +170,30 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             }
         }
     });
-    // Lúc khởi động và mỗi 5 phút: ký lại metadata TUF trước khi hết hạn (timestamp chỉ có hạn
-    // 1 giờ), để VietLauncher không gặp metadata hết hạn (thay đổi distribution-upkeep-and-real-email).
+    // Hàng đợi ký kho phân phối (thay đổi blob-storage-for-distribution, design B3): mọi lần ghi
+    // kho TUF đi qua bộ xử lý này, chạy mỗi 2 giây và ngay khi có yêu cầu mới.
+    tokio::spawn(feco_server::tuf_queue::run_forever(state.clone()));
+    // Mỗi 5 phút: kiểm hạn SAS của các container Blob, cảnh báo khi bộ làm mới đã dừng (design B6).
+    if state.blob.is_some() {
+        let s = state.clone();
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(Duration::from_secs(300));
+            loop {
+                tick.tick().await;
+                feco_server::storage::check_sas(&s, jiff::Timestamp::now()).await;
+            }
+        });
+    }
+    // Lúc khởi động và mỗi 5 phút: thêm yêu cầu ký lại metadata TUF trước khi hết hạn (timestamp
+    // chỉ có hạn 1 giờ), để VietLauncher không gặp metadata hết hạn (thay đổi
+    // distribution-upkeep-and-real-email). Bộ xử lý hàng đợi ký, hoặc không làm gì nếu còn hạn.
     let s = state.clone();
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(300));
         loop {
             tick.tick().await;
-            match feco_server::developer::maintain_tuf(&s).await {
-                Ok(None | Some(feco_tuf::Maintenance::Nothing)) => {}
-                Ok(Some(done)) => tracing::info!(?done, "đã ký lại metadata phân phối"),
-                Err(e) => tracing::error!(error = %e, "không ký lại được metadata phân phối"),
+            if let Err(e) = feco_server::developer::maintain_tuf(&s).await {
+                tracing::error!(error = %e, "không thêm được yêu cầu ký lại metadata phân phối");
             }
         }
     });
@@ -188,7 +223,7 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             if let Err(e) = feco_server::payments::process_due(&s, now).await {
                 tracing::error!(error = %e, "không truy vấn được giao dịch đang chờ");
             }
-            if n % 60 == 0 {
+            if n.is_multiple_of(60) {
                 match feco_server::payments::reconcile_if_due(&s, now).await {
                     Ok(Some(k)) => tracing::info!(mismatches = k, "đã đối soát ngày hôm trước"),
                     Ok(None) => {}
@@ -198,12 +233,18 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             n += 1;
         }
     });
-    // Mỗi giờ: xóa tài khoản đã chờ đủ 30 ngày, nhật ký truy cập quá 90 ngày, file xuất
-    // dữ liệu đã hết hạn.
+    // Mỗi giờ (và ngay khi khởi động): xóa tài khoản đã chờ đủ 30 ngày, nhật ký truy cập quá 90
+    // ngày, file xuất dữ liệu đã hết hạn, tệp tạm còn sót quá một ngày.
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));
         loop {
             tick.tick().await;
+            let max_age = feco_server::storage::TEMP_MAX_AGE;
+            match feco_server::storage::sweep_temp(&state, max_age).await {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(deleted = n, "đã xóa tệp tạm còn sót"),
+                Err(e) => tracing::error!(error = %e, "không dọn được thư mục tệp tạm"),
+            }
             match account::purge_due(&state, std::time::SystemTime::now()).await {
                 Ok(0) => {}
                 Ok(n) => tracing::info!(deleted = n, "đã xóa tài khoản hết hạn chờ"),

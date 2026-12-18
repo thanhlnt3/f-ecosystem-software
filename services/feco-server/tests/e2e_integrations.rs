@@ -742,6 +742,14 @@ async fn integration_proposals_end_to_end() {
     )
     .await;
     let p4 = id_from(&path);
+    // Zip nằm trong nơi lưu tệp riêng tư (Blob khi triển khai), không phải đường dẫn trên đĩa.
+    let saved: Option<String> =
+        sqlx::query_scalar("SELECT storage_path FROM integration_proposals WHERE id = $1::uuid")
+            .bind(p4.to_string())
+            .fetch_one(&st.db)
+            .await
+            .unwrap();
+    assert_eq!(saved, Some(format!("integrations/{p4}/source.zip")));
 
     // P5: máy chủ GitLab tạm lỗi.
     let app5 = format!("busy-{s}");

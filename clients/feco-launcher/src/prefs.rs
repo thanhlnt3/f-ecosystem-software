@@ -128,8 +128,9 @@ impl TileSize {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StartPage {
-    #[default]
     Library,
+    /// Cửa hàng, mở ở trang Khám phá (mặc định: mở launcher là thấy Khám phá trước).
+    #[default]
     Store,
 }
 
@@ -137,7 +138,7 @@ impl StartPage {
     pub fn label(self) -> &'static str {
         match self {
             StartPage::Library => t("Thư viện"),
-            StartPage::Store => t("Cửa hàng"),
+            StartPage::Store => t("Khám phá"),
         }
     }
 }
@@ -172,6 +173,18 @@ pub struct Prefs {
     /// (thay đổi ai-cloud-or-local). Khi đã đăng nhập, giá trị theo lựa chọn của tài khoản.
     #[serde(default)]
     pub local_ai: bool,
+    /// Mô hình Local AI người dùng chọn (mã mô hình); rỗng = tự động theo phần cứng (thay đổi
+    /// local-ai-model-choice). Lưu theo máy vì mô hình cài trên từng máy.
+    #[serde(default)]
+    pub local_ai_model: String,
+    /// Hiệu ứng chuyển động (icon menu, trình chiếu tự chuyển, lật trang). Tắt cho người thích giao
+    /// diện tĩnh hoặc dễ chóng mặt.
+    #[serde(default = "yes")]
+    pub motion: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Prefs {
@@ -182,7 +195,7 @@ impl Default for Prefs {
             font_scale: 1.0,
             layout: Layout::Grid,
             tile_size: TileSize::Large,
-            start_page: StartPage::Library,
+            start_page: StartPage::Store,
             show_summary: true,
             compact: false,
             library_sort: SortKey::Name,
@@ -192,6 +205,8 @@ impl Default for Prefs {
             skipped_updates: Default::default(),
             sidebar_collapsed: false,
             local_ai: false,
+            local_ai_model: String::new(),
+            motion: true,
         }
     }
 }
@@ -233,6 +248,8 @@ impl Prefs {
             skipped_updates: field(map, "skipped_updates", d.skipped_updates),
             sidebar_collapsed: field(map, "sidebar_collapsed", d.sidebar_collapsed),
             local_ai: field(map, "local_ai", d.local_ai),
+            local_ai_model: field(map, "local_ai_model", d.local_ai_model),
+            motion: field(map, "motion", d.motion),
         };
         prefs.sanitized()
     }
@@ -245,6 +262,14 @@ impl Prefs {
         }
         if !SortKey::for_store().contains(&self.store_sort) {
             self.store_sort = SortKey::Name;
+        }
+        if self.local_ai_model.len() > 64
+            || !self
+                .local_ai_model
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        {
+            self.local_ai_model.clear();
         }
         self
     }
@@ -313,6 +338,21 @@ mod tests {
     }
 
     /// Scenario "File cài đặt hỏng".
+    #[test]
+    fn opens_discover_first_by_default() {
+        assert_eq!(Prefs::default().start_page, StartPage::Store);
+        // Hiệu ứng chuyển động: mặc định bật, tệp cũ không có trường này cũng bật.
+        assert!(Prefs::default().motion);
+        assert!(Prefs::from_value(&serde_json::json!({"compact": true})).motion);
+        assert!(!Prefs::from_value(&serde_json::json!({"motion": false})).motion);
+        // Tệp cài đặt cũ đã chọn Thư viện thì vẫn giữ lựa chọn đó.
+        let map: Map<String, Value> = serde_json::from_str(r#"{"start_page":"library"}"#).unwrap();
+        assert_eq!(
+            field(&map, "start_page", StartPage::Store),
+            StartPage::Library
+        );
+    }
+
     #[test]
     fn broken_file_falls_back_to_defaults() {
         let dir = tempfile::tempdir().unwrap();

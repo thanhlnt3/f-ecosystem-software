@@ -82,3 +82,20 @@ GHSA-ghv9-86vm-4v8m (CRITICAL), GHSA-m6qr-m48x-3xhh và GHSA-w3gc-668g-rf8f (HIG
 `cross-env` mà `@react-three/drei` khai báo. Đây là mô-đun Node chạy tiến trình, không có trong bản
 dựng tĩnh mà trình duyệt tải; lỗi chỉ xảy ra trên Windows khi gọi tệp `.bat`/`.cmd`. Mục CRITICAL được
 cho phép theo đúng mã GHSA (chủ dự án duyệt 09/12/2026). Cần tác giả nâng lên 7.1.0 (QUESTIONS.md 142).
+
+## Cho phép hai mục HIGH (17/12/2026)
+
+Repo của tác giả chưa có commit mới sau `86a1fa3`, nên chưa nâng được `cross-spawn`. Đã kiểm lại: bản dựng
+từ mã nguồn (28 tệp trong `site/`) không chứa `cross-spawn`, `cross-env`, `shebang-command` hay
+`child_process`; thư viện npm được cài với `--ignore-scripts`. Hai mục HIGH (GHSA-m6qr-m48x-3xhh,
+GHSA-w3gc-668g-rf8f) được cho phép theo đúng mã, cùng lý do với mục CRITICAL (chủ dự án yêu cầu
+17/12/2026). Quét lại cùng commit:
+
+| Mức | Còn lại | Đã cho phép |
+|---|---|---|
+| critical | 0 | 1 |
+| high | 0 | 2 |
+| medium | 0 | 0 |
+| info | 0 | 0 |
+
+Khi tác giả nâng `cross-spawn` lên 7.1.0, ghim commit mới và bỏ cả ba mục cho phép.
