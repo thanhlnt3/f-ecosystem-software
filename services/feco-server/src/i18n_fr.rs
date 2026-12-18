@@ -327,6 +327,7 @@ pub const FR: &[(&str, &str)] = &[
     ("store.verified_only", "Développeurs vérifiés uniquement"),
     ("store.empty", "Aucune application ne correspond."),
     ("store.verified", "Vérifié"),
+    ("store.signed_hint", "Chaque version est signée et analysée pour la sécurité."),
     ("store.first_party", "Par V-Eco"),
     ("store.no_ratings", "Aucune note pour l’instant"),
     ("store.back", "Retour au Store"),

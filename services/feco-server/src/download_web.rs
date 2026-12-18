@@ -556,8 +556,12 @@ mod tests {
         assert!(html.contains("Đang tải VietLauncher"));
         assert!(html.contains("Run anyway"), "bước cài riêng cho Windows");
         assert!(!html.contains("xattr"));
-        // Các bản khác vẫn chọn được.
-        assert!(html.contains(r#"href="/download/macos-arm64""#));
+        // Các bản khác vẫn chọn được, dạng nút chip như trang /download (thiếu `chip` thì liên kết
+        // hiện thô, biểu tượng lệch dòng).
+        assert!(
+            html.contains(r#"<a class="chip dl-chip" href="/download/macos-arm64""#),
+            "{html}"
+        );
         assert!(!html.contains(r#"id="dl-open""#));
 
         let html = started(Lang::Vi, all.clone(), get(&all, "macos"), None)
@@ -565,6 +569,18 @@ mod tests {
             .unwrap();
         assert!(html.contains("xattr -dr com.apple.quarantine ."), "{html}");
         assert!(!html.contains("Run anyway"));
+    }
+
+    /// Thay đổi hide-preferences-link, scenario "Không có lối vào trang Giao diện": menu tài khoản và
+    /// chân trang của mọi trang không có liên kết tới `/preferences`.
+    #[test]
+    fn layout_has_no_preferences_link() {
+        let all = all();
+        let html = started(Lang::Vi, all.clone(), get(&all, "windows"), None)
+            .render()
+            .unwrap();
+        assert!(html.contains(r#"href="/status""#), "{html}");
+        assert!(!html.contains("/preferences"), "{html}");
     }
 
     /// Scenario "Bấm tải nhưng chưa có bản": không nhận ra hệ điều hành, giá trị lạ hoặc chưa có

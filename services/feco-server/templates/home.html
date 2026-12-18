@@ -60,14 +60,15 @@
         <li><a href="/payments">{{ i18n.t("home.payments") }}</a></li>
       </ul>
     </section>
-    <section class="acct-sec">
+    {#- Phần Công cụ chỉ còn lối tắt Bảng quản trị: người dùng khác không thấy phần này. -#}
+    {% if u.admin %}<section class="acct-sec">
       <div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-sliders"/></svg></span><h2>{{ i18n.t("profile.tools") }}</h2></div>
       <ul class="menu">
-        <li><a href="/preferences">{{ i18n.t("profile.appearance") }}</a></li>
-        {#- Tạm ẩn lối tắt Cổng nhà phát triển (thay đổi hide-developer-nav). -#}
+        {#- Tạm ẩn lối vào trang Giao diện /preferences (chủ dự án yêu cầu 18/12/2026) và lối tắt Cổng nhà
+            phát triển (thay đổi hide-developer-nav); các trang vẫn mở được bằng địa chỉ. -#}
         {% if u.admin %}<li><a href="/admin" id="link-admin">{{ i18n.t("profile.admin") }}</a></li>{% endif %}
       </ul>
-    </section>
+    </section>{% endif %}
   </div>
 
   {#- Cài đặt thông báo (thông báo nằm trong dropdown chuông ở header). -#}

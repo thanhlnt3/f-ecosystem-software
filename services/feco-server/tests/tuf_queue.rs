@@ -779,6 +779,7 @@ async fn expired_sas_keeps_jobs_queued_until_renewed() {
         // Kho ở container `files` (xóa được); vai trò `files` dùng container `tuf`.
         ("FECO_BLOB_TUF_CONTAINER", "files".to_owned()),
         ("FECO_BLOB_FILES_CONTAINER", "tuf".to_owned()),
+        ("FECO_BLOB_SCREENSHOTS_CONTAINER", "tuf".to_owned()),
         ("FECO_BLOB_SAS_DIR", sas_dir.to_string_lossy().into_owned()),
         ("FECO_TUF_SIGN_KEYS", sign_keys),
         (
@@ -927,6 +928,7 @@ async fn upcoming_app(f: &Fixture, prefix: &str) -> String {
     feco_server::upcoming::upsert(
         &f.state.db,
         &f.state.catalog,
+        &feco_server::storage::screenshots_store(&f.state),
         &feco_server::upcoming::UpcomingInput {
             id: id.clone(),
             name: "VietWord".into(),

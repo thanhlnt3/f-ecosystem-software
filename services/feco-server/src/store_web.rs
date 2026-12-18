@@ -95,8 +95,8 @@ pub struct Card {
     pub href: String,
     /// Logo SVG đã thiết kế (chỉ phần mềm sắp ra mắt); rỗng thì dùng logo PNG hoặc chữ cái đầu.
     pub logo_svg: String,
-    /// Ảnh chụp màn hình làm nền slide ở trang chào: ảnh vị trí 0 của phần mềm sắp ra mắt
-    /// (`/upcoming/{id}/shots/0`); rỗng thì slide dùng nền đồng có hoa văn trống.
+    /// Ảnh chụp màn hình đầu tiên: nền slide ở trang chào và nền phần đầu thẻ app. Rỗng thì dùng
+    /// nền chung có hoa văn trống đồng.
     pub shot: String,
 }
 
@@ -179,7 +179,12 @@ struct AppPage {
     description: String,
     license: String,
     policy_uri: String,
-    screenshots: Vec<String>,
+    /// Khu ảnh dùng chung với trang sắp ra mắt (thay đổi store-detail-like-upcoming).
+    gallery: crate::upcoming::Gallery,
+    /// Mô tả theo quy ước tính năng: đoạn giới thiệu và nhóm tính năng; `groups` rỗng thì hiện
+    /// `description` như đoạn văn.
+    intro: Vec<String>,
+    groups: Vec<crate::upcoming::Group>,
     scopes: Vec<ScopeLine>,
     latest: String,
     updated: String,
@@ -343,7 +348,7 @@ pub fn upcoming_card(lang: Lang, p: &crate::upcoming::Product) -> Card {
             .shots
             .iter()
             .find(|s| s.position == 0)
-            .map(|s| format!("/upcoming/{}/shots/{}", p.slug, s.position))
+            .map(|s| s.src.clone())
             .unwrap_or_default(),
     }
 }
@@ -358,12 +363,16 @@ fn card(lang: Lang, l: &Listing) -> Card {
             .take(2)
             .collect::<String>()
             .to_uppercase(),
-        tint: format!(
-            "hsl({} 55% 42%)",
-            l.id.bytes()
-                .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32))
-                % 360
-        ),
+        // Màu đã thiết kế (phần mềm từng sắp ra mắt), không thì màu suy từ mã app.
+        tint: match &l.tint {
+            Some(t) if crate::upcoming::valid_tint(t) => t.clone(),
+            _ => format!(
+                "hsl({} 55% 42%)",
+                l.id.bytes()
+                    .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32))
+                    % 360
+            ),
+        },
         id: l.id.clone(),
         name: l.name.clone(),
         developer: l.developer.clone(),
@@ -392,8 +401,16 @@ fn card(lang: Lang, l: &Listing) -> Card {
         web_url: l.web_url.clone().unwrap_or_default(),
         upcoming: false,
         href: format!("/store/{}", l.id),
-        logo_svg: String::new(),
-        shot: String::new(),
+        // Logo đã thiết kế (phần mềm của VietSoft) đứng trước logo PNG (store-detail-like-upcoming).
+        logo_svg: crate::upcoming::logo_svg(&l.id)
+            .unwrap_or_default()
+            .to_owned(),
+        // Chỉ ảnh của chính máy chủ hay địa chỉ HTTPS.
+        shot: l
+            .cover
+            .clone()
+            .filter(|s| s.starts_with('/') || s.starts_with("https://"))
+            .unwrap_or_default(),
     }
 }
 
@@ -530,6 +547,12 @@ async fn app_page(
         token,
         messages,
     );
+    match crate::upcoming::gallery_for(&state.db, id, &detail.listing.name, &detail.screenshots)
+        .await
+    {
+        Ok(g) => page.gallery = g,
+        Err(e) => tracing::warn!(error = %e, "không đọc được kích thước, chú thích ảnh"),
+    }
     page.pay_ready = crate::gateways::any(state);
     if page.card.paid {
         // Giá bằng ₫ (card.price); giá V-Coin chỉ hiện khi V-Coin bật.
@@ -571,13 +594,31 @@ fn page_from(
     messages: Vec<Msg>,
 ) -> AppPage {
     let latest = d.versions.first();
+    let (intro, groups) = crate::upcoming::parse_description(&d.description);
     AppPage {
         i18n: lang,
         card: card(lang, &d.listing),
         description: d.description.clone(),
         license: d.license.clone(),
         policy_uri: app.policy_uri.clone(),
-        screenshots: d.screenshots.clone(),
+        // Chưa có kích thước, chú thích: `app_page` đọc thêm từ bảng ảnh.
+        gallery: crate::upcoming::Gallery {
+            name: d.listing.name.clone(),
+            shots: d
+                .screenshots
+                .iter()
+                .enumerate()
+                .map(|(i, src)| crate::upcoming::Shot {
+                    position: i as i16,
+                    src: src.clone(),
+                    width: 1600,
+                    height: 1000,
+                    alt: String::new(),
+                })
+                .collect(),
+        },
+        intro: if groups.is_empty() { Vec::new() } else { intro },
+        groups,
         scopes: scope_lines(lang, app),
         latest: d.listing.latest_version.clone(),
         updated: format_time(d.listing.updated_at),
@@ -1190,6 +1231,8 @@ mod tests {
             price_coin: 0,
             has_icon: false,
             web_url: None,
+            cover: None,
+            tint: None,
             platforms: vec!["windows-x64".into()],
             latest_version: "1.0.0".into(),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
@@ -1299,6 +1342,35 @@ mod tests {
         assert!(!html.contains("/store/vietpdf"));
         assert!(!html.contains(r#"class="acard__rating""#));
         assert!(html.contains("<svg"), "dùng logo đã thiết kế");
+        // Không có ảnh: nền chung có hoa văn trống đồng.
+        assert!(html.contains(r#"class="lp-drum acard__drum""#), "{html}");
+        assert!(!html.contains(r#"<img class="acard__shot""#));
+
+        // Có ảnh: ảnh đầu tiên làm nền phần đầu thẻ, không còn nền chung.
+        let mut with_shot = p.clone();
+        with_shot.shots = vec![crate::upcoming::Shot {
+            position: 0,
+            src: crate::upcoming::shot_url("vietpdf", 0, Some(&"ab".repeat(32))),
+            width: 1440,
+            height: 900,
+            alt: String::new(),
+        }];
+        let page = ListPage {
+            i18n: Lang::Vi,
+            cards: vec![upcoming_card(Lang::Vi, &with_shot)],
+            q: String::new(),
+            category: String::new(),
+            categories: Vec::new(),
+            os: String::new(),
+            price: String::new(),
+            verified: false,
+        };
+        let html = page.render().unwrap();
+        assert!(html.contains("acard__cover acard__cover--shot"), "{html}");
+        assert!(html.contains(
+            r#"<img class="acard__shot" src="/upcoming/vietpdf/shots/0?v=abababab" alt="""#
+        ));
+        assert!(!html.contains(r#"class="lp-drum acard__drum""#));
     }
 
     fn headers(pairs: &[(&'static str, &str)]) -> HeaderMap {
@@ -1364,6 +1436,70 @@ mod tests {
         );
     }
 
+    /// Thay đổi store-detail-like-upcoming, scenario "VietWord sau khi ra mắt" và "Ra mắt không kèm
+    /// logo": trang chi tiết dùng khu ảnh chung (phóng to được), mô tả theo quy ước hiện thành tính
+    /// năng, logo đã thiết kế thay cho chữ cái đầu.
+    #[test]
+    fn detail_page_matches_the_upcoming_page() {
+        let mut page = detail_page(0, false);
+        page.card.logo_svg = "<svg id=\"vw-logo\"></svg>".into();
+        page.description =
+            "Viết văn bản tiếng Việt.\n\n## Soạn thảo\n- Kiểu chữ: Tiêu đề nhiều cấp\n- Bảng\n"
+                .into();
+        let (intro, groups) = crate::upcoming::parse_description(&page.description);
+        page.intro = intro;
+        page.groups = groups;
+        page.gallery = crate::upcoming::Gallery {
+            name: "Sổ tay".into(),
+            shots: (0..3)
+                .map(|i| crate::upcoming::Shot {
+                    position: i,
+                    src: format!("/upcoming/so-tay/shots/{i}"),
+                    width: 1280,
+                    height: 800,
+                    alt: format!("Ảnh {i}"),
+                })
+                .collect(),
+        };
+        let html = page.render().unwrap();
+        assert!(
+            html.contains(r#"<section class="up-hero pd-hero""#),
+            "{html}"
+        );
+        assert!(html.contains(r#"<span class="app-logo app-logo--svg" id="app-logo" aria-hidden="true"><svg id="vw-logo"></svg>"#));
+        // Một nút cài duy nhất (khung bên phải), không lặp ở phần đầu.
+        assert_eq!(html.matches(r#"id="open-launcher-btn""#).count(), 1);
+        assert!(!html.contains(r##"href="#buy""##));
+        assert!(html.contains(r#"<dd id="license">"#));
+        assert!(
+            html.contains("<dt>Chính sách quyền riêng tư</dt><dd>—</dd>"),
+            "{html}"
+        );
+        assert!(html.contains(r#"<aside class="buy" id="buy">"#));
+        assert!(html.contains(r#"id="up-shots-rail""#), "khu ảnh dùng chung");
+        assert!(
+            html.contains(r#"<dialog class="up-lightbox""#),
+            "phóng to được"
+        );
+        assert!(html.contains(r#"data-alt="Ảnh 1""#));
+        // Đoạn giới thiệu nằm ở phần đầu, như trang sắp ra mắt.
+        assert!(html.contains(r#"<p class="up-hero__desc">Viết văn bản tiếng Việt.</p>"#));
+        assert!(html.contains("<h3>Soạn thảo</h3>"));
+        assert!(html.contains("<b>Kiểu chữ</b><span>Tiêu đề nhiều cấp</span>"));
+        assert!(
+            !html.contains("## Soạn thảo") && !html.contains("- Bảng"),
+            "không còn ký hiệu"
+        );
+
+        // Mô tả thường: hiện như đoạn văn; không có ảnh thì không có khu ảnh.
+        let mut plain = detail_page(0, false);
+        plain.description = "Ghi chép bài học.".into();
+        let html = plain.render().unwrap();
+        assert!(html.contains(r#"<p style="white-space:pre-line">Ghi chép bài học.</p>"#));
+        assert!(!html.contains(r#"id="up-shots-rail""#));
+        assert!(html.contains(r#"<span class="app-logo mono""#), "{html}");
+    }
+
     fn detail_page(price_coin: u64, owned: bool) -> AppPage {
         let listing = Listing {
             id: "so-tay".into(),
@@ -1378,6 +1514,8 @@ mod tests {
             price_coin,
             has_icon: false,
             web_url: None,
+            cover: None,
+            tint: None,
             platforms: vec!["windows-x64".into()],
             latest_version: "1.2.0".into(),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
@@ -1390,7 +1528,9 @@ mod tests {
             description: String::new(),
             license: "MIT".into(),
             policy_uri: String::new(),
-            screenshots: Vec::new(),
+            gallery: crate::upcoming::Gallery::default(),
+            intro: Vec::new(),
+            groups: Vec::new(),
             scopes: Vec::new(),
             latest: "1.2.0".into(),
             updated: String::new(),

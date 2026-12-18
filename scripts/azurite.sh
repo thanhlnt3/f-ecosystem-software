@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Azurite cho test BlobStore (thay đổi blob-storage-for-distribution, design B9). Cần Docker.
 #
-#   scripts/azurite.sh up     chạy Azurite, tạo container tuf/downloads/files, tạo SAS bằng
+#   scripts/azurite.sh up     chạy Azurite, tạo container tuf/downloads/files/screenshots, tạo SAS bằng
 #                             deploy/blob-sas-refresh.sh (ONCE=1) vào .dev/azurite-sas/, rồi in
 #                             các biến cần export cho test
 #   scripts/azurite.sh sas    chỉ tạo lại SAS (hạn 3 giờ)
@@ -71,7 +71,7 @@ case "${1:-}" in
       sleep 1
     done
     az_run "$AZ_IMAGE" bash -c \
-      'for c in tuf downloads files; do az storage container create -n "$c" -o none --only-show-errors; done' >&2
+      'for c in tuf downloads files screenshots; do az storage container create -n "$c" -o none --only-show-errors; done' >&2
     make_sas
     print_env
     ;;
