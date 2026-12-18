@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.26.0 (18/12/2026)
 
 Thay đổi OpenSpec `store-detail-like-upcoming` (chủ dự án yêu cầu ngày 18/12/2026): trang chi tiết `/store/<id>` có phần đầu cùng khung với trang sắp ra mắt (logo lớn theo màu đã thiết kế, đoạn giới thiệu; nút cài chỉ ở khung cài đặt, bảng thông tin kẻ từng dòng), dùng chung khu ảnh với trang sắp ra mắt (3 ảnh mỗi trang, phóng to, chú thích) và hiện mô tả theo quy ước `## Nhóm` / `- Tính năng: mô tả` thành danh sách tính năng; trang và thẻ Store ưu tiên logo SVG đã thiết kế. Ra mắt mà `app.json` không có `icon_file` thì app nhận logo đã thiết kế; danh mục để trống giữ giá trị đang có. `veco-catalog add-app` với app đã có chỉ đổi các trường có trong tệp và không rỗng. Thẻ app hiện ảnh sản phẩm đầu tiên sau biểu tượng, không có ảnh thì nền chung có hoa văn trống đồng.
 

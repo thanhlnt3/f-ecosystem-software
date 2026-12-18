@@ -2,9 +2,10 @@
 
 Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**VietBuilder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.25.3** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
+> **Phiên bản 1.26.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
+> - **Giao diện VietSoft, ảnh sản phẩm trên Blob, app con mới (1.26.0)**: trang chủ web theo bố cục chương với carousel "Ứng dụng nổi bật" (không có app đang ẩn), trang "Sắp ra mắt" và trang tải VietLauncher lấy bản cài từ kho TUF; trang chi tiết app có bộ ảnh như trang sắp ra mắt, ảnh chụp màn hình lưu trên Blob (container `screenshots`); tạm ẩn lối vào Cổng nhà phát triển và trang Giao diện; gộp nhánh dev từ Azure DevOps (migration 0028–0032, script sửa số migration `deploy/fix-migration-numbers.sql`). Cửa hàng có VietNotion 1.6.0, VietMail 0.2.0, VietPDF 0.2.3.
 > - **Tên mới VietLauncher, VietBuilder (1.25.3)**: V-Launcher đổi thành VietLauncher (máy tính, web, điện thoại), V-Builder đổi thành VietBuilder; tệp chương trình `vietlauncher`, `vietbuilder`, `vietbuilder-cli`. Đăng nhập, app đã cài, dự án và cấu hình MCP giữ nguyên.
 > - **VietPDF thay VPdf, ẩn hết V-Coin (1.25.2)**: kho ứng dụng có VietPDF (Viện QACI, xem, sửa, ký PDF tiếng Việt trên Windows, chạy offline), đã quét bảo mật trước khi gộp; VPdf rời kho. Khi V-Coin tạm ẩn, bảng quản trị cũng không còn mục Ví V-Coin.
 > - **Thanh toán an toàn hơn (1.25.1)**: hoàn đủ tiền đơn mua app thì thu lại app và giấy phép; không tách nhỏ lệnh hoàn để né người duyệt thứ hai; không mất tiền cọc khi hủy đơn đúng lúc đang ghi nhận thanh toán; khoản đã thu mà ghi nhận dừng giữa chừng (ví dụ MoMo) được tự làm nốt; đơn mua app theo giá cũ không trả được sau khi đổi giá.
@@ -318,7 +319,7 @@ Lần đầu biên dịch mất vài phút. Khi thấy dòng `veco-server đang 
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.3"}
+# {"status":"ok","environment":"dev","version":"1.26.0"}
 ```
 
 Ở môi trường `dev`, mọi địa chỉ đã có giá trị mặc định trỏ tới hạ tầng ở bước 2, và lược đồ cơ sở dữ liệu được tạo tự động khi khởi động. Xem thêm phần [Cấu hình](#cấu-hình).
