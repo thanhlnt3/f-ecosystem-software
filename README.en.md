@@ -553,6 +553,7 @@ catalog with the command-line tool (it reads the same configuration as `veco-ser
 ```bash
 cargo run -p feco-server --bin veco-catalog -- add-app docs/catalog-app.example.json
 cargo run -p feco-server --bin veco-catalog -- release <app> <version> windows-x64 <size in bytes> <TUF target name> "<changes>"
+cargo run -p feco-server --bin veco-catalog -- set-screenshots --app <app> shots.json  # replace only the screenshots
 cargo run -p feco-server --bin veco-catalog -- remove <app> "<reason>"           # remove from the catalog
 cargo run -p feco-server --bin veco-catalog -- reports                          # abuse report queue
 cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # resolve, and email the reporter

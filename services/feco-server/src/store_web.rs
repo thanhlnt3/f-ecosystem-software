@@ -343,7 +343,7 @@ pub fn upcoming_card(lang: Lang, p: &crate::upcoming::Product) -> Card {
             .shots
             .iter()
             .find(|s| s.position == 0)
-            .map(|s| format!("/upcoming/{}/shots/{}", p.slug, s.position))
+            .map(|s| s.src.clone())
             .unwrap_or_default(),
     }
 }

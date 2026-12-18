@@ -552,6 +552,7 @@ danh mục bằng công cụ dòng lệnh (đọc cấu hình giống `veco-serv
 ```bash
 cargo run -p feco-server --bin veco-catalog -- add-app docs/catalog-app.example.json
 cargo run -p feco-server --bin veco-catalog -- release <app> <phiên bản> windows-x64 <số byte> <tên target TUF> "<thay đổi>"
+cargo run -p feco-server --bin veco-catalog -- set-screenshots --app <app> shots.json  # chỉ thay ảnh chụp màn hình
 cargo run -p feco-server --bin veco-catalog -- remove <app> "<lý do>"           # gỡ khỏi danh mục
 cargo run -p feco-server --bin veco-catalog -- reports                          # hàng chờ báo cáo vi phạm
 cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<ghi chú>"  # xử lý, gửi email cho người báo cáo

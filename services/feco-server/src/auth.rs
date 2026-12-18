@@ -1043,6 +1043,7 @@ mod tests {
     fn landing_slides_use_the_first_screenshot_as_background() {
         let shot = crate::upcoming::Shot {
             position: 0,
+            src: crate::upcoming::shot_url("vietcalendar", 0, None),
             width: 1600,
             height: 1000,
             alt: String::new(),

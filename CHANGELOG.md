@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+Thay đổi OpenSpec `screenshots-on-blob` (chủ dự án yêu cầu ngày 18/12/2026): **ảnh chụp màn hình lưu trên Blob**, container riêng tư `screenshots` (đã tạo ở `vietsoftstoragedev` và `vietsoftstorageprod`), khóa theo SHA-256; CSDL chỉ giữ khóa, loại, kích thước, chú thích (migration `0032`); máy chủ vẫn phục vụ ở `/upcoming/<app>/shots/<n>`, nay kèm `?v=` để trình duyệt giữ ảnh một năm. Lệnh mới `veco-catalog set-screenshots --app <app> shots.json` chỉ thay ảnh của app đã lên kệ. Ra mắt bằng `--launch` lấy tên, nhà phát triển, mô tả và ảnh đã nạp lúc sắp ra mắt khi `app.json` để trống. Phát hành phiên bản mới hay `add-app` với `"screenshots": []` không còn xóa ảnh. Ảnh nạp trước đó (trong CSDL) vẫn hiện.
+
 Thay đổi OpenSpec `hide-developer-nav` (chủ dự án yêu cầu ngày 18/12/2026): **tạm ẩn các lối dẫn tới Cổng nhà phát triển** trên web: mục "Nhà phát triển" ở menu, cột "Nhà phát triển" ở chân trang ("Chính sách nội dung" chuyển sang cột Hỗ trợ), slide "App của bạn ở đây", mục VietBuilder và phần "Bán ứng dụng" trên Trang chủ, lối tắt Cổng nhà phát triển ở trang tài khoản, lời mời nhà phát triển ở trang Sắp ra mắt và liên kết tài liệu ở trang Chính sách nội dung. `/developer`, `/developer/docs` vẫn mở được bằng địa chỉ; thông báo gửi cho nhà phát triển vẫn dẫn tới trang của họ.
 
 Gộp PR #8 "Giao diện VietSoft, ra mắt phần mềm sắp ra mắt, trang tải VietLauncher từ TUF" (chủ dự án yêu cầu sửa rồi gộp ngày 17/12/2026): gộp `main` (PR #6); test E2E theo bố cục mới (trang `/` là trang chào, hồ sơ, trạng thái xác minh và liên kết "AI cho app" ở `/account`; biểu tượng trang so với `assets/logos/vietsoft.svg`); tách yêu cầu quá dài của OpenSpec `landing-bronze-chapters` (53/53 hợp lệ).

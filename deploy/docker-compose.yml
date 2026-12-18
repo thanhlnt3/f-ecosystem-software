@@ -173,6 +173,7 @@ services:
       DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:?đặt trong deploy/.env}
       FECO_BLOB_TUF_CONTAINER: ${FECO_BLOB_TUF_CONTAINER:-}
       FECO_BLOB_FILES_CONTAINER: ${FECO_BLOB_FILES_CONTAINER:-}
+      FECO_BLOB_SCREENSHOTS_CONTAINER: ${FECO_BLOB_SCREENSHOTS_CONTAINER:-}
       AZURE_STORAGE_CONNECTION_STRING_FILE: /run/secrets/azure_storage_connection_string
       BLOB_SAS_DIR: /run/blob-sas
     secrets:
@@ -249,13 +250,14 @@ services:
       FECO_TUF_REPO: ${FECO_TUF_REPO:-}
       FECO_TUF_SIGN_KEYS: ${FECO_TUF_SIGN_KEYS:-}
       # Nơi lưu (design B7): máy chủ triển khai luôn dùng Blob (fs chỉ cho máy dev và test). Kho TUF,
-      # gói và tệp riêng nằm trong các container tuf, downloads, files của tài khoản trong
+      # gói, tệp riêng và ảnh chụp màn hình nằm trong các container tuf, downloads, files, screenshots của tài khoản trong
       # DOWNLOADS_BASE_URL; SAS đọc từ volume blob-sas. Trên đĩa chỉ còn tệp tạm (volume incoming).
       FECO_STORAGE: blob
       FECO_DOWNLOADS_BASE_URL: ${DOWNLOADS_BASE_URL:?đặt trong deploy/.env}
       FECO_BLOB_SAS_DIR: /run/blob-sas
       FECO_BLOB_TUF_CONTAINER: ${FECO_BLOB_TUF_CONTAINER:-}
       FECO_BLOB_FILES_CONTAINER: ${FECO_BLOB_FILES_CONTAINER:-}
+      FECO_BLOB_SCREENSHOTS_CONTAINER: ${FECO_BLOB_SCREENSHOTS_CONTAINER:-}
       FECO_PAYMENT_CALLBACK_BASE: ${FECO_PAYMENT_CALLBACK_BASE:-}
       FECO_WALLET_WITHDRAWALS: ${FECO_WALLET_WITHDRAWALS:-}
       FECO_VNPAY_TMN_CODE: ${FECO_VNPAY_TMN_CODE:-}

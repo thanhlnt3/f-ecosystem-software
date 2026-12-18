@@ -9,17 +9,22 @@
 //!
 //! Không nhận HTML: mọi chữ đều được Askama escape khi dựng trang.
 //!
-//! Ảnh chụp màn hình (tối đa [`MAX_SHOTS`]) nằm trong bảng `catalog_upcoming_shots` và được phục vụ
-//! từ chính máy chủ ở `/upcoming/{id}/shots/{n}`, không nhúng ảnh từ trang ngoài.
+//! Ảnh chụp màn hình (tối đa [`MAX_SHOTS`]) nằm trong container Blob `screenshots` (thay đổi
+//! screenshots-on-blob, khóa theo nội dung [`shot_key`]); bảng `catalog_upcoming_shots` chỉ giữ khóa,
+//! loại, kích thước và chú thích. Ảnh nạp trước thay đổi đó còn nội dung trong cột `bytes`. Máy chủ
+//! phục vụ cả hai ở `/upcoming/{id}/shots/{n}`, không nhúng ảnh từ trang ngoài. Bảng này cũng giữ ảnh
+//! của app đã lên kệ (`veco-catalog set-screenshots`).
 
 use std::sync::Arc;
 
 use askama::Template;
 use axum::{
-    extract::{Path, State},
+    body::Body,
+    extract::{Path, Query, State},
     http::{header, StatusCode},
     response::{Html, IntoResponse, Response},
 };
+use feco_storage::{PutOptions, Store, CACHE_IMMUTABLE};
 use serde::Deserialize;
 
 use crate::{catalog, i18n::Lang, store::Db, AppState};
@@ -39,6 +44,8 @@ pub const MAX_SHOT_ALT: usize = 200;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shot {
     pub position: i16,
+    /// Đường dẫn ảnh trên máy chủ, kèm `?v=` khi ảnh nằm trên Blob ([`shot_url`]).
+    pub src: String,
     pub width: i32,
     pub height: i32,
     pub alt: String,
@@ -306,6 +313,8 @@ pub enum UpcomingError {
     Invalid(String),
     #[error("app {0} đã có trong Store (không còn ở trạng thái sắp ra mắt), không ghi đè")]
     AlreadyReleased(String),
+    #[error("không lưu được ảnh lên nơi lưu ảnh: {0}")]
+    Storage(String),
     #[error(transparent)]
     Db(#[from] sqlx::Error),
 }
@@ -348,30 +357,167 @@ fn validate(a: &UpcomingInput) -> Result<(), UpcomingError> {
     Ok(())
 }
 
+/// Đường dẫn một ảnh chụp màn hình trên máy chủ. `sha256` (ảnh trên Blob) thêm `?v=` 8 ký tự đầu để
+/// trình duyệt giữ ảnh lâu: nội dung theo khóa băm nên không đổi (design D3).
+pub fn shot_url(app: &str, position: i16, sha256: Option<&str>) -> String {
+    match sha256.and_then(|s| s.get(..8)) {
+        Some(v) => format!("/upcoming/{app}/shots/{position}?v={v}"),
+        None => format!("/upcoming/{app}/shots/{position}"),
+    }
+}
+
+/// Khóa blob của một ảnh: `<app>/<sha256>.<đuôi theo loại>` (design D2).
+pub fn shot_key(app: &str, sha256: &str, mime: &str) -> String {
+    let ext = match mime {
+        "image/jpeg" => "jpg",
+        "image/webp" => "webp",
+        _ => "png",
+    };
+    format!("{app}/{sha256}.{ext}")
+}
+
+/// Ảnh đã kiểm và đã lưu lên nơi lưu ảnh, chờ ghi vào CSDL.
+#[derive(Debug, Clone)]
+pub struct SavedShot {
+    pub mime: &'static str,
+    pub width: i32,
+    pub height: i32,
+    pub alt: String,
+    pub key: String,
+    pub sha256: String,
+}
+
+/// Kiểm mọi ảnh trước (một ảnh lỗi thì không lưu ảnh nào), rồi lưu từng ảnh lên `store` theo khóa
+/// [`shot_key`]. Ảnh đã có (cùng nội dung) thì không ghi lại.
+pub async fn save_shots(
+    store: &Arc<dyn Store>,
+    app: &str,
+    shots: &[ShotData],
+) -> Result<Vec<SavedShot>, UpcomingError> {
+    if shots.len() > MAX_SHOTS {
+        return Err(UpcomingError::Invalid(format!(
+            "{app}: tối đa {MAX_SHOTS} ảnh chụp màn hình"
+        )));
+    }
+    let mut checked = Vec::with_capacity(shots.len());
+    for (i, shot) in shots.iter().enumerate() {
+        let (mime, w, h) = check_shot(shot)
+            .map_err(|e| UpcomingError::Invalid(format!("{app}: ảnh {}: {e}", i + 1)))?;
+        checked.push((mime, w, h, shot));
+    }
+    let mut saved = Vec::with_capacity(checked.len());
+    for (mime, w, h, shot) in checked {
+        let sha256 = feco_storage::sha256_hex(&shot.bytes);
+        let key = shot_key(app, &sha256, mime);
+        let opts = PutOptions {
+            cache_control: Some(CACHE_IMMUTABLE.to_owned()),
+            sha256: Some(sha256.clone()),
+        };
+        match store.put_new(&key, shot.bytes.clone().into(), &opts).await {
+            Ok(_) | Err(feco_storage::Error::AlreadyExists(_)) => {}
+            Err(e) => return Err(UpcomingError::Storage(format!("{key}: {e}"))),
+        }
+        saved.push(SavedShot {
+            mime,
+            width: w as i32,
+            height: h as i32,
+            alt: shot.alt.trim().to_owned(),
+            key,
+            sha256,
+        });
+    }
+    Ok(saved)
+}
+
+/// Thay toàn bộ ảnh của `app` trong CSDL (trong giao dịch của người gọi); trả đường dẫn các ảnh.
+async fn replace_shots(
+    tx: &mut sqlx::PgConnection,
+    app: &str,
+    saved: &[SavedShot],
+) -> sqlx::Result<Vec<String>> {
+    sqlx::query("DELETE FROM catalog_upcoming_shots WHERE app_id = $1")
+        .bind(app)
+        .execute(&mut *tx)
+        .await?;
+    let mut urls = Vec::with_capacity(saved.len());
+    for (position, s) in saved.iter().enumerate() {
+        let position = position as i16;
+        sqlx::query(
+            "INSERT INTO catalog_upcoming_shots
+                 (app_id, position, mime, width, height, alt, blob_key, sha256)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        )
+        .bind(app)
+        .bind(position)
+        .bind(s.mime)
+        .bind(s.width)
+        .bind(s.height)
+        .bind(&s.alt)
+        .bind(&s.key)
+        .bind(&s.sha256)
+        .execute(&mut *tx)
+        .await?;
+        urls.push(shot_url(app, position, Some(&s.sha256)));
+    }
+    Ok(urls)
+}
+
+/// Thay ảnh chụp màn hình của một app đã lên kệ hay sắp ra mắt (`veco-catalog set-screenshots`,
+/// thay đổi screenshots-on-blob): chỉ đổi ảnh, không đổi thông tin khác. Danh sách rỗng là xóa ảnh.
+/// Trả số ảnh.
+pub async fn set_screenshots(
+    db: &Db,
+    cache: &catalog::Cache,
+    store: &Arc<dyn Store>,
+    app: &str,
+    shots: &[ShotData],
+) -> Result<usize, UpcomingError> {
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM catalog_apps WHERE id = $1")
+            .bind(app)
+            .fetch_optional(db)
+            .await?;
+    match status.as_deref() {
+        None => {
+            return Err(UpcomingError::Invalid(format!(
+                "app {app} không có trong danh mục"
+            )))
+        }
+        Some("removed") => {
+            return Err(UpcomingError::Invalid(format!(
+                "app {app} đã bị gỡ khỏi danh mục"
+            )))
+        }
+        _ => {}
+    }
+    let saved = save_shots(store, app, shots).await?;
+    let mut tx = db.begin().await?;
+    let urls = replace_shots(&mut tx, app, &saved).await?;
+    sqlx::query("UPDATE catalog_apps SET screenshots = $2, updated_at = now() WHERE id = $1")
+        .bind(app)
+        .bind(&urls)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    cache.clear();
+    Ok(saved.len())
+}
+
 /// Thêm hoặc cập nhật một phần mềm sắp ra mắt. Không ghi đè app đã phát hành.
 ///
-/// `shots`: `None` giữ ảnh cũ, `Some` thay toàn bộ ảnh (theo thứ tự).
+/// `shots`: `None` giữ ảnh cũ, `Some` thay toàn bộ ảnh (theo thứ tự), lưu lên `store`.
 pub async fn upsert(
     db: &Db,
     cache: &catalog::Cache,
+    store: &Arc<dyn Store>,
     a: &UpcomingInput,
     shots: Option<&[ShotData]>,
 ) -> Result<(), UpcomingError> {
     validate(a)?;
-    let mut checked = Vec::new();
-    if let Some(shots) = shots {
-        if shots.len() > MAX_SHOTS {
-            return Err(UpcomingError::Invalid(format!(
-                "{}: tối đa {MAX_SHOTS} ảnh chụp màn hình",
-                a.id
-            )));
-        }
-        for (i, shot) in shots.iter().enumerate() {
-            let (mime, w, h) = check_shot(shot)
-                .map_err(|e| UpcomingError::Invalid(format!("{}: ảnh {}: {e}", a.id, i + 1)))?;
-            checked.push((i as i16, mime, w as i32, h as i32, shot));
-        }
-    }
+    let saved = match shots {
+        Some(shots) => Some(save_shots(store, &a.id, shots).await?),
+        None => None,
+    };
     let mut tx = db.begin().await?;
     let search_text = catalog::normalize(&format!(
         "{} {} {} {}",
@@ -399,26 +545,8 @@ pub async fn upsert(
     if n == 0 {
         return Err(UpcomingError::AlreadyReleased(a.id.clone()));
     }
-    if shots.is_some() {
-        sqlx::query("DELETE FROM catalog_upcoming_shots WHERE app_id = $1")
-            .bind(&a.id)
-            .execute(&mut *tx)
-            .await?;
-        for (position, mime, w, h, shot) in checked {
-            sqlx::query(
-                "INSERT INTO catalog_upcoming_shots (app_id, position, mime, width, height, alt, bytes)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            )
-            .bind(&a.id)
-            .bind(position)
-            .bind(mime)
-            .bind(w)
-            .bind(h)
-            .bind(shot.alt.trim())
-            .bind(&shot.bytes)
-            .execute(&mut *tx)
-            .await?;
-        }
+    if let Some(saved) = &saved {
+        replace_shots(&mut tx, &a.id, saved).await?;
     }
     tx.commit().await?;
     cache.clear();
@@ -462,8 +590,8 @@ pub async fn list(db: &Db) -> sqlx::Result<Vec<Product>> {
     )
     .fetch_all(db)
     .await?;
-    let shot_rows: Vec<(String, i16, i32, i32, String)> = sqlx::query_as(
-        "SELECT s.app_id, s.position, s.width, s.height, s.alt FROM catalog_upcoming_shots s
+    let shot_rows: Vec<(String, i16, i32, i32, String, Option<String>)> = sqlx::query_as(
+        "SELECT s.app_id, s.position, s.width, s.height, s.alt, s.sha256 FROM catalog_upcoming_shots s
          JOIN catalog_apps a ON a.id = s.app_id
          WHERE a.status = 'upcoming' ORDER BY s.app_id, s.position",
     )
@@ -476,8 +604,9 @@ pub async fn list(db: &Db) -> sqlx::Result<Vec<Product>> {
             let shots = shot_rows
                 .iter()
                 .filter(|r| r.0 == slug)
-                .map(|(_, position, width, height, alt)| Shot {
+                .map(|(_, position, width, height, alt, sha256)| Shot {
                     position: *position,
+                    src: shot_url(&slug, *position, sha256.as_deref()),
                     width: *width,
                     height: *height,
                     alt: alt.clone(),
@@ -559,15 +688,20 @@ pub async fn visible(state: &AppState) -> Vec<Product> {
 /// GET /upcoming/{slug}/shots/{n} (công khai): một ảnh chụp màn hình. Phục vụ cả app đã ra mắt:
 /// trang Store của nó dùng các địa chỉ này khi `app.json` không khai báo ảnh
 /// (`catalog::launch_in`, thay đổi launch-upcoming-app), nên không bỏ route khi còn app dùng.
+///
+/// Ảnh trên Blob (có `blob_key`) được đọc theo luồng từ container `screenshots`; ảnh cũ đọc từ cột
+/// `bytes`. `?v=` khớp SHA-256 của ảnh thì trình duyệt giữ ảnh một năm (design D3).
 pub async fn shot(
     State(state): State<Arc<AppState>>,
     Path((slug, n)): Path<(String, String)>,
+    Query(q): Query<ShotQuery>,
 ) -> Response {
     let Ok(position) = n.parse::<i16>() else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let row: Result<Option<(String, Vec<u8>)>, _> = sqlx::query_as(
-        "SELECT s.mime, s.bytes FROM catalog_upcoming_shots s
+    type Row = (String, Option<Vec<u8>>, Option<String>, Option<String>);
+    let row: Result<Option<Row>, _> = sqlx::query_as(
+        "SELECT s.mime, s.bytes, s.blob_key, s.sha256 FROM catalog_upcoming_shots s
          JOIN catalog_apps a ON a.id = s.app_id
          WHERE s.app_id = $1 AND s.position = $2 AND a.status IN ('upcoming', 'listed')",
     )
@@ -575,21 +709,53 @@ pub async fn shot(
     .bind(position)
     .fetch_optional(&state.db)
     .await;
-    match row {
-        Ok(Some((mime, bytes))) => (
-            [
-                (header::CONTENT_TYPE, mime),
-                (header::CACHE_CONTROL, "public, max-age=300".to_owned()),
-            ],
-            bytes,
-        )
-            .into_response(),
-        Ok(None) => StatusCode::NOT_FOUND.into_response(),
+    let (mime, bytes, key, sha256) = match row {
+        Ok(Some(row)) => row,
+        Ok(None) => return StatusCode::NOT_FOUND.into_response(),
         Err(e) => {
             tracing::error!(error = %e, "không đọc được ảnh chụp màn hình");
+            return StatusCode::SERVICE_UNAVAILABLE.into_response();
+        }
+    };
+    let versioned = match (&q.v, &sha256) {
+        (Some(v), Some(sha)) => v.len() == 8 && sha.starts_with(v.as_str()),
+        _ => false,
+    };
+    let cache = if versioned {
+        CACHE_IMMUTABLE
+    } else {
+        "public, max-age=300"
+    };
+    let headers = [
+        (header::CONTENT_TYPE, mime),
+        (header::CACHE_CONTROL, cache.to_owned()),
+    ];
+    if let Some(bytes) = bytes {
+        return (headers, bytes).into_response();
+    }
+    let Some(key) = key else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    match crate::storage::screenshots_store(&state)
+        .get_stream(&key)
+        .await
+    {
+        Ok(Some(stream)) => (headers, Body::from_stream(stream)).into_response(),
+        Ok(None) => {
+            tracing::error!(%key, "thiếu ảnh chụp màn hình trên nơi lưu ảnh");
+            StatusCode::NOT_FOUND.into_response()
+        }
+        Err(e) => {
+            tracing::error!(error = %e, %key, "không đọc được ảnh chụp màn hình từ nơi lưu ảnh");
             StatusCode::SERVICE_UNAVAILABLE.into_response()
         }
     }
+}
+
+/// Tham số của [`shot`]: `v` là 8 ký tự đầu SHA-256 của ảnh ([`shot_url`]).
+#[derive(Debug, Default, Deserialize)]
+pub struct ShotQuery {
+    v: Option<String>,
 }
 
 /// Một phần mềm sắp ra mắt cho VietLauncher (`GET /v1/upcoming`): cùng danh sách và thứ tự với
@@ -620,7 +786,7 @@ pub fn api_entry(base: &url::Url, p: &Product) -> serde_json::Value {
             .shots
             .iter()
             .filter_map(|s| {
-                base.join(&format!("upcoming/{}/shots/{}", p.slug, s.position))
+                base.join(s.src.trim_start_matches('/'))
                     .map(|u| u.to_string())
                     .ok()
             })
@@ -815,6 +981,7 @@ mod tests {
         let mut shot = product("vietbrowser", "VietBrowser", BROWSER);
         shot.shots = vec![Shot {
             position: 0,
+            src: shot_url("vietbrowser", 0, None),
             width: 1280,
             height: 800,
             alt: String::new(),
@@ -970,6 +1137,7 @@ mod tests {
         let mut browser = product("vietbrowser", "VietBrowser", BROWSER);
         browser.shots = vec![Shot {
             position: 0,
+            src: shot_url("vietbrowser", 0, None),
             width: 1280,
             height: 800,
             alt: String::new(),
@@ -1104,12 +1272,14 @@ mod tests {
         p.shots = vec![
             Shot {
                 position: 0,
+                src: shot_url("vietbrowser", 0, None),
                 width: 1280,
                 height: 800,
                 alt: "Trang chủ <mới>".into(),
             },
             Shot {
                 position: 1,
+                src: shot_url("vietbrowser", 1, None),
                 width: 800,
                 height: 1280,
                 alt: String::new(),

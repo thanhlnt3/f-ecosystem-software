@@ -37,7 +37,7 @@
         <span class="upx-spot__count"><b>{{ p.feature_count() }}</b> {{ i18n.t("upcoming.feature_count") }}</span>
       </div>
     </div>
-    {% for s in p.shots %}{% if loop.first %}<a class="upx-spot__shot" href="/upcoming/{{ p.slug }}" tabindex="-1" aria-hidden="true"><img src="/upcoming/{{ p.slug }}/shots/{{ s.position }}" width="{{ s.width }}" height="{{ s.height }}" alt="" decoding="async"></a>{% endif %}{% endfor %}
+    {% for s in p.shots %}{% if loop.first %}<a class="upx-spot__shot" href="/upcoming/{{ p.slug }}" tabindex="-1" aria-hidden="true"><img src="{{ s.src }}" width="{{ s.width }}" height="{{ s.height }}" alt="" decoding="async"></a>{% endif %}{% endfor %}
   </article>
   {% endif %}
 

@@ -440,6 +440,10 @@ pub async fn upsert_app(db: &Db, cache: &Cache, a: &AppInput) -> sqlx::Result<()
 }
 
 /// Câu ghi của [`upsert_app`], chạy được trên pool hay trong một giao dịch.
+///
+/// `screenshots` rỗng thì giữ ảnh đang có (thay đổi screenshots-on-blob, design D6): phát hành phiên
+/// bản mới hay `add-app` không khai báo ảnh không xóa ảnh. Đổi hay xóa ảnh bằng
+/// [`crate::upcoming::set_screenshots`].
 async fn write_app<'e>(ex: impl sqlx::PgExecutor<'e>, a: &AppInput) -> sqlx::Result<()> {
     let search_text = normalize(&format!(
         "{} {} {} {}",
@@ -455,7 +459,8 @@ async fn write_app<'e>(ex: impl sqlx::PgExecutor<'e>, a: &AppInput) -> sqlx::Res
                  (coalesce((SELECT price_vnd FROM developer_apps WHERE app_id = $1 AND price_vnd > 0), $11) + 999) / 1000), $16)
          ON CONFLICT (id) DO UPDATE SET client_id = $2, name = $3, developer = $4,
              developer_verified = $5, owner_subject = $6, first_party = $7, summary = $8,
-             description = $9, category = $10, price_vnd = EXCLUDED.price_vnd, license = $12, screenshots = $13,
+             description = $9, category = $10, price_vnd = EXCLUDED.price_vnd, license = $12,
+             screenshots = CASE WHEN cardinality($13::text[]) = 0 THEN catalog_apps.screenshots ELSE $13 END,
              search_text = $14, updated_at = now(), icon = coalesce($15, catalog_apps.icon),
              web_url = coalesce($16, catalog_apps.web_url),
              price_coin = EXCLUDED.price_coin",
@@ -560,6 +565,9 @@ pub enum LaunchOutcome {
 ///
 /// `screenshots` rỗng mà app có ảnh đã nạp lúc sắp ra mắt thì dùng các ảnh đó
 /// (`/upcoming/{id}/shots/{n}`, design D4): route đó phải phục vụ cả app đã `listed`.
+///
+/// Tên, nhà phát triển, mô tả ngắn và mô tả để trống trong `app.json` thì giữ giá trị đang có,
+/// tức thông tin đã nạp lúc sắp ra mắt (thay đổi screenshots-on-blob, design D5).
 pub async fn launch_in(
     conn: &mut sqlx::PgConnection,
     a: &AppInput,
@@ -576,16 +584,32 @@ pub async fn launch_in(
         _ => return Ok(LaunchOutcome::Skipped),
     };
     let mut a = a.clone();
+    let (name, developer, summary, description): (String, String, String, String) = sqlx::query_as(
+        "SELECT name, developer, summary, description FROM catalog_apps WHERE id = $1",
+    )
+    .bind(&a.id)
+    .fetch_one(&mut *conn)
+    .await?;
+    for (field, current) in [
+        (&mut a.name, name),
+        (&mut a.developer, developer),
+        (&mut a.summary, summary),
+        (&mut a.description, description),
+    ] {
+        if field.trim().is_empty() {
+            *field = current;
+        }
+    }
     if a.screenshots.is_empty() {
-        let positions: Vec<i16> = sqlx::query_scalar(
-            "SELECT position FROM catalog_upcoming_shots WHERE app_id = $1 ORDER BY position",
+        let shots: Vec<(i16, Option<String>)> = sqlx::query_as(
+            "SELECT position, sha256 FROM catalog_upcoming_shots WHERE app_id = $1 ORDER BY position",
         )
         .bind(&a.id)
         .fetch_all(&mut *conn)
         .await?;
-        a.screenshots = positions
+        a.screenshots = shots
             .iter()
-            .map(|n| format!("/upcoming/{}/shots/{n}", a.id))
+            .map(|(n, sha)| crate::upcoming::shot_url(&a.id, *n, sha.as_deref()))
             .collect();
     }
     write_app(&mut *conn, &a).await?;

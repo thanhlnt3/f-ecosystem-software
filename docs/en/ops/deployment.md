@@ -437,6 +437,33 @@ chat attachments       ->  files/chat/<conversation>/...
   `/etc/cron.d/vietsoft-store-downloads`; `/var/log/vietsoft-store-downloads.log` and
   `/var/lib/vietsoft-store-downloads/` can be deleted.
 
+### Screenshots in Blob
+
+Product screenshots live in the **`screenshots`** container (private), keyed by content:
+`screenshots/<app>/<sha256>.<png|jpg|webp>`. The database keeps only the key, type, size and caption;
+the server reads the image from Blob and serves it at `/upcoming/<app>/shots/<n>?v=<first 8 of sha256>`
+(browsers keep it for a year). Screenshots loaded before this change are still in the database and
+show as before.
+
+- Create the container once per storage account (dev and prod), **without** public read access:
+  `az storage container create --name screenshots --connection-string "$AZURE_STORAGE_CONNECTION_STRING"`.
+  `blob-sas` issues a `racwl` SAS (no delete) for it; rename it with
+  `FECO_BLOB_SCREENSHOTS_CONTAINER`.
+- Loading screenshots (type checked by content, PNG/JPEG/WebP, ≤ 2 MB, ≤ 4096 px, ≤ 8 images,
+  caption ≤ 200 characters; one bad image changes nothing):
+  - coming-soon apps: the `"screenshots": [{"file": "shots/a.png", "alt": "..."}]` field in the
+    `veco-catalog add-upcoming` file;
+  - listed apps (or any app): `veco-catalog set-screenshots --app <app> shots.json`, an array of the
+    same shape with paths relative to the JSON file. It replaces only the screenshots; `[]` removes them.
+
+  ```bash
+  docker compose cp shots/ vietsoft-server:/tmp/shots
+  docker compose exec vietsoft-server veco-catalog set-screenshots --app vietmail /tmp/shots/shots.json
+  ```
+
+- `add-app` or releasing a new version with `"screenshots": []` **keeps** the current screenshots; use
+  `set-screenshots` to change or remove them.
+
 ## 10. TUF update repository
 
 Installed F-Launchers only install or update packages listed and signed in this repository. It
@@ -565,8 +592,9 @@ separate "launch" step to forget.
 
 1. Create the app's OAuth client in Hydra (as for other apps) and note its `client_id`.
 2. Write `app.json` following `docs/catalog-app.example.json`, with `id` equal to the coming-soon
-   app's id, plus `client_id` and `license`. With `"screenshots": []` the Store uses the screenshots
-   loaded while the app was coming soon. Add `"icon_file": "logo.png"` for a Store logo.
+   app's id, plus `client_id` and `license`. Name, developer, summary, description and screenshots
+   left empty are taken from what was loaded while the app was coming soon, so you only add
+   `category`, `price_vnd` and `"icon_file": "logo.png"` (the Store logo).
 3. Copy the package and `app.json` into the container and sign each platform with `--launch`:
 
 ```bash
