@@ -7639,14 +7639,22 @@ async fn profile_page_and_french() {
             "thiếu lối tắt {href}"
         );
     }
-    // Lập trình viên thấy lối tắt Cổng nhà phát triển.
+    // Lập trình viên: lối tắt Cổng nhà phát triển đang tạm ẩn (thay đổi hide-developer-nav), nhưng
+    // vai trò vẫn hiện và Cổng nhà phát triển vẫn mở được bằng địa chỉ.
     grant_developer(&email).await;
     let page = get(&user, "/account").await;
     assert!(
-        page.contains("link-developer") && page.contains("Lập trình viên"),
+        !page.contains("link-developer") && page.contains("Lập trình viên"),
         "{page}"
     );
     assert!(!page.contains("link-admin"));
+    let status = user
+        .get(format!("{BASE}/developer"))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(status, 200);
 
     // Trình duyệt tiếng Pháp.
     let fr = browser_with(UA_WINDOWS_CHROME, "fr-FR,fr;q=0.9,en;q=0.5");
