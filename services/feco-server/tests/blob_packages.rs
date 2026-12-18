@@ -187,6 +187,7 @@ impl Env {
                     ("FECO_DOWNLOADS_BASE_URL", format!("{base}/downloads")),
                     ("FECO_BLOB_TUF_CONTAINER", "files".to_owned()),
                     ("FECO_BLOB_FILES_CONTAINER", "tuf".to_owned()),
+                    ("FECO_BLOB_SCREENSHOTS_CONTAINER", "tuf".to_owned()),
                     ("FECO_BLOB_SAS_DIR", sas_dir.clone()),
                 ] {
                     vars.insert(k.into(), v);

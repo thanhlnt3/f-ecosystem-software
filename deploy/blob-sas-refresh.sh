@@ -12,6 +12,7 @@
 #   DOWNLOADS_BASE_URL                    https://<tài khoản>.blob.core.windows.net/downloads
 #   AZURE_STORAGE_CONNECTION_STRING       hoặc AZURE_STORAGE_CONNECTION_STRING_FILE (Docker secret)
 #   FECO_BLOB_TUF_CONTAINER   (tuf)       FECO_BLOB_FILES_CONTAINER (files)
+#   FECO_BLOB_SCREENSHOTS_CONTAINER (screenshots)
 #   BLOB_SAS_DIR              (/run/blob-sas)  nơi ghi <container>.sas
 #   BLOB_SAS_MINUTES          (180)       hạn của mỗi SAS
 #   BLOB_SAS_REFRESH_SECONDS  (1800)      khoảng giữa hai lần làm mới
@@ -48,7 +49,8 @@ downloads_container() {
 }
 
 # "<container> <quyền>" mỗi dòng. Quyền theo design B6: tuf và downloads không xóa (downloads dùng
-# chung với pipeline desktop); files xóa được.
+# chung với pipeline desktop); files xóa được; screenshots (ảnh chụp màn hình theo khóa băm, thay
+# đổi screenshots-on-blob) không xóa.
 containers() {
   local downloads
   downloads="$(downloads_container)"
@@ -56,6 +58,7 @@ containers() {
   printf '%s racwl\n' "${FECO_BLOB_TUF_CONTAINER:-tuf}"
   printf '%s racwl\n' "$downloads"
   printf '%s racwdl\n' "${FECO_BLOB_FILES_CONTAINER:-files}"
+  printf '%s racwl\n' "${FECO_BLOB_SCREENSHOTS_CONTAINER:-screenshots}"
 }
 
 # Hạn (giây epoch) của SAS trong tệp, từ tham số se=; rỗng nếu không đọc được.
