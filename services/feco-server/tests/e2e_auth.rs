@@ -2126,6 +2126,25 @@ async fn hidden_apps_end_to_end() {
             .status(),
         200
     );
+    // Trang chủ: "Ứng dụng nổi bật" và "Sắp ra mắt" không có app bị ẩn (kể cả gói Local AI).
+    let home = get(&anon, &at("/")).await;
+    let featured = home
+        .split("id=\"featured\"")
+        .nth(1)
+        .map(|s| s.split("</section>").next().unwrap_or(""))
+        .unwrap_or("");
+    for href in featured.split("href=\"/store/").skip(1) {
+        let id = href.split(['"', '/', '?']).next().unwrap();
+        assert!(
+            !id.starts_with(&format!("an-app-{tag}")) && !id.starts_with("veco-local-ai"),
+            "app ẩn trong Ứng dụng nổi bật: {id}"
+        );
+    }
+    assert!(
+        !home.contains(&format!("/store/{hidden_app}"))
+            && !home.contains(&format!("/store/{local_ai_model}")),
+        "{home}"
+    );
     // API danh mục.
     let list: Value = anon
         .get(at(&format!("/v1/catalog?q={tag}")))

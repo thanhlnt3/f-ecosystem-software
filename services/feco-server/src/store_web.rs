@@ -270,24 +270,39 @@ fn price_label(lang: Lang, price_vnd: u64) -> String {
 const FEATURED: usize = 8;
 
 /// App nổi bật cho trang chủ: những app đầu danh mục (cùng thứ tự với `/store`), rồi tới các
-/// phần mềm sắp ra mắt (có nhãn "Sắp ra mắt"). Danh mục lỗi thì trang chủ vẫn hiện, chỉ không có
-/// phần này.
+/// phần mềm sắp ra mắt (có nhãn "Sắp ra mắt"). App bị ẩn ([`AppState::app_hidden`]: BinhAI
+/// Office, Mentor, Local AI và các mô hình của nó khi tắt) không có ở đây, như ở `/store`. Danh
+/// mục lỗi thì trang chủ vẫn hiện, chỉ không có phần này.
 pub async fn featured(state: &AppState, lang: Lang) -> Vec<Card> {
     let mut cards: Vec<Card> =
         match catalog::search_cached(&state.db, &state.catalog, &Filters::default()).await {
-            Ok(apps) => apps.iter().take(FEATURED).map(|a| card(lang, a)).collect(),
+            Ok(apps) => featured_apps(&apps, |id| state.app_hidden(id))
+                .into_iter()
+                .map(|a| card(lang, a))
+                .collect(),
             Err(e) => {
                 tracing::error!(error = %e, "không đọc được danh mục cho trang chủ");
                 Vec::new()
             }
         };
     cards.extend(
-        crate::upcoming::list_or_empty(&state.db)
+        crate::upcoming::visible(state)
             .await
             .iter()
             .map(|p| upcoming_card(lang, p)),
     );
     cards
+}
+
+/// [`FEATURED`] app đầu tiên của `apps` không bị ẩn: app ẩn không chiếm chỗ trong phần nổi bật.
+fn featured_apps(
+    apps: &[catalog::Listing],
+    hidden: impl Fn(&str) -> bool,
+) -> Vec<&catalog::Listing> {
+    apps.iter()
+        .filter(|a| !hidden(&a.id))
+        .take(FEATURED)
+        .collect()
 }
 
 /// Màu nền logo quá sáng (VietSlide nền trắng) làm ảnh bìa và số thứ tự trên thẻ chìm vào nền:
@@ -1156,6 +1171,61 @@ pub async fn api_uninstall(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Thay đổi hide-local-ai-and-binhai, "Tạm ẩn app khỏi Cửa hàng": "Ứng dụng nổi bật" trên
+    /// trang chủ bỏ BinhAI Office, Mentor, Local AI và các mô hình Local AI (mẫu ẩn mặc định khi
+    /// tắt Local AI), và app ẩn không chiếm chỗ của app khác.
+    #[test]
+    fn featured_skips_hidden_apps() {
+        let listing = |id: &str| catalog::Listing {
+            id: id.into(),
+            client_id: format!("client-{id}"),
+            name: id.into(),
+            developer: "VietSoft".into(),
+            developer_verified: true,
+            first_party: true,
+            summary: String::new(),
+            category: "productivity".into(),
+            price_vnd: 0,
+            price_coin: 0,
+            has_icon: false,
+            web_url: None,
+            platforms: vec!["windows-x64".into()],
+            latest_version: "1.0.0".into(),
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
+            rating_avg: None,
+            rating_count: 0,
+        };
+        let ids = [
+            "binhai-office",
+            "mentor",
+            "veco-local-ai",
+            "veco-local-ai-ministral-3-8b",
+            "veco-local-ai-qwen3.5-4b",
+            "vietcalendar",
+            "vietcell",
+            "vietmail",
+            "vietmeet",
+            "vietnotion",
+            "vietpdf",
+            "vietslide",
+            "vietword",
+        ];
+        let apps: Vec<_> = ids.iter().map(|id| listing(id)).collect();
+        let patterns: Vec<&str> = feco_config::DEFAULT_HIDDEN_APPS
+            .iter()
+            .chain(crate::hidden::LOCAL_AI_APPS)
+            .copied()
+            .collect();
+        let hidden = |id: &str| patterns.iter().any(|p| crate::hidden::matches(p, id));
+        let shown: Vec<&str> = featured_apps(&apps, hidden)
+            .iter()
+            .map(|a| a.id.as_str())
+            .collect();
+        assert_eq!(shown, ids[5..13]);
+        // Không ẩn gì: lấy đúng FEATURED app đầu.
+        assert_eq!(featured_apps(&apps, |_| false).len(), FEATURED);
+    }
 
     /// "Ứng dụng của tôi": khung trang không có thẻ bao ngoài, trạng thái trống có lời dẫn
     /// sang Cửa hàng, mục "Máy đã cài" là thẻ riêng; giữ id mà test e2e dùng.

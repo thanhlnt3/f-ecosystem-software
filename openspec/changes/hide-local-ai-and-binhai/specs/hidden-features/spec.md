@@ -7,12 +7,17 @@ Tạm ẩn Local AI và các app trong danh sách ẩn (mặc định BinhAI Off
 ## ADDED Requirements
 
 ### Requirement: Tạm ẩn app khỏi Cửa hàng
-Máy chủ MUST đọc `FECO_HIDDEN_APPS` (mặc định `binhai-office`). App khớp một mẫu trong danh sách MUST NOT xuất hiện ở V-Store, kết quả tìm, "Ứng dụng của tôi", `GET /v1/catalog`, `GET /v1/library`, `GET /v1/catalog/private`, Cửa hàng và Thư viện của VietLauncher, và app di động. Trang và API chi tiết của app đó MUST trả 404. Bản ghi cài đặt, app đã mua và gói đã ký MUST được giữ nguyên.
+Máy chủ MUST đọc `FECO_HIDDEN_APPS` (mặc định `binhai-office`). App khớp một mẫu trong danh sách MUST NOT xuất hiện ở V-Store, kết quả tìm, "Ứng dụng nổi bật" và "Sắp ra mắt" trên trang chủ, "Ứng dụng của tôi", `GET /v1/catalog`, `GET /v1/library`, `GET /v1/catalog/private`, Cửa hàng và Thư viện của VietLauncher, và app di động. Trang và API chi tiết của app đó MUST trả 404. Bản ghi cài đặt, app đã mua và gói đã ký MUST được giữ nguyên.
 
 #### Scenario: BinhAI Office bị ẩn
 - **GIVEN** máy chủ chạy với `FECO_HIDDEN_APPS` không đặt
 - **WHEN** người dùng mở V-Store trên web hoặc Cửa hàng trong VietLauncher
 - **THEN** danh sách không có BinhAI Office, `GET /store/binhai-office` trả 404 và `GET /v1/catalog` có `"hidden_apps"` chứa `binhai-office`
+
+#### Scenario: Ứng dụng nổi bật trên trang chủ
+- **GIVEN** máy chủ chạy với `FECO_HIDDEN_APPS` và `FECO_LOCAL_AI` không đặt
+- **WHEN** khách mở trang chủ web
+- **THEN** "Ứng dụng nổi bật" không có BinhAI Office, Mentor, Local AI hay mô hình Local AI (Ministral 3 8B, Qwen 3.5 4B), và vẫn đủ 8 app khác nếu danh mục có đủ
 
 #### Scenario: App đã cài bị ẩn
 - **GIVEN** BinhAI Office đã cài trên máy và bị ẩn

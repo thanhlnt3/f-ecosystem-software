@@ -549,6 +549,13 @@ pub async fn list_or_empty(db: &Db) -> Vec<Product> {
     })
 }
 
+/// Như [`list_or_empty`], bỏ các phần mềm bị ẩn trên máy chủ này ([`AppState::app_hidden`]).
+pub async fn visible(state: &AppState) -> Vec<Product> {
+    let mut all = list_or_empty(&state.db).await;
+    all.retain(|p| !state.app_hidden(&p.slug));
+    all
+}
+
 /// GET /upcoming/{slug}/shots/{n} (công khai): một ảnh chụp màn hình. Phục vụ cả app đã ra mắt:
 /// trang Store của nó dùng các địa chỉ này khi `app.json` không khai báo ảnh
 /// (`catalog::launch_in`, thay đổi launch-upcoming-app), nên không bỏ route khi còn app dùng.
