@@ -240,7 +240,7 @@ ENVEOF
 vietpdf() {
   need_repo
   build
-  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.2}"
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.3}"
   local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
   [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
   ICON="$ROOT/assets/logos/vietpdf-128.png"
@@ -249,7 +249,7 @@ vietpdf() {
   FEATURES="Tìm tiếng Việt không dấu (gõ bach dang ra Bạch Đằng)|Trợ lý AI hỏi đáp tài liệu, trích dẫn số trang|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
   local shots_base="${VIETPDF_SHOTS_BASE:-https://raw.githubusercontent.com/Qaci-Vietsoft/VietPDF/mvp-wave1/docs/store}"
   local SCREENSHOTS="$shots_base/1-man-hinh-chinh.png|$shots_base/2-tim-khong-dau.png|$shots_base/3-tro-ly-ai.png|$shots_base/4-ky-ten.png|$shots_base/5-sap-xep-trang.png"
-  NOTES="VietPDF 0.2.2 (nhánh mvp-wave1, commit b1031bc): giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon, Trợ lý AI dạng chat), Trợ lý AI bằng khóa API của bạn (khóa giữ trong kho bảo mật của máy) hoặc bằng Claude Code, Codex, Gemini CLI đã đăng nhập trên máy, nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi nhấp nháy chữ đỏ khi đặt mật khẩu, bỏ tùy chọn không có tác dụng; dữ liệu trong thư mục của VietLauncher."
+  NOTES="VietPDF 0.2.3 Refine UI AI (nhánh mvp-wave1, commit d1d1bcc): cấu hình Trợ lý AI kiểu VietSlide, thẻ Tài khoản AI của bạn cho Codex, Claude Code, Gemini CLI với nút Cài đặt (tự cài cả Node.js nếu thiếu), Đăng nhập, Dùng; khóa API ở Tùy chọn khác; Kiểm tra kết nối; khung chat Kết nối AI một chạm; tên tệp tiếng Việt kiểu macOS hiện đủ dấu; giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon, Trợ lý AI dạng chat), nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi nhấp nháy chữ đỏ khi đặt mật khẩu, bỏ tùy chọn không có tác dụng; dữ liệu trong thư mục của VietLauncher."
   publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
