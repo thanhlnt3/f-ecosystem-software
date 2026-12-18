@@ -7631,7 +7631,6 @@ async fn profile_page_and_french() {
         "/account/delete",
         "/orders",
         "/payments",
-        "/preferences",
         "/logout",
     ] {
         assert!(
@@ -7639,6 +7638,8 @@ async fn profile_page_and_french() {
             "thiếu lối tắt {href}"
         );
     }
+    // Lối vào trang Giao diện tạm ẩn; trang vẫn mở được bằng địa chỉ (phần test Giao diện ở trên).
+    assert!(!page.contains(r#"href="/preferences""#), "{page}");
     // Lập trình viên: lối tắt Cổng nhà phát triển đang tạm ẩn (thay đổi hide-developer-nav), nhưng
     // vai trò vẫn hiện và Cổng nhà phát triển vẫn mở được bằng địa chỉ.
     grant_developer(&email).await;

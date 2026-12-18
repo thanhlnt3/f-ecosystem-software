@@ -49,7 +49,7 @@
 
   {% if !others.is_empty() %}
   <p class="dl-started__others">{{ i18n.t("dl.others_q") }}
-    {% for b in others %}<a class="dl-chip" href="/download/{{ b.platform }}{{ app_qs }}"><svg width="16" height="16" aria-hidden="true"><use href="#h-download"/></svg>{{ b.label }}</a>{% endfor %}
+    {% for b in others %}<a class="chip dl-chip" href="/download/{{ b.platform }}{{ app_qs }}"><svg width="16" height="16" aria-hidden="true"><use href="#h-download"/></svg>{{ b.label }}</a>{% endfor %}
   </p>
   {% endif %}
 </main>

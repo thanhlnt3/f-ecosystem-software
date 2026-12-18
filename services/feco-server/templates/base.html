@@ -1957,7 +1957,7 @@
         <a href="/sessions"><svg width="18" height="18" aria-hidden="true"><use href="#h-device"/></svg>{{ i18n.t("link.sessions") }}</a>
         <a href="/apps"><svg width="18" height="18" aria-hidden="true"><use href="#h-apps"/></svg>{{ i18n.t("link.apps") }}</a>
         <hr>
-        <a href="/preferences" id="nav-preferences"><svg width="18" height="18" aria-hidden="true"><use href="#h-sliders"/></svg>{{ i18n.t("nav.preferences") }}</a>
+        {#- Tạm ẩn lối vào trang Giao diện /preferences (chủ dự án yêu cầu 18/12/2026); trang vẫn mở được bằng địa chỉ. -#}
         <a href="/status"><svg width="18" height="18" aria-hidden="true"><use href="#h-pulse"/></svg>{{ i18n.t("nav.status") }}</a>
         <hr>
         <a class="hacct__out" href="/logout"><svg width="18" height="18" aria-hidden="true"><use href="#h-out"/></svg>{{ i18n.t("home.logout") }}</a>
@@ -2028,7 +2028,7 @@
     </div>
     <nav aria-labelledby="ft-market"><h3 id="ft-market">{{ i18n.t("footer.market") }}</h3><a href="/store">{{ i18n.t("nav.store") }}</a><a href="/library">{{ i18n.t("nav.library") }}</a><a href="/orders">{{ i18n.t("home.orders") }}</a><!--fcoin--><a href="/wallet">{{ i18n.t("nav.wallet") }}</a><!--/fcoin--></nav>
     {#- Tạm ẩn cột "Nhà phát triển" ở chân trang; "Chính sách nội dung" chuyển sang cột Hỗ trợ (thay đổi hide-developer-nav). -#}
-    <nav aria-labelledby="ft-support"><h3 id="ft-support">{{ i18n.t("footer.support") }}</h3><a href="/policy/content">{{ i18n.t("policy.title") }}</a><a href="/payments">{{ i18n.t("home.payments") }}</a><a href="/preferences">{{ i18n.t("nav.preferences") }}</a><a href="/status">{{ i18n.t("nav.status") }}</a></nav>
+    <nav aria-labelledby="ft-support"><h3 id="ft-support">{{ i18n.t("footer.support") }}</h3><a href="/policy/content">{{ i18n.t("policy.title") }}</a><a href="/payments">{{ i18n.t("home.payments") }}</a><a href="/status">{{ i18n.t("nav.status") }}</a></nav>
   </div>
   <div class="ft__base"><p>{{ i18n.t("footer.names") }}</p><p><b>VietSoft</b> · V-EcoSystem-Software</p></div>
 </footer>
