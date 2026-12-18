@@ -498,7 +498,7 @@ verify_zip() {
 }
 
 vietmail() {
-  [[ "$(platform)" == windows-x64 ]] || { echo "VietMail 0.1.0 chỉ hỗ trợ Windows x64" >&2; exit 1; }
+  [[ "$(platform)" == windows-x64 ]] || { echo "VietMail chỉ hỗ trợ Windows x64" >&2; exit 1; }
   need_repo
   local id=vietmail name="VietMail" version pkg client sha
   sha="$(sed -n 's/^sha256=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
@@ -515,7 +515,7 @@ vietmail() {
       \"email\":{\"required\":false,\"purpose_vi\":\"Gợi ý địa chỉ email VietSoft khi thiết lập hộp thư\",\"purpose_en\":\"Suggest your VietSoft email address when setting up a mailbox\"}}}}"
   client="$(cat "$DEV/$id-client-id")"
   WEBSITE="https://github.com/Qaci-Vietsoft/VietMail"
-  DESCRIPTION="VietMail hỗ trợ đọc và soạn thư ngoại tuyến trên Windows. Kết nối Gmail bằng mật khẩu ứng dụng hoặc mở hộp thư mẫu để thử."
+  DESCRIPTION="VietMail hỗ trợ đọc và soạn thư ngoại tuyến trên Windows, kèm trợ lý AI qua Claude Code trên máy hoặc khóa API. Kết nối Gmail bằng mật khẩu ứng dụng hoặc mở hộp thư mẫu để thử."
   FEATURES="Đồng bộ IMAP/SMTP|Tự lưu nháp|Hoàn tác gửi trong 5 giây|Tìm tiếng Việt không dấu"
   NOTES="Bản thử nghiệm Windows x64 chưa ký Authenticode. Tài khoản VietSoft và hộp thư được kết nối riêng."
   publish_app "$id" "$name" "$version" "$pkg" "vietmail-desktop.exe" "$client" \

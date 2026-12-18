@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**VietMail 0.2.0** (tag `v0.2.0`, `128d129`, chủ dự án yêu cầu ngày 18/12/2026): trợ lý AI kết nối qua Claude Code trên máy hoặc khóa API, Ctrl+J để viết thư cùng AI, Cài đặt có menu bên trái, kiểm tra chính tả tiếng Việt, tìm kiếm trên máy chủ khi gõ và nhiều bản sửa từ 0.1.0. Ghim ZIP phát hành mới (SHA-256 `a1537d7f…`). Quét lại bằng `veco-codescan`: critical 0, high 0, medium 9 như bản 0.1.0; ngoại lệ chuỗi mẫu trong test AI cập nhật theo dòng mới (SCAN.md).
+
 **VietNotion 1.6.0** (tag `VietNotion-v1.6`, `4c35e70`, nhóm VietNotion yêu cầu ngày 18/12/2026): trợ lý AI dùng được Claude, OpenAI hoặc Gemini bằng khoá API riêng của người dùng (khoá giữ trong phiên, máy chủ VietNotion che định danh trước khi gửi, không lưu khoá), chọn màu nhấn, sửa Hỏi VietNotion báo nhầm tìm thấy và khối mã ở giao diện sáng; gộp bản 1.5 (viết thử không cần tài khoản, sửa chung thời gian thực, xuất bản có mật khẩu). Quét lại bằng `veco-codescan`: critical 0, high 0; lý do cho phép lỗ hổng thư viện máy chủ cập nhật theo thư viện thật (libsqlite3-sys, rsa, smallstr, ttf-parser), bỏ mục cho phép `web/**` không còn khớp (SCAN.md).
 
 Gộp PR #8 "Giao diện VietSoft, ra mắt phần mềm sắp ra mắt, trang tải VietLauncher từ TUF" (chủ dự án yêu cầu sửa rồi gộp ngày 17/12/2026): gộp `main` (PR #6); test E2E theo bố cục mới (trang `/` là trang chào, hồ sơ, trạng thái xác minh và liên kết "AI cho app" ở `/account`; biểu tượng trang so với `assets/logos/vietsoft.svg`); tách yêu cầu quá dài của OpenSpec `landing-bronze-chapters` (53/53 hợp lệ).
