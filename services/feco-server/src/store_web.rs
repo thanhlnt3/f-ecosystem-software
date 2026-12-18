@@ -1411,6 +1411,19 @@ mod tests {
         }
     }
 
+    /// Thay đổi hide-developer-nav, scenario "Không có lối dẫn tới Cổng nhà phát triển": menu và chân
+    /// trang không có liên kết tới `/developer` hay `/developer/docs`; Chính sách nội dung vẫn ở chân trang.
+    #[test]
+    fn layout_has_no_developer_links() {
+        let html = detail_page(0, false).render().unwrap();
+        assert!(html.contains(r#"<header class="topbar">"#));
+        assert!(html.contains(r#"href="/store""#), "{html}");
+        assert!(!html.contains("/developer"), "{html}");
+        assert!(!html.contains("Nhà phát triển"), "{html}");
+        let footer = &html[html.find("<footer").expect("có chân trang")..];
+        assert!(footer.contains(r#"href="/policy/content""#), "{footer}");
+    }
+
     /// Spec app-catalog "Cài app từ web qua VietLauncher", scenario "Nút mở VietLauncher": trang app có
     /// liên kết mở VietLauncher và liên kết tải VietLauncher, không có nút tải gói app.
     #[test]

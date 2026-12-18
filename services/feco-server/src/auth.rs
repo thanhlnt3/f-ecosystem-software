@@ -1065,13 +1065,14 @@ mod tests {
             csrf: String::new(),
         };
         let html = page.render().unwrap();
-        // 2 app + slide "App của bạn ở đây"; bộ đếm "01 / 03".
+        // 2 app; slide "App của bạn ở đây" tạm ẩn (thay đổi hide-developer-nav); bộ đếm "01 / 02".
         assert_eq!(
             html.matches(r#"<div class="lp-slide""#).count(),
-            3,
+            2,
             "{html}"
         );
-        assert!(html.contains("<b>01</b> / 03"));
+        assert!(html.contains("<b>01</b> / 02"));
+        assert!(!html.contains("/developer"), "{html}");
         let cal = &html[html.find(r#"data-app="vietcalendar""#).unwrap()
             ..html.find(r#"data-app="vietmail""#).unwrap()];
         assert!(

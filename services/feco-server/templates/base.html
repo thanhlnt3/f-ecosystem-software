@@ -1909,8 +1909,7 @@
     <a class="auth-only" href="/library" id="nav-library">{{ i18n.t("nav.library") }}</a>
     <a class="auth-only" href="/projects" id="nav-projects">{{ i18n.t("nav.projects") }}</a>
     <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>
-    <a class="auth-only" href="/developer">{{ i18n.t("nav.developer") }}</a>
-    <a class="guest-only" href="/developer/docs">{{ i18n.t("nav.developer") }}</a>
+    {#- Tạm ẩn mục "Nhà phát triển" trên menu (thay đổi hide-developer-nav). -#}
   </nav>
   <div class="tools">
     {#- Tải VietLauncher: app chỉ cài qua VietLauncher, nên lối tải luôn có trên header. -#}
@@ -1967,9 +1966,8 @@
         <a class="auth-only" href="/library">{{ i18n.t("nav.library") }}</a>
         <a class="auth-only" href="/projects">{{ i18n.t("nav.projects") }}</a>
         <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>
-        <a class="auth-only" href="/developer">{{ i18n.t("nav.developer") }}</a>
+        {#- Tạm ẩn mục "Nhà phát triển" trên menu (thay đổi hide-developer-nav). -#}
         <!--fcoin--><a class="auth-only" href="/wallet">{{ i18n.t("nav.wallet") }}</a><!--/fcoin-->
-        <a class="guest-only" href="/developer/docs">{{ i18n.t("nav.developer") }}</a>
         <a class="guest-only" href="/registration">{{ i18n.t("home.register") }}</a>
       </nav>
     </details>
@@ -2023,8 +2021,8 @@
       <p>{{ i18n.t("footer.tagline") }}</p>
     </div>
     <nav aria-labelledby="ft-market"><h3 id="ft-market">{{ i18n.t("footer.market") }}</h3><a href="/store">{{ i18n.t("nav.store") }}</a><a href="/library">{{ i18n.t("nav.library") }}</a><a href="/orders">{{ i18n.t("home.orders") }}</a><!--fcoin--><a href="/wallet">{{ i18n.t("nav.wallet") }}</a><!--/fcoin--></nav>
-    <nav aria-labelledby="ft-dev"><h3 id="ft-dev">{{ i18n.t("nav.developer") }}</h3><a href="/developer">{{ i18n.t("home.sell_cta") }}</a><a href="/developer/docs">{{ i18n.t("dev.docs") }}</a><a href="/policy/content">{{ i18n.t("policy.title") }}</a></nav>
-    <nav aria-labelledby="ft-support"><h3 id="ft-support">{{ i18n.t("footer.support") }}</h3><a href="/payments">{{ i18n.t("home.payments") }}</a><a href="/preferences">{{ i18n.t("nav.preferences") }}</a><a href="/status">{{ i18n.t("nav.status") }}</a></nav>
+    {#- Tạm ẩn cột "Nhà phát triển" ở chân trang; "Chính sách nội dung" chuyển sang cột Hỗ trợ (thay đổi hide-developer-nav). -#}
+    <nav aria-labelledby="ft-support"><h3 id="ft-support">{{ i18n.t("footer.support") }}</h3><a href="/policy/content">{{ i18n.t("policy.title") }}</a><a href="/payments">{{ i18n.t("home.payments") }}</a><a href="/preferences">{{ i18n.t("nav.preferences") }}</a><a href="/status">{{ i18n.t("nav.status") }}</a></nav>
   </div>
   <div class="ft__base"><p>{{ i18n.t("footer.names") }}</p><p><b>VietSoft</b> · V-EcoSystem-Software</p></div>
 </footer>
