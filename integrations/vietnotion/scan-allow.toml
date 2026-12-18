@@ -7,12 +7,7 @@
 [[allow]]
 rule = "vulnerability.osv"
 path = "vietnotion/**"
-reason = "Thư viện của máy chủ VietNotion (vietnotion/Cargo.lock, ví dụ zip 2.6.1: GHSA-m665-v7pm-7grj, RUSTSEC-2026-0369). Không nằm trong gói desktop của V-Eco; đã báo nhóm VietNotion nâng cấp (SCAN.md)."
-
-[[allow]]
-rule = "vulnerability.osv"
-path = "web/**"
-reason = "Công cụ dựng và test của app web VietNotion (web/package-lock.json: tinypool, vitest, vite). Chỉ dùng khi phát triển web, không nằm trong gói desktop của V-Eco (SCAN.md)."
+reason = "Thư viện của máy chủ VietNotion (vietnotion/Cargo.lock: libsqlite3-sys 0.30.1 RUSTSEC-2026-0459, rsa 0.9.10 GHSA-c38w-74pg-36hr/RUSTSEC-2023-0071, smallstr 0.3.1 và ttf-parser 0.25.1 ngừng bảo trì). Không nằm trong gói desktop của V-Eco; đã báo nhóm VietNotion (SCAN.md)."
 
 [[allow]]
 rule = "secret.assignment"

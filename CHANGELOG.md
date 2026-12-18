@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**VietNotion 1.6.0** (tag `VietNotion-v1.6`, `4c35e70`, nhóm VietNotion yêu cầu ngày 18/12/2026): trợ lý AI dùng được Claude, OpenAI hoặc Gemini bằng khoá API riêng của người dùng (khoá giữ trong phiên, máy chủ VietNotion che định danh trước khi gửi, không lưu khoá), chọn màu nhấn, sửa Hỏi VietNotion báo nhầm tìm thấy và khối mã ở giao diện sáng; gộp bản 1.5 (viết thử không cần tài khoản, sửa chung thời gian thực, xuất bản có mật khẩu). Quét lại bằng `veco-codescan`: critical 0, high 0; lý do cho phép lỗ hổng thư viện máy chủ cập nhật theo thư viện thật (libsqlite3-sys, rsa, smallstr, ttf-parser), bỏ mục cho phép `web/**` không còn khớp (SCAN.md).
+
 Gộp PR #8 "Giao diện VietSoft, ra mắt phần mềm sắp ra mắt, trang tải VietLauncher từ TUF" (chủ dự án yêu cầu sửa rồi gộp ngày 17/12/2026): gộp `main` (PR #6); test E2E theo bố cục mới (trang `/` là trang chào, hồ sơ, trạng thái xác minh và liên kết "AI cho app" ở `/account`; biểu tượng trang so với `assets/logos/vietsoft.svg`); tách yêu cầu quá dài của OpenSpec `landing-bronze-chapters` (53/53 hợp lệ).
 
 Sửa "Ứng dụng nổi bật" trên trang chủ web (chủ dự án yêu cầu ngày 17/12/2026): phần này (thêm từ PR #6) chưa lọc app bị ẩn nên vẫn hiện BinhAI Office, Mentor, Local AI, Ministral 3 8B và Qwen 3.5 4B. Nay nó và lưới "Sắp ra mắt" của trang chủ bỏ app bị ẩn như V-Store, và app ẩn không chiếm chỗ trong 8 app nổi bật.
