@@ -98,6 +98,9 @@ pub struct Listing {
     pub has_icon: bool,
     /// Địa chỉ của app web (launcher-sidebar-and-web-apps); `None` với app desktop.
     pub web_url: Option<String>,
+    /// Ảnh chụp màn hình đầu tiên, làm nền phần đầu thẻ app trên web. Không đưa vào API.
+    #[serde(skip)]
+    pub cover: Option<String>,
     pub platforms: Vec<String>,
     pub latest_version: String,
     #[serde(with = "time::serde::rfc3339")]
@@ -231,6 +234,7 @@ type AppRow = (
     i64,
     bool,
     Option<String>,
+    Option<String>,
 );
 
 type ReviewRow = (
@@ -255,7 +259,8 @@ type ReportRow = (
 );
 
 const APP_COLUMNS: &str = "a.id, a.client_id, a.name, a.developer, a.developer_verified, \
-     a.first_party, a.summary, a.category, a.price_vnd, a.updated_at, a.price_coin, a.icon IS NOT NULL, a.web_url";
+     a.first_party, a.summary, a.category, a.price_vnd, a.updated_at, a.price_coin, a.icon IS NOT NULL, a.web_url, \
+     a.screenshots[1]";
 
 /// Điều kiện "đang hiện trong danh mục". App riêng tư (bản build bàn giao của đơn xây app, spec
 /// custom-build-orders) không hiện công khai: chỉ khách hàng của đơn thấy qua [`private_for`].
@@ -310,6 +315,7 @@ async fn decorate(db: &Db, rows: Vec<AppRow>) -> sqlx::Result<Vec<Listing>> {
                 price_coin: r.10.max(0) as u64,
                 has_icon: r.11,
                 web_url: r.12,
+                cover: r.13,
                 platforms,
                 rating_avg,
                 rating_count,

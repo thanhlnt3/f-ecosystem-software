@@ -95,8 +95,8 @@ pub struct Card {
     pub href: String,
     /// Logo SVG đã thiết kế (chỉ phần mềm sắp ra mắt); rỗng thì dùng logo PNG hoặc chữ cái đầu.
     pub logo_svg: String,
-    /// Ảnh chụp màn hình làm nền slide ở trang chào: ảnh vị trí 0 của phần mềm sắp ra mắt
-    /// (`/upcoming/{id}/shots/0`); rỗng thì slide dùng nền đồng có hoa văn trống.
+    /// Ảnh chụp màn hình đầu tiên: nền slide ở trang chào và nền phần đầu thẻ app. Rỗng thì dùng
+    /// nền chung có hoa văn trống đồng.
     pub shot: String,
 }
 
@@ -393,7 +393,12 @@ fn card(lang: Lang, l: &Listing) -> Card {
         upcoming: false,
         href: format!("/store/{}", l.id),
         logo_svg: String::new(),
-        shot: String::new(),
+        // Chỉ ảnh của chính máy chủ hay địa chỉ HTTPS.
+        shot: l
+            .cover
+            .clone()
+            .filter(|s| s.starts_with('/') || s.starts_with("https://"))
+            .unwrap_or_default(),
     }
 }
 
@@ -1190,6 +1195,7 @@ mod tests {
             price_coin: 0,
             has_icon: false,
             web_url: None,
+            cover: None,
             platforms: vec!["windows-x64".into()],
             latest_version: "1.0.0".into(),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
@@ -1299,6 +1305,35 @@ mod tests {
         assert!(!html.contains("/store/vietpdf"));
         assert!(!html.contains(r#"class="acard__rating""#));
         assert!(html.contains("<svg"), "dùng logo đã thiết kế");
+        // Không có ảnh: nền chung có hoa văn trống đồng.
+        assert!(html.contains(r#"class="lp-drum acard__drum""#), "{html}");
+        assert!(!html.contains(r#"<img class="acard__shot""#));
+
+        // Có ảnh: ảnh đầu tiên làm nền phần đầu thẻ, không còn nền chung.
+        let mut with_shot = p.clone();
+        with_shot.shots = vec![crate::upcoming::Shot {
+            position: 0,
+            src: crate::upcoming::shot_url("vietpdf", 0, Some(&"ab".repeat(32))),
+            width: 1440,
+            height: 900,
+            alt: String::new(),
+        }];
+        let page = ListPage {
+            i18n: Lang::Vi,
+            cards: vec![upcoming_card(Lang::Vi, &with_shot)],
+            q: String::new(),
+            category: String::new(),
+            categories: Vec::new(),
+            os: String::new(),
+            price: String::new(),
+            verified: false,
+        };
+        let html = page.render().unwrap();
+        assert!(html.contains("acard__cover acard__cover--shot"), "{html}");
+        assert!(html.contains(
+            r#"<img class="acard__shot" src="/upcoming/vietpdf/shots/0?v=abababab" alt="""#
+        ));
+        assert!(!html.contains(r#"class="lp-drum acard__drum""#));
     }
 
     fn headers(pairs: &[(&'static str, &str)]) -> HeaderMap {
@@ -1378,6 +1413,7 @@ mod tests {
             price_coin,
             has_icon: false,
             web_url: None,
+            cover: None,
             platforms: vec!["windows-x64".into()],
             latest_version: "1.2.0".into(),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,

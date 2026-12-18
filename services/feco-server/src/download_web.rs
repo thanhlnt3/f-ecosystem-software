@@ -558,7 +558,10 @@ mod tests {
         assert!(!html.contains("xattr"));
         // Các bản khác vẫn chọn được, dạng nút chip như trang /download (thiếu `chip` thì liên kết
         // hiện thô, biểu tượng lệch dòng).
-        assert!(html.contains(r#"<a class="chip dl-chip" href="/download/macos-arm64""#), "{html}");
+        assert!(
+            html.contains(r#"<a class="chip dl-chip" href="/download/macos-arm64""#),
+            "{html}"
+        );
         assert!(!html.contains(r#"id="dl-open""#));
 
         let html = started(Lang::Vi, all.clone(), get(&all, "macos"), None)

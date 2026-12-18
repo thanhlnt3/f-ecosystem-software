@@ -1142,9 +1142,19 @@
   .acards { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:24px; margin:0; padding:0; list-style:none; }
   .acard { --tint:var(--vs-primary); position:relative; display:flex; flex-direction:column; height:100%; overflow:hidden; border:1px solid var(--vs-border); border-radius:var(--r-lg); background:var(--vs-card); color:var(--vs-fg); text-decoration:none; transition:border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
   .acard:hover { border-color:color-mix(in srgb, var(--tint) 45%, var(--vs-border)); box-shadow:var(--vs-shadow); }
-  .acard__cover { position:relative; overflow:hidden; height:148px; background:color-mix(in srgb, var(--tint) 16%, var(--vs-card)); background-image:radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 60%), repeating-radial-gradient(circle at 100% 100%, transparent 0 14px, color-mix(in srgb, var(--tint) 12%, transparent) 14px 15px); }
-  .acard__glow { position:absolute; left:50%; top:50%; width:220px; height:220px; translate:-50% -50%; filter:blur(36px) saturate(1.2); opacity:.55; transition:transform var(--dur-slow) var(--ease); }
-  .acard:hover .acard__glow { transform:scale(1.15); }
+  /* Phần đầu thẻ: ảnh chụp màn hình (--shot) hoặc nền chung có hoa văn trống đồng; đáy mờ dần vào
+     nền thẻ để biểu tượng app nằm gọn. Chiều cao cố định giữ chỗ trước khi ảnh tải xong. */
+  .acard__cover { position:relative; isolation:isolate; overflow:hidden; height:160px; border-bottom:1px solid var(--vs-border); background:linear-gradient(155deg, var(--vs-muted) 0%, var(--vs-card) 100%); }
+  .acard__cover::after { content:""; position:absolute; inset:auto 0 0; z-index:0; height:46%; background:linear-gradient(to bottom, transparent, color-mix(in srgb, var(--vs-card) 55%, transparent)); pointer-events:none; }
+  .acard__drum { z-index:-1; right:-22%; top:50%; height:190%; translate:0 -50%; --drum-line:.3; --drum-face:.1; transition:transform var(--dur-slow) var(--ease); }
+  .acard__drum::after { animation:none; }
+  .acard:hover .acard__drum { transform:rotate(-12deg); }
+  .acard__shot { position:absolute; inset:0; z-index:-1; width:100%; height:100%; object-fit:cover; object-position:top center; background:var(--vs-muted); transition:transform var(--dur-slow) var(--ease); }
+  .acard:hover .acard__shot { transform:scale(1.04); }
+  .acard__cover--shot::before { content:""; position:absolute; inset:0 0 auto; z-index:0; height:64px; background:linear-gradient(rgb(0 0 0 / 38%), transparent); pointer-events:none; }
+  .acard__cover--shot .acard__kind { padding:2px 8px; border-radius:4px; background:rgb(0 0 0 / 55%); color:#fff; }
+  .acard__num, .acard__kind { z-index:1; }
+  @media (prefers-reduced-motion: reduce) { .acard__shot, .acard__drum { transition:none; } .acard:hover .acard__shot, .acard:hover .acard__drum { transform:none; } }
   .acard__num { position:absolute; left:16px; top:16px; padding:2px 8px; border-radius:4px; background:color-mix(in srgb, var(--tint) 70%, #000); color:#fff; font:700 .75rem/1.5 var(--font-mono); letter-spacing:.04em; }
   .acard__kind { position:absolute; right:16px; top:16px; max-width:60%; overflow:hidden; color:color-mix(in srgb, var(--tint) 70%, var(--vs-heading)); font:500 .72rem/1.5 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; text-overflow:ellipsis; }
   .acard__icon { position:relative; z-index:1; display:block; width:76px; height:76px; margin:-38px 0 0 20px; }
