@@ -1191,6 +1191,12 @@
   .pd-art { display:grid; place-items:center; width:128px; height:128px; border-radius:var(--r-lg); background:var(--vs-indigo); }
   .pd-art .app-logo { width:84px; height:84px; padding:10px; border-radius:22px; }
   .pd-art .app-logo.mono { padding:0; font-size:1.6rem; }
+  /* Logo đã thiết kế (SVG có sẵn nền bo góc): lấp đầy ô, không dùng nền chàm (store-detail-like-upcoming). */
+  .pd-art--svg { background:none; }
+  .pd-art .app-logo--svg { width:100%; height:100%; padding:0; border-radius:22%; box-shadow:0 10px 30px rgb(0 0 0 / 14%); }
+  .pd-intro { margin:0 0 16px; color:var(--vs-fg); line-height:1.6; }
+  .pd-feats { margin-top:20px; }
+  .pd-shots .up-card { padding:0; border:0; background:none; }
   .pd-id h1 { margin:0; font-size:clamp(2.2rem, 4.4vw, 3.6rem); letter-spacing:-.035em; }
   .pd-id h1 .badge { font-size:.8rem; }
   .pd-dev { margin:6px 0 0; color:var(--vs-muted-fg); }

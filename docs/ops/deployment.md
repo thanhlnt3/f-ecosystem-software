@@ -582,9 +582,14 @@ Phần mềm sắp ra mắt (nạp bằng `veco-catalog add-upcoming`) lên Stor
 
 1. Tạo OAuth client của app trong Hydra (như app khác) và ghi lại `client_id`.
 2. Viết `app.json` theo `docs/catalog-app.example.json`, `id` trùng mã phần mềm sắp ra mắt, có
-   `client_id` và `license`. Tên, nhà phát triển, mô tả ngắn, mô tả và ảnh để trống thì lấy từ thông
-   tin đã nạp lúc sắp ra mắt, nên chỉ cần thêm `category`, `price_vnd` và
-   `"icon_file": "logo.png"` (logo trong Store).
+   `client_id` và `license`. Trường nào điền thì dùng giá trị điền; tên, nhà phát triển, mô tả ngắn,
+   mô tả, danh mục và ảnh để trống thì lấy từ thông tin đã nạp lúc sắp ra mắt. Không có
+   `"icon_file"` thì app nhận logo đã thiết kế (`assets/logos/upcoming/<id>-128.png`), nên thường chỉ
+   cần thêm `price_vnd`.
+
+   Sau khi lên kệ, `veco-catalog add-app` sửa được từng phần: tệp chỉ cần `id` và các trường muốn
+   đổi, ví dụ `{"id": "vietword", "description": "..."}`. Trường không có hoặc để chuỗi rỗng giữ giá
+   trị đang có (giá `0` là miễn phí, không phải để trống).
 3. Chép gói và `app.json` vào container, ký từng nền tảng với `--launch`:
 
 ```bash

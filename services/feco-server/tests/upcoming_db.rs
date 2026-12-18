@@ -779,3 +779,93 @@ async fn launch_carries_upcoming_info_and_releases_keep_screenshots() {
         .await
         .unwrap();
 }
+
+/// store-detail-like-upcoming, scenario "Ra mắt không kèm logo": `app.json` không có `icon_file` thì
+/// app nhận logo PNG đã thiết kế; danh mục để trống giữ giá trị đang có.
+#[tokio::test]
+async fn launch_without_icon_uses_the_designed_logo() {
+    let Some(st) = state().await else { return };
+    // Mã có logo đã thiết kế: dùng "vietword" nếu CSDL test chưa có, không thì bỏ qua.
+    let exists: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM catalog_apps WHERE id = 'vietword')")
+            .fetch_one(&st.db)
+            .await
+            .unwrap();
+    if exists {
+        eprintln!("bỏ qua: CSDL test đã có vietword");
+        return;
+    }
+    upcoming::upsert(
+        &st.db,
+        &st.catalog,
+        &shots_store(&st),
+        &input("vietword", 1),
+        None,
+    )
+    .await
+    .unwrap();
+    sqlx::query("UPDATE catalog_apps SET category = 'Văn phòng' WHERE id = 'vietword'")
+        .execute(&st.db)
+        .await
+        .unwrap();
+    let minimal = catalog::AppInput {
+        id: "vietword".into(),
+        client_id: "client-vietword".into(),
+        license: "Phần mềm độc quyền".into(),
+        ..Default::default()
+    };
+    let out = launch(&st, &minimal, &version("1.0.0", "windows-x64")).await;
+    assert_eq!(out, catalog::LaunchOutcome::Launched);
+    let d = catalog::detail(&st.db, "vietword").await.unwrap().unwrap();
+    assert!(d.listing.has_icon, "có logo đã thiết kế");
+    assert_eq!(d.listing.category, "Văn phòng");
+    sqlx::query("DELETE FROM catalog_apps WHERE id = 'vietword'")
+        .execute(&st.db)
+        .await
+        .unwrap();
+}
+
+/// store-detail-like-upcoming, scenario "Chỉ đổi mô tả": `add-app` với app đã có chỉ đổi các trường
+/// có trong tệp và không rỗng.
+#[tokio::test]
+async fn add_app_updates_only_the_given_fields() {
+    let Some(st) = state().await else { return };
+    let id = format!("up-merge-{}", stamp());
+    let mut app = launch_input(&id);
+    app.price_vnd = 49_000;
+    app.summary = "Thư điện tử".into();
+    catalog::upsert_app(&st.db, &st.catalog, &app)
+        .await
+        .unwrap();
+    catalog::release_version(&st.db, &st.catalog, &id, &version("0.1.0", "windows-x64"))
+        .await
+        .unwrap();
+
+    let value = serde_json::json!({ "id": id, "description": "Mô tả mới.", "name": "" });
+    let merged = catalog::merge_with_current(&st.db, value).await.unwrap();
+    let input = catalog::app_from_value(merged).unwrap();
+    catalog::upsert_app(&st.db, &st.catalog, &input)
+        .await
+        .unwrap();
+    let d = catalog::detail(&st.db, &id).await.unwrap().unwrap();
+    assert_eq!(d.description, "Mô tả mới.");
+    assert_eq!(d.listing.name, "VietWord", "chuỗi rỗng giữ giá trị cũ");
+    assert_eq!(d.listing.summary, "Thư điện tử");
+    assert_eq!(d.listing.category, "Văn phòng");
+    assert_eq!(d.listing.price_vnd, 49_000);
+    assert_eq!(d.license, "Phần mềm độc quyền");
+    assert_eq!(d.listing.client_id, "client-vietword");
+
+    // App chưa có: ghi nguyên như trước.
+    let fresh = serde_json::json!({ "id": format!("{id}-new"), "name": "Mới" });
+    let merged = catalog::merge_with_current(&st.db, fresh.clone())
+        .await
+        .unwrap();
+    assert_eq!(merged, fresh);
+
+    sqlx::query("DELETE FROM catalog_apps WHERE id = $1")
+        .bind(&id)
+        .execute(&st.db)
+        .await
+        .unwrap();
+}

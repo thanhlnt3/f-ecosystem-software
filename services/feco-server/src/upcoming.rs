@@ -104,8 +104,9 @@ impl Product {
 }
 
 /// Logo PNG 128 px vẽ lại từ [`logo_svg`] (assets/logos/README.md), cho VietLauncher: launcher chỉ
-/// vẽ được PNG (thay đổi launcher-store-sync).
-fn logo_png(slug: &str) -> Option<&'static [u8]> {
+/// vẽ được PNG (thay đổi launcher-store-sync). Cũng là logo của app khi ra mắt mà `app.json` không
+/// có `icon_file` (thay đổi store-detail-like-upcoming).
+pub fn logo_png(slug: &str) -> Option<&'static [u8]> {
     Some(match slug {
         "vietword" => include_bytes!("../../../assets/logos/upcoming/vietword-128.png"),
         "vietcell" => include_bytes!("../../../assets/logos/upcoming/vietcell-128.png"),
@@ -119,7 +120,7 @@ fn logo_png(slug: &str) -> Option<&'static [u8]> {
     })
 }
 
-fn logo_svg(slug: &str) -> Option<&'static str> {
+pub fn logo_svg(slug: &str) -> Option<&'static str> {
     Some(match slug {
         "vietword" => include_str!("../../../assets/logos/upcoming/vietword.svg"),
         "vietcell" => include_str!("../../../assets/logos/upcoming/vietcell.svg"),
@@ -355,6 +356,50 @@ fn validate(a: &UpcomingInput) -> Result<(), UpcomingError> {
         ));
     }
     Ok(())
+}
+
+/// Dữ liệu của khu ảnh chụp màn hình dùng chung (`shots_gallery.html`): trang sắp ra mắt và trang chi
+/// tiết app (thay đổi store-detail-like-upcoming).
+#[derive(Debug, Clone, Default)]
+pub struct Gallery {
+    /// Tên app, cho nhãn của khu ảnh.
+    pub name: String,
+    pub shots: Vec<Shot>,
+}
+
+/// Khu ảnh của một app đã lên kệ từ danh sách đường dẫn ảnh (`catalog_apps.screenshots`). Ảnh nằm
+/// trong bảng ảnh của app (`/upcoming/<app>/shots/<n>`) lấy kích thước và chú thích từ bảng; ảnh ở
+/// địa chỉ khác dùng kích thước mặc định, không có chú thích.
+pub async fn gallery_for(db: &Db, app: &str, name: &str, urls: &[String]) -> sqlx::Result<Gallery> {
+    let rows: Vec<(i16, i32, i32, String)> = sqlx::query_as(
+        "SELECT position, width, height, alt FROM catalog_upcoming_shots WHERE app_id = $1",
+    )
+    .bind(app)
+    .fetch_all(db)
+    .await?;
+    let prefix = format!("/upcoming/{app}/shots/");
+    let shots = urls
+        .iter()
+        .enumerate()
+        .map(|(i, url)| {
+            let row = url
+                .strip_prefix(&prefix)
+                .and_then(|rest| rest.split('?').next())
+                .and_then(|n| n.parse::<i16>().ok())
+                .and_then(|n| rows.iter().find(|r| r.0 == n));
+            Shot {
+                position: i as i16,
+                src: url.clone(),
+                width: row.map_or(1600, |r| r.1),
+                height: row.map_or(1000, |r| r.2),
+                alt: row.map(|r| r.3.clone()).unwrap_or_default(),
+            }
+        })
+        .collect();
+    Ok(Gallery {
+        name: name.to_owned(),
+        shots,
+    })
 }
 
 /// Đường dẫn một ảnh chụp màn hình trên máy chủ. `sha256` (ảnh trên Blob) thêm `?v=` 8 ký tự đầu để
@@ -822,6 +867,7 @@ struct UpcomingPage {
     i18n: Lang,
     p: Product,
     others: Vec<Product>,
+    gallery: Gallery,
 }
 
 #[derive(Template)]
@@ -914,10 +960,15 @@ fn render(lang: Lang, slug: &str, all: Vec<Product>) -> Response {
     let Some(p) = mine.into_iter().next() else {
         return (StatusCode::NOT_FOUND, lang.t("error.not_found")).into_response();
     };
+    let gallery = Gallery {
+        name: p.name.clone(),
+        shots: p.shots.clone(),
+    };
     match (UpcomingPage {
         i18n: lang,
         p,
         others,
+        gallery,
     })
     .render()
     {

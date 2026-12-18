@@ -318,7 +318,10 @@ async fn run(args: Vec<String>) -> Result<(), String> {
     let reviewer = std::env::var("FECO_REVIEWER").unwrap_or_else(|_| "admin".into());
     match command.as_str() {
         "add-app" => {
-            let input = catalog::read_app_json(std::path::Path::new(arg(&args, 1)?))?;
+            // App đã có: chỉ đổi các trường có trong tệp và không rỗng (store-detail-like-upcoming).
+            let value = catalog::read_app_value(std::path::Path::new(arg(&args, 1)?))?;
+            let value = catalog::merge_with_current(&state.db, value).await?;
+            let input = catalog::app_from_value(value)?;
             catalog::upsert_app(&state.db, &state.catalog, &input)
                 .await
                 .map_err(e)?;

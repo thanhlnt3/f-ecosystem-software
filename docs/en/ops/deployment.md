@@ -592,9 +592,14 @@ separate "launch" step to forget.
 
 1. Create the app's OAuth client in Hydra (as for other apps) and note its `client_id`.
 2. Write `app.json` following `docs/catalog-app.example.json`, with `id` equal to the coming-soon
-   app's id, plus `client_id` and `license`. Name, developer, summary, description and screenshots
-   left empty are taken from what was loaded while the app was coming soon, so you only add
-   `category`, `price_vnd` and `"icon_file": "logo.png"` (the Store logo).
+   app's id, plus `client_id` and `license`. Fields you fill in win; name, developer, summary,
+   description, category and screenshots left empty are taken from what was loaded while the app was
+   coming soon. Without `"icon_file"` the app gets its designed logo
+   (`assets/logos/upcoming/<id>-128.png`), so usually you only add `price_vnd`.
+
+   Once listed, `veco-catalog add-app` can update part of an app: the file needs only `id` and the
+   fields to change, for example `{"id": "vietword", "description": "..."}`. Fields that are missing
+   or empty strings keep their current value (a price of `0` means free, not empty).
 3. Copy the package and `app.json` into the container and sign each platform with `--launch`:
 
 ```bash

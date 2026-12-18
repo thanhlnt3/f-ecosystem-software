@@ -500,6 +500,11 @@ async fn write_app<'e>(ex: impl sqlx::PgExecutor<'e>, a: &AppInput) -> sqlx::Res
 /// Đọc `app.json` của `veco-catalog add-app` và `tuf-enqueue publish --launch`: `icon_file`
 /// (logo PNG, tương đối với `app.json`) đổi thành base64; `web_url` phải hợp lệ.
 pub fn read_app_json(path: &std::path::Path) -> Result<AppInput, String> {
+    app_from_value(read_app_value(path)?)
+}
+
+/// Nội dung `app.json` dạng JSON (`icon_file` đã đổi thành `icon`), chưa kiểm.
+pub fn read_app_value(path: &std::path::Path) -> Result<serde_json::Value, String> {
     let json = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut value: serde_json::Value =
         serde_json::from_str(&json).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
@@ -514,6 +519,11 @@ pub fn read_app_json(path: &std::path::Path) -> Result<AppInput, String> {
             .map_err(|e| e.to_string())?
             .into();
     }
+    Ok(value)
+}
+
+/// [`AppInput`] từ JSON của `app.json`; `web_url` phải hợp lệ.
+pub fn app_from_value(value: serde_json::Value) -> Result<AppInput, String> {
     let input: AppInput =
         serde_json::from_value(value).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
     if let Some(url) = &input.web_url {
@@ -524,6 +534,42 @@ pub fn read_app_json(path: &std::path::Path) -> Result<AppInput, String> {
         }
     }
     Ok(input)
+}
+
+/// Sửa thông tin từng phần (`veco-catalog add-app`, thay đổi store-detail-like-upcoming): app đã có
+/// thì trường không có trong `value` hoặc là chuỗi rỗng, `null` giữ giá trị đang có; app chưa có
+/// thì trả nguyên `value`. Ảnh và logo không có trong tệp thì [`upsert_app`] đã giữ.
+pub async fn merge_with_current(
+    db: &Db,
+    mut value: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let Some(id) = value["id"].as_str().map(str::to_owned) else {
+        return Err("app.json thiếu id".into());
+    };
+    let current: Option<serde_json::Value> = sqlx::query_scalar(
+        "SELECT json_build_object('client_id', client_id, 'name', name, 'developer', developer,
+             'developer_verified', developer_verified, 'owner_subject', owner_subject,
+             'first_party', first_party, 'summary', summary, 'description', description,
+             'category', category, 'price_vnd', price_vnd, 'license', license)
+         FROM catalog_apps WHERE id = $1",
+    )
+    .bind(&id)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| e.to_string())?;
+    let (Some(serde_json::Value::Object(mut merged)), Some(given)) =
+        (current, value.as_object_mut())
+    else {
+        return Ok(value);
+    };
+    for (key, v) in std::mem::take(given) {
+        let empty = v.is_null() || v.as_str().is_some_and(|s| s.trim().is_empty());
+        if !empty {
+            merged.insert(key, v);
+        }
+    }
+    merged.insert("id".into(), id.into());
+    Ok(serde_json::Value::Object(merged))
 }
 
 /// Điều kiện ra mắt kiểm lúc xếp yêu cầu ký (`tuf-enqueue publish --launch`, thay đổi
@@ -572,8 +618,9 @@ pub enum LaunchOutcome {
 /// `screenshots` rỗng mà app có ảnh đã nạp lúc sắp ra mắt thì dùng các ảnh đó
 /// (`/upcoming/{id}/shots/{n}`, design D4): route đó phải phục vụ cả app đã `listed`.
 ///
-/// Tên, nhà phát triển, mô tả ngắn và mô tả để trống trong `app.json` thì giữ giá trị đang có,
-/// tức thông tin đã nạp lúc sắp ra mắt (thay đổi screenshots-on-blob, design D5).
+/// Tên, nhà phát triển, mô tả ngắn, mô tả và danh mục để trống trong `app.json` thì giữ giá trị
+/// đang có, tức thông tin đã nạp lúc sắp ra mắt (thay đổi screenshots-on-blob, design D5). Không có
+/// logo thì dùng logo đã thiết kế (thay đổi store-detail-like-upcoming).
 pub async fn launch_in(
     conn: &mut sqlx::PgConnection,
     a: &AppInput,
@@ -590,8 +637,16 @@ pub async fn launch_in(
         _ => return Ok(LaunchOutcome::Skipped),
     };
     let mut a = a.clone();
-    let (name, developer, summary, description): (String, String, String, String) = sqlx::query_as(
-        "SELECT name, developer, summary, description FROM catalog_apps WHERE id = $1",
+    let (name, developer, summary, description, category, has_icon): (
+        String,
+        String,
+        String,
+        String,
+        String,
+        bool,
+    ) = sqlx::query_as(
+        "SELECT name, developer, summary, description, category, icon IS NOT NULL
+         FROM catalog_apps WHERE id = $1",
     )
     .bind(&a.id)
     .fetch_one(&mut *conn)
@@ -601,10 +656,17 @@ pub async fn launch_in(
         (&mut a.developer, developer),
         (&mut a.summary, summary),
         (&mut a.description, description),
+        (&mut a.category, category),
     ] {
         if field.trim().is_empty() {
             *field = current;
         }
+    }
+    // Chưa có logo và `app.json` không có `icon_file`: dùng logo PNG đã thiết kế
+    // (thay đổi store-detail-like-upcoming).
+    if a.icon.is_none() && !has_icon {
+        a.icon = crate::upcoming::logo_png(&a.id)
+            .and_then(|png| feco_tuf::repo::icon_from_png(png).ok());
     }
     if a.screenshots.is_empty() {
         let shots: Vec<(i16, Option<String>)> = sqlx::query_as(
