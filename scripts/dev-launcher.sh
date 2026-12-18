@@ -5,8 +5,9 @@
 #                                     # App (thử đăng nhập một lần, README bước 5) và app mẫu V-SDK
 #   scripts/dev-launcher.sh remove-demo  # gỡ Demo App khỏi kho TUF và danh mục (môi trường dev cũ)
 #   scripts/dev-launcher.sh refresh   # ký lại timestamp (hết hạn sau 1 giờ)
-#   scripts/dev-launcher.sh publish-self [PHIÊN-BẢN]  # ký VietLauncher vừa dựng bản release vào kho
-#                                     # (thử tự cập nhật; mặc định phiên bản trong Cargo.toml)
+#   scripts/dev-launcher.sh publish-self [PHIÊN-BẢN]  # dựng VietLauncher bản release có cấu hình máy
+#                                     # dev đóng gói sẵn rồi ký vào kho (trang /download, thử tự cập
+#                                     # nhật; mặc định phiên bản trong Cargo.toml)
 #   scripts/dev-launcher.sh env       # in biến môi trường cho veco-server, launcher và app mẫu V-SDK
 #
 # Demo App không còn nằm trong kho ứng dụng (thay đổi platform-roles); app mẫu Ghi chú, Bấm giờ
@@ -120,15 +121,23 @@ remove_demo() {
   catalog remove feco-demo-app "Gỡ app thử nghiệm khỏi kho ứng dụng"
 }
 
-# Ký bản VietLauncher vừa dựng (cargo build --release -p feco-launcher) vào kho dev, mã app dành
-# riêng feco-launcher (thay đổi launcher-self-update). VietLauncher đang chạy bản cũ hơn sẽ tải bản
-# này sau lần đồng bộ tới và hỏi khởi động lại để cập nhật.
+# Dựng VietLauncher bản release rồi ký vào kho dev, mã app dành riêng feco-launcher (thay đổi
+# launcher-self-update). VietLauncher đang chạy bản cũ hơn sẽ tải bản này sau lần đồng bộ tới và hỏi
+# khởi động lại để cập nhật. Gói này cũng là tệp tải từ trang /download của máy dev, nên phải chạy
+# được ngay khi giải nén: đóng gói sẵn máy chủ, Hydra, client ID và root.json của kho dev (thay đổi
+# vietlauncher-dev-download). Biến môi trường lúc chạy (.dev/run-launcher.ps1) vẫn được ưu tiên.
 publish_self() {
   build
   local version="${1:-$(sed -nE 's/^version = "([^"]+)"/\1/p' "$ROOT/Cargo.toml" | head -1)}"
   local bin plat zipname zipfile pkg
+  [[ -s "$DEV/launcher-client-id" ]] || { echo "chưa có $DEV/launcher-client-id: chạy $0 setup" >&2; exit 1; }
+  FECO_LAUNCHER_BUILTIN_SERVER="http://127.0.0.1:8080/" \
+    FECO_LAUNCHER_BUILTIN_HYDRA="http://127.0.0.1:4444/" \
+    FECO_LAUNCHER_BUILTIN_CLIENT_ID="$(tr -d '[:space:]' < "$DEV/launcher-client-id")" \
+    FECO_LAUNCHER_BUILTIN_ROOT_FILE="$REPO/metadata/1.root.json" \
+    cargo build -q --release --manifest-path "$ROOT/Cargo.toml" -p feco-launcher >&2
   bin="$(exe "$TARGET_DIR/release/vietlauncher")"
-  [[ -f "$bin" ]] || { echo "chưa có $bin: chạy cargo build --release -p feco-launcher" >&2; exit 1; }
+  [[ -f "$bin" ]] || { echo "không dựng được $bin" >&2; exit 1; }
   plat="$(platform)"
   # Tên tệp người dùng tải về (thay đổi vietlauncher-file-name); mã app vẫn là feco-launcher.
   zipname="VietLauncher-$version-$plat.zip"

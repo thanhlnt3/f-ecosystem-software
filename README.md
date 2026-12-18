@@ -430,12 +430,13 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
    scripts/dev-launcher.sh refresh   # timestamp TUF hết hạn sau 1 giờ: chạy lại khi launcher báo metadata hết hạn
    ```
 
-   Thử VietLauncher tự cập nhật: dựng bản release mang số phiên bản mới hơn bản đang chạy, rồi ký nó vào kho dev. VietLauncher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
+   Thử VietLauncher tự cập nhật: nâng số phiên bản cao hơn bản đang chạy, rồi ký bản mới vào kho dev. VietLauncher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
 
    ```bash
-   cargo build --release -p feco-launcher
-   scripts/dev-launcher.sh publish-self   # gói VietLauncher-<phiên bản>-<nền tảng>.zip, mã app feco-launcher
+   scripts/dev-launcher.sh publish-self   # dựng bản release, gói VietLauncher-<phiên bản>-<nền tảng>.zip, mã app feco-launcher
    ```
+
+   `publish-self` tự dựng bản release có cấu hình máy dev đóng gói sẵn (máy chủ `127.0.0.1:8080`, Hydra `127.0.0.1:4444`, client ID trong `.dev/launcher-client-id`, `root.json` của kho dev), nên tệp tải từ trang `/download` của máy dev giải nén là chạy được, không cần biến môi trường. Bản đã ký thì không ký lại được cùng tên: ký bản sửa bằng phiên bản mới, ví dụ `publish-self 1.26.0-1`.
 
    Bấm **Đồng bộ** để launcher đồng bộ ngay (bình thường mỗi giờ). **Quay lại** khôi phục bản trước
    mà không tải lại. **Gỡ** hỏi có xóa dữ liệu cục bộ không (mặc định giữ) và nhắc rằng quyền dữ liệu

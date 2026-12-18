@@ -5,10 +5,11 @@
 //! | Biến lúc dựng | Ý nghĩa |
 //! |---|---|
 //! | `FECO_LAUNCHER_BUILTIN_SERVER` | Địa chỉ máy chủ (HTTPS). Hydra cùng địa chỉ, kho TUF ở `<máy chủ>/tuf/` |
+//! | `FECO_LAUNCHER_BUILTIN_HYDRA` | Địa chỉ Hydra khi khác máy chủ (máy dev); không đặt thì cùng địa chỉ máy chủ |
 //! | `FECO_LAUNCHER_BUILTIN_CLIENT_ID` | Client ID của launcher trong Hydra |
 //! | `FECO_LAUNCHER_BUILTIN_ROOT_FILE` | Đường dẫn tới `1.root.json` của kho TUF; nội dung được nhúng vào chương trình |
 //!
-//! Hai biến đầu được `option_env!` đọc trong `src/config.rs`; script này chỉ nhúng `root.json`
+//! Ba biến đầu được `option_env!` đọc trong `src/config.rs`; script này chỉ nhúng `root.json`
 //! (vào `OUT_DIR/builtin-root.json`, rỗng khi không đặt).
 
 use std::path::PathBuf;
@@ -16,6 +17,7 @@ use std::path::PathBuf;
 fn main() {
     println!("cargo::rerun-if-changed=build.rs");
     println!("cargo::rerun-if-env-changed=FECO_LAUNCHER_BUILTIN_SERVER");
+    println!("cargo::rerun-if-env-changed=FECO_LAUNCHER_BUILTIN_HYDRA");
     println!("cargo::rerun-if-env-changed=FECO_LAUNCHER_BUILTIN_CLIENT_ID");
     println!("cargo::rerun-if-env-changed=FECO_LAUNCHER_BUILTIN_ROOT_FILE");
 

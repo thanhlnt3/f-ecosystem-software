@@ -430,12 +430,13 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
    scripts/dev-launcher.sh refresh   # the TUF timestamp expires after 1 hour: run again when the launcher reports expired metadata
    ```
 
-   Try VietLauncher self-update: build a release with a version newer than the running one, then sign it into the dev repository. The older VietLauncher downloads it after the next sync, shows a **Restart to update** button, and installs the new version on restart.
+   Try VietLauncher self-update: raise the version above the running one, then sign the new version into the dev repository. The older VietLauncher downloads it after the next sync, shows a **Restart to update** button, and installs the new version on restart.
 
    ```bash
-   cargo build --release -p feco-launcher
-   scripts/dev-launcher.sh publish-self   # package VietLauncher-<version>-<platform>.zip, app id feco-launcher
+   scripts/dev-launcher.sh publish-self   # builds the release, package VietLauncher-<version>-<platform>.zip, app id feco-launcher
    ```
+
+   `publish-self` builds the release itself with the dev machine's settings built in (server `127.0.0.1:8080`, Hydra `127.0.0.1:4444`, the client ID in `.dev/launcher-client-id`, the dev repository's `root.json`), so the file downloaded from the dev machine's `/download` page runs as soon as it is unzipped, without environment variables. A signed version cannot be signed again under the same name: sign a fix as a new version, for example `publish-self 1.26.0-1`.
 
    Click **Sync** to make the launcher sync right away (normally it syncs every hour). **Roll back** (Quay lại) restores the previous version
    without downloading it again. **Uninstall** asks whether to delete local data (kept by default) and reminds you that data permissions

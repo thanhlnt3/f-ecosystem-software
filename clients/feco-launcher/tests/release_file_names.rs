@@ -35,6 +35,24 @@ fn dev_publish_self_signs_vietlauncher_zip() {
     assert!(!sh.contains(r#"zipname="feco-launcher-"#));
 }
 
+/// Scenario "Bản tải từ web máy dev chạy được ngay" (thay đổi `vietlauncher-dev-download`): gói ký
+/// vào kho dev được dựng với cấu hình máy dev đóng gói sẵn.
+#[test]
+fn dev_publish_self_builds_with_dev_config() {
+    let sh = read("scripts/dev-launcher.sh");
+    for var in [
+        r#"FECO_LAUNCHER_BUILTIN_SERVER="http://127.0.0.1:8080/""#,
+        r#"FECO_LAUNCHER_BUILTIN_HYDRA="http://127.0.0.1:4444/""#,
+        "FECO_LAUNCHER_BUILTIN_CLIENT_ID=",
+        r#"FECO_LAUNCHER_BUILTIN_ROOT_FILE="$REPO/metadata/1.root.json""#,
+    ] {
+        assert!(sh.contains(var), "{var}");
+    }
+    assert!(sh.contains(
+        "cargo build -q --release --manifest-path \"$ROOT/Cargo.toml\" -p feco-launcher"
+    ));
+}
+
 #[test]
 fn server_publish_signs_under_vietlauncher_name() {
     let sh = read("deploy/publish-launcher.sh");

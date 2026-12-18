@@ -6,7 +6,7 @@
 //! |---|---|---|
 //! | `FECO_LAUNCHER_CLIENT_ID` | đóng gói sẵn, nếu có | Client ID của launcher trong Hydra |
 //! | `FECO_LAUNCHER_SERVER` | đóng gói sẵn; `http://127.0.0.1:8080/` (chỉ bản dev) | veco-server |
-//! | `FECO_LAUNCHER_HYDRA` | địa chỉ máy chủ đóng gói sẵn; `http://127.0.0.1:4444/` (chỉ bản dev) | Hydra (OAuth 2.0) |
+//! | `FECO_LAUNCHER_HYDRA` | Hydra đóng gói sẵn, không có thì địa chỉ máy chủ đóng gói sẵn; `http://127.0.0.1:4444/` (chỉ bản dev) | Hydra (OAuth 2.0) |
 //! | `FECO_LAUNCHER_DEV` | | `1`: bản release vẫn dùng địa chỉ mặc định của máy dev |
 //! | `FECO_LAUNCHER_TUF` | `<máy chủ đóng gói sẵn>/tuf/` | Gốc kho TUF (có `metadata/` và `targets/`): HTTPS, hoặc thư mục cục bộ khi dev |
 //! | `FECO_LAUNCHER_TRUSTED_ROOT` | `<TUF>/metadata/1.root.json` nếu là thư mục; root.json đóng gói sẵn | root.json tin cậy |
@@ -45,8 +45,11 @@ const BUILTIN_ROOT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/builtin-ro
 /// không cần biến môi trường. Biến môi trường lúc chạy vẫn được ưu tiên.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Builtin {
-    /// Địa chỉ máy chủ; Hydra cùng địa chỉ, kho TUF ở `<máy chủ>/tuf/`.
+    /// Địa chỉ máy chủ; Hydra cùng địa chỉ (trừ khi có `hydra`), kho TUF ở `<máy chủ>/tuf/`.
     pub server: Option<&'static str>,
+    /// Địa chỉ Hydra khi khác máy chủ (máy dev: Hydra ở cổng riêng; thay đổi
+    /// vietlauncher-dev-download).
+    pub hydra: Option<&'static str>,
     pub client_id: Option<&'static str>,
     pub root: Option<&'static [u8]>,
 }
@@ -57,6 +60,7 @@ impl Builtin {
         let text = |v: Option<&'static str>| v.map(str::trim).filter(|s| !s.is_empty());
         Self {
             server: text(option_env!("FECO_LAUNCHER_BUILTIN_SERVER")),
+            hydra: text(option_env!("FECO_LAUNCHER_BUILTIN_HYDRA")),
             client_id: text(option_env!("FECO_LAUNCHER_BUILTIN_CLIENT_ID")),
             root: (!BUILTIN_ROOT.is_empty()).then_some(BUILTIN_ROOT),
         }
@@ -120,8 +124,14 @@ impl Config {
         dev_defaults: bool,
         builtin: Builtin,
     ) -> Result<Self, String> {
-        // Địa chỉ đóng gói sẵn cho một biến: Hydra cùng địa chỉ máy chủ, kho TUF ở `<máy chủ>/tuf/`.
+        // Địa chỉ đóng gói sẵn cho một biến: Hydra đóng gói riêng hoặc cùng địa chỉ máy chủ, kho TUF
+        // ở `<máy chủ>/tuf/`.
         let builtin_url = |name: &str| -> Option<String> {
+            if name == "FECO_LAUNCHER_HYDRA" {
+                if let Some(hydra) = builtin.hydra {
+                    return Some(hydra.to_owned());
+                }
+            }
             let server = builtin.server?;
             Some(match name {
                 "FECO_LAUNCHER_TUF" => format!("{}/tuf/", server.trim_end_matches('/')),
@@ -300,9 +310,55 @@ mod tests {
     fn built_in() -> Builtin {
         Builtin {
             server: Some("https://vietsoft.example"),
+            hydra: None,
             client_id: Some("launcher-built-in"),
             root: Some(ROOT),
         }
+    }
+
+    /// Scenario "Bản tải từ web máy dev chạy được ngay" (thay đổi vietlauncher-dev-download): bản
+    /// dựng cho máy dev đóng gói sẵn máy chủ `127.0.0.1:8080` và Hydra ở cổng riêng; không cần biến
+    /// môi trường nào.
+    #[test]
+    fn dev_built_in_values_with_separate_hydra() {
+        let builtin = Builtin {
+            server: Some("http://127.0.0.1:8080/"),
+            hydra: Some("http://127.0.0.1:4444/"),
+            ..built_in()
+        };
+        let c = Config::from_vars_full(
+            |k| (k == "FECO_LAUNCHER_DATA_DIR").then(|| "data".to_owned()),
+            false,
+            builtin,
+        )
+        .unwrap();
+        assert_eq!(c.client_id, "launcher-built-in");
+        assert_eq!(c.server.as_str(), "http://127.0.0.1:8080/");
+        assert_eq!(c.hydra.as_str(), "http://127.0.0.1:4444/");
+        assert_eq!(
+            c.tuf_metadata.as_str(),
+            "http://127.0.0.1:8080/tuf/metadata/"
+        );
+        assert_eq!(c.trusted_root, TrustedRoot::Builtin(ROOT));
+    }
+
+    /// Hydra đóng gói sẵn cũng phải là HTTPS khi không trỏ vào máy này.
+    #[test]
+    fn built_in_hydra_must_use_https() {
+        let builtin = Builtin {
+            hydra: Some("http://auth.vietsoft.example"),
+            ..built_in()
+        };
+        let err = Config::from_vars_full(
+            |k| (k == "FECO_LAUNCHER_DATA_DIR").then(|| "data".to_owned()),
+            false,
+            builtin,
+        )
+        .unwrap_err();
+        assert!(
+            err.contains("FECO_LAUNCHER_HYDRA") && err.contains("HTTPS"),
+            "{err}"
+        );
     }
 
     /// Bản phát hành có cấu hình đóng gói sẵn chạy được không cần biến môi trường (task 6.6):

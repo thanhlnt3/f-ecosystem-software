@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**VietLauncher tải từ trang web máy dev chạy được ngay** (thay đổi OpenSpec `vietlauncher-dev-download`, chủ dự án báo ngày 19/12/2026): tệp tải từ `/download` trên máy dev báo "thiếu FECO_LAUNCHER_CLIENT_ID" vì gói do `scripts/dev-launcher.sh publish-self` ký là bản dựng không có cấu hình đóng gói sẵn, chỉ chạy được khi `.dev/run-launcher.ps1` đặt biến môi trường. Nay `publish-self` tự dựng bản release với máy chủ, Hydra, client ID và `root.json` của máy dev đóng gói sẵn; biến lúc dựng mới, tùy chọn `FECO_LAUNCHER_BUILTIN_HYDRA` cho Hydra khác địa chỉ máy chủ (không đặt thì như trước: Hydra cùng địa chỉ máy chủ). Bản phát hành từ pipeline Azure vốn đã đóng gói sẵn cấu hình nên không bị. Kho dev: thu hồi `VietLauncher-1.26.0`, ký `VietLauncher-1.26.0-1`.
+
 **Tệp tải VietLauncher mang tên VietLauncher** (thay đổi OpenSpec `vietlauncher-file-name`, chủ dự án yêu cầu ngày 19/12/2026): gói VietLauncher người dùng tải về nay tên `VietLauncher-<phiên bản>-<nền tảng>.zip` ở pipeline desktop, khi ký vào kho TUF trên máy chủ (`deploy/publish-launcher.sh`, kể cả bản dựng trước có tên `f-launcher-…`) và ở kho dev (`scripts/dev-launcher.sh publish-self`). Mã app `feco-launcher` giữ nguyên để VietLauncher đã cài vẫn tự cập nhật. Trang tải `/download/auto` trên máy dev tải `feco-launcher-1.17.0` vì kho TUF dev chỉ có bản đó (ký ngày 23/11/2026); máy chủ chọn đúng bản mới nhất trong kho, nên chỉ cần ký bản mới (QUESTIONS.md 228).
 
 **Gộp `releases` vào `main`**: `main` lên 1.26.0 với PR #10, #11, #12, #15.
