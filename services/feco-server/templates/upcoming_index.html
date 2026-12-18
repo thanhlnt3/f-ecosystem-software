@@ -37,7 +37,7 @@
         <span class="upx-spot__count"><b>{{ p.feature_count() }}</b> {{ i18n.t("upcoming.feature_count") }}</span>
       </div>
     </div>
-    {% for s in p.shots %}{% if loop.first %}<a class="upx-spot__shot" href="/upcoming/{{ p.slug }}" tabindex="-1" aria-hidden="true"><img src="/upcoming/{{ p.slug }}/shots/{{ s.position }}" width="{{ s.width }}" height="{{ s.height }}" alt="" decoding="async"></a>{% endif %}{% endfor %}
+    {% for s in p.shots %}{% if loop.first %}<a class="upx-spot__shot" href="/upcoming/{{ p.slug }}" tabindex="-1" aria-hidden="true"><img src="{{ s.src }}" width="{{ s.width }}" height="{{ s.height }}" alt="" decoding="async"></a>{% endif %}{% endfor %}
   </article>
   {% endif %}
 
@@ -57,13 +57,7 @@
   </section>
   {% endif %}
 
-  <aside class="upx-dev">
-    <div>
-      <h2>{{ i18n.t("upcoming.dev_title") }}</h2>
-      <p>{{ i18n.t("upcoming.dev_d") }}</p>
-    </div>
-    <a class="btn secondary" href="/developer">{{ i18n.t("upcoming.dev_cta") }}</a>
-  </aside>
+  {#- Tạm ẩn lời mời nhà phát triển (thay đổi hide-developer-nav). -#}
   <p class="up-note">{{ i18n.t("upcoming.note") }}</p>
   {% endif %}
 </main>

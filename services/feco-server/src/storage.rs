@@ -1,7 +1,7 @@
 //! Nơi lưu kho phân phối và gói (thay đổi blob-storage-for-distribution, design B6, B7).
 //!
 //! `FECO_STORAGE=fs` (mặc định): kho TUF trong thư mục `FECO_TUF_REPO` như trước.
-//! `FECO_STORAGE=blob`: ba container Blob (`downloads`, `tuf`, `files`) đọc SAS ngắn hạn từ
+//! `FECO_STORAGE=blob`: bốn container Blob (`downloads`, `tuf`, `files`, `screenshots`) đọc SAS ngắn hạn từ
 //! `FECO_BLOB_SAS_DIR`; máy chủ không có khóa tài khoản. Hạn SAS được kiểm định kỳ
 //! ([`check_sas`]) và khi khởi động ở production ([`wait_for_sas`]).
 
@@ -31,6 +31,8 @@ pub struct BlobStores {
     pub downloads: Arc<BlobStore>,
     pub tuf: Arc<BlobStore>,
     pub files: Arc<BlobStore>,
+    /// Ảnh chụp màn hình của app (thay đổi screenshots-on-blob).
+    pub screenshots: Arc<BlobStore>,
     /// Container đã được cảnh báo trong đợt SAS sắp hết hạn hiện tại.
     alerted: Mutex<HashSet<String>>,
 }
@@ -52,13 +54,14 @@ impl BlobStores {
             downloads: store(&config.downloads_container)?,
             tuf: store(&config.tuf_container)?,
             files: store(&config.files_container)?,
-            config: config.clone(),
+            screenshots: store(&config.screenshots_container)?,
+            config: (**config).clone(),
             alerted: Mutex::new(HashSet::new()),
         }))
     }
 
-    pub fn all(&self) -> [&Arc<BlobStore>; 3] {
-        [&self.downloads, &self.tuf, &self.files]
+    pub fn all(&self) -> [&Arc<BlobStore>; 4] {
+        [&self.downloads, &self.tuf, &self.files, &self.screenshots]
     }
 
     /// Địa chỉ container kho TUF (cho `veco-tuf --repo`).
@@ -107,6 +110,16 @@ pub fn files_store(state: &AppState) -> Arc<dyn Store> {
     match &state.blob {
         Some(blob) => blob.files.clone(),
         None => Arc::new(FsStore::new(state.package_dir.join("files"))),
+    }
+}
+
+/// Nơi lưu ảnh chụp màn hình của app (thay đổi screenshots-on-blob): container `screenshots` khi
+/// dùng Blob, thư mục `screenshots/` trong `FECO_DEVELOPER_PACKAGE_DIR` khi không. Khóa theo nội
+/// dung: [`crate::upcoming::shot_key`].
+pub fn screenshots_store(state: &AppState) -> Arc<dyn Store> {
+    match &state.blob {
+        Some(blob) => blob.screenshots.clone(),
+        None => Arc::new(FsStore::new(state.package_dir.join("screenshots"))),
     }
 }
 

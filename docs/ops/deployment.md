@@ -429,6 +429,32 @@ tệp đơn, bàn giao    ->  files/orders/<mã đơn>/...
   `/etc/cron.d/vietsoft-store-downloads`; `/var/log/vietsoft-store-downloads.log` và
   `/var/lib/vietsoft-store-downloads/` xóa được.
 
+### Ảnh chụp màn hình trên Blob
+
+Ảnh mô tả sản phẩm nằm trong container **`screenshots`** (riêng tư), khóa theo nội dung:
+`screenshots/<app>/<sha256>.<png|jpg|webp>`. CSDL chỉ giữ khóa, loại, kích thước và chú thích; máy chủ
+đọc ảnh từ Blob và trả ở `/upcoming/<app>/shots/<n>?v=<8 ký tự sha256>` (trình duyệt giữ một năm).
+Ảnh nạp trước thay đổi này còn nằm trong CSDL và vẫn hiện như cũ.
+
+- Tạo container một lần cho mỗi tài khoản lưu trữ (dev và prod), **không** bật đọc công khai:
+  `az storage container create --name screenshots --connection-string "$AZURE_STORAGE_CONNECTION_STRING"`.
+  `blob-sas` tự cấp SAS `racwl` (không xóa) cho container này; đổi tên bằng
+  `FECO_BLOB_SCREENSHOTS_CONTAINER`.
+- Nạp ảnh (kiểm định dạng theo nội dung, PNG/JPEG/WebP, ≤ 2 MB, ≤ 4096 px, ≤ 8 ảnh, chú thích ≤ 200
+  ký tự; một ảnh lỗi thì không đổi gì):
+  - phần mềm sắp ra mắt: trường `"screenshots": [{"file": "shots/a.png", "alt": "..."}]` trong
+    tệp của `veco-catalog add-upcoming`;
+  - app đã lên kệ (hay bất kỳ app nào): `veco-catalog set-screenshots --app <app> shots.json`, tệp
+    là mảng cùng dạng, đường dẫn tương đối với tệp JSON. Lệnh chỉ thay ảnh; `[]` là xóa ảnh.
+
+  ```bash
+  docker compose cp shots/ vietsoft-server:/tmp/shots
+  docker compose exec vietsoft-server veco-catalog set-screenshots --app vietmail /tmp/shots/shots.json
+  ```
+
+- `add-app` hay phát hành phiên bản mới với `"screenshots": []` **giữ** ảnh đang có; muốn đổi hay
+  xóa ảnh thì dùng `set-screenshots`.
+
 ## 10. Kho cập nhật TUF
 
 VietLauncher đã cài chỉ cài hoặc cập nhật gói có tên và chữ ký trong kho này. Kho **chỉ nằm trên máy
@@ -556,8 +582,14 @@ Phần mềm sắp ra mắt (nạp bằng `veco-catalog add-upcoming`) lên Stor
 
 1. Tạo OAuth client của app trong Hydra (như app khác) và ghi lại `client_id`.
 2. Viết `app.json` theo `docs/catalog-app.example.json`, `id` trùng mã phần mềm sắp ra mắt, có
-   `client_id` và `license`. Để `"screenshots": []` thì Store dùng các ảnh đã nạp lúc sắp ra mắt.
-   Thêm `"icon_file": "logo.png"` để có logo trong Store.
+   `client_id` và `license`. Trường nào điền thì dùng giá trị điền; tên, nhà phát triển, mô tả ngắn,
+   mô tả, danh mục và ảnh để trống thì lấy từ thông tin đã nạp lúc sắp ra mắt. Không có
+   `"icon_file"` thì app nhận logo đã thiết kế (`assets/logos/upcoming/<id>-128.png`), nên thường chỉ
+   cần thêm `price_vnd`.
+
+   Sau khi lên kệ, `veco-catalog add-app` sửa được từng phần: tệp chỉ cần `id` và các trường muốn
+   đổi, ví dụ `{"id": "vietword", "description": "..."}`. Trường không có hoặc để chuỗi rỗng giữ giá
+   trị đang có (giá `0` là miễn phí, không phải để trống).
 3. Chép gói và `app.json` vào container, ký từng nền tảng với `--launch`:
 
 ```bash

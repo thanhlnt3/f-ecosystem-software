@@ -2,7 +2,21 @@
 
 ## Chưa phát hành
 
+**Test E2E sau PR #15**: `web_apps_and_server_side_login` kiểm nền tảng theo bố cục mới của trang chi tiết Store (`<dd>Web</dd>` thay cho `<span>Web</span>`); job CI `infra` trên `releases` lỗi vì test chưa theo.
+
 **VietBuilder: wasmtime 51.0.2** (CI `f-builder` báo RUSTSEC-2026-0691, 0692, 0693 ngày 18/12/2026): nâng wasmtime và cranelift lên bản vá (51.0.1 → 51.0.2, 0.138.1 → 0.138.2) trong `clients/f-builder/Cargo.lock`. wasmtime chỉ được dựng khi bật tính năng `wasm-plugins` (không pipeline nào bật), nên các gói đã phát hành không chứa mã bị ảnh hưởng.
+
+## 1.26.0 (18/12/2026)
+
+Thay đổi OpenSpec `store-detail-like-upcoming` (chủ dự án yêu cầu ngày 18/12/2026): trang chi tiết `/store/<id>` có phần đầu cùng khung với trang sắp ra mắt (logo lớn theo màu đã thiết kế, đoạn giới thiệu; nút cài chỉ ở khung cài đặt, bảng thông tin kẻ từng dòng), dùng chung khu ảnh với trang sắp ra mắt (3 ảnh mỗi trang, phóng to, chú thích) và hiện mô tả theo quy ước `## Nhóm` / `- Tính năng: mô tả` thành danh sách tính năng; trang và thẻ Store ưu tiên logo SVG đã thiết kế. Ra mắt mà `app.json` không có `icon_file` thì app nhận logo đã thiết kế; danh mục để trống giữ giá trị đang có. `veco-catalog add-app` với app đã có chỉ đổi các trường có trong tệp và không rỗng. Thẻ app hiện ảnh sản phẩm đầu tiên sau biểu tượng, không có ảnh thì nền chung có hoa văn trống đồng.
+
+Thay đổi OpenSpec `screenshots-on-blob` (chủ dự án yêu cầu ngày 18/12/2026): **ảnh chụp màn hình lưu trên Blob**, container riêng tư `screenshots` (đã tạo ở `vietsoftstoragedev` và `vietsoftstorageprod`), khóa theo SHA-256; CSDL chỉ giữ khóa, loại, kích thước, chú thích (migration `0032`); máy chủ vẫn phục vụ ở `/upcoming/<app>/shots/<n>`, nay kèm `?v=` để trình duyệt giữ ảnh một năm. Lệnh mới `veco-catalog set-screenshots --app <app> shots.json` chỉ thay ảnh của app đã lên kệ. Ra mắt bằng `--launch` lấy tên, nhà phát triển, mô tả và ảnh đã nạp lúc sắp ra mắt khi `app.json` để trống. Phát hành phiên bản mới hay `add-app` với `"screenshots": []` không còn xóa ảnh. Ảnh nạp trước đó (trong CSDL) vẫn hiện.
+
+Thay đổi OpenSpec `hide-developer-nav` (chủ dự án yêu cầu ngày 18/12/2026): **tạm ẩn các lối dẫn tới Cổng nhà phát triển** trên web: mục "Nhà phát triển" ở menu, cột "Nhà phát triển" ở chân trang ("Chính sách nội dung" chuyển sang cột Hỗ trợ), slide "App của bạn ở đây", mục VietBuilder và phần "Bán ứng dụng" trên Trang chủ, lối tắt Cổng nhà phát triển ở trang tài khoản, lời mời nhà phát triển ở trang Sắp ra mắt và liên kết tài liệu ở trang Chính sách nội dung. `/developer`, `/developer/docs` vẫn mở được bằng địa chỉ; thông báo gửi cho nhà phát triển vẫn dẫn tới trang của họ.
+
+Thay đổi OpenSpec `hide-preferences-link` (chủ dự án yêu cầu ngày 18/12/2026): **tạm ẩn lối vào trang Giao diện** (`/preferences`) ở menu tài khoản, chân trang và trang tài khoản; trang vẫn mở được bằng địa chỉ, lựa chọn đã lưu vẫn áp dụng, chủ đề và ngôn ngữ vẫn chọn được ở thanh trên cùng.
+
+Sửa trang "Đang tải VietLauncher": liên kết tải bản cho máy khác (macOS, Linux) thiếu kiểu nút nên hiện thành liên kết thô, biểu tượng lệch dòng.
 
 **VietMail 0.2.0** (tag `v0.2.0`, `128d129`, chủ dự án yêu cầu ngày 18/12/2026): trợ lý AI kết nối qua Claude Code trên máy hoặc khóa API, Ctrl+J để viết thư cùng AI, Cài đặt có menu bên trái, kiểm tra chính tả tiếng Việt, tìm kiếm trên máy chủ khi gõ và nhiều bản sửa từ 0.1.0. Ghim ZIP phát hành mới (SHA-256 `a1537d7f…`). Quét lại bằng `veco-codescan`: critical 0, high 0, medium 9 như bản 0.1.0; ngoại lệ chuỗi mẫu trong test AI cập nhật theo dòng mới (SCAN.md).
 

@@ -190,8 +190,8 @@ pub enum StorageConfig {
     /// Thư mục trên đĩa (`FECO_TUF_REPO`, `FECO_PACKAGE_DIR`). Mặc định, cho máy dev và test.
     #[default]
     Fs,
-    /// Azure Blob Storage.
-    Blob(BlobConfig),
+    /// Azure Blob Storage (đóng hộp: cấu hình lớn hơn nhiều so với `Fs`).
+    Blob(Box<BlobConfig>),
 }
 
 /// Các container Blob và nơi đọc SAS. Máy chủ không giữ khóa tài khoản: container `blob-sas`
@@ -207,17 +207,21 @@ pub struct BlobConfig {
     pub tuf_container: String,
     /// `FECO_BLOB_FILES_CONTAINER`, mặc định `files`.
     pub files_container: String,
+    /// `FECO_BLOB_SCREENSHOTS_CONTAINER`, mặc định `screenshots`: ảnh chụp màn hình của app
+    /// (thay đổi screenshots-on-blob), riêng tư, máy chủ phục vụ.
+    pub screenshots_container: String,
     /// `FECO_BLOB_SAS_DIR`.
     pub sas_dir: PathBuf,
 }
 
 impl BlobConfig {
-    /// Ba container máy chủ dùng: gói, kho TUF, tệp riêng.
-    pub fn containers(&self) -> [&str; 3] {
+    /// Bốn container máy chủ dùng: gói, kho TUF, tệp riêng, ảnh chụp màn hình.
+    pub fn containers(&self) -> [&str; 4] {
         [
             &self.downloads_container,
             &self.tuf_container,
             &self.files_container,
+            &self.screenshots_container,
         ]
     }
 
@@ -299,15 +303,16 @@ fn storage_config<'a>(
             })
         }
     };
-    Ok(StorageConfig::Blob(BlobConfig {
+    Ok(StorageConfig::Blob(Box::new(BlobConfig {
         account_url: url,
         downloads_container,
         tuf_container: container("FECO_BLOB_TUF_CONTAINER", "tuf")?,
         files_container: container("FECO_BLOB_FILES_CONTAINER", "files")?,
+        screenshots_container: container("FECO_BLOB_SCREENSHOTS_CONTAINER", "screenshots")?,
         sas_dir: PathBuf::from(
             value("FECO_BLOB_SAS_DIR").ok_or(ConfigError::Missing("FECO_BLOB_SAS_DIR"))?,
         ),
-    }))
+    })))
 }
 
 /// Cấu hình cổng nhà phát triển (spec developer-portal).
@@ -1794,7 +1799,7 @@ mod tests {
             b.account_url.as_str(),
             "https://acct.blob.core.windows.net/"
         );
-        assert_eq!(b.containers(), ["downloads", "tuf", "files"]);
+        assert_eq!(b.containers(), ["downloads", "tuf", "files", "screenshots"]);
         assert_eq!(b.sas_file("tuf"), PathBuf::from("/run/blob-sas/tuf.sas"));
         // Kho trên Blob chỉ cần khóa ký, không cần FECO_TUF_REPO.
         assert_eq!(c.developer.tuf.as_ref().unwrap().sign_keys.len(), 3);
@@ -1807,6 +1812,7 @@ mod tests {
             ),
             ("FECO_BLOB_TUF_CONTAINER", "tuf-prod"),
             ("FECO_BLOB_FILES_CONTAINER", "files-prod"),
+            ("FECO_BLOB_SCREENSHOTS_CONTAINER", "shots-prod"),
         ])
         .unwrap();
         let StorageConfig::Blob(b) = &c.developer.storage else {
@@ -1816,7 +1822,10 @@ mod tests {
             b.account_url.as_str(),
             "http://feco-azurite:10000/devstoreaccount1"
         );
-        assert_eq!(b.containers(), ["downloads", "tuf-prod", "files-prod"]);
+        assert_eq!(
+            b.containers(),
+            ["downloads", "tuf-prod", "files-prod", "shots-prod"]
+        );
 
         // Thiếu địa chỉ hay thư mục SAS: nêu tên biến.
         let mut v = vars(&[

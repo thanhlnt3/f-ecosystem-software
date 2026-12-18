@@ -28,7 +28,12 @@ veco-catalog: quản trị danh mục V-Store (tạm thời)
 
   veco-catalog add-app <app.json>                 thêm hoặc cập nhật app (xem docs/catalog-app.example.json)
   veco-catalog add-upcoming <upcoming.json>       thêm hoặc cập nhật phần mềm sắp ra mắt (mảng JSON,
-                                                  xem docs/design/du-lieu-8-app/upcoming.json)
+                                                  xem docs/design/du-lieu-8-app/upcoming.json); ảnh lên
+                                                  container Blob `screenshots`
+  veco-catalog set-screenshots --app <app> <shots.json>
+                                                  chỉ thay ảnh chụp màn hình của app (đã lên kệ hay sắp
+                                                  ra mắt): mảng [{\"file\": \"a.png\", \"alt\": \"...\"}],
+                                                  đường dẫn tương đối với tệp JSON; [] là xóa ảnh
   veco-catalog release <app> <version> <platform> <size-bytes> <tuf-target> [changelog]
   veco-catalog remove <app> <lý do>               gỡ app khỏi danh mục (không đụng tới TUF)
   veco-catalog reports                            hàng chờ báo cáo vi phạm
@@ -273,6 +278,24 @@ async fn main() -> ExitCode {
     }
 }
 
+/// Đọc các tệp ảnh khai báo trong JSON (đường dẫn tương đối với thư mục `dir` của tệp JSON).
+fn read_shots(
+    dir: &std::path::Path,
+    list: &[feco_server::upcoming::ShotInput],
+) -> Result<Vec<feco_server::upcoming::ShotData>, String> {
+    list.iter()
+        .map(|s| {
+            let file = dir.join(&s.file);
+            let bytes = std::fs::read(&file)
+                .map_err(|e| format!("không đọc được ảnh {}: {e}", file.display()))?;
+            Ok(feco_server::upcoming::ShotData {
+                bytes,
+                alt: s.alt.clone(),
+            })
+        })
+        .collect()
+}
+
 fn arg(args: &[String], i: usize) -> Result<&str, String> {
     args.get(i)
         .map(String::as_str)
@@ -295,7 +318,10 @@ async fn run(args: Vec<String>) -> Result<(), String> {
     let reviewer = std::env::var("FECO_REVIEWER").unwrap_or_else(|_| "admin".into());
     match command.as_str() {
         "add-app" => {
-            let input = catalog::read_app_json(std::path::Path::new(arg(&args, 1)?))?;
+            // App đã có: chỉ đổi các trường có trong tệp và không rỗng (store-detail-like-upcoming).
+            let value = catalog::read_app_value(std::path::Path::new(arg(&args, 1)?))?;
+            let value = catalog::merge_with_current(&state.db, value).await?;
+            let input = catalog::app_from_value(value)?;
             catalog::upsert_app(&state.db, &state.catalog, &input)
                 .await
                 .map_err(e)?;
@@ -309,28 +335,22 @@ async fn run(args: Vec<String>) -> Result<(), String> {
             let dir = std::path::Path::new(path)
                 .parent()
                 .unwrap_or(std::path::Path::new("."));
+            let store = feco_server::storage::screenshots_store(&state);
             for item in &items {
                 // "screenshots": [{"file": "shots/x.png", "alt": "..."}], tương đối với tệp JSON.
                 let shots = match &item.screenshots {
                     None => None,
-                    Some(list) => {
-                        let mut out = Vec::new();
-                        for s in list {
-                            let file = dir.join(&s.file);
-                            let bytes = std::fs::read(&file).map_err(|e| {
-                                format!("không đọc được ảnh {}: {e}", file.display())
-                            })?;
-                            out.push(feco_server::upcoming::ShotData {
-                                bytes,
-                                alt: s.alt.clone(),
-                            });
-                        }
-                        Some(out)
-                    }
+                    Some(list) => Some(read_shots(dir, list)?),
                 };
-                feco_server::upcoming::upsert(&state.db, &state.catalog, item, shots.as_deref())
-                    .await
-                    .map_err(|e| e.to_string())?;
+                feco_server::upcoming::upsert(
+                    &state.db,
+                    &state.catalog,
+                    &store,
+                    item,
+                    shots.as_deref(),
+                )
+                .await
+                .map_err(|e| e.to_string())?;
                 let n = shots
                     .as_ref()
                     .map_or("giữ ảnh cũ".to_owned(), |s| format!("{} ảnh", s.len()));
@@ -339,6 +359,31 @@ async fn run(args: Vec<String>) -> Result<(), String> {
                     item.id, item.name
                 );
             }
+        }
+        "set-screenshots" => {
+            if arg(&args, 1)? != "--app" {
+                return Err("cách dùng: set-screenshots --app <app> <shots.json>".into());
+            }
+            let app = arg(&args, 2)?;
+            let path = arg(&args, 3)?;
+            let json = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+            let list: Vec<feco_server::upcoming::ShotInput> =
+                serde_json::from_str(&json).map_err(|e| format!("{path} không hợp lệ: {e}"))?;
+            let dir = std::path::Path::new(path)
+                .parent()
+                .unwrap_or(std::path::Path::new("."));
+            let shots = read_shots(dir, &list)?;
+            let store = feco_server::storage::screenshots_store(&state);
+            let n = feco_server::upcoming::set_screenshots(
+                &state.db,
+                &state.catalog,
+                &store,
+                app,
+                &shots,
+            )
+            .await
+            .map_err(|e| e.to_string())?;
+            println!("đã thay ảnh chụp màn hình của {app} ({n} ảnh)");
         }
         "release" => {
             let app = arg(&args, 1)?;

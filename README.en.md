@@ -2,9 +2,10 @@
 
 An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**VietBuilder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
 
-> **Version 1.25.3** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
+> **Version 1.26.0** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
+> - **VietSoft look, product images on Blob, new sub-app versions (1.26.0)**: the web home page uses a chapter layout with a "Featured apps" carousel (hidden apps left out), plus a "Coming soon" page and a VietLauncher download page that takes installers from the TUF repository; app detail pages get the same image gallery as coming-soon pages, with screenshots stored on Blob (`screenshots` container); links to the Developer Portal and the Appearance page are hidden for now; the Azure DevOps dev branch is merged (migrations 0028–0032, migration renumbering script `deploy/fix-migration-numbers.sql`). The Store has VietNotion 1.6.0, VietMail 0.2.0 and VietPDF 0.2.3.
 > - **New names VietLauncher, VietBuilder (1.25.3)**: V-Launcher is now VietLauncher (desktop, web, mobile) and V-Builder is now VietBuilder; the programs are `vietlauncher`, `vietbuilder`, `vietbuilder-cli`. Sign-ins, installed apps, projects and MCP configurations are kept.
 > - **VietPDF replaces VPdf, V-Coin fully hidden (1.25.2)**: the store has VietPDF (QACI Institute; view, edit and sign Vietnamese PDFs on Windows, offline), security-scanned before the merge; VPdf leaves the store. While V-Coin is hidden, the admin console no longer has the V-Coin wallet section either.
 > - **Safer payments (1.25.1)**: a fully refunded app purchase takes the app and its licences back; refunds can no longer be split to avoid the second approver; cancelling an order while a payment is being recorded no longer loses the deposit; payments left half-recorded (for example by MoMo) are finished automatically; an app order at an old price can no longer be paid after the price changes.
@@ -318,7 +319,7 @@ The first build takes a few minutes. When you see the line `veco-server đang ch
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.3"}
+# {"status":"ok","environment":"dev","version":"1.26.0"}
 ```
 
 In the `dev` environment, every address has a default value pointing to the infrastructure from step 2, and the database schema is created automatically at startup. See also the [Configuration](#configuration) section.
@@ -553,6 +554,7 @@ catalog with the command-line tool (it reads the same configuration as `veco-ser
 ```bash
 cargo run -p feco-server --bin veco-catalog -- add-app docs/catalog-app.example.json
 cargo run -p feco-server --bin veco-catalog -- release <app> <version> windows-x64 <size in bytes> <TUF target name> "<changes>"
+cargo run -p feco-server --bin veco-catalog -- set-screenshots --app <app> shots.json  # replace only the screenshots
 cargo run -p feco-server --bin veco-catalog -- remove <app> "<reason>"           # remove from the catalog
 cargo run -p feco-server --bin veco-catalog -- reports                          # abuse report queue
 cargo run -p feco-server --bin veco-catalog -- resolve <id> upheld "<note>"  # resolve, and email the reporter

@@ -848,23 +848,31 @@
   .up-note { margin:-8px 0 0; color:var(--vs-muted-fg); font-size:.875rem; }
   /* Ảnh chụp màn hình: slide, mỗi lần một ảnh, mũi tên hai bên và chấm chuyển ảnh. */
   .up > * { min-width:0; }
-  .up-shots { --shot-h:clamp(240px, 42vw, 520px); padding-bottom:24px; }
-  .up-shots h2 { margin:0 0 16px; }
+  /* Tối đa 3 ảnh mỗi trang trượt (2 trên máy tính bảng, 1 trên điện thoại); bấm ảnh để phóng to. */
+  .up-shots { --per:3; --gap:16px; --peek:0px; padding-bottom:24px; }
+  @media (max-width:1024px) { .up-shots { --per:2; } }
+  /* Điện thoại: 1 ảnh, lộ một phần ảnh kế tiếp để biết là vuốt được. */
+  @media (max-width:640px) { .up-shots { --per:1; --gap:12px; --peek:14%; } }
+  .up-shots__head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; }
+  .up-shots h2 { margin:0; }
+  .up-shots__nav { display:flex; align-items:center; gap:8px; }
+  .up-shots__nav[hidden] { display:none; }
+  .up-shots__page { min-width:3.5em; text-align:center; color:var(--vs-muted-fg); font-size:.9rem; font-variant-numeric:tabular-nums; }
   .up-slider { position:relative; }
-  .up-slider__track { display:flex; margin:0; padding:0; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; list-style:none; scrollbar-width:none; border-radius:var(--r); }
+  .up-slider__track { display:flex; gap:var(--gap); margin:0; padding:0; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; list-style:none; scrollbar-width:none; border-radius:var(--r); }
   .up-slider__track::-webkit-scrollbar { display:none; }
   .up-slider__track:focus-visible { outline:3px solid var(--vs-primary); outline-offset:3px; }
-  .up-slide { flex:0 0 100%; scroll-snap-align:start; scroll-snap-stop:always; }
-  .up-shot { display:grid; place-items:center; width:100%; height:var(--shot-h); padding:0; border:1px solid var(--vs-border); border-radius:var(--r); overflow:hidden; background:var(--vs-muted); cursor:zoom-in; }
+  .up-slide { flex:0 0 calc((100% - var(--peek) - (var(--per) - 1) * var(--gap)) / var(--per)); min-width:0; scroll-snap-align:start; }
+  .up-shot { display:block; width:100%; aspect-ratio:16 / 10; padding:0; border:1px solid var(--vs-border); border-radius:var(--r); overflow:hidden; background:var(--vs-muted); cursor:zoom-in; }
   .up-shot:focus-visible { outline:3px solid var(--vs-primary); outline-offset:-3px; }
-  .up-shot img { display:block; width:auto; height:auto; max-width:100%; max-height:100%; object-fit:contain; }
-  .up-shot-ph { display:grid; place-items:center; height:var(--shot-h); border:1.5px dashed var(--vs-border); border-radius:var(--r); background:var(--vs-muted); color:var(--vs-muted-fg); }
-  .up-slider__btn { position:absolute; top:50%; translate:0 -50%; border-color:var(--vs-border); border-radius:999px; background:var(--vs-card); box-shadow:0 2px 8px rgb(0 0 0 / 10%); }
+  .up-shot img { display:block; width:100%; height:100%; object-fit:cover; object-position:top center; transition:transform .25s ease; }
+  .up-shot:hover img { transform:scale(1.03); }
+  .up-shot-ph { display:grid; place-items:center; aspect-ratio:16 / 10; border:1.5px dashed var(--vs-border); border-radius:var(--r); background:var(--vs-muted); color:var(--vs-muted-fg); }
+  .up-slider__btn { border-color:var(--vs-border); border-radius:999px; background:var(--vs-card); }
   .up-slider__btn:hover { background:var(--vs-card); border-color:var(--vs-heading); }
-  .up-slider__prev { left:12px; }
-  .up-slider__next { right:12px; }
-  .up-slider__dots { display:flex; justify-content:center; gap:4px; margin-top:12px; }
-  .up-slider__dots button { width:24px; height:24px; padding:0; border:0; background:none; cursor:pointer; }
+  .up-slider__dots { display:flex; justify-content:center; gap:4px; margin-top:0; }
+  .up-slider__dots[hidden], .up-slider__dots button[hidden] { display:none; }
+  .up-slider__dots button { width:28px; height:44px; padding:0; border:0; background:none; cursor:pointer; }
   .up-slider__dots button::before { content:""; display:block; width:8px; height:8px; margin:auto; border-radius:999px; background:var(--vs-border); transition:width .2s, background-color .2s; }
   .up-slider__dots button[aria-current]::before { width:20px; background:var(--vs-primary); }
   .up-slider__dots button:focus-visible { outline:3px solid var(--vs-primary); outline-offset:0; border-radius:999px; }
@@ -872,7 +880,7 @@
   .up-slider__btn, .up-slider__dots button, .up-lightbox .hbtn { width:auto; margin:0; }
   .up-shot { margin:0; }
   .up-shot:hover, .up-shot:active { background:var(--vs-muted); color:inherit; transform:none; }
-  .up-slider__btn { width:44px; min-height:0; padding:0; color:var(--vs-heading); }
+  .up-slider__btn { width:44px; height:44px; min-height:0; padding:0; color:var(--vs-heading); }
   .up-slider__btn:hover, .up-slider__btn:active { color:var(--vs-heading); transform:none; }
   .up-slider__dots button:hover, .up-slider__dots button:active { background:none; transform:none; }
   .up-lightbox .hbtn:hover, .up-lightbox .hbtn:active { color:#fff; transform:none; }
@@ -891,12 +899,10 @@
   .up-lightbox__next { right:16px; top:50%; translate:0 -50%; }
   @keyframes lb-in { from { opacity:0; } }
   @media (max-width:640px) {
-    .up-shots { --shot-h:220px; }
-    .up-slider__btn { width:40px; min-width:40px; height:40px; }
     .up-lightbox figure { padding:64px 12px 72px; }
     .up-lightbox__prev, .up-lightbox__next { top:auto; bottom:16px; translate:none; }
   }
-  @media (prefers-reduced-motion: reduce) { .up-lightbox[open] { animation:none; } }
+  @media (prefers-reduced-motion: reduce) { .up-lightbox[open] { animation:none; } .up-shot img { transition:none; } .up-shot:hover img { transform:none; } }
   .up-others h2 { margin:0 0 16px; font-size:1.35rem; }
   .up-others ul { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:16px; margin:0; padding:0; list-style:none; }
   .up-others a { display:grid; grid-template-columns:52px minmax(0, 1fr); gap:4px 14px; align-items:center; height:100%; padding:16px; border:1px solid var(--vs-border); border-radius:var(--r-md, 16px); background:var(--vs-card); color:var(--vs-heading); text-decoration:none; transition:border-color .2s, translate .2s; }
@@ -1136,9 +1142,19 @@
   .acards { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:24px; margin:0; padding:0; list-style:none; }
   .acard { --tint:var(--vs-primary); position:relative; display:flex; flex-direction:column; height:100%; overflow:hidden; border:1px solid var(--vs-border); border-radius:var(--r-lg); background:var(--vs-card); color:var(--vs-fg); text-decoration:none; transition:border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
   .acard:hover { border-color:color-mix(in srgb, var(--tint) 45%, var(--vs-border)); box-shadow:var(--vs-shadow); }
-  .acard__cover { position:relative; overflow:hidden; height:148px; background:color-mix(in srgb, var(--tint) 16%, var(--vs-card)); background-image:radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--tint) 30%, transparent), transparent 60%), repeating-radial-gradient(circle at 100% 100%, transparent 0 14px, color-mix(in srgb, var(--tint) 12%, transparent) 14px 15px); }
-  .acard__glow { position:absolute; left:50%; top:50%; width:220px; height:220px; translate:-50% -50%; filter:blur(36px) saturate(1.2); opacity:.55; transition:transform var(--dur-slow) var(--ease); }
-  .acard:hover .acard__glow { transform:scale(1.15); }
+  /* Phần đầu thẻ: ảnh chụp màn hình (--shot) hoặc nền chung có hoa văn trống đồng; đáy mờ dần vào
+     nền thẻ để biểu tượng app nằm gọn. Chiều cao cố định giữ chỗ trước khi ảnh tải xong. */
+  .acard__cover { position:relative; isolation:isolate; overflow:hidden; height:160px; border-bottom:1px solid var(--vs-border); background:linear-gradient(155deg, var(--vs-muted) 0%, var(--vs-card) 100%); }
+  .acard__cover::after { content:""; position:absolute; inset:auto 0 0; z-index:0; height:46%; background:linear-gradient(to bottom, transparent, color-mix(in srgb, var(--vs-card) 55%, transparent)); pointer-events:none; }
+  .acard__drum { z-index:-1; right:-22%; top:50%; height:190%; translate:0 -50%; --drum-line:.3; --drum-face:.1; transition:transform var(--dur-slow) var(--ease); }
+  .acard__drum::after { animation:none; }
+  .acard:hover .acard__drum { transform:rotate(-12deg); }
+  .acard__shot { position:absolute; inset:0; z-index:-1; width:100%; height:100%; object-fit:cover; object-position:top center; background:var(--vs-muted); transition:transform var(--dur-slow) var(--ease); }
+  .acard:hover .acard__shot { transform:scale(1.04); }
+  .acard__cover--shot::before { content:""; position:absolute; inset:0 0 auto; z-index:0; height:64px; background:linear-gradient(rgb(0 0 0 / 38%), transparent); pointer-events:none; }
+  .acard__cover--shot .acard__kind { padding:2px 8px; border-radius:4px; background:rgb(0 0 0 / 55%); color:#fff; }
+  .acard__num, .acard__kind { z-index:1; }
+  @media (prefers-reduced-motion: reduce) { .acard__shot, .acard__drum { transition:none; } .acard:hover .acard__shot, .acard:hover .acard__drum { transform:none; } }
   .acard__num { position:absolute; left:16px; top:16px; padding:2px 8px; border-radius:4px; background:color-mix(in srgb, var(--tint) 70%, #000); color:#fff; font:700 .75rem/1.5 var(--font-mono); letter-spacing:.04em; }
   .acard__kind { position:absolute; right:16px; top:16px; max-width:60%; overflow:hidden; color:color-mix(in srgb, var(--tint) 70%, var(--vs-heading)); font:500 .72rem/1.5 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; text-overflow:ellipsis; }
   .acard__icon { position:relative; z-index:1; display:block; width:76px; height:76px; margin:-38px 0 0 20px; }
@@ -1171,17 +1187,24 @@
 
   /* Store: chi tiết app */
   .pd-top { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:48px; align-items:start; }
-  .pd-id { display:grid; grid-template-columns:128px minmax(0, 1fr); gap:24px; align-items:center; }
-  .pd-art { display:grid; place-items:center; width:128px; height:128px; border-radius:var(--r-lg); background:var(--vs-indigo); }
-  .pd-art .app-logo { width:84px; height:84px; padding:10px; border-radius:22px; }
-  .pd-art .app-logo.mono { padding:0; font-size:1.6rem; }
-  .pd-id h1 { margin:0; font-size:clamp(2.2rem, 4.4vw, 3.6rem); letter-spacing:-.035em; }
-  .pd-id h1 .badge { font-size:.8rem; }
+  .pd-art--svg { background:none; }
+  .pd-feats { margin-top:20px; }
+  .pd-shots .up-card { padding:0; border:0; background:none; }
+  /* Phần đầu trang Store cùng khung với trang sắp ra mắt (store-detail-like-upcoming). */
+  .pd-hero { margin-bottom:40px; }
+  .pd-hero__logo .app-logo { display:block; width:100%; height:100%; margin:0; padding:0; border-radius:22%; }
+  .pd-hero__logo img.app-logo { object-fit:cover; background:var(--vs-card); }
+  .pd-hero__logo .app-logo.mono { display:grid; place-items:center; color:#fff; font:800 3.2rem var(--font-heading); }
+  .pd-hero__badges { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; }
+  .pd-hero h1 { overflow-wrap:anywhere; }
+  .pd-hero .pd-dev { margin:6px 0 0; }
+  .pd-hero__cta { margin-top:20px; }
+  .pd-hero__cta form { margin:0; }
+  .pd-hero__cta .btn, .pd-hero__cta button { width:auto; margin:0; }
+  .pd-hero__cta .btn svg { transition:transform var(--dur) var(--ease); }
+  .pd-hero__cta .btn:hover svg { transform:translateY(2px); }
   .pd-dev { margin:6px 0 0; color:var(--vs-muted-fg); }
   .pd-dev .badge { margin-left:6px; }
-  .pd-tagline { margin:24px 0 0; max-width:56ch; font-size:1.2rem; color:var(--vs-fg); }
-  .pd-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
-  .pd-actions button { width:auto; margin:0; }
   .pd-sec { padding-top:40px; }
   .pd-sec > h2 { margin:0 0 16px; font-size:1.75rem; }
   .pd-sec .shots img { max-height:320px; }
@@ -1190,6 +1213,16 @@
   .buy__price { font:700 2.2rem/1 var(--font-heading); letter-spacing:-.03em; color:var(--vs-heading); }
   .buy__price .muted { display:block; margin-top:6px; font:500 .85rem var(--font-body); letter-spacing:0; }
   .buy .facts { grid-template-columns:auto minmax(0, 1fr); padding-top:14px; border-top:1px solid var(--vs-muted); }
+  /* Bảng thông tin ở khung cài đặt: nhãn trái, giá trị phải, kẻ ngăn từng dòng; giá trị dài
+     (giấy phép, chính sách) xuống dòng dưới nhãn, căn trái. */
+  .buy .facts--buy { display:block; margin:4px 0 0; padding-top:4px; }
+  .fact { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid var(--vs-muted); }
+  .fact:last-child { border-bottom:0; padding-bottom:0; }
+  .fact dt { flex:none; color:var(--vs-muted-fg); font-weight:500; }
+  .fact dd { min-width:0; margin:0; color:var(--vs-heading); font-weight:600; text-align:right; white-space:nowrap; }
+  .fact--wrap dd { white-space:normal; overflow-wrap:anywhere; }
+  .fact--wide { display:grid; gap:4px; }
+  .fact--wide dd { text-align:left; white-space:normal; font-weight:500; line-height:1.45; overflow-wrap:anywhere; }
   .buy .facts > span:nth-child(even) { text-align:right; }
   .buy p { margin:0; }
   .buy button, .buy a.button { width:100%; margin:0; }
@@ -1371,9 +1404,6 @@
     .ticks-row { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .launch__facts li { font-size:1rem; }
     .trust__item { padding:24px; }
-    .pd-id { grid-template-columns:88px minmax(0, 1fr); gap:16px; }
-    .pd-art { width:88px; height:88px; }
-    .pd-art .app-logo { width:56px; height:56px; padding:6px; border-radius:14px; }
     .auth__art { padding:24px; border-radius:var(--r-lg); }
     .facts { grid-template-columns:minmax(0, 1fr); gap:2px; }
     .facts > span:nth-child(even), .facts > strong { margin-bottom:8px; }
@@ -1909,8 +1939,7 @@
     <a class="auth-only" href="/library" id="nav-library">{{ i18n.t("nav.library") }}</a>
     <a class="auth-only" href="/projects" id="nav-projects">{{ i18n.t("nav.projects") }}</a>
     <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>
-    <a class="auth-only" href="/developer">{{ i18n.t("nav.developer") }}</a>
-    <a class="guest-only" href="/developer/docs">{{ i18n.t("nav.developer") }}</a>
+    {#- Tạm ẩn mục "Nhà phát triển" trên menu (thay đổi hide-developer-nav). -#}
   </nav>
   <div class="tools">
     {#- Tải VietLauncher: app chỉ cài qua VietLauncher, nên lối tải luôn có trên header. -#}
@@ -1952,7 +1981,7 @@
         <a href="/sessions"><svg width="18" height="18" aria-hidden="true"><use href="#h-device"/></svg>{{ i18n.t("link.sessions") }}</a>
         <a href="/apps"><svg width="18" height="18" aria-hidden="true"><use href="#h-apps"/></svg>{{ i18n.t("link.apps") }}</a>
         <hr>
-        <a href="/preferences" id="nav-preferences"><svg width="18" height="18" aria-hidden="true"><use href="#h-sliders"/></svg>{{ i18n.t("nav.preferences") }}</a>
+        {#- Tạm ẩn lối vào trang Giao diện /preferences (chủ dự án yêu cầu 18/12/2026); trang vẫn mở được bằng địa chỉ. -#}
         <a href="/status"><svg width="18" height="18" aria-hidden="true"><use href="#h-pulse"/></svg>{{ i18n.t("nav.status") }}</a>
         <hr>
         <a class="hacct__out" href="/logout"><svg width="18" height="18" aria-hidden="true"><use href="#h-out"/></svg>{{ i18n.t("home.logout") }}</a>
@@ -1967,9 +1996,8 @@
         <a class="auth-only" href="/library">{{ i18n.t("nav.library") }}</a>
         <a class="auth-only" href="/projects">{{ i18n.t("nav.projects") }}</a>
         <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>
-        <a class="auth-only" href="/developer">{{ i18n.t("nav.developer") }}</a>
+        {#- Tạm ẩn mục "Nhà phát triển" trên menu (thay đổi hide-developer-nav). -#}
         <!--fcoin--><a class="auth-only" href="/wallet">{{ i18n.t("nav.wallet") }}</a><!--/fcoin-->
-        <a class="guest-only" href="/developer/docs">{{ i18n.t("nav.developer") }}</a>
         <a class="guest-only" href="/registration">{{ i18n.t("home.register") }}</a>
       </nav>
     </details>
@@ -2023,8 +2051,8 @@
       <p>{{ i18n.t("footer.tagline") }}</p>
     </div>
     <nav aria-labelledby="ft-market"><h3 id="ft-market">{{ i18n.t("footer.market") }}</h3><a href="/store">{{ i18n.t("nav.store") }}</a><a href="/library">{{ i18n.t("nav.library") }}</a><a href="/orders">{{ i18n.t("home.orders") }}</a><!--fcoin--><a href="/wallet">{{ i18n.t("nav.wallet") }}</a><!--/fcoin--></nav>
-    <nav aria-labelledby="ft-dev"><h3 id="ft-dev">{{ i18n.t("nav.developer") }}</h3><a href="/developer">{{ i18n.t("home.sell_cta") }}</a><a href="/developer/docs">{{ i18n.t("dev.docs") }}</a><a href="/policy/content">{{ i18n.t("policy.title") }}</a></nav>
-    <nav aria-labelledby="ft-support"><h3 id="ft-support">{{ i18n.t("footer.support") }}</h3><a href="/payments">{{ i18n.t("home.payments") }}</a><a href="/preferences">{{ i18n.t("nav.preferences") }}</a><a href="/status">{{ i18n.t("nav.status") }}</a></nav>
+    {#- Tạm ẩn cột "Nhà phát triển" ở chân trang; "Chính sách nội dung" chuyển sang cột Hỗ trợ (thay đổi hide-developer-nav). -#}
+    <nav aria-labelledby="ft-support"><h3 id="ft-support">{{ i18n.t("footer.support") }}</h3><a href="/policy/content">{{ i18n.t("policy.title") }}</a><a href="/payments">{{ i18n.t("home.payments") }}</a><a href="/status">{{ i18n.t("nav.status") }}</a></nav>
   </div>
   <div class="ft__base"><p>{{ i18n.t("footer.names") }}</p><p><b>VietSoft</b> · V-EcoSystem-Software</p></div>
 </footer>

@@ -7631,7 +7631,6 @@ async fn profile_page_and_french() {
         "/account/delete",
         "/orders",
         "/payments",
-        "/preferences",
         "/logout",
     ] {
         assert!(
@@ -7639,14 +7638,24 @@ async fn profile_page_and_french() {
             "thiếu lối tắt {href}"
         );
     }
-    // Lập trình viên thấy lối tắt Cổng nhà phát triển.
+    // Lối vào trang Giao diện tạm ẩn; trang vẫn mở được bằng địa chỉ (phần test Giao diện ở trên).
+    assert!(!page.contains(r#"href="/preferences""#), "{page}");
+    // Lập trình viên: lối tắt Cổng nhà phát triển đang tạm ẩn (thay đổi hide-developer-nav), nhưng
+    // vai trò vẫn hiện và Cổng nhà phát triển vẫn mở được bằng địa chỉ.
     grant_developer(&email).await;
     let page = get(&user, "/account").await;
     assert!(
-        page.contains("link-developer") && page.contains("Lập trình viên"),
+        !page.contains("link-developer") && page.contains("Lập trình viên"),
         "{page}"
     );
     assert!(!page.contains("link-admin"));
+    let status = user
+        .get(format!("{BASE}/developer"))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(status, 200);
 
     // Trình duyệt tiếng Pháp.
     let fr = browser_with(UA_WINDOWS_CHROME, "fr-FR,fr;q=0.9,en;q=0.5");
@@ -9635,7 +9644,7 @@ async fn web_apps_and_server_side_login() {
         )) && page.contains("Mở ứng dụng web"),
         "{page}"
     );
-    assert!(page.contains("<span>Web</span>"), "{page}");
+    assert!(page.contains("<dd>Web</dd>"), "{page}");
     assert!(!page.contains(r#"id="install""#), "{page}");
     // Địa chỉ không an toàn bị bỏ qua, địa chỉ cũ giữ nguyên.
     a.web_url = Some("http://example.com/app".into());
