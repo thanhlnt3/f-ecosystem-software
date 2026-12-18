@@ -240,7 +240,7 @@ ENVEOF
 vietpdf() {
   need_repo
   build
-  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.2}"
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.3}"
   local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
   [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
   ICON="$ROOT/assets/logos/vietpdf-128.png"
@@ -249,7 +249,7 @@ vietpdf() {
   FEATURES="Tìm tiếng Việt không dấu (gõ bach dang ra Bạch Đằng)|Trợ lý AI hỏi đáp tài liệu, trích dẫn số trang|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
   local shots_base="${VIETPDF_SHOTS_BASE:-https://raw.githubusercontent.com/Qaci-Vietsoft/VietPDF/mvp-wave1/docs/store}"
   local SCREENSHOTS="$shots_base/1-man-hinh-chinh.png|$shots_base/2-tim-khong-dau.png|$shots_base/3-tro-ly-ai.png|$shots_base/4-ky-ten.png|$shots_base/5-sap-xep-trang.png"
-  NOTES="VietPDF 0.2.2 (nhánh mvp-wave1, commit b1031bc): giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon, Trợ lý AI dạng chat), Trợ lý AI bằng khóa API của bạn (khóa giữ trong kho bảo mật của máy) hoặc bằng Claude Code, Codex, Gemini CLI đã đăng nhập trên máy, nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi nhấp nháy chữ đỏ khi đặt mật khẩu, bỏ tùy chọn không có tác dụng; dữ liệu trong thư mục của VietLauncher."
+  NOTES="VietPDF 0.2.3 Refine UI AI (nhánh mvp-wave1, commit d1d1bcc): cấu hình Trợ lý AI kiểu VietSlide, thẻ Tài khoản AI của bạn cho Codex, Claude Code, Gemini CLI với nút Cài đặt (tự cài cả Node.js nếu thiếu), Đăng nhập, Dùng; khóa API ở Tùy chọn khác; Kiểm tra kết nối; khung chat Kết nối AI một chạm; tên tệp tiếng Việt kiểu macOS hiện đủ dấu; giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon, Trợ lý AI dạng chat), nén cả thư mục theo dung lượng, chia sẻ bình luận qua XFDF, sửa lỗi nhấp nháy chữ đỏ khi đặt mật khẩu, bỏ tùy chọn không có tác dụng; dữ liệu trong thư mục của VietLauncher."
   publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
@@ -390,9 +390,9 @@ vietnotion() {
   need_repo
   build
   DESCRIPTION="VietNotion là không gian làm việc tri thức tiếng Việt: ghi chú theo khối, bảng dữ liệu, tìm kiếm không dấu, trợ lý AI che thông tin định danh. Bản máy tính mở VietNotion trong cửa sổ riêng (cần mạng và WebView2)."
-  FEATURES="Ghi chú theo khối|Bảng dữ liệu|Tìm kiếm tiếng Việt không dấu|Trợ lý AI che thông tin định danh"
-  NOTES="Bản 1.4.0 (tag VietNotion-v1.4): không gian làm việc dùng chung, lệnh gạch chéo tiếng Việt và tiếng Anh, bảng vẽ toàn màn hình viết tay, công thức KaTeX, cột người phụ trách, giao diện VietSoft sáng và tối, nâng thư viện vá lỗ hổng. Dựng từ mã nguồn cho VietLauncher."
-  vietsoft_app vietnotion VietNotion "${VIETNOTION_VERSION:-1.4.0}" vietnotion-desktop.exe \
+  FEATURES="Ghi chú theo khối|Bảng dữ liệu|Tìm kiếm tiếng Việt không dấu|Trợ lý AI che thông tin định danh|Dùng khoá Claude, OpenAI, Gemini riêng|Sửa chung thời gian thực"
+  NOTES="Bản 1.6.0 (tag VietNotion-v1.6): trợ lý AI dùng được Claude, OpenAI hoặc Gemini bằng khoá API riêng (vẫn che thông tin định danh), chọn màu nhấn cho giao diện, Hỏi VietNotion không còn báo nhầm tìm thấy, khối mã đọc được ở giao diện sáng. Gộp bản 1.5: viết thử không cần tài khoản, sửa chung thời gian thực thấy con trỏ, xuất bản trang có mật khẩu và hạn dùng, sửa đăng nhập Google trên iPad. Dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietnotion VietNotion "${VIETNOTION_VERSION:-1.6.0}" vietnotion-desktop.exe \
     "Ghi chú và không gian làm việc tri thức tiếng Việt." "MIT"
 }
 
@@ -498,7 +498,7 @@ verify_zip() {
 }
 
 vietmail() {
-  [[ "$(platform)" == windows-x64 ]] || { echo "VietMail 0.1.0 chỉ hỗ trợ Windows x64" >&2; exit 1; }
+  [[ "$(platform)" == windows-x64 ]] || { echo "VietMail chỉ hỗ trợ Windows x64" >&2; exit 1; }
   need_repo
   local id=vietmail name="VietMail" version pkg client sha
   sha="$(sed -n 's/^sha256=//p' "$ROOT/integrations/vietmail/DESKTOP_PACKAGE" | tr -d '\r\n')"
@@ -515,7 +515,7 @@ vietmail() {
       \"email\":{\"required\":false,\"purpose_vi\":\"Gợi ý địa chỉ email VietSoft khi thiết lập hộp thư\",\"purpose_en\":\"Suggest your VietSoft email address when setting up a mailbox\"}}}}"
   client="$(cat "$DEV/$id-client-id")"
   WEBSITE="https://github.com/Qaci-Vietsoft/VietMail"
-  DESCRIPTION="VietMail hỗ trợ đọc và soạn thư ngoại tuyến trên Windows. Kết nối Gmail bằng mật khẩu ứng dụng hoặc mở hộp thư mẫu để thử."
+  DESCRIPTION="VietMail hỗ trợ đọc và soạn thư ngoại tuyến trên Windows, kèm trợ lý AI qua Claude Code trên máy hoặc khóa API. Kết nối Gmail bằng mật khẩu ứng dụng hoặc mở hộp thư mẫu để thử."
   FEATURES="Đồng bộ IMAP/SMTP|Tự lưu nháp|Hoàn tác gửi trong 5 giây|Tìm tiếng Việt không dấu"
   NOTES="Bản thử nghiệm Windows x64 chưa ký Authenticode. Tài khoản VietSoft và hộp thư được kết nối riêng."
   publish_app "$id" "$name" "$version" "$pkg" "vietmail-desktop.exe" "$client" \
