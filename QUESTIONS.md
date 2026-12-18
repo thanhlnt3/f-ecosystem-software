@@ -691,9 +691,15 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      `clients/f-builder/deny.toml`.
 171. **JavaScript trong PDF bật mặc định.** VietPDF có sandbox và giới hạn script lúc mở, nhưng mô tả
      ban đầu nói "tắt mặc định". Có yêu cầu Viện QACI đổi mặc định thành tắt trước khi phát hành thật?
+     **Viện QACI trả lời (16/12/2026):** app desktop tắt JavaScript/XFA khi khởi động từ commit `1ff78b7`
+     (trước bản ghim đầu); `Session::js_off` của engine chỉ là mặc định cho CLI và test. VietPDF 0.2.1
+     (`1c56d20`) thêm test cho đúng bước khởi động; xem `integrations/vietpdf/SCAN.md`.
 172. **Dữ liệu ngoài `FECO_APP_DATA_DIR` và chữ "PdfCraft".** Nhật ký, từ điển, clipboard vẫn ghi vào
      `%LOCALAPPDATA%\PdfCraft`; giao diện tiếng Anh còn "PdfCraft" và nhắc "ArtCraft Launcher". Đề nghị
      Viện QACI sửa ở repo VietPDF rồi ghim commit mới.
+     **Viện QACI trả lời (16/12/2026):** đã sửa ở VietPDF 0.2.1 (`1c56d20`): dữ liệu vào
+     `FECO_APP_DATA_DIR`, giao diện mọi ngôn ngữ không còn "PdfCraft", "ArtCraft Launcher" thành
+     VietLauncher, `OriginalFilename` là `VietPDF.exe`. Commit ghim trong `integrations/vietpdf/README.md`.
 
 ## Thay đổi hide-fcoin-admin (15/12/2026)
 
