@@ -320,7 +320,8 @@ pub async fn launcher_logo() -> Response {
     svg(include_str!("../../../assets/logos/f-launcher.svg"))
 }
 
-/// GET /images/vietbuilder.svg: logo VietBuilder (clients/f-builder/assets/app-icon).
+/// GET /images/vietbuilder.svg: logo VietBuilder (clients/f-builder/assets/app-icon). `.dockerignore`
+/// loại clients/f-builder khỏi ngữ cảnh build Docker nhưng giữ lại thư mục app-icon cho tệp này.
 pub async fn builder_logo() -> Response {
     svg(include_str!(
         "../../../clients/f-builder/assets/app-icon/f-builder.svg"

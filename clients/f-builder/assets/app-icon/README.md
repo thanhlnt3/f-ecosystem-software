@@ -12,7 +12,9 @@ geometry.
 
 ## Files
 
-- `f-builder.svg`: the master SVG (also the hicolor scalable icon).
+- `f-builder.svg`: the master SVG (also the hicolor scalable icon). `feco-server` also embeds it
+  (`services/feco-server/src/ui_prefs.rs`, `/images/vietbuilder.svg`), so `.dockerignore` keeps this
+  directory in the Docker build context: update both if you move or rename it.
 - `f-builder-1024.png`: 1024 px render of the tile.
 - `f-builder.icns`: macOS bundle icon (still the earlier F artwork: regenerate it on a Mac with `packaging/icons.sh`).
 - `f-builder.ico`: Windows icon (16, 20, 24, 32, 40, 48, 64, 128, 256).
