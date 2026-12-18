@@ -16,8 +16,16 @@ Với app đã có trong danh mục, `veco-catalog add-app` MUST chỉ đổi c�
 - **WHEN** quản trị viên chạy `add-app` với tệp chỉ có `id` và `description`
 - **THEN** mô tả của VietMail đổi, còn tên, mô tả ngắn, danh mục, giá, giấy phép và ảnh giữ nguyên
 
+### Requirement: Phần đầu trang chi tiết app giống trang sắp ra mắt
+Phần đầu trang chi tiết `/store/<id>` SHALL dùng cùng khung với trang giới thiệu phần mềm sắp ra mắt, với màu đã thiết kế của app nếu có. Nút chính SHALL dẫn tới khung cài đặt của trang.
+
+#### Scenario: Phần đầu trang chi tiết
+- **GIVEN** VietWord đã ra mắt, có màu và logo đã thiết kế
+- **WHEN** khách mở `/store/vietword`
+- **THEN** phần đầu trang có logo lớn theo màu của app, tên, câu giới thiệu, nhà phát triển và đánh giá, đoạn giới thiệu, nút "Cài bằng VietLauncher" dẫn tới khung cài đặt, và ghi chú bản phát hành được ký số và quét bảo mật
+
 ### Requirement: Nội dung trang chi tiết app giống trang sắp ra mắt
-Trang chi tiết `/store/<id>` SHALL hiện ảnh chụp màn hình bằng cùng khu ảnh với trang giới thiệu phần mềm sắp ra mắt (tối đa 3 ảnh mỗi trang, chọn ảnh để phóng to, chú thích ảnh). Mô tả viết theo quy ước dòng `## Tên nhóm` và `- Tính năng: mô tả` SHALL hiện thành đoạn giới thiệu và danh sách tính năng theo nhóm, không hiện ký hiệu quy ước; mô tả không có dòng tính năng nào hiện thành đoạn văn như trước.
+Trang chi tiết `/store/<id>` SHALL hiện ảnh chụp màn hình bằng cùng khu ảnh với trang giới thiệu phần mềm sắp ra mắt (tối đa 3 ảnh mỗi trang, chọn ảnh để phóng to, chú thích ảnh). Mô tả viết theo quy ước dòng `## Tên nhóm` và `- Tính năng: mô tả` SHALL hiện thành danh sách tính năng theo nhóm, không hiện ký hiệu quy ước; mô tả không có dòng tính năng nào hiện thành đoạn văn như trước.
 
 #### Scenario: VietWord sau khi ra mắt
 - **GIVEN** VietWord đã ra mắt, có 3 ảnh và mô tả theo quy ước tính năng

@@ -141,7 +141,7 @@ fn escape(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn valid_tint(t: &str) -> bool {
+pub fn valid_tint(t: &str) -> bool {
     t.len() == 7 && t.starts_with('#') && t[1..].chars().all(|c| c.is_ascii_hexdigit())
 }
 

@@ -14,7 +14,8 @@ trang chi tiết đồng bộ với trang sắp ra mắt.
   cùng mới là chữ cái đầu.
 - **Sửa thông tin từng phần**: `veco-catalog add-app` với app đã có chỉ đổi các trường có trong tệp và không
   rỗng; trường không có hoặc chuỗi rỗng giữ giá trị đang có. Khi ra mắt, `category` rỗng cũng giữ giá trị đang có.
-- **Trang chi tiết `/store/<id>`**: khu ảnh dùng chung với trang sắp ra mắt (3 ảnh mỗi trang, phóng to, chú
+- **Trang chi tiết `/store/<id>`**: phần đầu trang cùng khung với trang sắp ra mắt (logo lớn theo màu đã thiết
+  kế, câu giới thiệu, đoạn giới thiệu, nút "Cài bằng VietLauncher" dẫn tới khung cài đặt); khu ảnh dùng chung với trang sắp ra mắt (3 ảnh mỗi trang, phóng to, chú
   thích); mô tả viết theo quy ước `## Nhóm` / `- Tính năng: mô tả` hiện thành đoạn giới thiệu và danh sách tính
   năng; mô tả không theo quy ước hiện như trước. Giữ nguyên khung mua và cài, quyền dữ liệu, lịch sử phiên bản,
   đánh giá.

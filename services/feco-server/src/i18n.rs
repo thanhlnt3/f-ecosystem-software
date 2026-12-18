@@ -528,6 +528,7 @@ pub fn t(lang: Lang, key: &str) -> &'static str {
         "store.no_data" => ("App không yêu cầu dữ liệu cá nhân của bạn.", "This app does not ask for your personal data."),
         "store.isolation" => ("App này chạy với quyền như mọi ứng dụng khác trên máy bạn.", "This app runs with the same permissions as any other app on your computer."),
         "store.install" => ("Cài bằng VietLauncher", "Install with VietLauncher"),
+        "store.signed_hint" => ("Mọi bản phát hành đều được ký số và quét bảo mật.", "Every release is signed and security-scanned."),
         "store.install_hint" => ("mở VietLauncher, chọn Cửa hàng ở thanh bên, tìm app rồi bấm Cài.", "open VietLauncher, choose Store in the sidebar, find the app and click Install."),
         "store.open_launcher" => ("Mở trong VietLauncher", "Open in VietLauncher"),
         "store.no_launcher" => ("Chưa có VietLauncher?", "Don't have VietLauncher?"),

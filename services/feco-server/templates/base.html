@@ -1187,23 +1187,24 @@
 
   /* Store: chi tiết app */
   .pd-top { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:48px; align-items:start; }
-  .pd-id { display:grid; grid-template-columns:128px minmax(0, 1fr); gap:24px; align-items:center; }
-  .pd-art { display:grid; place-items:center; width:128px; height:128px; border-radius:var(--r-lg); background:var(--vs-indigo); }
-  .pd-art .app-logo { width:84px; height:84px; padding:10px; border-radius:22px; }
-  .pd-art .app-logo.mono { padding:0; font-size:1.6rem; }
-  /* Logo đã thiết kế (SVG có sẵn nền bo góc): lấp đầy ô, không dùng nền chàm (store-detail-like-upcoming). */
   .pd-art--svg { background:none; }
-  .pd-art .app-logo--svg { width:100%; height:100%; padding:0; border-radius:22%; box-shadow:0 10px 30px rgb(0 0 0 / 14%); }
-  .pd-intro { margin:0 0 16px; color:var(--vs-fg); line-height:1.6; }
   .pd-feats { margin-top:20px; }
   .pd-shots .up-card { padding:0; border:0; background:none; }
-  .pd-id h1 { margin:0; font-size:clamp(2.2rem, 4.4vw, 3.6rem); letter-spacing:-.035em; }
-  .pd-id h1 .badge { font-size:.8rem; }
+  /* Phần đầu trang Store cùng khung với trang sắp ra mắt (store-detail-like-upcoming). */
+  .pd-hero { margin-bottom:40px; }
+  .pd-hero__logo .app-logo { display:block; width:100%; height:100%; margin:0; padding:0; border-radius:22%; }
+  .pd-hero__logo img.app-logo { object-fit:cover; background:var(--vs-card); }
+  .pd-hero__logo .app-logo.mono { display:grid; place-items:center; color:#fff; font:800 3.2rem var(--font-heading); }
+  .pd-hero__badges { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; }
+  .pd-hero h1 { overflow-wrap:anywhere; }
+  .pd-hero .pd-dev { margin:6px 0 0; }
+  .pd-hero__cta { margin-top:20px; }
+  .pd-hero__cta form { margin:0; }
+  .pd-hero__cta .btn, .pd-hero__cta button { width:auto; margin:0; }
+  .pd-hero__cta .btn svg { transition:transform var(--dur) var(--ease); }
+  .pd-hero__cta .btn:hover svg { transform:translateY(2px); }
   .pd-dev { margin:6px 0 0; color:var(--vs-muted-fg); }
   .pd-dev .badge { margin-left:6px; }
-  .pd-tagline { margin:24px 0 0; max-width:56ch; font-size:1.2rem; color:var(--vs-fg); }
-  .pd-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
-  .pd-actions button { width:auto; margin:0; }
   .pd-sec { padding-top:40px; }
   .pd-sec > h2 { margin:0 0 16px; font-size:1.75rem; }
   .pd-sec .shots img { max-height:320px; }
@@ -1393,9 +1394,6 @@
     .ticks-row { grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .launch__facts li { font-size:1rem; }
     .trust__item { padding:24px; }
-    .pd-id { grid-template-columns:88px minmax(0, 1fr); gap:16px; }
-    .pd-art { width:88px; height:88px; }
-    .pd-art .app-logo { width:56px; height:56px; padding:6px; border-radius:14px; }
     .auth__art { padding:24px; border-radius:var(--r-lg); }
     .facts { grid-template-columns:minmax(0, 1fr); gap:2px; }
     .facts > span:nth-child(even), .facts > strong { margin-bottom:8px; }

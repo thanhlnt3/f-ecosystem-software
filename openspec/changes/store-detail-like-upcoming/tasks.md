@@ -16,6 +16,9 @@
 - [x] 3.2 Mô tả theo quy ước hiện thành tính năng; test scenario "VietWord sau khi ra mắt"
   - Xác minh (18/12/2026): `store_web::tests::detail_page_matches_the_upcoming_page`; `cargo test -p feco-server --lib` 282 test.
 
+- [x] 3.3 Phần đầu trang Store cùng khung với trang sắp ra mắt; màu đã thiết kế; test scenario "Phần đầu trang chi tiết"
+  - Xác minh (18/12/2026): `store_web::tests::detail_page_matches_the_upcoming_page`; chụp `/store/vietword` sáng, tối, 390 px (không tràn ngang); bản dịch fr, ja đủ khóa (`cargo test -p feco-server --lib` 283 test).
+
 ## 4. Tài liệu
 - [x] 4.1 `docs/ops/deployment.md` (vi, en), CHANGELOG; `openspec validate store-detail-like-upcoming --strict`
   - Xác minh (18/12/2026): `check-docs-i18n.py` đủ 9 cặp; OpenSpec hợp lệ.

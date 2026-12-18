@@ -363,12 +363,16 @@ fn card(lang: Lang, l: &Listing) -> Card {
             .take(2)
             .collect::<String>()
             .to_uppercase(),
-        tint: format!(
-            "hsl({} 55% 42%)",
-            l.id.bytes()
-                .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32))
-                % 360
-        ),
+        // Màu đã thiết kế (phần mềm từng sắp ra mắt), không thì màu suy từ mã app.
+        tint: match &l.tint {
+            Some(t) if crate::upcoming::valid_tint(t) => t.clone(),
+            _ => format!(
+                "hsl({} 55% 42%)",
+                l.id.bytes()
+                    .fold(0u32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32))
+                    % 360
+            ),
+        },
         id: l.id.clone(),
         name: l.name.clone(),
         developer: l.developer.clone(),
@@ -1228,6 +1232,7 @@ mod tests {
             has_icon: false,
             web_url: None,
             cover: None,
+            tint: None,
             platforms: vec!["windows-x64".into()],
             latest_version: "1.0.0".into(),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
@@ -1457,15 +1462,21 @@ mod tests {
                 .collect(),
         };
         let html = page.render().unwrap();
-        assert!(html.contains(r#"class="pd-art pd-art--svg""#), "{html}");
-        assert!(html.contains(r#"<svg id="vw-logo"></svg>"#));
+        assert!(
+            html.contains(r#"<section class="up-hero pd-hero""#),
+            "{html}"
+        );
+        assert!(html.contains(r#"<span class="app-logo app-logo--svg" id="app-logo" aria-hidden="true"><svg id="vw-logo"></svg>"#));
+        assert!(html.contains(r##"<a class="btn cta" href="#buy">"##));
+        assert!(html.contains(r#"<aside class="buy" id="buy">"#));
         assert!(html.contains(r#"id="up-shots-rail""#), "khu ảnh dùng chung");
         assert!(
             html.contains(r#"<dialog class="up-lightbox""#),
             "phóng to được"
         );
         assert!(html.contains(r#"data-alt="Ảnh 1""#));
-        assert!(html.contains(r#"<p class="pd-intro">Viết văn bản tiếng Việt.</p>"#));
+        // Đoạn giới thiệu nằm ở phần đầu, như trang sắp ra mắt.
+        assert!(html.contains(r#"<p class="up-hero__desc">Viết văn bản tiếng Việt.</p>"#));
         assert!(html.contains("<h3>Soạn thảo</h3>"));
         assert!(html.contains("<b>Kiểu chữ</b><span>Tiêu đề nhiều cấp</span>"));
         assert!(
@@ -1479,7 +1490,7 @@ mod tests {
         let html = plain.render().unwrap();
         assert!(html.contains(r#"<p style="white-space:pre-line">Ghi chép bài học.</p>"#));
         assert!(!html.contains(r#"id="up-shots-rail""#));
-        assert!(html.contains(r#"<div class="pd-art">"#), "{html}");
+        assert!(html.contains(r#"<span class="app-logo mono""#), "{html}");
     }
 
     fn detail_page(price_coin: u64, owned: bool) -> AppPage {
@@ -1497,6 +1508,7 @@ mod tests {
             has_icon: false,
             web_url: None,
             cover: None,
+            tint: None,
             platforms: vec!["windows-x64".into()],
             latest_version: "1.2.0".into(),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,

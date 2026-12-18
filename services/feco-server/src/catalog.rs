@@ -101,6 +101,9 @@ pub struct Listing {
     /// Ảnh chụp màn hình đầu tiên, làm nền phần đầu thẻ app trên web. Không đưa vào API.
     #[serde(skip)]
     pub cover: Option<String>,
+    /// Màu đã thiết kế (`#RRGGBB`) của phần mềm từng sắp ra mắt; trang Store dùng cho phần đầu.
+    #[serde(skip)]
+    pub tint: Option<String>,
     pub platforms: Vec<String>,
     pub latest_version: String,
     #[serde(with = "time::serde::rfc3339")]
@@ -235,6 +238,7 @@ type AppRow = (
     bool,
     Option<String>,
     Option<String>,
+    Option<String>,
 );
 
 type ReviewRow = (
@@ -260,7 +264,7 @@ type ReportRow = (
 
 const APP_COLUMNS: &str = "a.id, a.client_id, a.name, a.developer, a.developer_verified, \
      a.first_party, a.summary, a.category, a.price_vnd, a.updated_at, a.price_coin, a.icon IS NOT NULL, a.web_url, \
-     a.screenshots[1]";
+     a.screenshots[1], a.tint";
 
 /// Điều kiện "đang hiện trong danh mục". App riêng tư (bản build bàn giao của đơn xây app, spec
 /// custom-build-orders) không hiện công khai: chỉ khách hàng của đơn thấy qua [`private_for`].
@@ -316,6 +320,7 @@ async fn decorate(db: &Db, rows: Vec<AppRow>) -> sqlx::Result<Vec<Listing>> {
                 has_icon: r.11,
                 web_url: r.12,
                 cover: r.13,
+                tint: r.14,
                 platforms,
                 rating_avg,
                 rating_count,

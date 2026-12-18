@@ -327,6 +327,7 @@ pub const JA: &[(&str, &str)] = &[
     ("store.verified_only", "認証済みの開発者のみ"),
     ("store.empty", "該当するアプリはありません。"),
     ("store.verified", "認証済み"),
+    ("store.signed_hint", "すべてのリリースは署名済みで、セキュリティ検査を受けています。"),
     ("store.first_party", "V-Eco 提供"),
     ("store.no_ratings", "評価はまだありません"),
     ("store.back", "Store に戻る"),

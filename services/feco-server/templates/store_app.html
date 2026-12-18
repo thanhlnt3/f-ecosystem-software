@@ -3,19 +3,25 @@
 {% block page %}
 <main class="wide">
 <ol class="crumbs"><li><a href="/store">← {{ i18n.t("store.back") }}</a></li><li aria-current="page">{{ card.name }}</li></ol>
+{% for m in messages %}<div class="msg {{ m.kind }}">{{ m.text }}</div>{% endfor %}
+{#- Phần đầu trang cùng khung với trang phần mềm sắp ra mắt (thay đổi store-detail-like-upcoming). -#}
+<section class="up-hero pd-hero" style="--tint:{{ card.tint }}" aria-labelledby="pd-title">
+  <div class="up-hero__logo pd-hero__logo">{% if !card.logo_svg.is_empty() %}<span class="app-logo app-logo--svg" id="app-logo" aria-hidden="true">{{ card.logo_svg|safe }}</span>{% else if card.has_icon %}<img class="app-logo" id="app-logo" src="/store/{{ card.id }}/icon.png" alt="" width="168" height="168">{% else %}<span class="app-logo mono" style="background:{{ card.tint }}" aria-hidden="true">{{ card.monogram }}</span>{% endif %}</div>
+  <div>
+    {% if card.first_party || card.verified %}<p class="pd-hero__badges">{% if card.first_party %}<span class="up-badge" id="first-party">{{ i18n.t("store.first_party") }}</span>{% endif %}{% if card.verified %}<span class="badge ok" id="verified">{{ i18n.t("store.verified") }}</span>{% endif %}</p>{% endif %}
+    <h1 id="pd-title">{{ card.name }}</h1>
+    <p class="up-hero__tagline">{{ card.summary }}</p>
+    <p class="pd-dev">{{ card.developer }} · {{ card.rating }}</p>
+    {% for para in intro %}<p class="up-hero__desc">{{ para }}</p>{% endfor %}
+    <div class="up-cta pd-hero__cta">
+      <a class="btn cta" href="#buy">{{ i18n.t("store.install") }}<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      {% if can_message %}<form method="post" action="/messages/start" id="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="app_id" value="{{ card.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form>{% endif %}
+    </div>
+    <p class="up-cta__hint"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.6 8 9 4.6-.4 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></g></svg>{{ i18n.t("store.signed_hint") }}</p>
+  </div>
+</section>
 <div class="pd-top">
 <div>
-  <div class="pd-id">
-    <div class="pd-art{% if !card.logo_svg.is_empty() %} pd-art--svg{% endif %}">{% if !card.logo_svg.is_empty() %}<span class="app-logo app-logo--svg" id="app-logo" aria-hidden="true">{{ card.logo_svg|safe }}</span>{% else if card.has_icon %}<img class="app-logo" id="app-logo" src="/store/{{ card.id }}/icon.png" alt="" width="84" height="84">{% else %}<span class="app-logo mono" style="background:{{ card.tint }}" aria-hidden="true">{{ card.monogram }}</span>{% endif %}</div>
-    <div>
-      <h1>{{ card.name }}{% if card.first_party %}<span class="badge brand" id="first-party">{{ i18n.t("store.first_party") }}</span>{% endif %}</h1>
-      <p class="pd-dev">{{ card.developer }}{% if card.verified %}<span class="badge ok" id="verified">{{ i18n.t("store.verified") }}</span>{% endif %} · {{ card.rating }}</p>
-    </div>
-  </div>
-  {% for m in messages %}<div class="msg {{ m.kind }}">{{ m.text }}</div>{% endfor %}
-  <p class="pd-tagline">{{ card.summary }}</p>
-  {% if can_message %}<div class="pd-actions"><form method="post" action="/messages/start" id="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="app_id" value="{{ card.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form></div>{% endif %}
-
   {#- Khu ảnh dùng chung với trang phần mềm sắp ra mắt (thay đổi store-detail-like-upcoming). -#}
   {% if !gallery.shots.is_empty() %}<div class="pd-sec pd-shots">{% include "shots_gallery.html" %}</div>{% endif %}
 
@@ -23,7 +29,6 @@
     <h2>{{ i18n.t("store.description") }}</h2>
     {#- Mô tả theo quy ước `## Nhóm` / `- Tính năng: mô tả` hiện như trang sắp ra mắt. -#}
     {% if groups.is_empty() %}<p style="white-space:pre-line">{{ description }}</p>{% else %}
-    {% for para in intro %}<p class="pd-intro">{{ para }}</p>{% endfor %}
     <div class="pd-feats" style="--tint:{{ card.tint }}">
     {% for g in groups %}<div class="up-group">
       {% if !g.name.is_empty() %}<h3>{{ g.name }}</h3>{% endif %}
@@ -125,7 +130,7 @@
   </section>
 </div>
 
-<aside class="buy">
+<aside class="buy" id="buy">
   <div class="panel">
     <div class="buy__price">{{ card.price }}{% if !price_note.is_empty() %}<!--fcoin--><span class="muted">{{ price_note }}</span><!--/fcoin-->{% endif %}</div>
     {% if card.paid %}
