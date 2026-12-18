@@ -12,5 +12,7 @@ dist
 deploy
 # Không thuộc workspace Cargo gốc.
 clients/f-builder
+# Trừ biểu tượng VietBuilder: feco-server nhúng f-builder.svg (ui_prefs.rs, /images/vietbuilder.svg).
+!clients/f-builder/assets/app-icon
 clients/feco-mobile
 integrations
