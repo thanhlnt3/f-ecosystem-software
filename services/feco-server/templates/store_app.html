@@ -13,10 +13,8 @@
     <p class="up-hero__tagline">{{ card.summary }}</p>
     <p class="pd-dev">{{ card.developer }} · {{ card.rating }}</p>
     {% for para in intro %}<p class="up-hero__desc">{{ para }}</p>{% endfor %}
-    <div class="up-cta pd-hero__cta">
-      <a class="btn cta" href="#buy">{{ i18n.t("store.install") }}<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M6 13l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-      {% if can_message %}<form method="post" action="/messages/start" id="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="app_id" value="{{ card.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form>{% endif %}
-    </div>
+    {#- Nút cài nằm ở khung bên phải (một nút duy nhất); ở đây chỉ còn nhắn nhà phát triển. -#}
+    {% if can_message %}<div class="up-cta pd-hero__cta"><form method="post" action="/messages/start" id="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="app_id" value="{{ card.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form></div>{% endif %}
     <p class="up-cta__hint"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.6 8 9 4.6-.4 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></g></svg>{{ i18n.t("store.signed_hint") }}</p>
   </div>
 </section>
@@ -186,15 +184,16 @@
     <p id="open-web"><a class="button" href="{{ card.web_url }}" rel="noopener" target="_blank">{{ i18n.t("store.open_web") }}</a></p>
     <p class="muted" id="web-hint">{{ i18n.t("store.web_hint") }}</p>
     {% endif %}
-    <div class="facts">
-      <span class="muted">{{ i18n.t("store.version") }}</span><span id="version">{{ latest }}</span>
-      <span class="muted">{{ i18n.t("store.updated") }}</span><span>{{ updated }}</span>
-      <span class="muted">{{ i18n.t("store.platforms") }}</span><span>{{ card.platforms }}</span>
-      <span class="muted">{{ i18n.t("store.size") }}</span><span>{{ size }}</span>
-      <span class="muted">{{ i18n.t("store.price") }}</span><span id="price">{{ card.price }}{% if !price_note.is_empty() %}<!--fcoin--> <span class="muted">({{ price_note }})</span><!--/fcoin-->{% endif %}</span>
-      <span class="muted">{{ i18n.t("store.license") }}</span><span id="license">{{ license }}</span>
-      <span class="muted">{{ i18n.t("store.privacy") }}</span><span>{% if policy_uri.is_empty() %}—{% else %}<a id="privacy" href="{{ policy_uri }}" rel="noopener">{{ policy_uri }}</a>{% endif %}</span>
-    </div>
+    {#- Mỗi dòng: nhãn bên trái, giá trị bên phải; giá trị dài xuống dòng dưới nhãn. -#}
+    <dl class="facts facts--buy">
+      <div class="fact"><dt>{{ i18n.t("store.version") }}</dt><dd id="version">{{ latest }}</dd></div>
+      <div class="fact"><dt>{{ i18n.t("store.updated") }}</dt><dd>{{ updated }}</dd></div>
+      <div class="fact fact--wrap"><dt>{{ i18n.t("store.platforms") }}</dt><dd>{{ card.platforms }}</dd></div>
+      <div class="fact"><dt>{{ i18n.t("store.size") }}</dt><dd>{{ size }}</dd></div>
+      <div class="fact fact--wrap"><dt>{{ i18n.t("store.price") }}</dt><dd id="price">{{ card.price }}{% if !price_note.is_empty() %}<!--fcoin--> <span class="muted">({{ price_note }})</span><!--/fcoin-->{% endif %}</dd></div>
+      <div class="fact fact--wide"><dt>{{ i18n.t("store.license") }}</dt><dd id="license">{{ license }}</dd></div>
+      <div class="fact fact--wrap"><dt>{{ i18n.t("store.privacy") }}</dt><dd>{% if policy_uri.is_empty() %}—{% else %}<a id="privacy" href="{{ policy_uri }}" rel="noopener">{{ policy_uri }}</a>{% endif %}</dd></div>
+    </dl>
   </div>
 </aside>
 </div>

@@ -520,7 +520,7 @@ pub fn t(lang: Lang, key: &str) -> &'static str {
         "store.updated" => ("Cập nhật", "Updated"),
         "store.platforms" => ("Hệ điều hành", "Platforms"),
         "store.size" => ("Dung lượng", "Size"),
-        "store.license" => ("License", "License"),
+        "store.license" => ("Giấy phép", "License"),
         "store.privacy" => ("Chính sách quyền riêng tư", "Privacy policy"),
         "store.data_title" => ("Dữ liệu app yêu cầu", "Data this app asks for"),
         "store.required" => ("bắt buộc", "required"),

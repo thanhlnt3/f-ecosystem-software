@@ -1213,6 +1213,16 @@
   .buy__price { font:700 2.2rem/1 var(--font-heading); letter-spacing:-.03em; color:var(--vs-heading); }
   .buy__price .muted { display:block; margin-top:6px; font:500 .85rem var(--font-body); letter-spacing:0; }
   .buy .facts { grid-template-columns:auto minmax(0, 1fr); padding-top:14px; border-top:1px solid var(--vs-muted); }
+  /* Bảng thông tin ở khung cài đặt: nhãn trái, giá trị phải, kẻ ngăn từng dòng; giá trị dài
+     (giấy phép, chính sách) xuống dòng dưới nhãn, căn trái. */
+  .buy .facts--buy { display:block; margin:4px 0 0; padding-top:4px; }
+  .fact { display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid var(--vs-muted); }
+  .fact:last-child { border-bottom:0; padding-bottom:0; }
+  .fact dt { flex:none; color:var(--vs-muted-fg); font-weight:500; }
+  .fact dd { min-width:0; margin:0; color:var(--vs-heading); font-weight:600; text-align:right; white-space:nowrap; }
+  .fact--wrap dd { white-space:normal; overflow-wrap:anywhere; }
+  .fact--wide { display:grid; gap:4px; }
+  .fact--wide dd { text-align:left; white-space:normal; font-weight:500; line-height:1.45; overflow-wrap:anywhere; }
   .buy .facts > span:nth-child(even) { text-align:right; }
   .buy p { margin:0; }
   .buy button, .buy a.button { width:100%; margin:0; }

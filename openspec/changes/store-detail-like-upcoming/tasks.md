@@ -19,6 +19,9 @@
 - [x] 3.3 Phần đầu trang Store cùng khung với trang sắp ra mắt; màu đã thiết kế; test scenario "Phần đầu trang chi tiết"
   - Xác minh (18/12/2026): `store_web::tests::detail_page_matches_the_upcoming_page`; chụp `/store/vietword` sáng, tối, 390 px (không tràn ngang); bản dịch fr, ja đủ khóa (`cargo test -p feco-server --lib` 283 test).
 
+- [x] 3.4 Một nút cài duy nhất; bảng thông tin ở khung cài đặt dễ đọc (nhãn trái, giá trị phải, giá trị dài xuống dòng); nhãn "Giấy phép"
+  - Xác minh (18/12/2026): test trang chi tiết (một `open-launcher-btn`, dòng chính sách "—"); chụp khung cài đặt sáng, tối.
+
 ## 4. Tài liệu
 - [x] 4.1 `docs/ops/deployment.md` (vi, en), CHANGELOG; `openspec validate store-detail-like-upcoming --strict`
   - Xác minh (18/12/2026): `check-docs-i18n.py` đủ 9 cặp; OpenSpec hợp lệ.

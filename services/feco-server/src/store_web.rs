@@ -1467,7 +1467,14 @@ mod tests {
             "{html}"
         );
         assert!(html.contains(r#"<span class="app-logo app-logo--svg" id="app-logo" aria-hidden="true"><svg id="vw-logo"></svg>"#));
-        assert!(html.contains(r##"<a class="btn cta" href="#buy">"##));
+        // Một nút cài duy nhất (khung bên phải), không lặp ở phần đầu.
+        assert_eq!(html.matches(r#"id="open-launcher-btn""#).count(), 1);
+        assert!(!html.contains(r##"href="#buy""##));
+        assert!(html.contains(r#"<dd id="license">"#));
+        assert!(
+            html.contains("<dt>Chính sách quyền riêng tư</dt><dd>—</dd>"),
+            "{html}"
+        );
         assert!(html.contains(r#"<aside class="buy" id="buy">"#));
         assert!(html.contains(r#"id="up-shots-rail""#), "khu ảnh dùng chung");
         assert!(
