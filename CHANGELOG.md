@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**VietBuilder: wasmtime 51.0.2** (CI `f-builder` báo RUSTSEC-2026-0691, 0692, 0693 ngày 18/12/2026): nâng wasmtime và cranelift lên bản vá (51.0.1 → 51.0.2, 0.138.1 → 0.138.2) trong `clients/f-builder/Cargo.lock`. wasmtime chỉ được dựng khi bật tính năng `wasm-plugins` (không pipeline nào bật), nên các gói đã phát hành không chứa mã bị ảnh hưởng.
+
 **VietMail 0.2.0** (tag `v0.2.0`, `128d129`, chủ dự án yêu cầu ngày 18/12/2026): trợ lý AI kết nối qua Claude Code trên máy hoặc khóa API, Ctrl+J để viết thư cùng AI, Cài đặt có menu bên trái, kiểm tra chính tả tiếng Việt, tìm kiếm trên máy chủ khi gõ và nhiều bản sửa từ 0.1.0. Ghim ZIP phát hành mới (SHA-256 `a1537d7f…`). Quét lại bằng `veco-codescan`: critical 0, high 0, medium 9 như bản 0.1.0; ngoại lệ chuỗi mẫu trong test AI cập nhật theo dòng mới (SCAN.md).
 
 **VietNotion 1.6.0** (tag `VietNotion-v1.6`, `4c35e70`, nhóm VietNotion yêu cầu ngày 18/12/2026): trợ lý AI dùng được Claude, OpenAI hoặc Gemini bằng khoá API riêng của người dùng (khoá giữ trong phiên, máy chủ VietNotion che định danh trước khi gửi, không lưu khoá), chọn màu nhấn, sửa Hỏi VietNotion báo nhầm tìm thấy và khối mã ở giao diện sáng; gộp bản 1.5 (viết thử không cần tài khoản, sửa chung thời gian thực, xuất bản có mật khẩu). Quét lại bằng `veco-codescan`: critical 0, high 0; lý do cho phép lỗ hổng thư viện máy chủ cập nhật theo thư viện thật (libsqlite3-sys, rsa, smallstr, ttf-parser), bỏ mục cho phép `web/**` không còn khớp (SCAN.md).
