@@ -2,13 +2,13 @@
 
 Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
 
-- **Ngày quét**: 18/12/2026 (VietPDF 0.2.2; lần đầu 14/12/2026 ở commit `8ede511`)
+- **Ngày quét**: 18/12/2026 (VietPDF 0.2.3, Refine UI AI; trước đó 0.2.2 ở `b1031bc`; lần đầu 14/12/2026 ở commit `8ede511`)
 - **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, nhánh `mvp-wave1`
-- **Commit**: `b1031bc14b4fdad7743e13c2c499b8f8fdeeca97`
+- **Commit**: `d1d1bcc8d936e536d34fec4ac72baed97ae93c9f`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF b1031bc14b4fdad7743e13c2c499b8f8fdeeca97 integrations/vietpdf/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF d1d1bcc8d936e536d34fec4ac72baed97ae93c9f integrations/vietpdf/scan-allow.toml
   ```
 
 - **Phạm vi**: 1.747 tệp, 844 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
