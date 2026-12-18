@@ -212,8 +212,10 @@ mod tests {
     fn targets_download_under_their_own_name() {
         let sha = "4943b3d4d13e1a172ed3d52d87fc673a98def49691d879ff3bcf072805c065a6";
         assert_eq!(
-            download_name(&format!("targets/{sha}.f-launcher-0.0.5-windows-x64.zip")),
-            Some("f-launcher-0.0.5-windows-x64.zip")
+            download_name(&format!(
+                "targets/{sha}.VietLauncher-1.26.0-windows-x64.zip"
+            )),
+            Some("VietLauncher-1.26.0-windows-x64.zip")
         );
         for none in [
             "metadata/timestamp.json".to_owned(),

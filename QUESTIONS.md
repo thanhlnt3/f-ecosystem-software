@@ -1089,3 +1089,12 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      chú "Bản macOS hiện chỉ chạy trên máy Mac dùng chip Apple (M1 trở lên)" khi kho chỉ có bản
      `macos-arm64` (spec app-catalog "Trang tải VietLauncher"). Cần chọn: dựng thêm `macos-x64` (trang
      tải tự hiện "macOS (Intel)", không phải sửa code), dựng bản universal, hay không hỗ trợ Mac Intel.
+
+228. **Tên tệp phát hành VietLauncher (19/12/2026).** Chủ dự án yêu cầu tệp VietLauncher người dùng tải về
+     mang tên VietLauncher (thay đổi `vietlauncher-file-name`): nay là `VietLauncher-<phiên bản>-<nền tảng>.zip`.
+     Đã chọn giữ nguyên, cần chủ dự án xác nhận: (a) mã app `feco-launcher` trong kho TUF (đổi thì
+     VietLauncher đã cài không tìm thấy bản cập nhật); (b) thư mục Blob `downloads/f-launcher/` và tên artifact
+     `f-launcher-<nền tảng>` của pipeline (đường dẫn nội bộ, `latest.json` có thể đang được dùng); (c) gói tổng
+     `feco-<phiên bản>-<target>.zip` của GitHub Release (gồm máy chủ, VietLauncher, VietBuilder; không phải
+     tệp tải từ trang `/download`). Kho dev vẫn còn `feco-launcher-1.17.0-windows-x64.zip`; bản cũ hơn không
+     ảnh hưởng vì trang tải chọn bản mới nhất.

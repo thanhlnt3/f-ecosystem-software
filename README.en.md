@@ -434,7 +434,7 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
 
    ```bash
    cargo build --release -p feco-launcher
-   scripts/dev-launcher.sh publish-self   # package feco-launcher-<version>-<platform>.zip, app id feco-launcher
+   scripts/dev-launcher.sh publish-self   # package VietLauncher-<version>-<platform>.zip, app id feco-launcher
    ```
 
    Click **Sync** to make the launcher sync right away (normally it syncs every hour). **Roll back** (Quay lại) restores the previous version

@@ -74,26 +74,36 @@ curl -fsS --retry 3 -o "$work/SHA256SUMS.txt" "$src/SHA256SUMS.txt$q" ||
 [ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server mkdir -p "$in_container"
 published=0
 for platform in "${platforms[@]}"; do
-  name="f-launcher-$version-$platform.zip"
-  if ! grep -q "  $name\$" "$work/SHA256SUMS.txt"; then
+  # Tên tệp người dùng tải về luôn là VietLauncher-<phiên bản>-<nền tảng>.zip (thay đổi
+  # vietlauncher-file-name). Bản dựng trước thay đổi đó nằm trên Blob với tên f-launcher-…: vẫn nhận,
+  # nhưng ký vào kho bằng tên mới.
+  name="VietLauncher-$version-$platform.zip"
+  src_name=""
+  for cand in "$name" "f-launcher-$version-$platform.zip"; do
+    if grep -q "  $cand\$" "$work/SHA256SUMS.txt"; then src_name="$cand"; break; fi
+  done
+  if [ -z "$src_name" ]; then
     echo "-- $platform: không có $name trong bản $version, bỏ qua"
     continue
   fi
-  echo "-- $platform: tải $name"
-  curl -fsS --retry 3 -o "$work/$name" "$src/$name$q"
-  (cd "$work" && grep "  $name\$" SHA256SUMS.txt | sha256sum -c --quiet -) ||
-    { echo "SHA-256 của $name không khớp SHA256SUMS.txt: dừng" >&2; exit 1; }
+  echo "-- $platform: tải $src_name"
+  curl -fsS --retry 3 -o "$work/$src_name" "$src/$src_name$q"
+  (cd "$work" && grep "  $src_name\$" SHA256SUMS.txt | sha256sum -c --quiet -) ||
+    { echo "SHA-256 của $src_name không khớp SHA256SUMS.txt: dừng" >&2; exit 1; }
+  [ "$src_name" = "$name" ] || mv "$work/$src_name" "$work/$name"
 
   case "$platform" in windows-*) ext=".exe" ;; *) ext="" ;; esac
-  # Tệp chạy phải có trong gói đúng đường dẫn, nếu không bản cập nhật không chạy được. Bản dựng trước
-  # khi đổi tên thành VietLauncher có tệp `feco-launcher`.
+  # Tệp chạy phải có trong gói đúng đường dẫn, nếu không bản cập nhật không chạy được. Thư mục trong
+  # gói theo tên tệp trên Blob; bản dựng trước khi đổi tên chương trình thành vietlauncher có tệp
+  # `feco-launcher`.
+  folder="${src_name%.zip}"
   entry="$(python3 -c 'import sys, zipfile
 names = set(zipfile.ZipFile(sys.argv[1]).namelist())
 print(next((e for e in sys.argv[2:] if e in names), ""))' "$work/$name" \
-    "f-launcher-$version-$platform/vietlauncher$ext" "f-launcher-$version-$platform/feco-launcher$ext")"
+    "$folder/vietlauncher$ext" "$folder/feco-launcher$ext")"
   [ -n "$entry" ] || { echo "$name không chứa vietlauncher$ext: dừng" >&2; exit 1; }
 
-  sha="$(grep "  $name\$" "$work/SHA256SUMS.txt" | cut -d' ' -f1)"
+  sha="$(grep "  $src_name\$" "$work/SHA256SUMS.txt" | cut -d' ' -f1)"
   cmd=(veco-catalog tuf-enqueue publish --file "$in_container/$name" --name "$name" --sha256 "$sha"
        --app feco-launcher --version "$version" --platform "$platform"
        --title VietLauncher --entry "$entry")

@@ -390,6 +390,32 @@ mod tests {
         pick(all, key, None).cloned().expect(key)
     }
 
+    /// Scenario "Tải bản mới nhất mang tên VietLauncher" (thay đổi vietlauncher-file-name): kho còn
+    /// gói cũ tên `feco-launcher-…`, `/download/auto` vẫn trỏ tới bản mới nhất, tên `VietLauncher-…`.
+    #[test]
+    fn auto_download_is_newest_vietlauncher_file() {
+        let all = builds(&[
+            target(
+                "feco-launcher-1.17.0-windows-x64.zip",
+                LAUNCHER_APP,
+                "1.17.0",
+                "windows-x64",
+            ),
+            target(
+                "VietLauncher-1.26.0-windows-x64.zip",
+                LAUNCHER_APP,
+                "1.26.0",
+                "windows-x64",
+            ),
+        ]);
+        let b = pick(&all, "auto", Some("windows")).expect("windows");
+        assert!(
+            b.url.ends_with(".VietLauncher-1.26.0-windows-x64.zip"),
+            "{}",
+            b.url
+        );
+    }
+
     #[test]
     fn detects_desktop_os() {
         let ua = |s: &str| headers(&[("user-agent", s)]);

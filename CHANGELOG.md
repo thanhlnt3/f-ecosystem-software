@@ -2,6 +2,10 @@
 
 ## Chưa phát hành
 
+**Tệp tải VietLauncher mang tên VietLauncher** (thay đổi OpenSpec `vietlauncher-file-name`, chủ dự án yêu cầu ngày 19/12/2026): gói VietLauncher người dùng tải về nay tên `VietLauncher-<phiên bản>-<nền tảng>.zip` ở pipeline desktop, khi ký vào kho TUF trên máy chủ (`deploy/publish-launcher.sh`, kể cả bản dựng trước có tên `f-launcher-…`) và ở kho dev (`scripts/dev-launcher.sh publish-self`). Mã app `feco-launcher` giữ nguyên để VietLauncher đã cài vẫn tự cập nhật. Trang tải `/download/auto` trên máy dev tải `feco-launcher-1.17.0` vì kho TUF dev chỉ có bản đó (ký ngày 23/11/2026); máy chủ chọn đúng bản mới nhất trong kho, nên chỉ cần ký bản mới (QUESTIONS.md 228).
+
+**Gộp `releases` vào `main`**: `main` lên 1.26.0 với PR #10, #11, #12, #15.
+
 **Test E2E sau PR #15**: `web_apps_and_server_side_login` kiểm nền tảng theo bố cục mới của trang chi tiết Store (`<dd>Web</dd>` thay cho `<span>Web</span>`); job CI `infra` trên `releases` lỗi vì test chưa theo.
 
 **VietBuilder: wasmtime 51.0.2** (CI `f-builder` báo RUSTSEC-2026-0691, 0692, 0693 ngày 18/12/2026): nâng wasmtime và cranelift lên bản vá (51.0.1 → 51.0.2, 0.138.1 → 0.138.2) trong `clients/f-builder/Cargo.lock`. wasmtime chỉ được dựng khi bật tính năng `wasm-plugins` (không pipeline nào bật), nên các gói đã phát hành không chứa mã bị ảnh hưởng.

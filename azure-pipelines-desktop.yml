@@ -1,6 +1,7 @@
 # Azure Pipelines: dựng ứng dụng desktop cho Windows x64, macOS (Apple Silicon) và Linux x64.
 #   - VietLauncher (clients/feco-launcher): chương trình kèm giấy phép, THIRD_PARTY_NOTICES và SBOM
-#     (veco-sbom). .zip trên mọi nền tảng (cũng là gói tự cập nhật qua TUF). Chưa có bộ cài (task 6.6).
+#     (veco-sbom). .zip trên mọi nền tảng (cũng là gói tự cập nhật qua TUF), tên
+#     VietLauncher-<phiên bản>-<nền tảng>.zip (thay đổi vietlauncher-file-name). Chưa có bộ cài (task 6.6).
 #   - VietBuilder (clients/f-builder, Cargo workspace riêng):
 #       Windows  MSI + portable zip   (packaging/windows/package.ps1, WiX v5)
 #       macOS    DMG + zip của CLI   (packaging/macos/package.sh; ký ad-hoc khi chưa có chứng thư)

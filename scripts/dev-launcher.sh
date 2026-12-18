@@ -130,7 +130,8 @@ publish_self() {
   bin="$(exe "$TARGET_DIR/release/vietlauncher")"
   [[ -f "$bin" ]] || { echo "chưa có $bin: chạy cargo build --release -p feco-launcher" >&2; exit 1; }
   plat="$(platform)"
-  zipname="feco-launcher-$version-$plat.zip"
+  # Tên tệp người dùng tải về (thay đổi vietlauncher-file-name); mã app vẫn là feco-launcher.
+  zipname="VietLauncher-$version-$plat.zip"
   zipfile="$DEV/uploads/$zipname"
   pkg="$(mktemp -d)"
   cp "$bin" "$pkg/"

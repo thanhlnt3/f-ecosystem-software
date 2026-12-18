@@ -434,7 +434,7 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
 
    ```bash
    cargo build --release -p feco-launcher
-   scripts/dev-launcher.sh publish-self   # gói feco-launcher-<phiên bản>-<nền tảng>.zip, mã app feco-launcher
+   scripts/dev-launcher.sh publish-self   # gói VietLauncher-<phiên bản>-<nền tảng>.zip, mã app feco-launcher
    ```
 
    Bấm **Đồng bộ** để launcher đồng bộ ngay (bình thường mỗi giờ). **Quay lại** khôi phục bản trước

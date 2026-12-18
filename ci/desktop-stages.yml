@@ -73,7 +73,7 @@ stages:
             - pwsh: |
                 $ErrorActionPreference = 'Stop'
                 $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-                $name = "f-launcher-$version-windows-x64"
+                $name = "VietLauncher-$version-windows-x64"
                 $out = Join-Path 'dist' $name
                 New-Item -ItemType Directory -Force -Path "$out/notices", "$out/sbom" | Out-Null
                 Copy-Item "target/$env:TARGET/release/vietlauncher.exe" $out
@@ -148,7 +148,7 @@ stages:
             - bash: |
                 set -euo pipefail
                 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-                name="f-launcher-$version-$PLATFORM"
+                name="VietLauncher-$version-$PLATFORM"
                 out="dist/$name"
                 mkdir -p "$out/notices" "$out/sbom"
                 cp "target/$TARGET/release/vietlauncher" "$out/"
@@ -217,7 +217,7 @@ stages:
             - bash: |
                 set -euo pipefail
                 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-                name="f-launcher-$version-$PLATFORM"
+                name="VietLauncher-$version-$PLATFORM"
                 out="dist/$name"
                 mkdir -p "$out/notices" "$out/sbom"
                 cp "target/$TARGET/release/vietlauncher" "$out/"

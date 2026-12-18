@@ -132,8 +132,10 @@ trên máy ảo.
 
 ## Phát hành VietLauncher để bản đã cài tự cập nhật
 
-Pipeline `azure-pipelines-desktop.yml` tải gói VietLauncher (`.zip` cho mọi nền tảng) lên Blob Storage,
-`downloads/f-launcher/<phiên bản>/`. Để VietLauncher đã cài nhận bản đó, ký nó vào kho TUF trên máy ảo:
+Pipeline `azure-pipelines-desktop.yml` tải gói VietLauncher (`VietLauncher-<phiên bản>-<nền tảng>.zip`) lên
+Blob Storage, `downloads/f-launcher/<phiên bản>/`. Để VietLauncher đã cài nhận bản đó, ký nó vào kho TUF trên
+máy ảo (gói luôn ký bằng tên `VietLauncher-…`, kể cả bản dựng trước có tên `f-launcher-…`; đó là tên tệp
+người dùng tải từ trang `/download`):
 
 ```bash
 cd /workspace/vietsoft/deploy
