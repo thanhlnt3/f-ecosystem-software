@@ -1,5 +1,11 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+**Test E2E sau PR #15**: `web_apps_and_server_side_login` kiểm nền tảng theo bố cục mới của trang chi tiết Store (`<dd>Web</dd>` thay cho `<span>Web</span>`); job CI `infra` trên `releases` lỗi vì test chưa theo.
+
+**VietBuilder: wasmtime 51.0.2** (CI `f-builder` báo RUSTSEC-2026-0691, 0692, 0693 ngày 18/12/2026): nâng wasmtime và cranelift lên bản vá (51.0.1 → 51.0.2, 0.138.1 → 0.138.2) trong `clients/f-builder/Cargo.lock`. wasmtime chỉ được dựng khi bật tính năng `wasm-plugins` (không pipeline nào bật), nên các gói đã phát hành không chứa mã bị ảnh hưởng.
+
 ## 1.26.0 (18/12/2026)
 
 Thay đổi OpenSpec `store-detail-like-upcoming` (chủ dự án yêu cầu ngày 18/12/2026): trang chi tiết `/store/<id>` có phần đầu cùng khung với trang sắp ra mắt (logo lớn theo màu đã thiết kế, đoạn giới thiệu; nút cài chỉ ở khung cài đặt, bảng thông tin kẻ từng dòng), dùng chung khu ảnh với trang sắp ra mắt (3 ảnh mỗi trang, phóng to, chú thích) và hiện mô tả theo quy ước `## Nhóm` / `- Tính năng: mô tả` thành danh sách tính năng; trang và thẻ Store ưu tiên logo SVG đã thiết kế. Ra mắt mà `app.json` không có `icon_file` thì app nhận logo đã thiết kế; danh mục để trống giữ giá trị đang có. `veco-catalog add-app` với app đã có chỉ đổi các trường có trong tệp và không rỗng. Thẻ app hiện ảnh sản phẩm đầu tiên sau biểu tượng, không có ảnh thì nền chung có hoa văn trống đồng.
