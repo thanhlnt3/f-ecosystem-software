@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.26.1 (19/12/2026)
 
 **VietLauncher tải từ trang web máy dev chạy được ngay** (thay đổi OpenSpec `vietlauncher-dev-download`, chủ dự án báo ngày 19/12/2026): tệp tải từ `/download` trên máy dev báo "thiếu FECO_LAUNCHER_CLIENT_ID" vì gói do `scripts/dev-launcher.sh publish-self` ký là bản dựng không có cấu hình đóng gói sẵn, chỉ chạy được khi `.dev/run-launcher.ps1` đặt biến môi trường. Nay `publish-self` tự dựng bản release với máy chủ, Hydra, client ID và `root.json` của máy dev đóng gói sẵn; biến lúc dựng mới, tùy chọn `FECO_LAUNCHER_BUILTIN_HYDRA` cho Hydra khác địa chỉ máy chủ (không đặt thì như trước: Hydra cùng địa chỉ máy chủ). Bản phát hành từ pipeline Azure vốn đã đóng gói sẵn cấu hình nên không bị. Kho dev: thu hồi `VietLauncher-1.26.0`, ký `VietLauncher-1.26.0-1`.
 
