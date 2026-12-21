@@ -825,6 +825,32 @@ async fn launch_without_icon_uses_the_designed_logo() {
         .unwrap();
 }
 
+/// Ra mắt không kèm `--icon`: target TUF vẫn được ký kèm logo (VietLauncher chỉ đọc logo từ
+/// metadata TUF), theo thứ tự `icon_file`, logo trong danh mục, logo đã thiết kế.
+#[tokio::test]
+async fn launch_icon_for_the_signed_target() {
+    let Some(st) = state().await else { return };
+    let mut app = catalog::AppInput {
+        id: "vietmail".into(),
+        ..Default::default()
+    };
+    assert!(
+        catalog::launch_icon(&st.db, &app).await.unwrap().is_some(),
+        "app có logo đã thiết kế"
+    );
+    app.icon = Some("iVBORw0KGgo=".into());
+    assert_eq!(
+        catalog::launch_icon(&st.db, &app).await.unwrap().as_deref(),
+        Some("iVBORw0KGgo="),
+        "icon_file của app.json đứng trước"
+    );
+    let other = catalog::AppInput {
+        id: format!("up-noicon-{}", stamp()),
+        ..Default::default()
+    };
+    assert_eq!(catalog::launch_icon(&st.db, &other).await.unwrap(), None);
+}
+
 /// store-detail-like-upcoming, scenario "Chỉ đổi mô tả": `add-app` với app đã có chỉ đổi các trường
 /// có trong tệp và không rỗng.
 #[tokio::test]
