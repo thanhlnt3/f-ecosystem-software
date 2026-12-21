@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.26.2 (21/12/2026)
 
 **Cập nhật VietWord, VietSlide, VietMeet trong Cửa hàng dev** (chủ dự án yêu cầu ngày 21/12/2026). Đối chiếu commit ghim của 10 app con với repo gốc. VietCalendar, VietMail, VietPDF và BinhAI Office không có bản mới. VietNotion chỉ thêm bộ câu hỏi đo tìm kiếm, VietCell `main` đang lỗi CI và Mentor 0.2.5 là gói do tác giả dựng: ba app này giữ bản cũ. Ba app được cập nhật:
 
