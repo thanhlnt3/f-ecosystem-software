@@ -2737,6 +2737,18 @@ struct Pager {
     forward: bool,
 }
 
+impl Pager {
+    /// Rê chuột vào hàng thẻ: đếm lại thời gian tự chuyển từ `now`, không cắt ngang hiệu ứng
+    /// trượt đang chạy. Hiệu ứng đã xong thì bỏ `from`, nếu không [`paged`] thấy mốc thời gian
+    /// mới sẽ phát lại cú trượt cũ mỗi [`HERO_TRANSITION`] giây (hàng thẻ nhảy liên tục).
+    fn hold(&mut self, now: f64) {
+        if self.from.is_none() || now - self.started >= HERO_TRANSITION {
+            self.from = None;
+            self.started = now;
+        }
+    }
+}
+
 /// Tiêu đề hàng có lật trang và nút ‹ › bên phải khi có nhiều trang. `link`: tiêu đề có dấu › và
 /// bấm được (mở danh sách đầy đủ). Trả `true` khi bấm tiêu đề.
 fn shelf_header(ui: &mut egui::Ui, title: &str, id: egui::Id, pages: usize, link: bool) -> bool {
@@ -5125,12 +5137,7 @@ impl LauncherApp {
         } else if hover && pages > 1 {
             // Rê chuột vào: tính lại thời gian chờ từ lúc rời chuột.
             let now = ui.input(|i| i.time);
-            ui.data_mut(|d| {
-                let state: &mut Pager = d.get_temp_mut_or_default(id);
-                if state.from.is_none() || now - state.started >= HERO_TRANSITION {
-                    state.started = now;
-                }
-            });
+            ui.data_mut(|d| d.get_temp_mut_or_default::<Pager>(id).hold(now));
         }
         paged(ui, id, area, pages, |ui, page, rect| {
             for (i, item) in items
@@ -8812,6 +8819,26 @@ async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+
+    /// Rê chuột lên hàng thẻ sau khi lật trang: cú trượt cũ không được phát lại (hàng "Sắp ra mắt"
+    /// nhảy liên tục khi bấm ›), còn cú trượt đang chạy thì không bị cắt ngang.
+    #[test]
+    fn hovering_the_shelf_does_not_replay_the_slide() {
+        let mut p = super::Pager {
+            page: 1,
+            from: Some(0),
+            started: 10.0,
+            forward: true,
+        };
+        // Đang trượt: giữ nguyên.
+        p.hold(10.2);
+        assert_eq!((p.from, p.started), (Some(0), 10.0));
+        // Đã trượt xong: bỏ trang cũ, đếm lại thời gian tự chuyển; rê tiếp không có gì để phát lại.
+        p.hold(10.5);
+        assert_eq!((p.from, p.started), (None, 10.5));
+        p.hold(11.2);
+        assert_eq!((p.page, p.from, p.started), (1, None, 11.2));
+    }
 
     /// Chip nhóm ở trang Ứng dụng: đủ chỗ thì hiện hết; thiếu chỗ thì chừa chip "Thêm", và nhóm
     /// đang chọn trong phần bị ẩn được đưa lên hàng.
