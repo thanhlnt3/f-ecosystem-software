@@ -365,8 +365,8 @@ vietslide() {
   build
   DESCRIPTION="VietSlide là ứng dụng soạn thảo và trình chiếu bài thuyết trình (.pptx, .deckcraft) viết bằng Rust, tối ưu cho tiếng Việt: xuất PDF, ODP và ảnh, kiểm tra chính tả tiếng Việt, trợ lý AI và kết nối MCP/CLI cho AI agent. Dựng từ mã nguồn tại commit ghim trong integrations/vietslide."
   FEATURES="Mở và lưu .pptx tương thích PowerPoint|Trình chiếu, ghi chú người thuyết trình|Xuất PDF, ODP, ảnh|Kiểm tra chính tả tiếng Việt|Trợ lý AI và kết nối MCP/CLI"
-  NOTES="Bản v0.2-beta (commit ced7a75): thiết kế bài từ một câu mô tả, thêm bố cục và chủ đề, lịch sử phiên bản trên máy, ghi hình màn hình, kết nối một lần với Codex, Claude Code và Gemini CLI đã đăng nhập. Dựng từ mã nguồn cho VietLauncher."
-  vietsoft_app vietslide VietSlide "${VIETSLIDE_VERSION:-0.2.0-beta}" VietSlide.exe \
+  NOTES="Bản 0.2.1-beta (main tại commit 0829276, sau tag v0.2-beta): sửa giao diện theo đợt kiểm tra chất lượng (ribbon có thanh cuộn, chế độ master, hộp thoại Album ảnh và Ngôn ngữ, bản dịch còn thiếu), từ chối tệp .pptx hỏng và liên kết không an toàn, âm thanh khi xuất MP4 và lời thuyết minh ghi âm không còn lệch hoặc mất. Gộp v0.2-beta: thiết kế bài từ một câu mô tả, lịch sử phiên bản, ghi hình màn hình. Dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietslide VietSlide "${VIETSLIDE_VERSION:-0.2.1-beta}" VietSlide.exe \
     "Soạn và trình chiếu bài thuyết trình tiếng Việt." "MIT OR Apache-2.0"
 }
 
@@ -380,9 +380,9 @@ vietmeet() {
   need_repo
   build
   DESCRIPTION="VietMeet là ứng dụng họp trực tuyến cho hệ sinh thái VietSoft/V-Eco (bản PoC): tạo hoặc vào phòng bằng mã, họp 2–4 người có hình, tiếng, chia sẻ màn hình và chat tiếng Việt. Cần máy chủ VietMeet (api-rs, PostgreSQL, LiveKit)."
-  FEATURES="Tạo và vào phòng họp bằng mã|Họp 2–4 người có hình và tiếng|Chia sẻ màn hình|Chat tiếng Việt trong phòng"
-  NOTES="Bản MVP (mốc M1 đến M10, commit 47cdc5c trên main): dựng từ mã nguồn cho VietLauncher. Cần máy chủ VietMeet."
-  vietsoft_app vietmeet VietMeet "${VIETMEET_VERSION:-0.1.1}" VietMeet.exe \
+  FEATURES="Tạo và vào phòng họp bằng mã|Họp 2–4 người có hình và tiếng|Chia sẻ màn hình|Chat tiếng Việt trong phòng|Gọi riêng 1:1|Ghi hình cuộc họp|Gửi và xem tệp trong phòng"
+  NOTES="Bản 0.1.2 (MVP mốc M1 đến M17, commit 88c4094 trên main): thêm ghi hình cuộc họp có thông báo cho người tham gia, gọi riêng 1:1, chỉnh camera và micro ngay trong cuộc họp, gửi tệp (xem trước ảnh và PDF, bình luận, phiên bản), trạng thái trực tuyến và thông báo, trang chính sách cho quản trị viên. Dựng từ mã nguồn cho VietLauncher. Cần máy chủ VietMeet."
+  vietsoft_app vietmeet VietMeet "${VIETMEET_VERSION:-0.1.2}" VietMeet.exe \
     "Họp trực tuyến và chat nhóm tiếng Việt (PoC)." "Proprietary"
 }
 
@@ -410,9 +410,9 @@ vietword() {
   need_repo
   build
   DESCRIPTION="VietWord là trình soạn thảo văn bản của bộ VietSoft viết bằng Rust: mở và lưu .docx tương thích Microsoft Word, kiểm tra chính tả, tìm không dấu, sắp xếp theo chữ cái tiếng Việt, mẫu văn bản theo Nghị định 30."
-  FEATURES="Mở và lưu .docx tương thích Word|Kiểm tra chính tả tiếng Việt|Tìm không dấu|Mẫu văn bản theo Nghị định 30"
-  NOTES="Bản commit fa5a0d3 trên main: thanh ribbon, công cụ ảnh, thẻ Thiết kế (hình mờ, màu trang, chủ đề), trợ lý AI dùng khóa riêng hoặc tài khoản tổ chức, công cụ dòng lệnh. Dựng từ mã nguồn cho VietLauncher."
-  vietsoft_app vietword VietWord "${VIETWORD_VERSION:-0.1.1}" VietWord.exe \
+  FEATURES="Mở và lưu .docx tương thích Word|Kiểm tra chính tả tiếng Việt|Tìm không dấu|Mẫu văn bản theo Nghị định 30|Trộn thư theo 4 bước|Trợ lý AI"
+  NOTES="Bản phát hành đầu tiên của VietWord (tag v0.1.0, commit c7f8230; số hiệu 0.1.2 trong kho V-Eco): thẻ Gửi thư trộn thư theo 4 bước, trợ lý AI trong khung bên cạnh như VietSlide dùng gói ChatGPT, Claude Code đã đăng nhập, khóa API riêng hoặc mô hình trên máy (Ollama, LM Studio), tài liệu chỉ đổi khi bấm Chèn hoặc Áp dụng. Dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietword VietWord "${VIETWORD_VERSION:-0.1.2}" VietWord.exe \
     "Soạn thảo văn bản tiếng Việt, tương thích .docx." "Proprietary"
 }
 

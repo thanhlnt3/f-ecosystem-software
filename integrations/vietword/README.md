@@ -6,7 +6,7 @@ VietWord là trình soạn thảo văn bản của bộ VietSoft viết bằng R
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop (`crates/vw-app`, tệp `vietword`) | https://github.com/Qaci-Vietsoft/VietWord | `main` | `fa5a0d378938baa485fd52e613850d1fadc0bb19` |
+| App desktop (`crates/vw-app`, tệp `vietword`) | https://github.com/Qaci-Vietsoft/VietWord | `v0.1.0` | `c7f8230f4385ca9962723fc194d90a4ca7e91dcb` |
 
 Chưa đăng nhập bằng V-Eco (ADR-0006 của VietWord mới là kế hoạch).
 
@@ -23,6 +23,7 @@ scripts/dev-apps.sh vietword
 
 ## Lưu ý
 
-- Repo chưa có giấy phép và chưa có tag; ghim commit `main` mới nhất (gộp PR #7 ngày 16/12/2026; bản trước `32fe3d7`, gộp PR #3).
+- Repo chưa có giấy phép. Ghim tag `v0.1.0`, bản phát hành đầu tiên của VietWord (21/12/2026, gộp PR #12, #13; bản trước `main` tại `fa5a0d3`). Kho dev của V-Eco ghi số hiệu 0.1.2, vì 0.1.0 và 0.1.1 đã dùng cho hai bản `main` trước (`32fe3d7`, `fa5a0d3`) và VietLauncher chỉ cập nhật lên số hiệu cao hơn. V-Eco không dùng ZIP đính kèm bản phát hành mà tự dựng từ mã nguồn.
+- Từ v0.1.0 trợ lý AI nằm trong khung bên cạnh như VietSlide và dùng thêm gói ChatGPT, mô hình trên máy (Ollama, LM Studio); cổng MCP cho app AI khác tắt sẵn. Gói V-Eco chưa có `vietsoft-mcp.exe` và `vietword-cli.exe` đi kèm bản phát hành của VietWord.
 - Từ bản này VietWord có trợ lý AI dùng khóa riêng hoặc tài khoản tổ chức, công cụ dòng lệnh `vietword-cli` (chưa đưa vào gói) và nút "Thêm vào Claude Desktop", "Thêm vào Cursor" ghi cấu hình MCP vào hai app đó khi người dùng bấm (QUESTIONS.md 214). Chỉ đưa vào kho dev cho tới khi chủ dự án quyết định giấy phép (QUESTIONS.md).
 - Chưa có tệp biểu tượng; danh mục dùng biểu tượng mặc định.

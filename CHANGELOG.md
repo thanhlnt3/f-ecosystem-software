@@ -1,5 +1,15 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+**Cập nhật VietWord, VietSlide, VietMeet trong Cửa hàng dev** (chủ dự án yêu cầu ngày 21/12/2026). Đối chiếu commit ghim của 10 app con với repo gốc. VietCalendar, VietMail, VietPDF và BinhAI Office không có bản mới. VietNotion chỉ thêm bộ câu hỏi đo tìm kiếm, VietCell `main` đang lỗi CI và Mentor 0.2.5 là gói do tác giả dựng: ba app này giữ bản cũ. Ba app được cập nhật:
+
+- **VietWord 0.1.2**: tag `v0.1.0`, `c7f8230`, bản phát hành đầu tiên của VietWord. Có trộn thư theo 4 bước và trợ lý AI trong khung bên cạnh như VietSlide (gói ChatGPT, Claude Code, khóa API hoặc mô hình trên máy).
+- **VietSlide 0.2.1-beta**: `main`, `0829276`, 19 commit sửa lỗi sau `v0.2-beta`: giao diện theo đợt kiểm tra chất lượng, từ chối .pptx hỏng và liên kết không an toàn, âm thanh xuất MP4 và lời thuyết minh.
+- **VietMeet 0.1.2**: `main`, `88c4094`, các mốc M11–M17: ghi hình cuộc họp, gọi 1:1, gửi tệp trong phòng, trạng thái và thông báo. Đường đăng nhập F-Eco mới của VietMeet chưa khớp với V-Eco (QUESTIONS.md 229). libwebrtc giữ bản đã duyệt.
+
+Quét lại bằng `veco-codescan`: critical 0 và high 0 cho cả ba. Thư viện bên thứ ba đều có giấy phép trong danh sách cho phép.
+
 ## 1.26.1 (19/12/2026)
 
 **VietLauncher tải từ trang web máy dev chạy được ngay** (thay đổi OpenSpec `vietlauncher-dev-download`, chủ dự án báo ngày 19/12/2026): tệp tải từ `/download` trên máy dev báo "thiếu FECO_LAUNCHER_CLIENT_ID" vì gói do `scripts/dev-launcher.sh publish-self` ký là bản dựng không có cấu hình đóng gói sẵn, chỉ chạy được khi `.dev/run-launcher.ps1` đặt biến môi trường. Nay `publish-self` tự dựng bản release với máy chủ, Hydra, client ID và `root.json` của máy dev đóng gói sẵn; biến lúc dựng mới, tùy chọn `FECO_LAUNCHER_BUILTIN_HYDRA` cho Hydra khác địa chỉ máy chủ (không đặt thì như trước: Hydra cùng địa chỉ máy chủ). Bản phát hành từ pipeline Azure vốn đã đóng gói sẵn cấu hình nên không bị. Kho dev: thu hồi `VietLauncher-1.26.0`, ký `VietLauncher-1.26.0-1`.

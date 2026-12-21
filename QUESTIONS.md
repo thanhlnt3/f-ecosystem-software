@@ -1098,3 +1098,10 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      `feco-<phiên bản>-<target>.zip` của GitHub Release (gồm máy chủ, VietLauncher, VietBuilder; không phải
      tệp tải từ trang `/download`). Kho dev vẫn còn `feco-launcher-1.17.0-windows-x64.zip`; bản cũ hơn không
      ảnh hưởng vì trang tải chọn bản mới nhất.
+
+229. **Đăng nhập F-Eco của VietMeet (21/12/2026).** VietMeet `88c4094` (mốc M16) có đường đăng nhập F-Eco: máy chủ
+     VietMeet (`apps/api-rs`, `src/v1/feco.rs`) gửi mã khởi chạy hoặc mã ủy quyền tới `POST {VIETMEET_FECO_URL}/v1/exchange`
+     kèm client secret và nhận lại danh tính (tổ chức, `sub` theo cặp). Máy chủ V-Eco không có đường `/v1/exchange`: V-Eco
+     cấp danh tính qua OIDC của Hydra (mã ủy quyền, `/oauth2/token`). Bản trong kho dev dựng từ commit này nên chưa đăng nhập
+     được bằng V-Eco. Cần chủ dự án chọn: đề nghị nhóm VietMeet dùng OIDC chuẩn như Mentor (client OAuth phía máy chủ, scope
+     `openid profile email`), hay V-Eco thêm đường đổi mã cho app (một thay đổi OpenSpec riêng).
