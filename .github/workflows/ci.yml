@@ -106,6 +106,7 @@ jobs:
       # github-desktop-release: tag nào dựng sản phẩm desktop nào.
       - run: bash scripts/test-desktop-plan.sh
       - run: bash scripts/test-auto-tag.sh
+      - run: bash scripts/test-upload-desktop-builds.sh
 
   sdk:
     # tasks.md 10.2: binding C, Python, TypeScript của V-SDK.

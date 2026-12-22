@@ -15,7 +15,7 @@ trạng ngày 2026-12-02; hiện mới có môi trường **dev**.
                          │                                   │ stage Publish (SAS token)
                          ▼                                   ▼
    Máy ảo Azure vietsoft-vm-dev (Docker Compose)  Blob Storage vietsoftstoragedev / downloads
-   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        f-launcher/, f-devkit/, f-builder/, latest.json
+   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        vietlauncher/, f-devkit/, f-builder/, latest.json
    ─ ClamAV ─ PostgreSQL 17                                  │
    Kho TUF (volume "tuf") ◄── publish-launcher.sh ───────────┘ (chạy tay trên máy ảo)
                          │
@@ -26,7 +26,7 @@ trạng ngày 2026-12-02; hiện mới có môi trường **dev**.
 | Phần | Dựng bởi | Chạy / lưu ở |
 | --- | --- | --- |
 | Máy chủ (ảnh `vietsoft-server`: `veco-server`, `veco-catalog`, `veco-tuf`) | Jenkins | Docker Compose trên máy ảo |
-| VietLauncher (ứng dụng cửa hàng desktop) | Azure Pipelines | Blob `downloads/f-launcher/`, cập nhật qua TUF |
+| VietLauncher (ứng dụng cửa hàng desktop) | Azure Pipelines | Blob `downloads/vietlauncher/`, cập nhật qua TUF |
 | F-Devkit (`v-dev`, F-SDK) cho nhà phát triển app bên ngoài | Azure Pipelines | Blob `downloads/f-devkit/` |
 | VietBuilder (ứng dụng desktop) | Azure Pipelines | Blob `downloads/f-builder/` |
 | Kho TUF (danh sách gói đã ký) | `vietsoft-server` và `veco-tuf` | Volume Docker `tuf` trên máy ảo, Caddy phục vụ ở `/tuf/` |
@@ -400,7 +400,7 @@ Thiết lập một lần, cần quyền quản trị repo (Settings):
 ## 9. Bản tải về trên Blob Storage
 
 ```text
-downloads/f-launcher/<nhãn>/f-launcher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
+downloads/vietlauncher/<nhãn>/f-launcher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
 downloads/f-devkit/<nhãn>/…
 downloads/f-builder/<nhãn>/…
 downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, SHA-256, URL
@@ -432,7 +432,7 @@ tệp đơn, bàn giao    ->  files/orders/<mã đơn>/...
   tra tự động đọc gói từ Blob; phát hành chép gói từ `downloads` sang `tuf` bằng Copy Blob phía máy
   chủ.
 - `downloads` phải **riêng tư**: có cả gói chưa duyệt. Tệp riêng tư nằm trong `files`, không bao giờ
-  cạnh bản tải về. App id `f-launcher`, `f-devkit` bị cấm ở cổng nhà phát triển (thư mục của
+  cạnh bản tải về. App id `vietlauncher`, `f-launcher`, `f-devkit` bị cấm ở cổng nhà phát triển (thư mục của
   pipeline); app có id trùng sản phẩm khác (ví dụ `f-builder`) dùng chung thư mục phiên bản, khác
   tên tệp.
 - Máy chủ chỉ đọc SAS ngắn hạn của từng container do container `blob-sas` ghi vào
@@ -557,7 +557,7 @@ xóa `secrets/tuf/*.pk8` bằng `sudo`, rồi lặp lại từ bước 1.
    `v12.3.567`); dạng khác (`v1.2`, `v1.2.3-rc.1`) làm lần chạy dừng. Launcher chỉ cập nhật lên bản
    **lớn hơn**, nên mỗi tag phải lớn hơn tag trước. Chỉ phát hành launcher thì gắn tag
    `vX.Y.Z.launcher` (mục 8).
-2. Pipeline desktop dựng và tải lên `downloads/f-launcher/1.23.0/`.
+2. Pipeline desktop dựng và tải lên `downloads/vietlauncher/1.23.0/`.
 3. Trên máy ảo, ký vào TUF:
 
 ```bash

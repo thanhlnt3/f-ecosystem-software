@@ -16,7 +16,7 @@ Workflow `desktop.yml` SHALL dựng app desktop và tải lên container `downlo
 
 #### Scenario: Tag chỉ dựng launcher
 - **WHEN** đẩy tag `v1.2.3.launcher`
-- **THEN** chỉ VietLauncher 1.2.3 được dựng và tải lên `downloads/f-launcher/1.2.3/` của dev
+- **THEN** chỉ VietLauncher 1.2.3 được dựng và tải lên `downloads/vietlauncher/1.2.3/` của dev
 - **AND** lần chạy chờ người duyệt trước khi dựng bản prod
 
 #### Scenario: Tag sai dạng

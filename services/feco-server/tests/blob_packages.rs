@@ -868,7 +868,7 @@ async fn platform_app_ids_are_reserved() {
     let _serial = SERIAL.lock().await;
     let env = Env::new(None).await;
     let (m, _, _) = env.developer("reserved").await;
-    for id in ["f-launcher", "f-devkit"] {
+    for id in ["vietlauncher", "f-launcher", "f-devkit"] {
         let err = developer::create_app(&env.state, &m, id, "Trùng", false, "")
             .await
             .err()

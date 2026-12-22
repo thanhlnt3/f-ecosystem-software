@@ -9,7 +9,7 @@
 #   bash deploy/publish-launcher.sh 1.23.0                     # mọi nền tảng có trong bản đó
 #   bash deploy/publish-launcher.sh 1.23.0 windows-x64         # chỉ Windows
 #
-# <phiên bản> là tên thư mục trong Blob: downloads/f-launcher/<phiên bản>/. VietLauncher chỉ cập nhật
+# <phiên bản> là tên thư mục trong Blob: downloads/vietlauncher/<phiên bản>/. VietLauncher chỉ cập nhật
 # lên bản có số phiên bản lớn hơn bản đang chạy (semver; "1.23.0-dev.5" nhỏ hơn "1.23.0").
 #
 # Cấu hình (deploy/.env): DOWNLOADS_BASE_URL (ví dụ
@@ -56,7 +56,7 @@ if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-src="${base_url%/}/f-launcher/$version"
+src="${base_url%/}/vietlauncher/$version"
 work="$(mktemp -d)"
 in_container="/tmp/publish-launcher-$$"
 cleanup() {

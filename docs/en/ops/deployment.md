@@ -17,7 +17,7 @@ through the TUF repository. Status as of 2026-12-02; only the **dev** environmen
                          │                                   │ Publish stage (SAS token)
                          ▼                                   ▼
    Azure VM vietsoft-vm-dev (Docker Compose)      Blob Storage vietsoftstoragedev / downloads
-   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        f-launcher/, f-devkit/, f-builder/, latest.json
+   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        vietlauncher/, f-devkit/, f-builder/, latest.json
    ─ ClamAV ─ PostgreSQL 17                                  │
    TUF repository (volume "tuf") ◄── publish-launcher.sh ────┘ (by hand on the VM)
                          │
@@ -28,7 +28,7 @@ through the TUF repository. Status as of 2026-12-02; only the **dev** environmen
 | Part | Built by | Runs / stored at |
 | --- | --- | --- |
 | Server (`vietsoft-server` image: `veco-server`, `veco-catalog`, `veco-tuf`) | Jenkins | Docker Compose on the VM |
-| VietLauncher (desktop store app) | Azure Pipelines | Blob `downloads/f-launcher/`, updates through TUF |
+| VietLauncher (desktop store app) | Azure Pipelines | Blob `downloads/vietlauncher/`, updates through TUF |
 | F-Devkit (`v-dev`, F-SDK) for third-party app developers | Azure Pipelines | Blob `downloads/f-devkit/` |
 | VietBuilder (desktop app) | Azure Pipelines | Blob `downloads/f-builder/` |
 | TUF repository (signed list of packages) | `vietsoft-server` and `veco-tuf` | Docker volume `tuf` on the VM, served by Caddy at `/tuf/` |
@@ -408,7 +408,7 @@ One-time setup, needs repository admin rights (Settings):
 ## 9. Downloads in Blob Storage
 
 ```text
-downloads/f-launcher/<label>/f-launcher-<version>-<platform>.zip (+ .sha256), SHA256SUMS.txt
+downloads/vietlauncher/<label>/f-launcher-<version>-<platform>.zip (+ .sha256), SHA256SUMS.txt
 downloads/f-devkit/<label>/…
 downloads/f-builder/<label>/…
 downloads/<product>/latest.json      version, files, sizes, SHA-256, URLs
@@ -440,7 +440,7 @@ chat attachments       ->  files/chat/<conversation>/...
   the temp file is deleted. Automatic review reads packages from Blob; release copies the package
   from `downloads` to `tuf` with a server-side Copy Blob.
 - `downloads` must be **private**: it also holds packages not reviewed yet. Private files live in
-  `files`, never next to the downloads. App ids `f-launcher` and `f-devkit` are refused in the
+  `files`, never next to the downloads. App ids `vietlauncher`, `f-launcher` and `f-devkit` are refused in the
   developer portal (pipeline folders); an app whose id matches another product (for example
   `f-builder`) shares the version folder with different file names.
 - The server only reads short-lived per-container SAS tokens that the `blob-sas` container writes
@@ -565,7 +565,7 @@ delete `secrets/tuf/*.pk8` with `sudo`, and repeat from step 1.
    numbers is accepted (`v0.0.1`, `v1.2.3`, `v12.3.567`); anything else (`v1.2`, `v1.2.3-rc.1`) stops
    the run. Launchers only update to a **higher** version, so each tag must be higher than the last.
    To release only the launcher, tag `vX.Y.Z.launcher` (section 8).
-2. The desktop pipeline builds and uploads `downloads/f-launcher/1.23.0/`.
+2. The desktop pipeline builds and uploads `downloads/vietlauncher/1.23.0/`.
 3. On the VM, sign it into TUF:
 
 ```bash
