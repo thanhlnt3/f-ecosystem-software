@@ -1,7 +1,9 @@
 name: ci
 
 on:
+  # Chỉ nhánh: tag trỏ vào commit đã được kiểm khi đẩy nhánh, desktop.yml lo phần dựng từ tag.
   push:
+    branches: ["**"]
   pull_request:
 
 env:
