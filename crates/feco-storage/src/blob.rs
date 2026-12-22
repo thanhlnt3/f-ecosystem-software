@@ -13,7 +13,7 @@ use std::time::{Duration, SystemTime};
 use async_trait::async_trait;
 use azure_core::http::{RequestContent, StatusCode, Url};
 use azure_storage_blob::models::{
-    BlobClientGetPropertiesResultHeaders, BlobClientSetPropertiesOptions,
+    BlobClientDownloadOptions, BlobClientGetPropertiesResultHeaders, BlobClientSetPropertiesOptions,
     BlobClientStartCopyFromUrlOptions, BlobContainerClientListBlobsOptions,
     BlockBlobClientCommitBlockListOptions, BlockBlobClientUploadOptions, BlockLookupList,
     CopyStatus,
@@ -372,8 +372,17 @@ fn parse_expiry(sas: &str) -> Option<Timestamp> {
 #[async_trait]
 impl Store for BlobStore {
     async fn get_stream(&self, path: &str) -> Result<Option<ByteStream>> {
+        self.get_stream_from(path, 0).await
+    }
+
+    async fn get_stream_from(&self, path: &str, offset: u64) -> Result<Option<ByteStream>> {
         let blob = self.blob(path)?;
-        match blob.download(None).await {
+        // Từ byte `offset`: Blob chỉ gửi phần đó (`x-ms-range`), không tải lại phần đầu.
+        let options = (offset > 0).then(|| BlobClientDownloadOptions {
+            range: Some((offset..).into()),
+            ..Default::default()
+        });
+        match blob.download(options).await {
             Ok(result) => {
                 let container = self.container.clone();
                 let path = path.to_owned();

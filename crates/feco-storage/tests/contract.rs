@@ -167,6 +167,24 @@ async fn contract(store: &dyn Store, p: &str) {
     assert!(chunks.len() > 1, "đọc theo luồng, không gom một lần");
     assert_eq!(chunks.concat(), big);
 
+    // Đọc tiếp từ một byte (tải tiếp sau khi bị ngắt), kể cả giữa một khối.
+    for offset in [0, 1, 256 * 1024 + 7, 5 * 1024 * 1024 + 3, big.len() - 1] {
+        let rest: Vec<Bytes> = store
+            .get_stream_from(&big_path, offset as u64)
+            .await
+            .unwrap()
+            .unwrap()
+            .try_collect()
+            .await
+            .unwrap();
+        assert_eq!(rest.concat(), &big[offset..], "offset {offset}");
+    }
+    assert!(store
+        .get_stream_from(&missing, 3)
+        .await
+        .unwrap()
+        .is_none());
+
     // Ghi từ tệp trên đĩa.
     let tmp = tempfile::NamedTempFile::new().unwrap();
     std::fs::write(tmp.path(), b"from file").unwrap();

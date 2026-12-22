@@ -37,6 +37,10 @@ pub enum LauncherError {
     Offline(String),
     #[error("Gói cài đặt không hợp lệ")]
     InvalidPackage(String),
+    /// Tải gói bị ngắt giữa chừng (quá thời gian, mất kết nối khi đang nhận). Máy vẫn có mạng nên
+    /// không báo "ngoại tuyến"; chi tiết chỉ dùng cho nhật ký.
+    #[error("Tải gói bị gián đoạn vì mạng chậm hoặc chập chờn. Hãy thử lại.")]
+    DownloadInterrupted(String),
     /// Metadata bị từ chối (chữ ký sai, phiên bản cũ...). Chi tiết chỉ dùng cho nhật ký.
     #[error("{}", INVALID_METADATA_NOTICE)]
     InvalidMetadata(String),
@@ -71,6 +75,7 @@ impl LauncherError {
     pub fn detail(&self) -> String {
         match self {
             LauncherError::InvalidPackage(d)
+            | LauncherError::DownloadInterrupted(d)
             | LauncherError::InvalidMetadata(d)
             | LauncherError::ExpiredMetadata(d) => d.clone(),
             other => other.to_string(),
@@ -116,9 +121,19 @@ fn classify(e: feco_tuf::Error, package: bool) -> LauncherError {
         }
     } else if matches!(e, feco_tuf::Error::Invalid(_)) {
         LauncherError::Other(e.to_string())
+    } else if package && interrupted(&detail) {
+        LauncherError::DownloadInterrupted(detail)
     } else {
         LauncherError::Offline(detail)
     }
+}
+
+/// Lỗi của reqwest khi lần tải đã bắt đầu nhưng không xong: quá thời gian (`TimedOut`) hoặc ngắt
+/// khi đang nhận nội dung (`kind: Body`, `kind: Decode`).
+fn interrupted(detail: &str) -> bool {
+    ["TimedOut", "timed out", "kind: Body", "kind: Decode"]
+        .iter()
+        .any(|m| detail.contains(m))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1102,4 +1117,38 @@ fn extract_zip(archive: &Path, dest: &Path) -> Result<(), LauncherError> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn io_error(kind: std::io::ErrorKind) -> feco_tuf::Error {
+        feco_tuf::Error::Io {
+            path: PathBuf::from("vietpdf-0.2.3-windows-x64.zip"),
+            source: std::io::Error::new(kind, "mạng"),
+        }
+    }
+
+    /// Gói 100 MB bị cắt sau 30 giây (ảnh chụp lỗi của VietPDF 0.2.3): báo tải bị gián đoạn, không
+    /// báo ngoại tuyến kèm cả cấu trúc lỗi.
+    #[test]
+    fn interrupted_package_download_is_not_reported_as_offline() {
+        let seen = "Tuf(Transport { url: Url { scheme: \"https\" }, source: TransportError { \
+                    kind: Other, source: Some(reqwest::Error { kind: Decode, source: \
+                    reqwest::Error { kind: Body, source: TimedOut } }) })";
+        assert!(interrupted(seen));
+
+        let err = classify(io_error(std::io::ErrorKind::TimedOut), true);
+        assert!(matches!(err, LauncherError::DownloadInterrupted(_)), "{err:?}");
+        assert!(!err.to_string().contains("TimedOut"), "{err}");
+        assert!(err.detail().contains("TimedOut"));
+
+        // Không kết nối được: vẫn là ngoại tuyến.
+        let err = classify(io_error(std::io::ErrorKind::ConnectionRefused), true);
+        assert!(matches!(err, LauncherError::Offline(_)), "{err:?}");
+        // Đồng bộ metadata quá thời gian: thanh trên cùng báo ngoại tuyến như trước.
+        let err = classify(io_error(std::io::ErrorKind::TimedOut), false);
+        assert!(matches!(err, LauncherError::Offline(_)), "{err:?}");
+    }
 }

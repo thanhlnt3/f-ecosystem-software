@@ -123,6 +123,29 @@ async fn call(
     (status, headers, body)
 }
 
+async fn call_range(
+    state: &Arc<AppState>,
+    uri: &str,
+    range: &str,
+    if_range: Option<&str>,
+) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+    let mut req = Request::builder()
+        .method("GET")
+        .uri(uri)
+        .header(header::RANGE, range);
+    if let Some(v) = if_range {
+        req = req.header(header::IF_RANGE, v);
+    }
+    let res = router(state.clone())
+        .oneshot(req.body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = res.status();
+    let headers = res.headers().clone();
+    let body = res.into_body().collect().await.unwrap().to_bytes().to_vec();
+    (status, headers, body)
+}
+
 /// Các kiểm tra chung cho một máy chủ có kho đã phát hành [`APP_ZIP`] trong `store`.
 async fn check_route(state: Arc<AppState>, store: Arc<dyn Store>, dir: &Path) {
     // Metadata: đúng nội dung đang lưu, có ETag, timestamp không cache.
@@ -174,9 +197,39 @@ async fn check_route(state: Arc<AppState>, store: Arc<dyn Store>, dir: &Path) {
         CONTENT.len().to_string().as_str()
     );
     assert!(body.is_empty());
-    let (status, _, body) = call(&state, "GET", &uri, None).await;
+    let (status, h, body) = call(&state, "GET", &uri, None).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body, CONTENT);
+    assert_eq!(h[header::ACCEPT_RANGES], "bytes");
+    let etag = h[header::ETAG].to_str().unwrap().to_owned();
+
+    // Tải tiếp sau khi bị ngắt (lỗi "Đang ngoại tuyến … TimedOut" khi tải gói 100 MB): `Range`
+    // trả đúng phần còn thiếu với 206.
+    let len = CONTENT.len();
+    let (status, h, body) = call_range(&state, &uri, "bytes=6-", None).await;
+    assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(body, &CONTENT[6..]);
+    assert_eq!(
+        h[header::CONTENT_RANGE],
+        format!("bytes 6-{}/{len}", len - 1).as_str()
+    );
+    assert_eq!(h[header::CONTENT_LENGTH], (len - 6).to_string().as_str());
+    let (status, _, body) = call_range(&state, &uri, "bytes=0-4", Some(&etag)).await;
+    assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(body, &CONTENT[..5]);
+    // Tệp đã đổi so với phần client đang có (`If-Range` khác): cả tệp.
+    let (status, _, body) = call_range(&state, &uri, "bytes=6-", Some("\"khac\"")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, CONTENT);
+    let (status, h, body) = call_range(&state, &uri, &format!("bytes={len}-"), None).await;
+    assert_eq!(status, StatusCode::RANGE_NOT_SATISFIABLE);
+    assert_eq!(h[header::CONTENT_RANGE], format!("bytes */{len}").as_str());
+    assert!(body.is_empty());
+    // Metadata không nhận `Range`.
+    let (status, h, _) =
+        call_range(&state, "/tuf/metadata/timestamp.json", "bytes=1-", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(h.get(header::ACCEPT_RANGES).is_none());
 
     // Không có, hay đường dẫn lạ: 404, không liệt kê.
     for uri in [
