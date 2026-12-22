@@ -1,6 +1,6 @@
 name: auto-tag
 
-# Pull request được gộp vào dev hoặc releases: tạo tag phiên bản tiếp theo (tag lớn nhất, tăng số cuối:
+# Pull request được gộp vào dev: tạo tag phiên bản tiếp theo (tag lớn nhất, tăng số cuối:
 # v1.2.3 → v1.2.4) rồi chạy desktop.yml từ tag đó (thay đổi github-desktop-release). Đẩy thẳng lên
 # nhánh, không qua pull request, thì không tạo tag.
 #
@@ -9,7 +9,8 @@ name: auto-tag
 # workflow_dispatch; lệnh đó cần desktop.yml có trên nhánh mặc định.
 on:
   push:
-    branches: [dev, releases]
+    # Không có releases: phiên bản đã có tag từ lần gộp vào dev, prod chỉ cần duyệt lần chạy đó.
+    branches: [dev]
 
 permissions:
   contents: write

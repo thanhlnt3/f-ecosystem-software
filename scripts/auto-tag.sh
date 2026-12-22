@@ -7,6 +7,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${GH_REPO:?}" "${GITHUB_SHA:?}" "${GITHUB_REF_NAME:?}"
 
+# Chỉ dev tạo tag; gộp vào releases không tạo phiên bản mới.
+if [ "$GITHUB_REF_NAME" != dev ]; then
+  echo "::notice::chỉ nhánh dev tự tạo tag (nhận: $GITHUB_REF_NAME)"
+  exit 0
+fi
+
 # GitHub gắn commit với pull request sau khi gộp vài giây.
 pr=""
 for wait in 0 5 10; do

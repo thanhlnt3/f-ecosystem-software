@@ -376,7 +376,7 @@ lời gọi với `v-dev publish`).
 
 `.github/workflows/desktop.yml` làm cùng việc với pipeline Azure: dựng VietLauncher, V-Devkit, VietBuilder rồi tải lên container `downloads`. Cùng quy tắc tag, cùng thư mục trên Blob; tag đi dev trước, chờ duyệt, rồi dựng lại và tải lên prod. Workflow không phát hành vào kho TUF: vẫn chạy `deploy/publish-launcher.sh` trên máy ảo (mục 11).
 
-**Phiên bản tự động:** khi một pull request được gộp vào `dev` hoặc `releases`, `auto-tag.yml` lấy tag có phiên bản lớn nhất, tăng số cuối (`v1.2.3` → `v1.2.4`), tạo tag ở commit vừa gộp và chạy `desktop.yml` từ tag đó. Tag này không có hậu tố nên dựng cả ba sản phẩm, và đi cùng luồng như tag đẩy tay: dev, chờ duyệt, prod. Đẩy thẳng lên nhánh thì không tạo tag. Muốn tăng số giữa hoặc số đầu, đẩy tay một tag như `v1.3.0`; lần tự động sau tiếp từ đó.
+**Phiên bản tự động:** khi một pull request được gộp vào `dev`, `auto-tag.yml` lấy tag có phiên bản lớn nhất, tăng số cuối (`v1.2.3` → `v1.2.4`), tạo tag ở commit vừa gộp và chạy `desktop.yml` từ tag đó. Tag này không có hậu tố nên dựng cả ba sản phẩm, và đi cùng luồng như tag đẩy tay: dev, chờ duyệt, prod. Đẩy thẳng lên nhánh thì không tạo tag, gộp vào `releases` cũng vậy: phiên bản đã có tag khi vào `dev`, bản prod chỉ cần duyệt lần chạy đó. Muốn tăng số giữa hoặc số đầu, đẩy tay một tag như `v1.3.0`; lần tự động sau tiếp từ đó.
 
 Chỉ để **một** trong hai pipeline nhận tag. Nếu cả hai cùng chạy một tag, bản sau ghi đè tệp của bản trước với mã băm khác.
 

@@ -28,10 +28,11 @@ Workflow `desktop.yml` SHALL dựng app desktop và tải lên container `downlo
 - **THEN** chỉ dựng và tải lên dev, trong thư mục riêng của lần chạy đó
 
 ### Requirement: Tự tăng phiên bản khi gộp pull request
-Khi một pull request được gộp vào `dev` hoặc `releases`, hệ thống SHALL tạo tag có số cuối lớn hơn một so với tag phiên bản lớn nhất, ở commit vừa gộp, rồi dựng app desktop từ tag đó như với tag đẩy tay.
+Khi một pull request được gộp vào `dev`, hệ thống SHALL tạo tag có số cuối lớn hơn một so với tag phiên bản lớn nhất, ở commit vừa gộp, rồi dựng app desktop từ tag đó như với tag đẩy tay.
 
 - Phiên bản MUST được so theo số, tính cả tag có hậu tố `.launcher`, `.builder`, `.fdev`.
 - Commit đẩy thẳng lên nhánh MUST NOT tạo tag.
+- Gộp pull request vào `releases` MUST NOT tạo tag: phiên bản đã có tag từ lần gộp vào `dev`, bản prod chỉ cần được duyệt.
 
 #### Scenario: Gộp pull request
 - **WHEN** tag lớn nhất là `v1.2.3` và một pull request được gộp vào `dev`
@@ -39,6 +40,10 @@ Khi một pull request được gộp vào `dev` hoặc `releases`, hệ thống
 
 #### Scenario: Đẩy thẳng lên nhánh
 - **WHEN** một commit được đẩy lên `dev` mà không qua pull request
+- **THEN** không có tag mới và không dựng gì
+
+#### Scenario: Gộp pull request vào releases
+- **WHEN** một pull request được gộp vào `releases`
 - **THEN** không có tag mới và không dựng gì
 
 #### Scenario: Hai pull request gộp cùng lúc

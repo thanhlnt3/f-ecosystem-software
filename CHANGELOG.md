@@ -46,7 +46,7 @@ Cập nhật app con trong Cửa hàng (chủ dự án yêu cầu ngày 17/12/20
 Thay đổi OpenSpec `github-desktop-release` (chủ dự án yêu cầu ngày 17/12/2026):
 
 - **GitHub Actions dựng app desktop và tải lên Azure Blob Storage** (`desktop.yml`, `desktop-build.yml`), cùng luồng với pipeline Azure: tag đi dev, chờ duyệt, rồi prod. Thiết lập: `docs/ops/deployment.md` mục 8.
-- **Tự tăng phiên bản**: gộp pull request vào `dev` hoặc `releases` thì `auto-tag.yml` tạo tag tiếp theo (`v1.2.3` → `v1.2.4`) và chạy `desktop.yml`.
+- **Tự tăng phiên bản**: gộp pull request vào `dev` thì `auto-tag.yml` tạo tag tiếp theo (`v1.2.3` → `v1.2.4`) và chạy `desktop.yml`.
 - **`release.yml` chỉ còn chạy tay**: tag `v*` không còn tự tạo bản phát hành nháp, APK và gói iOS Simulator.
 - **VietLauncher trên Blob ở `downloads/vietlauncher/`**, gói tên `vietlauncher-<phiên bản>-<nền tảng>.zip` (trước: `f-launcher/`, `f-launcher-…zip`); `deploy/publish-launcher.sh` đọc từ đó, mã app `vietlauncher` bị cấm ở cổng nhà phát triển.
 - **Workflow `ci.yml` chỉ chạy cho nhánh và pull request**, không chạy lại cho tag.

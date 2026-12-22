@@ -46,4 +46,7 @@ for p in '[]' "${merged/\"x\"/null}" "${merged/abc/def}" "${merged/dev/main}"; d
   echo "$p" > "$work/pulls"
   [ -z "$(run)" ] || fail "không phải gộp PR vào nhánh này thì không tạo tag: $p"
 done
+# Gộp pull request vào releases: không tạo tag.
+echo "${merged/dev/releases}" > "$work/pulls"; reset
+[ -z "$(GITHUB_REF_NAME=releases run)" ] || fail "gộp PR vào releases không được tạo tag"
 echo "auto-tag: đạt"
