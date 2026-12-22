@@ -109,8 +109,17 @@ impl Client {
         )
         .datastore(&self.datastore)
         .expiration_enforcement(ExpirationEnforcement::Safe);
-        if let Some(transport) = &self.transport {
-            loader = loader.transport(transport.clone());
+        match &self.transport {
+            Some(transport) => loader = loader.transport(transport.clone()),
+            // HTTP mặc định của `tough` cắt mọi lần tải quá 30 giây, kể cả khi đang nhận gói.
+            #[cfg(feature = "http")]
+            None => {
+                loader = loader.transport(crate::transport::HttpTransport::new(
+                    self.targets_url.clone(),
+                ));
+            }
+            #[cfg(not(feature = "http"))]
+            None => {}
         }
         Ok(loader.load().await?)
     }

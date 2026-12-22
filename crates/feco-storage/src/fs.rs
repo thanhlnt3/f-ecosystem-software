@@ -155,6 +155,22 @@ impl Store for FsStore {
         }
     }
 
+    async fn get_stream_from(&self, path: &str, offset: u64) -> Result<Option<ByteStream>> {
+        use tokio::io::AsyncSeekExt;
+        let file = self.file_path(path)?;
+        match tokio::fs::File::open(&file).await {
+            Ok(mut f) if !file.is_dir() => {
+                f.seek(std::io::SeekFrom::Start(offset))
+                    .await
+                    .map_err(|e| Error::io(path, e))?;
+                Ok(Some(Box::pin(file_stream(f))))
+            }
+            Ok(_) => Ok(None),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(Error::io(path, e)),
+        }
+    }
+
     async fn head(&self, path: &str) -> Result<Option<Meta>> {
         let file = self.file_path(path)?;
         self.meta_of(path, &file).await

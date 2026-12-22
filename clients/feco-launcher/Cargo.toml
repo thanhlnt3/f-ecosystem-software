@@ -15,7 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 feco-core.workspace = true
-feco-tuf = { path = "../../crates/feco-tuf", default-features = false }
+feco-tuf = { path = "../../crates/feco-tuf", default-features = false, features = ["http"] }
 feco-manifest = { path = "../../crates/feco-manifest" }
 tough = { version = "0.24.0", features = ["http"] }
 axum.workspace = true
