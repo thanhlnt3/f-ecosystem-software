@@ -400,7 +400,7 @@ Thiết lập một lần, cần quyền quản trị repo (Settings):
 ## 9. Bản tải về trên Blob Storage
 
 ```text
-downloads/vietlauncher/<nhãn>/f-launcher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
+downloads/vietlauncher/<nhãn>/vietlauncher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
 downloads/f-devkit/<nhãn>/…
 downloads/f-builder/<nhãn>/…
 downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, SHA-256, URL
@@ -567,7 +567,7 @@ bash publish-launcher.sh 1.23.0             # mọi nền tảng của 1.23.0
 ```
 
 Script đọc `DOWNLOADS_BASE_URL` trong `.env`, kiểm từng zip theo `SHA256SUMS.txt` và kiểm gói có
-`f-launcher-<phiên bản>-<nền tảng>/feco-launcher(.exe)`, rồi đưa yêu cầu phát hành app
+`vietlauncher-<phiên bản>-<nền tảng>/vietlauncher(.exe)`, rồi đưa yêu cầu phát hành app
 `feco-launcher` vào hàng đợi ký (`veco-catalog tuf-enqueue publish`). Lệnh in mã yêu cầu, chờ tối đa
 10 phút và in `done` hoặc lỗi; theo dõi ở `/admin/tuf-jobs` (Quản trị hệ thống). Chạy lại với bản đã
 phát hành thì xong mà không ký gì. Launcher đã cài thấy bản mới ở lần đồng bộ sau (mỗi

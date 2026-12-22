@@ -83,7 +83,7 @@ jobs:
       - name: Package VietLauncher
         run: |
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-          name="f-launcher-$version-$PLATFORM"
+          name="vietlauncher-$version-$PLATFORM"
           out="dist/$name"
           py=python3; [ "$RUNNER_OS" = Windows ] && py=python
           mkdir -p "$out/notices" "$out/sbom"

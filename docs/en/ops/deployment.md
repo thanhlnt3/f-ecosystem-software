@@ -408,7 +408,7 @@ One-time setup, needs repository admin rights (Settings):
 ## 9. Downloads in Blob Storage
 
 ```text
-downloads/vietlauncher/<label>/f-launcher-<version>-<platform>.zip (+ .sha256), SHA256SUMS.txt
+downloads/vietlauncher/<label>/vietlauncher-<version>-<platform>.zip (+ .sha256), SHA256SUMS.txt
 downloads/f-devkit/<label>/…
 downloads/f-builder/<label>/…
 downloads/<product>/latest.json      version, files, sizes, SHA-256, URLs
@@ -575,7 +575,7 @@ bash publish-launcher.sh 1.23.0             # every platform in 1.23.0
 ```
 
 The script reads `DOWNLOADS_BASE_URL` from `.env`, checks each zip against `SHA256SUMS.txt` and checks
-it contains `f-launcher-<version>-<platform>/feco-launcher(.exe)`, then adds a request to publish app
+it contains `vietlauncher-<version>-<platform>/vietlauncher(.exe)`, then adds a request to publish app
 `feco-launcher` to the signing queue (`veco-catalog tuf-enqueue publish`). The command prints the
 request ID, waits up to 10 minutes and prints `done` or the error; watch the queue at `/admin/tuf-jobs`
 (System administrator). Running it again for a published version finishes without signing anything. Installed launchers find the version on
