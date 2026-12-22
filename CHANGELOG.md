@@ -43,6 +43,14 @@ Cập nhật app con trong Cửa hàng (chủ dự án yêu cầu ngày 17/12/20
 - Không đổi: VietCalendar (không có bản mới), VietMail (chưa có ZIP phát hành mới, QUESTIONS.md 215), VietBrowser (vẫn chưa tích hợp, QUESTIONS.md 216).
 - Định dạng lại mã Local AI theo `cargo fmt` (CI của `main` báo lỗi từ commit `4f67044`).
 
+Thay đổi OpenSpec `github-desktop-release` (chủ dự án yêu cầu ngày 17/12/2026):
+
+- **GitHub Actions dựng app desktop và tải lên Azure Blob Storage** (`desktop.yml`, `desktop-build.yml`), cùng luồng với pipeline Azure: tag đi dev, chờ duyệt, rồi prod. Thiết lập: `docs/ops/deployment.md` mục 8.
+- **Tự tăng phiên bản**: gộp pull request vào `dev` thì `auto-tag.yml` tạo tag tiếp theo (`v1.2.3` → `v1.2.4`) và chạy `desktop.yml`.
+- **`release.yml` chỉ còn chạy tay**: tag `v*` không còn tự tạo bản phát hành nháp, APK và gói iOS Simulator.
+- **VietLauncher trên Blob ở `downloads/vietlauncher/`**, gói tên `vietlauncher-<phiên bản>-<nền tảng>.zip` (trước: `f-launcher/`, `f-launcher-…zip`); `deploy/publish-launcher.sh` đọc từ đó, mã app `vietlauncher` bị cấm ở cổng nhà phát triển.
+- **Workflow `ci.yml` chỉ chạy cho nhánh và pull request**, không chạy lại cho tag.
+
 Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
 
 - **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.

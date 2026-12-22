@@ -1,7 +1,9 @@
 name: ci
 
 on:
+  # Chỉ nhánh: tag trỏ vào commit đã được kiểm khi đẩy nhánh, desktop.yml lo phần dựng từ tag.
   push:
+    branches: ["**"]
   pull_request:
 
 env:
@@ -103,6 +105,10 @@ jobs:
       # subapp-code-independence: integrations/ chỉ có tài liệu, script, cấu hình và tệp ghim; mã và bản vá
       # của app con nằm ở repo của app.
       - run: bash scripts/check-integrations.sh
+      # github-desktop-release: tag nào dựng sản phẩm desktop nào.
+      - run: bash scripts/test-desktop-plan.sh
+      - run: bash scripts/test-auto-tag.sh
+      - run: bash scripts/test-upload-desktop-builds.sh
 
   sdk:
     # tasks.md 10.2: binding C, Python, TypeScript của V-SDK.

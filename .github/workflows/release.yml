@@ -1,11 +1,10 @@
 name: release
 
-# Đẩy tag v* (ví dụ v1.0.0): dựng bản phát hành cho Windows, Linux, macOS, đóng gói kèm V-SDK,
-# tài liệu, THIRD_PARTY_NOTICES và SBOM, rồi tạo bản phát hành NHÁP trên GitHub để chủ dự án xem
-# lại trước khi công bố.
+# Chỉ chạy tay (Actions > release > Run workflow). Tag v* do desktop.yml xử lý: dựng app và tải lên
+# Azure Blob Storage (thay đổi github-desktop-release).
+# Dựng bản phát hành cho Windows, Linux, macOS, đóng gói kèm V-SDK, tài liệu, THIRD_PARTY_NOTICES và
+# SBOM. Chọn một tag v* khi chạy thì gói được đưa vào bản phát hành NHÁP trên GitHub.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:

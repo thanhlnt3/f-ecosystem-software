@@ -15,7 +15,7 @@ trạng ngày 2026-12-02; hiện mới có môi trường **dev**.
                          │                                   │ stage Publish (SAS token)
                          ▼                                   ▼
    Máy ảo Azure vietsoft-vm-dev (Docker Compose)  Blob Storage vietsoftstoragedev / downloads
-   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        f-launcher/, f-devkit/, f-builder/, latest.json
+   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        vietlauncher/, f-devkit/, f-builder/, latest.json
    ─ ClamAV ─ PostgreSQL 17                                  │
    Kho TUF (volume "tuf") ◄── publish-launcher.sh ───────────┘ (chạy tay trên máy ảo)
                          │
@@ -26,7 +26,7 @@ trạng ngày 2026-12-02; hiện mới có môi trường **dev**.
 | Phần | Dựng bởi | Chạy / lưu ở |
 | --- | --- | --- |
 | Máy chủ (ảnh `vietsoft-server`: `veco-server`, `veco-catalog`, `veco-tuf`) | Jenkins | Docker Compose trên máy ảo |
-| VietLauncher (ứng dụng cửa hàng desktop) | Azure Pipelines | Blob `downloads/f-launcher/`, cập nhật qua TUF |
+| VietLauncher (ứng dụng cửa hàng desktop) | Azure Pipelines | Blob `downloads/vietlauncher/`, cập nhật qua TUF |
 | F-Devkit (`v-dev`, F-SDK) cho nhà phát triển app bên ngoài | Azure Pipelines | Blob `downloads/f-devkit/` |
 | VietBuilder (ứng dụng desktop) | Azure Pipelines | Blob `downloads/f-builder/` |
 | Kho TUF (danh sách gói đã ký) | `vietsoft-server` và `veco-tuf` | Volume Docker `tuf` trên máy ảo, Caddy phục vụ ở `/tuf/` |
@@ -372,10 +372,35 @@ lời gọi với `v-dev publish`).
 - **Điều kiện trên máy chủ:** tài khoản nhà phát triển, app đã tạo trong `/developer` với cùng `id`
   như trong `f-app.toml`, và một token.
 
+### Dựng bằng GitHub Actions
+
+`.github/workflows/desktop.yml` làm cùng việc với pipeline Azure: dựng VietLauncher, V-Devkit, VietBuilder rồi tải lên container `downloads`. Cùng quy tắc tag, cùng thư mục trên Blob; tag đi dev trước, chờ duyệt, rồi dựng lại và tải lên prod. Workflow không phát hành vào kho TUF: vẫn chạy `deploy/publish-launcher.sh` trên máy ảo (mục 11).
+
+**Phiên bản tự động:** khi một pull request được gộp vào `dev`, `auto-tag.yml` lấy tag có phiên bản lớn nhất, tăng số cuối (`v1.2.3` → `v1.2.4`), tạo tag ở commit vừa gộp và chạy `desktop.yml` từ tag đó. Tag này không có hậu tố nên dựng cả ba sản phẩm, và đi cùng luồng như tag đẩy tay: dev, chờ duyệt, prod. Đẩy thẳng lên nhánh thì không tạo tag, gộp vào `releases` cũng vậy: phiên bản đã có tag khi vào `dev`, bản prod chỉ cần duyệt lần chạy đó. Muốn tăng số giữa hoặc số đầu, đẩy tay một tag như `v1.3.0`; lần tự động sau tiếp từ đó.
+
+Chỉ để **một** trong hai pipeline nhận tag. Nếu cả hai cùng chạy một tag, bản sau ghi đè tệp của bản trước với mã băm khác.
+
+Thiết lập một lần, cần quyền quản trị repo (Settings):
+
+| Ở đâu | Tên | Giá trị |
+|---|---|---|
+| Secrets and variables > Actions > Variables | `DEV_LAUNCHER_SERVER_URL`, `PROD_LAUNCHER_SERVER_URL` | như `LAUNCHER_SERVER_URL` của Library |
+| như trên | `DEV_LAUNCHER_CLIENT_ID`, `PROD_LAUNCHER_CLIENT_ID` | như `LAUNCHER_CLIENT_ID` |
+| như trên | `DEV_TUF_ROOT_JSON`, `PROD_TUF_ROOT_JSON` | nội dung tệp `1.root.json` của môi trường |
+| Environments > `vietsoft-dev` | biến `STORAGE_ACCOUNT`, bí mật `DOWNLOADS_SAS` | tài khoản Blob và SAS của dev |
+| Environments > `vietsoft-prod` | Required reviewers | người duyệt; không đặt bí mật ở đây |
+| Environments > `vietsoft-prod-upload` | biến `STORAGE_ACCOUNT`, bí mật `DOWNLOADS_SAS` | tài khoản Blob và SAS của prod |
+
+- GitHub tự tạo môi trường còn thiếu mà **không** có người duyệt: tạo `vietsoft-prod` và đặt người duyệt trước khi đẩy tag đầu tiên.
+- Giới hạn `vietsoft-dev` cho `dev`, `releases` và tag `v*`; `vietsoft-prod`, `vietsoft-prod-upload` chỉ cho tag `v*` (Deployment branches and tags). Ai có quyền ghi cũng tạo được tag `v*` và chạy được workflow đọc bí mật của prod. Muốn chặn, đặt Required reviewers cho cả `vietsoft-prod-upload` (mỗi lần lên prod duyệt hai lần). Ruleset cấm tạo tag `v*` thì chặn luôn `auto-tag.yml`, trừ khi nó được phép bỏ qua.
+- Các biến là giá trị công khai, nằm sẵn trong launcher. Chỉ `DOWNLOADS_SAS` là bí mật, và chỉ job tải lên đọc nó.
+- `auto-tag.yml` cần `desktop.yml` có trên nhánh mặc định (`main`); trước đó tag vẫn được tạo nhưng bước chạy dựng báo lỗi.
+- Chạy tay: Actions > desktop > Run workflow (chỉ hiện khi tệp đã có trên nhánh mặc định). Nhánh khác `dev` và `releases` chỉ dựng thử, không tải lên.
+
 ## 9. Bản tải về trên Blob Storage
 
 ```text
-downloads/f-launcher/<nhãn>/f-launcher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
+downloads/vietlauncher/<nhãn>/vietlauncher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
 downloads/f-devkit/<nhãn>/…
 downloads/f-builder/<nhãn>/…
 downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, SHA-256, URL
@@ -407,7 +432,7 @@ tệp đơn, bàn giao    ->  files/orders/<mã đơn>/...
   tra tự động đọc gói từ Blob; phát hành chép gói từ `downloads` sang `tuf` bằng Copy Blob phía máy
   chủ.
 - `downloads` phải **riêng tư**: có cả gói chưa duyệt. Tệp riêng tư nằm trong `files`, không bao giờ
-  cạnh bản tải về. App id `f-launcher`, `f-devkit` bị cấm ở cổng nhà phát triển (thư mục của
+  cạnh bản tải về. App id `vietlauncher`, `f-launcher`, `f-devkit` bị cấm ở cổng nhà phát triển (thư mục của
   pipeline); app có id trùng sản phẩm khác (ví dụ `f-builder`) dùng chung thư mục phiên bản, khác
   tên tệp.
 - Máy chủ chỉ đọc SAS ngắn hạn của từng container do container `blob-sas` ghi vào
@@ -558,7 +583,7 @@ xóa `secrets/tuf/*.pk8` bằng `sudo`, rồi lặp lại từ bước 1.
    `v12.3.567`); dạng khác (`v1.2`, `v1.2.3-rc.1`) làm lần chạy dừng. Launcher chỉ cập nhật lên bản
    **lớn hơn**, nên mỗi tag phải lớn hơn tag trước. Chỉ phát hành launcher thì gắn tag
    `vX.Y.Z.launcher` (mục 8).
-2. Pipeline desktop dựng và tải lên `downloads/f-launcher/1.23.0/`.
+2. Pipeline desktop dựng và tải lên `downloads/vietlauncher/1.23.0/`.
 3. Trên máy ảo, ký vào TUF:
 
 ```bash
@@ -568,7 +593,7 @@ bash publish-launcher.sh 1.23.0             # mọi nền tảng của 1.23.0
 ```
 
 Script đọc `DOWNLOADS_BASE_URL` trong `.env`, kiểm từng zip theo `SHA256SUMS.txt` và kiểm gói có
-`f-launcher-<phiên bản>-<nền tảng>/feco-launcher(.exe)`, rồi đưa yêu cầu phát hành app
+`vietlauncher-<phiên bản>-<nền tảng>/vietlauncher(.exe)`, rồi đưa yêu cầu phát hành app
 `feco-launcher` vào hàng đợi ký (`veco-catalog tuf-enqueue publish`). Lệnh in mã yêu cầu, chờ tối đa
 10 phút và in `done` hoặc lỗi; theo dõi ở `/admin/tuf-jobs` (Quản trị hệ thống). Chạy lại với bản đã
 phát hành thì xong mà không ký gì. Launcher đã cài thấy bản mới ở lần đồng bộ sau (mỗi

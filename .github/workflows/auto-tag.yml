@@ -1,0 +1,35 @@
+name: auto-tag
+
+# Pull request được gộp vào dev: tạo tag phiên bản tiếp theo (tag lớn nhất, tăng số cuối:
+# v1.2.3 → v1.2.4) rồi chạy desktop.yml từ tag đó (thay đổi github-desktop-release). Đẩy thẳng lên
+# nhánh, không qua pull request, thì không tạo tag.
+#
+# Dùng `push` thay vì `pull_request: closed` để pull request từ fork không chạy được workflow này.
+# GitHub không cho tag do GITHUB_TOKEN tạo kích hoạt workflow khác, nên phải gọi desktop.yml bằng
+# workflow_dispatch; lệnh đó cần desktop.yml có trên nhánh mặc định.
+on:
+  push:
+    # Không có releases: phiên bản đã có tag từ lần gộp vào dev, prod chỉ cần duyệt lần chạy đó.
+    branches: [dev]
+
+permissions:
+  contents: write
+  actions: write
+  pull-requests: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tag:
+    name: Tag and start the build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the next tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/auto-tag.sh

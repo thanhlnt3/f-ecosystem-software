@@ -17,7 +17,7 @@ through the TUF repository. Status as of 2026-12-02; only the **dev** environmen
                          │                                   │ Publish stage (SAS token)
                          ▼                                   ▼
    Azure VM vietsoft-vm-dev (Docker Compose)      Blob Storage vietsoftstoragedev / downloads
-   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        f-launcher/, f-devkit/, f-builder/, latest.json
+   Caddy ─ vietsoft-server ─ Kratos ─ Hydra        vietlauncher/, f-devkit/, f-builder/, latest.json
    ─ ClamAV ─ PostgreSQL 17                                  │
    TUF repository (volume "tuf") ◄── publish-launcher.sh ────┘ (by hand on the VM)
                          │
@@ -28,7 +28,7 @@ through the TUF repository. Status as of 2026-12-02; only the **dev** environmen
 | Part | Built by | Runs / stored at |
 | --- | --- | --- |
 | Server (`vietsoft-server` image: `veco-server`, `veco-catalog`, `veco-tuf`) | Jenkins | Docker Compose on the VM |
-| VietLauncher (desktop store app) | Azure Pipelines | Blob `downloads/f-launcher/`, updates through TUF |
+| VietLauncher (desktop store app) | Azure Pipelines | Blob `downloads/vietlauncher/`, updates through TUF |
 | F-Devkit (`v-dev`, F-SDK) for third-party app developers | Azure Pipelines | Blob `downloads/f-devkit/` |
 | VietBuilder (desktop app) | Azure Pipelines | Blob `downloads/f-builder/` |
 | TUF repository (signed list of packages) | `vietsoft-server` and `veco-tuf` | Docker volume `tuf` on the VM, served by Caddy at `/tuf/` |
@@ -380,10 +380,35 @@ VietBuilder runs on its own and needs no server to start. Only **Submit to V-Sto
 - **Prerequisites on the server:** a developer account, the app created in `/developer` with the
   same `id` as in `f-app.toml`, and a token.
 
+### Building with GitHub Actions
+
+`.github/workflows/desktop.yml` does the same work as the Azure pipeline: it builds VietLauncher, V-Devkit and VietBuilder and uploads them to the `downloads` container. Same tag rules, same Blob folders; a tag goes to dev first, waits for approval, then is rebuilt and uploaded to prod. The workflow does not publish to the TUF repository: still run `deploy/publish-launcher.sh` on the VM (section 11).
+
+**Automatic versions:** when a pull request is merged into `dev`, `auto-tag.yml` takes the tag with the highest version, increases the last number (`v1.2.3` → `v1.2.4`), tags the merged commit and runs `desktop.yml` from that tag. The tag has no suffix, so all three products are built, and it follows the same path as a tag pushed by hand: dev, approval, prod. Pushing straight to the branch creates no tag, and neither does merging into `releases`: the version was tagged when it reached `dev`, so prod only needs the approval of that run. To raise the middle or first number, push a tag such as `v1.3.0` by hand; the next automatic one continues from there.
+
+Let only **one** of the two pipelines react to tags. If both run for the same tag, the later one overwrites the earlier files with different hashes.
+
+One-time setup, needs repository admin rights (Settings):
+
+| Where | Name | Value |
+|---|---|---|
+| Secrets and variables > Actions > Variables | `DEV_LAUNCHER_SERVER_URL`, `PROD_LAUNCHER_SERVER_URL` | same as `LAUNCHER_SERVER_URL` in the Library |
+| same | `DEV_LAUNCHER_CLIENT_ID`, `PROD_LAUNCHER_CLIENT_ID` | same as `LAUNCHER_CLIENT_ID` |
+| same | `DEV_TUF_ROOT_JSON`, `PROD_TUF_ROOT_JSON` | contents of that environment's `1.root.json` |
+| Environments > `vietsoft-dev` | variable `STORAGE_ACCOUNT`, secret `DOWNLOADS_SAS` | dev storage account and SAS |
+| Environments > `vietsoft-prod` | Required reviewers | the approvers; keep no secrets here |
+| Environments > `vietsoft-prod-upload` | variable `STORAGE_ACCOUNT`, secret `DOWNLOADS_SAS` | prod storage account and SAS |
+
+- GitHub creates a missing environment by itself **without** reviewers: create `vietsoft-prod` and set its reviewers before pushing the first tag.
+- Limit `vietsoft-dev` to `dev`, `releases` and `v*` tags, and `vietsoft-prod` and `vietsoft-prod-upload` to `v*` tags (Deployment branches and tags). Anyone with write access can create a `v*` tag and run a workflow that reads the prod secret. To prevent that, set Required reviewers on `vietsoft-prod-upload` as well (two approvals per prod release). A ruleset that restricts creating `v*` tags also blocks `auto-tag.yml`, unless it is allowed to bypass it.
+- The variables are public values that ship inside the launcher. Only `DOWNLOADS_SAS` is secret, and only the upload job reads it.
+- `auto-tag.yml` needs `desktop.yml` on the default branch (`main`); until then the tag is created but the step that starts the build fails.
+- Manual run: Actions > desktop > Run workflow (shown only once the file is on the default branch). Branches other than `dev` and `releases` only build, without uploading.
+
 ## 9. Downloads in Blob Storage
 
 ```text
-downloads/f-launcher/<label>/f-launcher-<version>-<platform>.zip (+ .sha256), SHA256SUMS.txt
+downloads/vietlauncher/<label>/vietlauncher-<version>-<platform>.zip (+ .sha256), SHA256SUMS.txt
 downloads/f-devkit/<label>/…
 downloads/f-builder/<label>/…
 downloads/<product>/latest.json      version, files, sizes, SHA-256, URLs
@@ -415,7 +440,7 @@ chat attachments       ->  files/chat/<conversation>/...
   the temp file is deleted. Automatic review reads packages from Blob; release copies the package
   from `downloads` to `tuf` with a server-side Copy Blob.
 - `downloads` must be **private**: it also holds packages not reviewed yet. Private files live in
-  `files`, never next to the downloads. App ids `f-launcher` and `f-devkit` are refused in the
+  `files`, never next to the downloads. App ids `vietlauncher`, `f-launcher` and `f-devkit` are refused in the
   developer portal (pipeline folders); an app whose id matches another product (for example
   `f-builder`) shares the version folder with different file names.
 - The server only reads short-lived per-container SAS tokens that the `blob-sas` container writes
@@ -567,7 +592,7 @@ delete `secrets/tuf/*.pk8` with `sudo`, and repeat from step 1.
    numbers is accepted (`v0.0.1`, `v1.2.3`, `v12.3.567`); anything else (`v1.2`, `v1.2.3-rc.1`) stops
    the run. Launchers only update to a **higher** version, so each tag must be higher than the last.
    To release only the launcher, tag `vX.Y.Z.launcher` (section 8).
-2. The desktop pipeline builds and uploads `downloads/f-launcher/1.23.0/`.
+2. The desktop pipeline builds and uploads `downloads/vietlauncher/1.23.0/`.
 3. On the VM, sign it into TUF:
 
 ```bash
@@ -577,7 +602,7 @@ bash publish-launcher.sh 1.23.0             # every platform in 1.23.0
 ```
 
 The script reads `DOWNLOADS_BASE_URL` from `.env`, checks each zip against `SHA256SUMS.txt` and checks
-it contains `f-launcher-<version>-<platform>/feco-launcher(.exe)`, then adds a request to publish app
+it contains `vietlauncher-<version>-<platform>/vietlauncher(.exe)`, then adds a request to publish app
 `feco-launcher` to the signing queue (`veco-catalog tuf-enqueue publish`). The command prints the
 request ID, waits up to 10 minutes and prints `done` or the error; watch the queue at `/admin/tuf-jobs`
 (System administrator). Running it again for a published version finishes without signing anything. Installed launchers find the version on

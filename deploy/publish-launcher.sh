@@ -9,7 +9,7 @@
 #   bash deploy/publish-launcher.sh 1.23.0                     # mọi nền tảng có trong bản đó
 #   bash deploy/publish-launcher.sh 1.23.0 windows-x64         # chỉ Windows
 #
-# <phiên bản> là tên thư mục trong Blob: downloads/f-launcher/<phiên bản>/. VietLauncher chỉ cập nhật
+# <phiên bản> là tên thư mục trong Blob: downloads/vietlauncher/<phiên bản>/. VietLauncher chỉ cập nhật
 # lên bản có số phiên bản lớn hơn bản đang chạy (semver; "1.23.0-dev.5" nhỏ hơn "1.23.0").
 #
 # Cấu hình (deploy/.env): DOWNLOADS_BASE_URL (ví dụ
@@ -56,7 +56,7 @@ if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-src="${base_url%/}/f-launcher/$version"
+src="${base_url%/}/vietlauncher/$version"
 work="$(mktemp -d)"
 in_container="/tmp/publish-launcher-$$"
 cleanup() {
@@ -74,7 +74,7 @@ curl -fsS --retry 3 -o "$work/SHA256SUMS.txt" "$src/SHA256SUMS.txt$q" ||
 [ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server mkdir -p "$in_container"
 published=0
 for platform in "${platforms[@]}"; do
-  name="f-launcher-$version-$platform.zip"
+  name="vietlauncher-$version-$platform.zip"
   if ! grep -q "  $name\$" "$work/SHA256SUMS.txt"; then
     echo "-- $platform: không có $name trong bản $version, bỏ qua"
     continue
@@ -85,12 +85,12 @@ for platform in "${platforms[@]}"; do
     { echo "SHA-256 của $name không khớp SHA256SUMS.txt: dừng" >&2; exit 1; }
 
   case "$platform" in windows-*) ext=".exe" ;; *) ext="" ;; esac
-  # Tệp chạy phải có trong gói đúng đường dẫn, nếu không bản cập nhật không chạy được. Bản dựng trước
-  # khi đổi tên thành VietLauncher có tệp `feco-launcher`.
+  # Tệp chạy phải có trong gói đúng đường dẫn, nếu không bản cập nhật không chạy được: trong thư mục
+  # cùng tên gói (bản do pipeline dựng) hoặc ở gốc gói.
   entry="$(python3 -c 'import sys, zipfile
 names = set(zipfile.ZipFile(sys.argv[1]).namelist())
 print(next((e for e in sys.argv[2:] if e in names), ""))' "$work/$name" \
-    "f-launcher-$version-$platform/vietlauncher$ext" "f-launcher-$version-$platform/feco-launcher$ext")"
+    "vietlauncher-$version-$platform/vietlauncher$ext" "vietlauncher$ext")"
   [ -n "$entry" ] || { echo "$name không chứa vietlauncher$ext: dừng" >&2; exit 1; }
 
   sha="$(grep "  $name\$" "$work/SHA256SUMS.txt" | cut -d' ' -f1)"
