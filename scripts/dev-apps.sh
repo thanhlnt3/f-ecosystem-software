@@ -390,9 +390,9 @@ vietnotion() {
   need_repo
   build
   DESCRIPTION="VietNotion là không gian làm việc tri thức tiếng Việt: ghi chú theo khối, bảng dữ liệu, tìm kiếm không dấu, trợ lý AI che thông tin định danh. Bản máy tính mở VietNotion trong cửa sổ riêng (cần mạng và WebView2)."
-  FEATURES="Ghi chú theo khối|Bảng dữ liệu|Tìm kiếm tiếng Việt không dấu|Trợ lý AI che thông tin định danh|Dùng khoá Claude, OpenAI, Gemini riêng|Sửa chung thời gian thực"
-  NOTES="Bản 1.6.0 (tag VietNotion-v1.6): trợ lý AI dùng được Claude, OpenAI hoặc Gemini bằng khoá API riêng (vẫn che thông tin định danh), chọn màu nhấn cho giao diện, Hỏi VietNotion không còn báo nhầm tìm thấy, khối mã đọc được ở giao diện sáng. Gộp bản 1.5: viết thử không cần tài khoản, sửa chung thời gian thực thấy con trỏ, xuất bản trang có mật khẩu và hạn dùng, sửa đăng nhập Google trên iPad. Dựng từ mã nguồn cho VietLauncher."
-  vietsoft_app vietnotion VietNotion "${VIETNOTION_VERSION:-1.6.0}" vietnotion-desktop.exe \
+  FEATURES="Ghi chú theo khối|Bảng dữ liệu|Tìm kiếm tiếng Việt không dấu|Trợ lý AI che thông tin định danh|Dùng khoá Claude, OpenAI, Gemini riêng|Sửa chung thời gian thực|Hướng dẫn sử dụng ngay trong app"
+  NOTES="Bản 1.7.0 (tag VietNotion-v1.7): hướng dẫn sử dụng ngay trong app, tour ngắn tự mở lần đầu và khoanh đúng chỗ trên giao diện (tìm kiếm, cây trang, mẫu và xuất dữ liệu, Hỏi VietNotion; trong trang: lệnh /, nhận xét, chia sẻ và sửa chung, lịch sử, trợ lý AI), xem lại bằng nút Hướng dẫn. Gồm cả bản 1.6: trợ lý AI dùng khoá Claude, OpenAI, Gemini riêng (vẫn che thông tin định danh), chọn màu nhấn. Dựng từ mã nguồn cho VietLauncher."
+  vietsoft_app vietnotion VietNotion "${VIETNOTION_VERSION:-1.7.0}" vietnotion-desktop.exe \
     "Ghi chú và không gian làm việc tri thức tiếng Việt." "MIT"
 }
 
