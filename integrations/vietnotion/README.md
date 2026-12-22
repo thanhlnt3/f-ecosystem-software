@@ -6,7 +6,7 @@ VietNotion là không gian làm việc tri thức tiếng Việt (ghi chú theo 
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop (`desktop/src-tauri`, Tauri 2) | https://github.com/Qaci-Vietsoft/VietNotion | `VietNotion-v1.6` | `4c35e7011249e775ea1d032263e5052c8f4802cc` |
+| App desktop (`desktop/src-tauri`, Tauri 2) | https://github.com/Qaci-Vietsoft/VietNotion | `VietNotion-v1.7` | `71973d5321d3a3c4e3a97c8679b96eb60942e67e` |
 
 Chưa đăng nhập bằng V-Eco: cửa sổ mở `https://vietnotion-qaci.pages.dev`, đăng nhập bằng Google hoặc email của VietNotion. Cần mạng và WebView2 Runtime.
 
@@ -23,6 +23,7 @@ scripts/dev-apps.sh vietnotion
 
 ## Lưu ý
 
-- `f-app.toml` của VietNotion (`desktop/f-app.toml`): id `vietnotion`, 1.6.0, MIT, quyền mạng và thư mục Tài liệu, Tải xuống.
+- `f-app.toml` của VietNotion (`desktop/f-app.toml`): id `vietnotion`, 1.7.0, MIT, quyền mạng và thư mục Tài liệu, Tải xuống.
 - App không chạy ngoại tuyến: nội dung là trang web do VietNotion vận hành.
+- Từ 1.7, lần đầu mở app có tour hướng dẫn ngắn ngay trên giao diện (Trang chủ và trang soạn thảo), xem lại bằng nút Hướng dẫn ở chân thanh bên. Tour chạy hoàn toàn trong trang web VietNotion, không cần quyền mới.
 - Trợ lý AI mặc định dùng mô hình do máy chủ VietNotion cấu hình. Từ 1.6, người dùng có thể nhập khoá API Claude, OpenAI hoặc Gemini của riêng mình trong hộp "Trợ lý AI": khoá chỉ giữ trong phiên của cửa sổ, đi kèm từng yêu cầu tới máy chủ VietNotion; máy chủ che thông tin định danh rồi mới gọi dịch vụ và không lưu khoá. App không dùng `fsdk::ai` của V-Eco.
