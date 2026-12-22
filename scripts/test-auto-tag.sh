@@ -35,12 +35,16 @@ run() { : > "$work/log"; PATH="$work:$PATH" bash scripts/auto-tag.sh >/dev/null;
 reset() { echo '[{"ref":"refs/tags/v1.2.3","object":{"sha":"old"}}]' > "$work/tags"; }
 merged='[{"number":7,"merged_at":"x","merge_commit_sha":"abc","base":{"ref":"dev"}}]'
 
+# Tag tự động có hậu tố .launcher: chỉ dựng VietLauncher (chủ dự án yêu cầu ngày 22/12/2026).
 echo "$merged" > "$work/pulls"; reset
-want=$'tag refs/tags/v1.2.4\nrun workflow run desktop.yml --ref v1.2.4'
-[ "$(run)" = "$want" ] || fail "gộp PR phải tạo v1.2.4 và chạy desktop.yml"
-[ "$(run)" = "run workflow run desktop.yml --ref v1.2.4" ] || fail "chạy lại phải dùng lại tag cũ"
+want=$'tag refs/tags/v1.2.4.launcher\nrun workflow run desktop.yml --ref v1.2.4.launcher'
+[ "$(run)" = "$want" ] || fail "gộp PR phải tạo v1.2.4.launcher và chạy desktop.yml"
+[ "$(run)" = "run workflow run desktop.yml --ref v1.2.4.launcher" ] || fail "chạy lại phải dùng lại tag cũ"
 reset; touch "$work/race"
-[ "$(run)" = $'tag refs/tags/v1.2.5\nrun workflow run desktop.yml --ref v1.2.5' ] || fail "hai lần gộp cùng lúc"
+[ "$(run)" = $'tag refs/tags/v1.2.5.launcher\nrun workflow run desktop.yml --ref v1.2.5.launcher' ] || fail "hai lần gộp cùng lúc"
+# Tag .launcher trước đó (tự động hay đẩy tay) được tính khi tăng số.
+echo '[{"ref":"refs/tags/v1.2.3","object":{"sha":"old"}},{"ref":"refs/tags/v1.2.7.launcher","object":{"sha":"old2"}}]' > "$work/tags"
+[ "$(run)" = $'tag refs/tags/v1.2.8.launcher\nrun workflow run desktop.yml --ref v1.2.8.launcher' ] || fail "tăng từ tag .launcher lớn nhất"
 reset
 for p in '[]' "${merged/\"x\"/null}" "${merged/abc/def}" "${merged/dev/main}"; do
   echo "$p" > "$work/pulls"
