@@ -109,7 +109,7 @@ fn byte_range(headers: &HeaderMap, etag: &str, len: u64) -> ByteRange {
     };
     // `If-Range` khác ETag hiện tại: tệp đã đổi so với phần client đang có, gửi lại cả tệp.
     if let Some(if_range) = headers.get(header::IF_RANGE) {
-        if if_range.to_str().map(str::trim) != Ok(etag) {
+        if if_range.to_str().ok().map(str::trim) != Some(etag) {
             return ByteRange::Full;
         }
     }
