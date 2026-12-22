@@ -46,6 +46,14 @@ fn default_cache_control(path: &str) -> &'static str {
     }
 }
 
+/// Tên gốc của một target (`targets/{sha256}.{tên}` → `{tên}`) để trình duyệt lưu tệp; `None` với
+/// metadata hay đường dẫn không có tiền tố SHA-256.
+fn download_name(path: &str) -> Option<&str> {
+    let (hash, name) = path.strip_prefix("targets/")?.split_once('.')?;
+    (hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit()) && !name.is_empty())
+        .then_some(name)
+}
+
 fn quoted_etag(etag: &str) -> String {
     if etag.starts_with('"') || etag.starts_with("W/\"") {
         etag.to_owned()
@@ -84,6 +92,13 @@ fn headers_for(path: &str, meta: &Meta, len: u64) -> Vec<(header::HeaderName, He
         "application/octet-stream"
     };
     h.push((header::CONTENT_TYPE, HeaderValue::from_static(content_type)));
+    if let Some(name) = download_name(path) {
+        // Trình duyệt lưu tệp bằng tên target, không kèm mã băm của đường dẫn. Tên đã qua
+        // `validate_target_name` (chỉ chữ, số, `.`, `-`, `_`) nên đặt thẳng trong ngoặc kép.
+        if let Ok(v) = HeaderValue::from_str(&format!("attachment; filename=\"{name}\"")) {
+            h.push((header::CONTENT_DISPOSITION, v));
+        }
+    }
     if let Ok(v) = HeaderValue::from_str(&quoted_etag(&meta.etag)) {
         h.push((header::ETAG, v));
     }
@@ -190,6 +205,24 @@ mod tests {
             "targets/a%2Fb",
         ] {
             assert_eq!(repo_path(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn targets_download_under_their_own_name() {
+        let sha = "4943b3d4d13e1a172ed3d52d87fc673a98def49691d879ff3bcf072805c065a6";
+        assert_eq!(
+            download_name(&format!("targets/{sha}.f-launcher-0.0.5-windows-x64.zip")),
+            Some("f-launcher-0.0.5-windows-x64.zip")
+        );
+        for none in [
+            "metadata/timestamp.json".to_owned(),
+            "metadata/3.targets.json".to_owned(),
+            "targets/abc.zip".to_owned(),
+            format!("targets/{sha}."),
+            format!("targets/{}.x.zip", &sha[1..]),
+        ] {
+            assert_eq!(download_name(&none), None, "{none}");
         }
     }
 

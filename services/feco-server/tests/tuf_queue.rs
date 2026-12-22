@@ -225,6 +225,7 @@ fn publish(file: &Path, app: &str, version: &str) -> Payload {
             source: None,
         }],
         release: None,
+        launch: None,
     }
 }
 
@@ -778,6 +779,7 @@ async fn expired_sas_keeps_jobs_queued_until_renewed() {
         // Kho ở container `files` (xóa được); vai trò `files` dùng container `tuf`.
         ("FECO_BLOB_TUF_CONTAINER", "files".to_owned()),
         ("FECO_BLOB_FILES_CONTAINER", "tuf".to_owned()),
+        ("FECO_BLOB_SCREENSHOTS_CONTAINER", "tuf".to_owned()),
         ("FECO_BLOB_SAS_DIR", sas_dir.to_string_lossy().into_owned()),
         ("FECO_TUF_SIGN_KEYS", sign_keys),
         (
@@ -918,4 +920,278 @@ async fn expired_sas_keeps_jobs_queued_until_renewed() {
         "client thấy gói vừa phát hành"
     );
     clean().await;
+}
+
+/// Phần mềm sắp ra mắt mới trong CSDL của test (mã riêng mỗi lần chạy).
+async fn upcoming_app(f: &Fixture, prefix: &str) -> String {
+    let id = format!("{prefix}-{}", uuid::Uuid::new_v4().simple());
+    feco_server::upcoming::upsert(
+        &f.state.db,
+        &f.state.catalog,
+        &feco_server::storage::screenshots_store(&f.state),
+        &feco_server::upcoming::UpcomingInput {
+            id: id.clone(),
+            name: "VietWord".into(),
+            developer: "VietSoft".into(),
+            summary: "Soạn thảo văn bản".into(),
+            description: "Soạn thảo văn bản tiếng Việt.\n\n- Kiểm tra chính tả\n".into(),
+            tint: "#2865F6".into(),
+            sort_order: 1,
+            screenshots: None,
+        },
+        None,
+    )
+    .await
+    .unwrap();
+    id
+}
+
+/// Yêu cầu ký có `--launch` cho `app` (như `veco-catalog tuf-enqueue publish --launch`).
+fn publish_and_launch(
+    file: &Path,
+    app: &str,
+    version: &str,
+    platform: &str,
+    sha256: Option<String>,
+) -> Payload {
+    let name = format!("{app}-{version}-{platform}.zip");
+    let length = std::fs::metadata(file).unwrap().len();
+    Payload {
+        changes: vec![Change::Publish {
+            file: file.to_path_buf(),
+            name: name.clone(),
+            meta: TargetMeta {
+                app: app.into(),
+                version: version.into(),
+                platform: platform.into(),
+                ..Default::default()
+            },
+            length: sha256.as_ref().map(|_| length),
+            sha256,
+            source: None,
+        }],
+        release: None,
+        launch: Some(tuf_queue::LaunchHook {
+            app: feco_server::catalog::AppInput {
+                id: app.into(),
+                client_id: "client-vietword".into(),
+                name: "VietWord".into(),
+                developer: "VietSoft".into(),
+                developer_verified: true,
+                first_party: true,
+                summary: "Soạn thảo văn bản".into(),
+                description: "Soạn thảo văn bản tiếng Việt.".into(),
+                category: "Văn phòng".into(),
+                license: "Phần mềm độc quyền".into(),
+                ..Default::default()
+            },
+            version: version.into(),
+            platform: platform.into(),
+            size_bytes: length,
+            tuf_target: name,
+            changelog: "Bản đầu tiên".into(),
+        }),
+    }
+}
+
+async fn app_status(f: &Fixture, id: &str) -> (String, Vec<String>) {
+    let status: String = sqlx::query_scalar("SELECT status FROM catalog_apps WHERE id = $1")
+        .bind(id)
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    let platforms: Vec<String> = sqlx::query_scalar(
+        "SELECT platform FROM catalog_versions WHERE app_id = $1 AND status = 'released'
+         ORDER BY platform",
+    )
+    .bind(id)
+    .fetch_all(&f.state.db)
+    .await
+    .unwrap();
+    (status, platforms)
+}
+
+/// launch-upcoming-app, scenario "Ra mắt cùng lúc ký gói" và "Ký thêm nền tảng sau khi ra mắt":
+/// một vòng xử lý ký gói vào TUF và, trong cùng giao dịch, chuyển phần mềm sắp ra mắt sang đã
+/// phát hành cùng phiên bản vừa ký; ký thêm nền tảng chỉ thêm phiên bản.
+#[tokio::test]
+async fn publishing_with_launch_lists_the_app_when_signed() {
+    if !ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new().await;
+    let id = upcoming_app(&f, "vietword").await;
+
+    let file = f.package("vw-win.zip", b"VietWord 1.0.0 Windows").await;
+    let job = f
+        .enqueue(
+            tuf_queue::PUBLISH,
+            &publish_and_launch(&file, &id, "1.0.0", "windows-x64", None),
+        )
+        .await;
+    // Chưa ký: vẫn sắp ra mắt.
+    assert_eq!(app_status(&f, &id).await, ("upcoming".into(), vec![]));
+    tuf_queue::process(&f.state).await.unwrap();
+    assert_eq!(f.status(job).await.0, "done");
+    assert_eq!(
+        app_status(&f, &id).await,
+        ("listed".into(), vec!["windows-x64".into()])
+    );
+    let name = format!("{id}-1.0.0-windows-x64.zip");
+    assert_eq!(
+        f.client("launcher").await.download(&name).await.unwrap(),
+        b"VietWord 1.0.0 Windows"
+    );
+    let d = feco_server::catalog::detail(&f.state.db, &id)
+        .await
+        .unwrap()
+        .expect("có trong Store");
+    assert_eq!(d.listing.client_id, "client-vietword");
+    assert!(feco_server::upcoming::list(&f.state.db)
+        .await
+        .unwrap()
+        .iter()
+        .all(|p| p.slug != id));
+
+    // Ký thêm bản macOS với --launch: thêm phiên bản, vẫn đã phát hành.
+    let mac = f.package("vw-mac.zip", b"VietWord 1.0.0 macOS").await;
+    let job = f
+        .enqueue(
+            tuf_queue::PUBLISH,
+            &publish_and_launch(&mac, &id, "1.0.0", "macos-arm64", None),
+        )
+        .await;
+    tuf_queue::process(&f.state).await.unwrap();
+    assert_eq!(f.status(job).await.0, "done");
+    assert_eq!(
+        app_status(&f, &id).await,
+        (
+            "listed".into(),
+            vec!["macos-arm64".into(), "windows-x64".into()]
+        )
+    );
+}
+
+/// launch-upcoming-app, scenario "Ký lỗi thì không ra mắt": gói khác SHA-256 đã khai thì không
+/// ký được, phần mềm vẫn sắp ra mắt và không có phiên bản.
+#[tokio::test]
+async fn failed_signing_does_not_launch() {
+    if !ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new().await;
+    let id = upcoming_app(&f, "vietcell").await;
+    let file = f.package("vc.zip", b"VietCell 1.0.0").await;
+    let wrong = "0".repeat(64);
+    let job = f
+        .enqueue(
+            tuf_queue::PUBLISH,
+            &publish_and_launch(&file, &id, "1.0.0", "windows-x64", Some(wrong)),
+        )
+        .await;
+    tuf_queue::process(&f.state).await.unwrap();
+    assert_ne!(f.status(job).await.0, "done");
+    assert_eq!(app_status(&f, &id).await, ("upcoming".into(), vec![]));
+    assert!(feco_server::catalog::detail(&f.state.db, &id)
+        .await
+        .unwrap()
+        .is_none());
+}
+
+/// Yêu cầu lưu trước thay đổi launch-upcoming-app (không có trường `launch`) vẫn đọc được.
+#[test]
+fn old_payloads_without_launch_still_parse() {
+    let old = serde_json::json!({
+        "changes": [],
+        "release": null
+    });
+    let p: Payload = serde_json::from_value(old).unwrap();
+    assert_eq!(p.launch, None);
+    // Không có `launch` thì không ghi trường đó.
+    assert!(!serde_json::to_string(&p).unwrap().contains("launch"));
+}
+
+/// launch-upcoming-app, scenario "Thiếu OAuth client hoặc giấy phép" và "App đã bị gỡ": chạy
+/// chính lệnh `veco-catalog tuf-enqueue publish --launch`; điều kiện sai thì lệnh báo lỗi nêu rõ
+/// điều kiện và không xếp yêu cầu nào.
+#[tokio::test]
+async fn launch_command_rejects_bad_requests_without_queueing() {
+    if !ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new().await;
+    let id = upcoming_app(&f, "vietnote").await;
+    let removed = format!("vietgone-{}", uuid::Uuid::new_v4().simple());
+    let gone = feco_server::catalog::AppInput {
+        id: removed.clone(),
+        client_id: "c".into(),
+        name: "Gone".into(),
+        license: "MIT".into(),
+        ..Default::default()
+    };
+    feco_server::catalog::upsert_app(&f.state.db, &f.state.catalog, &gone)
+        .await
+        .unwrap();
+    assert!(
+        feco_server::catalog::remove_app(&f.state.db, &f.state.catalog, &removed, "thử")
+            .await
+            .unwrap()
+    );
+    let file = f.package("vn.zip", b"VietNote 1.0.0").await;
+
+    let run = |app: &str, json: serde_json::Value| {
+        let path = f
+            .dir
+            .join(format!("app-{}.json", uuid::Uuid::new_v4().simple()));
+        std::fs::write(&path, json.to_string()).unwrap();
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_veco-catalog"))
+            .envs(&f.vars)
+            .args(["tuf-enqueue", "publish", "--file"])
+            .arg(&file)
+            .args(["--name", &format!("{app}-1.0.0-windows-x64.zip")])
+            .args([
+                "--app",
+                app,
+                "--version",
+                "1.0.0",
+                "--platform",
+                "windows-x64",
+            ])
+            .arg("--launch")
+            .arg(&path)
+            .args(["--wait", "1"])
+            .output()
+            .unwrap();
+        assert!(!out.status.success(), "{app}: lệnh phải lỗi");
+        String::from_utf8_lossy(&out.stderr).into_owned()
+    };
+    let app_json = |id: &str, client_id: &str, license: &str| {
+        serde_json::json!({
+            "id": id, "client_id": client_id, "name": "VietNote", "developer": "VietSoft",
+            "summary": "Ghi chú", "description": "Ghi chú nhanh.", "category": "Văn phòng",
+            "license": license
+        })
+    };
+
+    let err = run(&id, app_json(&id, "", "MIT"));
+    assert!(err.contains("thiếu client_id"), "{err}");
+    let err = run(&id, app_json(&id, "client-note", " "));
+    assert!(err.contains("thiếu license"), "{err}");
+    let err = run(&id, app_json("khac", "client-note", "MIT"));
+    assert!(err.contains("khác --app"), "{err}");
+    let err = run(&removed, app_json(&removed, "c", "MIT"));
+    assert!(err.contains("đã bị gỡ"), "{err}");
+    let missing = format!("vietnone-{}", uuid::Uuid::new_v4().simple());
+    let err = run(&missing, app_json(&missing, "c", "MIT"));
+    assert!(err.contains("không có trong danh mục"), "{err}");
+
+    let jobs: i64 = sqlx::query_scalar("SELECT count(*) FROM tuf_jobs")
+        .fetch_one(&f.state.db)
+        .await
+        .unwrap();
+    assert_eq!(jobs, 0, "không xếp yêu cầu nào");
+    assert_eq!(app_status(&f, &id).await, ("upcoming".into(), vec![]));
 }

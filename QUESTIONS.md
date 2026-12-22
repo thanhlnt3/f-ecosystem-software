@@ -581,6 +581,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      GHSA-ghv9-86vm-4v8m để CI `integration-scan` không đỏ. Cần đề nghị hai tác giả nâng `cross-spawn`
      lên 7.1.0 trong lockfile (ví dụ `npm update cross-spawn`), rồi V-Eco ghim commit mới và bỏ hai mục
      cho phép. V-Eco không sửa repo của tác giả. Ai liên hệ tác giả?
+     Cập nhật 17/12/2026: BinhAI Office vẫn chưa có commit mới sau `86a1fa3`; theo yêu cầu của chủ dự án,
+     `scan-allow.toml` của BinhAI Office cho phép thêm hai mã HIGH, cùng lý do (bản dựng không chứa
+     `cross-spawn`). Khi tác giả nâng thư viện, bỏ cả ba mục.
 
 ## Thay đổi remove-store-apps (09/12/2026)
 
@@ -688,9 +691,15 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      `clients/f-builder/deny.toml`.
 171. **JavaScript trong PDF bật mặc định.** VietPDF có sandbox và giới hạn script lúc mở, nhưng mô tả
      ban đầu nói "tắt mặc định". Có yêu cầu Viện QACI đổi mặc định thành tắt trước khi phát hành thật?
+     **Viện QACI trả lời (16/12/2026):** app desktop tắt JavaScript/XFA khi khởi động từ commit `1ff78b7`
+     (trước bản ghim đầu); `Session::js_off` của engine chỉ là mặc định cho CLI và test. VietPDF 0.2.1
+     (`1c56d20`) thêm test cho đúng bước khởi động; xem `integrations/vietpdf/SCAN.md`.
 172. **Dữ liệu ngoài `FECO_APP_DATA_DIR` và chữ "PdfCraft".** Nhật ký, từ điển, clipboard vẫn ghi vào
      `%LOCALAPPDATA%\PdfCraft`; giao diện tiếng Anh còn "PdfCraft" và nhắc "ArtCraft Launcher". Đề nghị
      Viện QACI sửa ở repo VietPDF rồi ghim commit mới.
+     **Viện QACI trả lời (16/12/2026):** đã sửa ở VietPDF 0.2.1 (`1c56d20`): dữ liệu vào
+     `FECO_APP_DATA_DIR`, giao diện mọi ngôn ngữ không còn "PdfCraft", "ArtCraft Launcher" thành
+     VietLauncher, `OriginalFilename` là `VietPDF.exe`. Commit ghim trong `integrations/vietpdf/README.md`.
 
 ## Thay đổi hide-fcoin-admin (15/12/2026)
 
@@ -848,7 +857,7 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      - Có cần nút "Báo cho tôi khi ra mắt" (cần lưu email, chưa có trong spec) không? Chưa làm.
      - ~~Khi có dữ liệu thật, danh sách nên chuyển sang Store~~: đã chuyển, `catalog_apps.status = 'upcoming'` (mục 144).
 
-201. **Dữ liệu 8 phần mềm sắp ra mắt chuyển vào DB (03/12/2026, migration `0023_upcoming_apps.sql`, `veco-catalog add-upcoming`).**
+201. **Dữ liệu 8 phần mềm sắp ra mắt chuyển vào DB (03/12/2026, migration `0028_upcoming_apps.sql`, `veco-catalog add-upcoming`).**
      Nguồn: tệp "Vietsoft danh sach phan mem.xlsx" của nhóm sản phẩm, chuẩn hóa bằng
      `docs/design/du-lieu-8-app/build.py` thành `upcoming.json` (xem trước: `docs/design/du-lieu-8-app/index.html`).
      Thay cho 3 tính năng nháp của mục 143. Spec `app-catalog` thêm Requirement "Phần mềm sắp ra mắt".
@@ -860,8 +869,11 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
        và 3 tính năng đã dịch). Cần bản dịch không, và lưu ở đâu (cột hoặc bảng theo ngôn ngữ)?
      - Nhà phát triển ghi "VietSoft"; client_id và license để trống tới khi phát hành. Chưa có lệnh
        chuyển "sắp ra mắt" sang "đã phát hành" (sẽ cần OAuth client, giấy phép và phiên bản đã duyệt).
+       **Đã trả lời (17/12/2026, thay đổi launch-upcoming-app):** ra mắt cùng lần ký gói vào TUF bằng
+       `veco-catalog tuf-enqueue publish ... --launch app.json` (cần `client_id`, `license`); khi ký
+       xong, cùng giao dịch ghi phiên bản và chuyển sang đã phát hành. Không có lệnh ra mắt riêng.
      - Tên V-Eco/VietLauncher/V-Coin/V-SDK trong Excel đã đổi sang tên V- (mục 140).
-     - Ảnh chụp màn hình (03/12/2026, migration 0024): trang chi tiết đã có khu ảnh, hiện chỗ dành
+     - Ảnh chụp màn hình (03/12/2026, migration 0029): trang chi tiết đã có khu ảnh, hiện chỗ dành
        sẵn khi chưa có ảnh. Cần nhóm sản phẩm gửi ảnh thật cho từng phần mềm (PNG/JPEG/WebP, tối đa
        8 ảnh, 2 MB, 4096 px) kèm chú thích ngắn; chú thích hiện chỉ có tiếng Việt.
 
@@ -925,3 +937,155 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      duyệt app, giới hạn chung 30 giây với webhook; nhà phát triển không có nút này. Nếu "quản trị" là
      vai trò khác (ví dụ Quản trị hệ thống) hay là vai trò Quản trị của tài khoản nhà phát triển thì
      cần đổi lại.
+
+## Cập nhật app con và PR #6 (17/12/2026)
+
+Đánh số từ 212: PR #6 (gộp nhánh dev của Azure DevOps) đã dùng số 197–211 cho các câu hỏi của Azure.
+
+212. **PR #6 (nhánh dev từ Azure DevOps) đã sửa để gộp.** Ngày 17/12/2026 chủ dự án yêu cầu sửa PR #6 cho an toàn
+     rồi gộp. Đã sửa: gộp `main` mới nhất (giải xung đột `store_web.rs`, `launcher.rs`, QUESTIONS.md); giữ số
+     migration của `main` (0023–0027, mọi CSDL đang chạy `main` đã áp dụng) và chuyển migration mới của nhánh dev
+     thành 0028–0031; `tuf_queue.rs` bỏ `fetch_update` đã ngừng dùng; tách 14 yêu cầu OpenSpec quá dài (50/50 thay
+     đổi hợp lệ); `f-dev` giữ quyền chạy khi đóng gói Linux trên Windows; `storage-migrate files` nhận cả đường dẫn
+     Windows (`C:\...`, `\\máy\...`), trước đây chỉ nhận `/...` nên bỏ sót tệp cũ trên máy chủ Windows. Quét bí mật bằng `veco-codescan` trên mọi
+     dòng PR thêm (76 commit) chỉ thấy mẫu trong test, quy tắc của bộ quét và khóa TOTP ví dụ đã có trên `main`.
+     Còn mở: (a) CSDL dev trên Azure DevOps đã chạy số migration cũ của nhánh dev (0023_upcoming_apps…0026_repo_links)
+     phải tạo lại hoặc sửa `_sqlx_migrations` trước khi chạy bản gộp; (b) ba bước `curl https://sh.rustup.rs | sh`
+     trong `ci/desktop-stages.yml` (máy dựng macOS/Linux) nên ghim phiên bản hoặc cài sẵn rustup; (c) các mục
+     "Chưa xong" trong mô tả PR (thử tay trang quản trị, dựng desktop Windows, ô số dư V-Coin khi V-Coin ẩn) chưa
+     làm; (d) trên máy Windows có Microsoft Defender, test E2E `attachments_are_scanned_before_download` trả 503 vì
+     Defender xóa tệp tạm chứa chuỗi thử EICAR trước khi đổi tên (nơi lưu tệp mới ghi tệp tạm rồi đổi tên); CI
+     Linux không bị. Ai xử lý (a) và (b)?
+213. **Thư viện `tar` cũ trong công cụ của VietCell.** Quét VietCell `4cd98e8` có 21 phát hiện high, đều là npm
+     `tar` 7.5.24 trong `package-lock.json` ở gốc repo. Tệp này chỉ cài công cụ OpenSpec cho người phát triển,
+     không vào gói V-Eco. Có đề nghị nhóm VietCell nâng `@fission-ai/openspec` hoặc `tar` không?
+214. **VietWord ghi cấu hình MCP vào app khác.** VietWord `fa5a0d3` có nút "Thêm vào Claude Desktop" và "Thêm vào
+     Cursor": khi người dùng bấm, VietWord thêm máy chủ MCP của mình vào `claude_desktop_config.json` hoặc
+     `~/.cursor/mcp.json` (giữ phần cấu hình đã có, không sửa tệp sai định dạng JSON). Có chấp nhận app trong Cửa
+     hàng sửa cấu hình của app khác theo cách này không, hay cần ghi rõ trong trang app và quyền của gói?
+215. **VietMail chưa có bản phát hành mới.** Nhánh `main` của VietMail đã thêm 40 commit sau v0.1.0 (AI viết lại
+     thư, OpenPGP và S/MIME, kiểm tra chính tả, hẹn giờ gửi...) nhưng chưa có ZIP phát hành mới. V-Eco chỉ ký nguyên
+     ZIP phát hành của VietMail (`integrations/vietmail/DESKTOP_PACKAGE`) nên Cửa hàng vẫn là v0.1.0. Có đề nghị nhóm
+     VietMail phát hành bản mới không?
+216. **VietBrowser vẫn chưa tích hợp.** Từ lần xem ngày 16/12/2026 (câu 185), VietBrowser chỉ thêm một commit (biểu
+     tượng trên Windows, bản vá 0038) và chưa có bản phát hành mới; các vấn đề của câu 185 còn nguyên. Giữ chưa tích
+     hợp?
+
+## Thay đổi hide-local-ai-and-binhai (17/12/2026)
+
+217. **Người đã chọn "Trên máy này" khi Local AI bị ẩn.** Máy chủ coi mọi tài khoản dùng AI đám mây nhưng giữ
+     nguyên lựa chọn đã lưu, nên bật lại `FECO_LOCAL_AI=true` thì những tài khoản đó lại chạy AI trên máy. Có cần
+     báo cho họ (thông báo trong VietLauncher hoặc email) rằng câu hỏi AI giờ gửi lên máy chủ V-Eco không?
+218. **BinhAI Office đã cài trên máy người dùng.** Khi bị ẩn, BinhAI Office không còn trong Thư viện của
+     VietLauncher và Ứng dụng của tôi, nhưng gói vẫn nằm trên máy và trong kho TUF (không thu hồi). Có cần thu
+     hồi gói hoặc gỡ khỏi máy người dùng, hay chỉ ẩn như hiện nay?
+219. **Bao lâu thì bật lại.** Hai công tắc mặc định ẩn trên mọi máy chủ. Khi nào bật lại Local AI và BinhAI
+     Office, và có cần ẩn thêm app nào khác (ví dụ app có trợ lý AI dùng khóa riêng như VietPDF) không?
+
+## Bỏ Mentor khỏi job quét CI (17/12/2026)
+
+220. **Repo nguồn của Mentor không còn.** `https://github.com/katD2707/agent-mentor-maximum-experience` trả
+     404 (cả trang và API GitHub) nên job `integration-scan` và workflow quét hằng tuần không tải được mã ở
+     commit ghim (`5ad3c9f` bản web, `c7ac6f2` gói desktop) và đỏ. Theo yêu cầu của chủ dự án, hai lần quét
+     Mentor đã bỏ khỏi `scripts/scan-integrations-all.sh`. Mentor 0.2.2 (web) và 0.2.4 (desktop) vẫn ở Cửa
+     hàng nhưng không còn được quét lại khi có lỗ hổng thư viện mới. Repo đã đổi tên, chuyển sang riêng tư
+     hay bị xóa? Có giữ Mentor trong Cửa hàng, tạm ẩn (`FECO_HIDDEN_APPS`), hay thu hồi?
+     Cập nhật 17/12/2026: chủ dự án yêu cầu tạm ẩn Mentor (thay đổi hide-mentor); gói chưa thu hồi. Có cần thu
+     hồi hay gỡ khỏi máy người đã cài không?
+
+## Tải gói trên trang Store và trang tải VietLauncher (đánh số lại từ 221 sau khi gộp main)
+
+221. **Tải gói app trên trang chi tiết Store (08/12/2026, `GET /store/{id}/download?platform=…`).**
+     Theo yêu cầu của chủ dự án: trang `/store/{id}` có khu "Tải xuống". Trang nhận ra hệ điều hành
+     của người xem từ `Sec-CH-UA-Platform` hoặc `User-Agent` rồi chọn sẵn bản phù hợp; người xem đổi
+     được, và lựa chọn được nhớ trong trình duyệt (`localStorage`). Gói lấy từ nơi lưu gói (Blob,
+     `packages_store`), bản ổn định mới nhất cho từng nền tảng. Spec chỉ nói cài qua VietLauncher,
+     nên cần xác nhận:
+     - App miễn phí: ai cũng tải được, không cần đăng nhập. Có cần đăng nhập không?
+     - App trả phí: cần đăng nhập và đã mua (hoặc là chủ app). Chưa có tiền lệ, đang làm như vậy.
+     - Chỉ tính bản kênh ổn định đã phát hành 100%: bản beta và bản đang phát hành dần không tải
+       được trên web.
+     - Mac: trình duyệt không cho biết chip. Khi có cả bản Apple silicon lẫn Intel, trang chọn sẵn
+       bản Intel (chạy được trên cả hai loại máy, qua Rosetta) và nhắc cách xem chip; Chrome và Edge
+       báo chip ARM thì trang chuyển sang Apple silicon.
+     - Tải trên web không kiểm chữ ký TUF như VietLauncher và không tự cập nhật. Có cần hiện SHA-256 cạnh
+       nút tải, và có ghi lượt tải (hiện không ghi) không?
+     - Cần thêm Requirement và Scenario vào spec `app-catalog`.
+     - **Đã trả lời (15/12/2026):** chủ dự án quyết định web **không cho tải gói app**. Nút trên trang
+       Store chỉ mở VietLauncher tới trang app (`vn.feco.launcher://store/{id}`), cài trong VietLauncher.
+       Khu "Tải xuống" và route `GET /store/{id}/download` đã bỏ (openspec `launcher-open-from-web`).
+
+222. **Nguồn tệp VietLauncher cho trang `/download` (15/12/2026).** Bản zip VietLauncher nằm trong
+     container Blob `downloads` (riêng tư, đọc bằng SAS) và trong kho TUF (tên tệp có mã băm), nên
+     chưa có địa chỉ công khai cố định. Máy chủ chỉ đọc SAS cấp container từ tệp
+     (`feco-storage::blob`, không giữ khóa tài khoản), nên không tạo được SAS riêng cho từng tệp, và
+     không được đưa SAS container cho người dùng. Cần chọn nơi trang tải lấy tệp.
+     **Đã trả lời một phần (16/12/2026): luồng bấm tải.** Chủ dự án chọn "bấm là tải ngay": nút tải
+     trên header, trên trang app và trên `/download` trỏ tới `/download/{os}` (`auto` thì máy chủ
+     nhận diện hệ điều hành bằng `Sec-CH-UA-Platform`/`User-Agent`, không nhận diện bằng JavaScript).
+     Trang này bắt đầu tải bằng `<meta http-equiv="refresh">` (không cần JavaScript), có liên kết
+     "Tải lại" và các bước cài riêng cho Windows, macOS, Linux; giữ `?app={id}` (câu 224). Không nhận
+     ra hệ điều hành (điện thoại, trình duyệt lạ) hoặc chưa có bản thì chuyển về trang chọn
+     `/download`. Liên kết tải trên trang app đổi từ `/download?app={id}` thành
+     `/download/auto?app={id}`.
+     **Đã trả lời (17/12/2026): nguồn tệp là kho TUF.** Chủ dự án chọn lấy tự động từ kho TUF mà
+     máy chủ đã phục vụ công khai ở `/tuf/`: mỗi hệ điều hành lấy target `custom.app = feco-launcher`,
+     `custom.platform` là `windows-x64`, `macos-arm64`, `linux-x64` (như pipeline dựng), không riêng
+     tư, chưa thu hồi, phiên bản cao nhất theo semver, tải qua `/tuf/targets/{sha256}.{tên}`. Máy chủ
+     đọc kho qua `tough` (`feco_tuf::Repo::published`), giữ kết quả theo ETag của `timestamp.json`.
+     Kho TUF là nguồn duy nhất, không có cấu hình địa chỉ tải riêng; cần CDN thì đặt trước `/tuf/`
+     (target có `Cache-Control: immutable`). Không cần container công khai hay SAS. Còn mở: có hiện
+     mã SHA-256 trên trang tải không.
+
+223. **VietLauncher macOS cần gói `.app` để mở từ web (15/12/2026).** macOS chỉ đăng ký scheme
+     `vn.feco.launcher` qua `CFBundleURLTypes` trong `Info.plist` của một gói `.app`; bản macOS hiện
+     là tệp chạy trong zip nên chưa mở được từ trang web. Cần đổi pipeline đóng gói
+     (`ci/desktop-stages.yml`) sang `VietLauncher.app` (kèm ký mã và notarize nếu phát hành rộng).
+
+224. **Mở lại app sau khi tải VietLauncher (16/12/2026).** Máy chưa có VietLauncher thì người dùng bấm
+     "Mở trong VietLauncher" trên `/store/{id}`, tải VietLauncher, chạy lần đầu, nhưng VietLauncher mở ở
+     trang chủ: mã app bị mất. **Đã trả lời (16/12/2026):** chủ dự án chọn cách chỉ sửa web: liên kết
+     tải trên trang app là `/download?app={id}`; trang tải kiểm mã app (đúng dạng, đang hiện trong
+     Store, không phải app web) và thêm khối "Đã cài và mở VietLauncher?" với nút
+     `vn.feco.launcher://store/{id}`. Mã sai hoặc không có thì bỏ qua, trang tải hiện bình thường.
+     Không ghi lại app đang chờ mở theo tài khoản (cách "hẹn qua tài khoản" để sau). Giới hạn: phải
+     chạy VietLauncher ít nhất một lần để đăng ký scheme; macOS chưa mở được (câu 223).
+
+225. **Giao diện VietLauncher lệch với spec `vietsoft-design-system` (16/12/2026).** Scenario
+     "Giao diện mặc định" của spec launcher ghi nền `#EEF2FF`, nút chính `#4F46E5`, phông DM Sans và
+     tiêu đề cửa sổ "VietSoft". Chủ dự án yêu cầu (16/12/2026) làm VietLauncher hoàn toàn theo trang
+     "Kiểu App Store" của canvas thiết kế "V-Launcher — layout desktop": nền `#F5F5F7`/trắng, màu nhấn
+     xanh ngọc `#0F766E` (nền nhạt `#E3F4F1`), phông Inter, chỉ chủ đề sáng trước, bỏ chọn phong cách
+     và màu nhấn; thanh bên có Khám phá, Danh mục, Cập nhật, Thư viện, ô tìm ở thanh bên. Launcher đã
+     làm theo (`clients/feco-launcher/src/vs.rs`, `main.rs`). Cần: (a) sửa spec launcher (scenario
+     màu, điều hướng mới, ô tìm ở thanh bên; trang Cửa hàng không còn bố cục lưới/danh sách, chỉ Thư
+     viện còn); (b) màu nhấn xanh ngọc khác màu cam của web VietSoft: giữ khác nhau hay thống nhất;
+     (c) **đã trả lời (16/12/2026):** chủ dự án chọn Inter cho VietLauncher; `ttf` 400/700 chuyển từ
+     các tệp `woff2` có sẵn (`assets/fonts/inter/README.md`), phông hệ thống chỉ làm dự phòng; (d) tiêu đề cửa sổ vẫn là "VietLauncher" hay đổi thành "VietSoft".
+     (e) **đã làm theo yêu cầu chủ dự án (16/12/2026):** trang chi tiết app mở ngay trong cửa sổ chính
+     (nút quay lại, trước/sau), không còn cửa sổ chi tiết riêng; cần sửa requirement "Cửa sổ con là
+     cửa sổ chặn" (thay đổi launcher-logos-and-updates): Cài đặt cũng mở thành hộp thoại ngay trong cửa
+     sổ chính (16/12/2026), nên launcher không còn cửa sổ con nào; bỏ requirement đó và scenario "Cửa sổ ở
+     giữa màn hình". Trang có mục
+     "Xem trước" hiện ảnh chụp màn hình lấy từ máy chủ như trang Store trên web (`GET
+     /v1/catalog/{id}`; phần mềm sắp ra mắt: `GET /v1/upcoming` trả thêm `shots`, `intro`,
+     `features`), chỉ nhận ảnh trên chính máy chủ, tối đa 8 ảnh, 8 MB mỗi ảnh. Thanh trạng thái dưới
+     cùng đổi thành toast (thông báo tự ẩn sau 4 giây, lỗi giữ tới khi đóng). Cần thêm Requirement và
+     Scenario cho các điểm này vào spec launcher.
+
+226. **Chọn vai trò sau khi đăng ký bằng Google/GitHub (16/12/2026).** Đăng ký bằng mật khẩu hỏi vai
+     trò ngay trên biểu mẫu; đăng ký bằng Google/GitHub đi thẳng qua Kratos nên tài khoản luôn là
+     Người dùng phổ thông, và người dùng khó tìm thấy trang `/account/role`. **Đã trả lời
+     (16/12/2026):** chủ dự án yêu cầu (1) thêm mục "Vai trò" vào menu Tài khoản ở header, (2) lần
+     đầu đăng nhập bằng Google/GitHub, nếu tài khoản tạo trong 10 phút, vai trò mặc định và chưa từng
+     xin vai trò, `/auth/after-login` chuyển tới `/account/role?welcome=1&next=…`: tiêu đề "Bạn dùng
+     V-Eco để làm gì?", chọn vai trò như trang Vai trò (vẫn cần quản trị viên duyệt) hoặc "Bỏ qua, để
+     sau" về đích ban đầu. Không lưu thêm trạng thái: tài khoản quá 10 phút thì không hỏi lại.
+
+227. **Bản VietLauncher cho Mac chip Intel (17/12/2026).** Pipeline desktop chỉ dựng VietLauncher
+     `macos-arm64` (`azure-pipelines-desktop.yml`), nên Mac chip Intel chưa có bản chạy được. Trình
+     duyệt trên Mac không cho biết loại chip (Safari trên M1 vẫn báo "Intel Mac OS X"), nên trang
+     `/download` không tự chọn được. Hiện trang tải liệt kê mọi bản trong kho TUF kèm loại máy và ghi
+     chú "Bản macOS hiện chỉ chạy trên máy Mac dùng chip Apple (M1 trở lên)" khi kho chỉ có bản
+     `macos-arm64` (spec app-catalog "Trang tải VietLauncher"). Cần chọn: dựng thêm `macos-x64` (trang
+     tải tự hiện "macOS (Intel)", không phải sửa code), dựng bản universal, hay không hỗ trợ Mac Intel.

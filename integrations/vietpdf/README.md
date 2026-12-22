@@ -5,8 +5,12 @@ mã nguồn của pdfcraft (storytold/pdfcraft, MIT OR Apache-2.0). Các tính n
 - xem, tìm tiếng Việt không dấu (gõ "nguyen" ra "Nguyễn");
 - chú thích, điền biểu mẫu, ký bằng chữ tiếng Việt có dấu;
 - sắp xếp trang, nén dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh;
-- bảo vệ bằng mật khẩu AES-256; JavaScript trong PDF chạy trong sandbox (bật mặc định, tắt được
-  trong Tùy chọn; xem `SCAN.md`).
+- bảo vệ bằng mật khẩu AES-256; JavaScript và XFA trong PDF tắt mặc định khi app khởi động, bật được
+  trong Tùy chọn (xem `SCAN.md`);
+- Trợ lý AI hỏi đáp có trích dẫn trang bằng khóa API Gemini, Claude hoặc OpenAI của người dùng (khóa
+  giữ trong Windows Credential Manager / macOS Keychain); AI bên ngoài điều khiển VietPDF qua MCP
+  (`pdfcraft-cli mcp`). Phạm vi PIC chốt 17/12/2026: bỏ VietSoft AI (`fsdk::ai`) vì không app hay spec
+  nào khác dùng.
 
 VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
@@ -14,16 +18,19 @@ VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
 | Phần | Repo | Nhánh | Commit đã dùng |
 |---|---|---|---|
-| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `8ede511e7e5d0305bc45b15a557da021880ac029` |
+| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `b1031bc14b4fdad7743e13c2c499b8f8fdeeca97` |
 
 - Font chữ Hán, Nhật, Hàn, Thái, Ả Rập lấy từ https://github.com/storytold/craft-fonts tại commit
   `b076417b5880bd4154bd22f00695b1d28c6bea83` (commit upstream pdfcraft ghim).
-- Bản hiện tại chỉ có gói Windows 10/11 x64; mã nguồn chạy được trên macOS nhưng chưa dựng và kiểm thử.
+- Gói Windows 10/11 x64 dựng bằng `build.sh` dưới đây. Gói macOS (VietPDF.app, zip cho VietLauncher) dựng bằng
+  workflow **macOS** chạy tay trong repo VietPDF, đang chờ tester kiểm thử.
+- Hướng dẫn sử dụng: `docs/huong-dan-su-dung.md` trong repo VietPDF.
 - Trong V-Eco, VietPDF là **app desktop**: VietLauncher cài, mở, cập nhật và gỡ như mọi app con.
   VietPDF không tự cập nhật (không hỏi kho phát hành của pdfcraft).
-- Khi VietLauncher mở app, VietPDF lưu cài đặt và dữ liệu khôi phục trong `FECO_APP_DATA_DIR`; nhật ký,
-  từ điển và bộ nhớ đệm clipboard vẫn ở `%LOCALAPPDATA%\PdfCraft` (QUESTIONS.md 172).
-- VietPDF không cần tài khoản nên chưa đăng nhập bằng V-Eco (không khai scope).
+- Khi VietLauncher mở app, VietPDF lưu cài đặt, khôi phục, nhật ký, từ điển và bộ nhớ đệm clipboard trong
+  `FECO_APP_DATA_DIR` (QUESTIONS.md 172, đã sửa ở 0.2.1).
+- VietPDF không đăng nhập V-Eco và không cần client OAuth: mọi tính năng chạy không cần tài khoản.
+- Ảnh màn hình cửa hàng nằm ở repo VietPDF (`docs/store/`), danh mục trỏ URL tới đó.
 
 ## Dựng gói
 
@@ -67,5 +74,4 @@ rỗng. Đặt `FECO_EXT_DIR` là đường dẫn dạng `D:/...`, ví dụ `FEC
 ## Chưa xong trước khi phát hành thật
 
 - Ký Authenticode cho `VietPDF.exe` (gói chưa ký bị `v-dev` từ chối).
-- Giấy phép ngoài danh sách cho phép, JavaScript bật mặc định, chữ "PdfCraft" còn sót: xem
-  `SCAN.md` và QUESTIONS.md 170–172.
+- `rundll32` không kèm đường dẫn đầy đủ trong craft-libs (SCAN.md).

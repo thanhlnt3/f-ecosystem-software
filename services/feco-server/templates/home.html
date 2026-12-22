@@ -2,17 +2,20 @@
 {% block title %}{{ i18n.t("home.title") }}{% endblock %}
 {% block page %}
 {% if let Some(u) = user %}
-<main class="wide profile">
-{% for m in notices %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-  <section class="card profile-head" id="profile">
+<main class="acct profile">
+{% let acct_active = "profile" %}
+{% include "account_nav.html" %}
+<div class="acct-body">
+  {% for m in notices %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+  <section class="acct-sec profile-head" id="profile">
     <div class="avatar" style="background:{{ u.avatar }}" aria-hidden="true">{{ u.initials }}</div>
     <div class="who">
       <p class="muted hello">{{ i18n.t("home.hello") }}</p>
       <h1>{% if u.name.is_empty() %}{{ u.email }}{% else %}{{ u.name }}{% endif %}</h1>
       <p class="line"><strong id="email">{{ u.email }}</strong>
         {% if u.verified %}<span class="badge ok" id="verified-badge">{{ i18n.t("profile.verified") }}</span>{% endif %}</p>
-      <p class="line"><span class="badge brand" id="platform-role" data-role="{{ u.role_code }}">{{ u.role }}</span> <a href="/account/role" id="link-role">{{ i18n.t("role.page") }}</a>
-        {% if !u.member_since.is_empty() %}<span class="muted">{{ i18n.t("profile.member_since") }} {{ u.member_since }}</span>{% endif %}</p>
+      <p class="line"><span class="badge brand" id="platform-role" data-role="{{ u.role_code }}">{{ u.role }}</span> <a class="role-link" href="/account/role" id="link-role"><svg width="14" height="14" aria-hidden="true"><use href="#h-badge"/></svg>{{ i18n.t("role.change_mine") }}</a>
+        {% if !u.member_since.is_empty() %}<span class="muted member-since">{{ i18n.t("profile.member_since") }} {{ u.member_since }}</span>{% endif %}</p>
     </div>
     <div class="head-actions">
       <a class="btn" href="/settings">{{ i18n.t("profile.edit") }}</a>
@@ -30,25 +33,25 @@
   </div>
 
   <div class="profile-grid">
-    <section class="card">
-      <h2>{{ i18n.t("profile.security") }}</h2>
+    <section class="acct-sec">
+      <div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-shield"/></svg></span><h2>{{ i18n.t("profile.security") }}</h2></div>
       <ul class="menu">
         <li><a href="/settings">{{ i18n.t("profile.password_2fa") }}</a>
           {% match u.two_factor %}{% when Some with (true) %}<span class="badge ok" id="two-factor">{{ i18n.t("profile.2fa_on") }}</span>{% when Some with (false) %}<span class="badge warn" id="two-factor">{{ i18n.t("profile.2fa_off") }}</span>{% when None %}{% endmatch %}</li>
         <li><a href="/sessions">{{ i18n.t("home.sessions") }}</a></li>
       </ul>
     </section>
-    <section class="card">
-      <h2>{{ i18n.t("profile.privacy") }}</h2>
+    <section class="acct-sec">
+      <div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><h2>{{ i18n.t("profile.privacy") }}</h2></div>
       <ul class="menu">
         <li><a href="/apps">{{ i18n.t("home.apps") }}</a></li>
-        <li><a href="/account/ai">{{ i18n.t("profile.ai") }}</a></li>
+        <!--localai--><li><a href="/account/ai">{{ i18n.t("profile.ai") }}</a></li><!--/localai-->
         <li><a href="/account/export">{{ i18n.t("profile.export") }}</a></li>
         <li><a href="/account/delete" class="danger-link">{{ i18n.t("profile.delete") }}</a></li>
       </ul>
     </section>
-    <section class="card">
-      <h2>{{ i18n.t("profile.shopping") }}</h2>
+    <section class="acct-sec">
+      <div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-wallet"/></svg></span><h2>{{ i18n.t("profile.shopping") }}</h2></div>
       <ul class="menu">
         <li><a href="/store">{{ i18n.t("nav.store") }}</a></li>
         <!--fcoin--><li><a href="/wallet" id="link-wallet">{{ i18n.t("wallet.title") }}</a></li><!--/fcoin-->
@@ -57,16 +60,35 @@
         <li><a href="/payments">{{ i18n.t("home.payments") }}</a></li>
       </ul>
     </section>
-    <section class="card">
-      <h2>{{ i18n.t("profile.tools") }}</h2>
+    {#- Phần Công cụ chỉ còn lối tắt Bảng quản trị: người dùng khác không thấy phần này. -#}
+    {% if u.admin %}<section class="acct-sec">
+      <div class="acct-sec__head"><span class="acct-ico" aria-hidden="true"><svg><use href="#h-sliders"/></svg></span><h2>{{ i18n.t("profile.tools") }}</h2></div>
       <ul class="menu">
-        <li><a href="/notifications">{{ i18n.t("home.notifications") }}</a></li>
-        <li><a href="/preferences">{{ i18n.t("profile.appearance") }}</a></li>
-        {% if u.developer %}<li><a href="/developer" id="link-developer">{{ i18n.t("profile.developer") }}</a></li>{% endif %}
+        {#- Tạm ẩn lối vào trang Giao diện /preferences (chủ dự án yêu cầu 18/12/2026) và lối tắt Cổng nhà
+            phát triển (thay đổi hide-developer-nav); các trang vẫn mở được bằng địa chỉ. -#}
         {% if u.admin %}<li><a href="/admin" id="link-admin">{{ i18n.t("profile.admin") }}</a></li>{% endif %}
       </ul>
-    </section>
+    </section>{% endif %}
   </div>
+
+  {#- Cài đặt thông báo (thông báo nằm trong dropdown chuông ở header). -#}
+  <section class="acct-sec notify-prefs" id="notify-settings-sec" aria-labelledby="notify-settings-title">
+    <div class="acct-sec__head">
+      <span class="acct-ico" aria-hidden="true"><svg><use href="#h-bell"/></svg></span>
+      <div>
+        <h2 id="notify-settings-title">{{ i18n.t("notify.settings") }}</h2>
+        <p>{{ i18n.t("notify.mandatory_note") }}</p>
+      </div>
+    </div>
+    <form method="post" action="/notifications/settings" id="notify-settings">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <ul class="switch-list">
+      {% for p in notify_prefs %}<li><label for="n-{{ p.code }}">{{ p.label }}</label><input class="switch" type="checkbox" role="switch" name="on" value="{{ p.code }}" id="n-{{ p.code }}"{% if p.on %} checked{% endif %}></li>{% endfor %}
+      </ul>
+      <div class="acct-foot"><button type="submit">{{ i18n.t("notify.save") }}</button></div>
+    </form>
+  </section>
+</div>
 </main>
 {% else %}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -88,27 +110,18 @@
   <symbol id="i-lang" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h9M8.5 3v2M6 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8M13 21l4-10 4 10M14.5 18h5"/></g></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/></g></symbol>
 </defs></svg>
-<main class="landing">
+{#- Trang chào "Bản sắc Việt" (openspec landing-bronze-chapters; bản thiết kế docs/design/landing-variants/c-ban-sac.html). -#}
+<main class="lp">
 {% for m in notices %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-  <section class="hero" aria-labelledby="landing-title">
-    <div class="hero__bg" aria-hidden="true">
-      <svg class="hero__drum" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-      <g fill="none" stroke="currentColor">
-        <circle cx="200" cy="200" r="194" stroke-width="2"/>
-        <circle cx="200" cy="200" r="176" stroke-width="12" stroke-dasharray="2 9"/>
-        <circle cx="200" cy="200" r="156" stroke-width="2"/>
-        <circle cx="200" cy="200" r="138" stroke-width="7" stroke-dasharray="0 15" stroke-linecap="round"/>
-        <circle cx="200" cy="200" r="118" stroke-width="2"/>
-        <circle cx="200" cy="200" r="100" stroke-width="9" stroke-dasharray="12 7"/>
-        <circle cx="200" cy="200" r="80" stroke-width="2"/>
-      </g>
-      <polygon fill="currentColor" points="200.0,142.0 204.9,178.6 225.2,147.7 213.7,182.8 245.3,163.8 219.8,190.5 256.5,187.1 222.0,200.0 256.5,212.9 219.8,209.5 245.3,236.2 213.7,217.2 225.2,252.3 204.9,221.4 200.0,258.0 195.1,221.4 174.8,252.3 186.3,217.2 154.7,236.2 180.2,209.5 143.5,212.9 178.0,200.0 143.5,187.1 180.2,190.5 154.7,163.8 186.3,182.8 174.8,147.7 195.1,178.6"/>
-    </svg>
-    </div>
-    <div class="hero__text">
+  <section class="lp-cover" aria-labelledby="landing-title">
+    {#- Mở đầu: tiêu đề gõ từng chữ, gõ xong các phần dưới mới hiện (landing.js). Ẩn trước khi vẽ để không
+        chớp; không có landing.js thì sau 7 giây vẫn hiện hết; giảm chuyển động thì hiện ngay. -#}
+    <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { document.documentElement.classList.add('lp-intro'); setTimeout(function () { document.documentElement.classList.add('lp-intro-done'); }, 7000); }</script>
+    <div class="lp-drum" aria-hidden="true"></div>
+    <div class="lp-cover__in">
       <p class="kicker"><svg class="vn-flag" viewBox="0 0 30 20" width="24" height="16" aria-hidden="true"><rect width="30" height="20" rx="3" fill="#DA251D"/><path fill="#FFCD00" d="M15 3.6l1.62 4.98h5.24l-4.24 3.08 1.62 4.98L15 13.56l-4.24 3.08 1.62-4.98-4.24-3.08h5.24z"/></svg><b>{{ i18n.t("home.vn_badge") }}</b><span class="sr">{{ i18n.t("home.welcome") }}</span></p>
       <h1 id="landing-title">{{ i18n.t("home.hero_a") }}<span class="mark">{{ i18n.t("home.hero_mark") }}</span>{{ i18n.t("home.hero_b") }}</h1>
-      <form class="search" method="get" action="/store" role="search">
+      <form class="search" method="get" action="/store" role="search" data-intro style="--i:0">
         <div>
           <label class="sr" for="hero-q">{{ i18n.t("home.search_label") }}</label>
           <div class="search__row"><svg width="22" height="22" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="hero-q" name="q" placeholder="{{ i18n.t("home.search_placeholder") }}" autocomplete="off"></div>
@@ -123,244 +136,116 @@
         </div>
         <button type="submit">{{ i18n.t("home.search_button") }}</button>
       </form>
-      <div class="suggest">
+      <div class="suggest" data-intro style="--i:1">
         <a class="chip" href="/store?q=agent">{{ i18n.t("home.cat_agent") }}</a>
         <a class="chip" href="/store?q=write">{{ i18n.t("home.cat_write") }}</a>
         <a class="chip" href="/store?q=learn">{{ i18n.t("home.cat_learn") }}</a>
         <a class="chip" href="/store?q=pdf">PDF</a>
       </div>
-      <div class="trustbar" aria-labelledby="guard-title">
-        <p class="trustbar__title" id="guard-title"><svg width="18" height="18" aria-hidden="true"><use href="#i-shield"/></svg>{{ i18n.t("home.bento_trust") }}</p>
-        <ul class="trustbar__stats">
-          <li><b>100%</b><span>{{ i18n.t("home.stat_sign") }}</span></li>
-          <li><b>{{ i18n.t("home.scan_fig") }}</b><span>{{ i18n.t("home.stat_scan") }}</span></li>
-          <li><b>{{ i18n.t("home.revoke_fig") }}</b><span>{{ i18n.t("home.stat_revoke") }}</span></li>
-        </ul>
-      </div>
     </div>
-    {% if !upcoming.is_empty() %}<div class="soon">
-      <ul class="soon__grid" aria-labelledby="soon-title">
-        {% for p in upcoming %}<li style="--tint:{{ p.tint }};--d:{{ loop.index0 }}"><a href="/upcoming/{{ p.slug }}" aria-label="{{ p.name }}: {{ p.tagline }} ({{ i18n.t("upcoming.badge") }})"><span class="soon__logo">{{ p.logo()|safe }}</span><span class="soon__name" aria-hidden="true">{{ p.name }}</span></a></li>
-        {% endfor %}
+    <div class="lp-cover__foot" aria-labelledby="guard-title" data-intro style="--i:2">
+      <p id="guard-title"><svg width="16" height="16" aria-hidden="true"><use href="#i-shield"/></svg>{{ i18n.t("home.bento_trust") }}</p>
+      <ul>
+        <li><b>100%</b> {{ i18n.t("home.stat_sign") }}</li>
+        <li><b>{{ i18n.t("home.scan_fig") }}</b> {{ i18n.t("home.stat_scan") }}</li>
+        <li><b>{{ i18n.t("home.revoke_fig") }}</b> {{ i18n.t("home.stat_revoke") }}</li>
       </ul>
-    </div>{% endif %}
-  </section>
-
-  {% if !featured.is_empty() %}<section class="section section--band" id="featured" aria-labelledby="featured-title">
-    <div class="head">
-      <div>
-        <h2 id="featured-title">{{ i18n.t("home.featured_title") }}</h2>
-        <p class="head__sub">{{ i18n.t("home.featured_sub") }} <a class="more-link" href="/store">{{ i18n.t("home.see_all") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
-      </div>
-      <div class="rail-arrows">
-        <button class="hbtn rail-btn" type="button" data-rail-prev aria-label="{{ i18n.t("home.featured_prev") }}"><svg width="20" height="20" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-        <button class="hbtn rail-btn" type="button" data-rail-next aria-label="{{ i18n.t("home.featured_next") }}"><svg width="20" height="20" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-      </div>
     </div>
-    <ul class="rail" data-rail tabindex="0" aria-label="{{ i18n.t("home.featured_rail") }}">
+  </section>
+  <div class="lp-rim" aria-hidden="true"></div>
+
+  {% if !featured.is_empty() %}<section class="lp-chapter" id="featured" aria-labelledby="featured-title">
+    <div class="lp-chapter__head">
+      <p class="lp-chapter__no"><span>{{ i18n.t("home.chapter") }}</span><b>01</b></p>
+      <div class="lp-chapter__titles lp-chapter__titles--row"><div><h2 id="featured-title">{{ i18n.t("home.featured_title") }}</h2>
+        <p class="lp-chapter__lede">{{ i18n.t("home.featured_sub") }}</p></div>
+        <a class="btn secondary" href="/store">{{ i18n.t("home.see_all") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    </div>
+    <div class="lp-carousel" aria-roledescription="carousel" aria-labelledby="featured-title">
+      <div class="lp-carousel__track" tabindex="0" aria-label="{{ i18n.t("home.carousel_keys") }}">
 {% for c in featured %}
-{% include "app_card.html" %}
+        <div class="lp-slide" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ featured.len() }}: {{ c.name }}"><a class="lp-show{% if !c.shot.is_empty() %} lp-show--shot{% endif %}" href="{{ c.href }}" data-app="{{ c.id }}">
+          {% if !c.shot.is_empty() %}<img class="lp-show__bg" src="{{ c.shot }}" alt="" width="1600" height="1000" loading="lazy">{% else %}<span class="lp-drum" aria-hidden="true"></span>{% endif %}
+          <span class="lp-show__no">{{ "{:02}"|format(loop.index) }} / {{ "{:02}"|format(featured.len()) }}</span>
+          <span class="lp-show__logo">{% if !c.logo_svg.is_empty() %}<span class="app-logo app-logo--svg">{{ c.logo_svg|safe }}</span>{% else if c.has_icon %}<img class="app-logo" src="/store/{{ c.id }}/icon.png" alt="" width="132" height="132" loading="lazy">{% else %}<span class="app-logo mono" style="background:{{ c.tint }}">{{ c.monogram }}</span>{% endif %}</span>
+          <span class="lp-show__text"><span class="lp-show__tag">{{ c.price }}</span><b>{{ c.name }}</b><span>{{ c.summary }}</span><span class="lp-show__by">{{ c.developer }}</span></span>
+          <span class="btn cta lp-show__go">{% if c.upcoming %}{{ i18n.t("upcoming.view") }}{% else %}{{ i18n.t("home.view_app") }}{% endif %} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></span>
+        </a></div>
 {% endfor %}
-      <li><div class="acard acard--open">
-        <span class="acard__plus" aria-hidden="true">+</span>
-        <h3>{{ i18n.t("home.open_title") }}</h3>
-        <p class="acard__desc">{{ i18n.t("home.open_desc") }}</p>
-        <a class="btn" href="/developer">{{ i18n.t("home.sell_cta") }}</a>
-      </div></li>
-    </ul>
-  </section>{% endif %}
-  <script>
-  (function () {
-    var rail = document.querySelector('[data-rail]');
-    if (!rail) return;
-    // page: true moves by every card that fits on screen (buttons), false by one card (arrow keys).
-    function step(dir, page) {
-      var card = rail.querySelector('li');
-      var w = card ? card.getBoundingClientRect().width + 24 : 300;
-      var n = page ? Math.max(1, Math.floor((rail.clientWidth + 24) / w)) : 1;
-      var smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      rail.scrollBy({ left: dir * n * w, behavior: smooth ? 'smooth' : 'auto' });
-    }
-    document.querySelector('[data-rail-prev]').addEventListener('click', function () { step(-1, true); });
-    document.querySelector('[data-rail-next]').addEventListener('click', function () { step(1, true); });
-    rail.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
-    });
-  })();
-  // Ba con số an toàn đếm lên khi trang mở (giữ nguyên phần chữ phía sau số).
-  (function () {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.querySelectorAll('.hero .trustbar__stats b').forEach(function (b) {
-      var m = b.textContent.match(/^(\d+)(.*)$/);
-      if (!m) return;
-      var end = parseInt(m[1], 10), rest = m[2], t0 = null;
-      b.setAttribute('aria-label', b.textContent);
-      b.textContent = '0' + rest;
-      function step(ts) {
-        if (t0 === null) t0 = ts + 450;
-        var k = Math.min(1, Math.max(0, (ts - t0) / 1100));
-        b.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))) + rest;
-        if (k < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-    });
-  })();
-  // Hiệu ứng gõ chữ cho tiêu đề: chữ giữ chỗ sẵn (không xô bố cục), trình đọc màn hình đọc nguyên câu.
-  (function () {
-    var h = document.getElementById('landing-title');
-    if (!h || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    h.setAttribute('aria-label', h.textContent.replace(/\s+/g, ' ').trim());
-    var chars = [];
-    function wrap(node) {
-      Array.prototype.slice.call(node.childNodes).forEach(function (n) {
-        if (n.nodeType === 1) { n.setAttribute('aria-hidden', 'true'); wrap(n); return; }
-        if (n.nodeType !== 3) return;
-        var frag = document.createDocumentFragment();
-        Array.from(n.textContent.normalize('NFC')).forEach(function (ch) {
-          if (ch === ' ') { frag.appendChild(document.createTextNode(' ')); return; }
-          var s = document.createElement('span');
-          s.className = 'tw';
-          s.setAttribute('aria-hidden', 'true');
-          s.textContent = ch;
-          frag.appendChild(s);
-          chars.push(s);
-        });
-        n.parentNode.replaceChild(frag, n);
-      });
-    }
-    wrap(h);
-    var caret = document.createElement('span');
-    caret.className = 'tw-caret';
-    caret.setAttribute('aria-hidden', 'true');
-    h.classList.add('is-typing');
-    var i = 0;
-    function tick() {
-      if (i >= chars.length) {
-        h.classList.add('is-typed');
-        setTimeout(function () { caret.remove(); }, 2400);
-        return;
-      }
-      var c = chars[i++];
-      c.classList.add('on');
-      c.parentNode.insertBefore(caret, c.nextSibling);
-      setTimeout(tick, /[,.。、]/.test(c.textContent) ? 260 : 55);
-    }
-    setTimeout(tick, 350);
-  })();
-  </script>
-
-  <section class="section vn" aria-labelledby="vn-title">
-    <div class="vn__intro">
-      <svg class="vn-flag" viewBox="0 0 30 20" width="48" height="32" aria-hidden="true"><rect width="30" height="20" rx="3" fill="#DA251D"/><path fill="#FFCD00" d="M15 3.6l1.62 4.98h5.24l-4.24 3.08 1.62 4.98L15 13.56l-4.24 3.08 1.62-4.98-4.24-3.08h5.24z"/></svg>
-      <h2 id="vn-title">{{ i18n.t("home.vn_title") }}</h2>
-      <p>{{ i18n.t("home.vn_desc") }}</p>
-    </div>
-    <ul class="vn__list">
-      <li><svg width="22" height="22" aria-hidden="true"><use href="#i-check"/></svg><div><b>{{ i18n.t("home.vn_made") }}</b><span>{{ i18n.t("home.vn_made_d") }}</span></div></li>
-      <li><svg width="22" height="22" aria-hidden="true"><use href="#i-lang"/></svg><div><b>{{ i18n.t("home.perk_lang") }}</b><span>Tiếng Việt, English, Français, 日本語</span></div></li>
-      <li><svg width="22" height="22" aria-hidden="true"><use href="#i-wallet"/></svg><div><b>{{ i18n.t("home.perk_pay") }}</b><span>{{ i18n.t("home.perk_pay_d") }}</span></div></li>
-      <li><svg width="22" height="22" aria-hidden="true"><use href="#i-undo"/></svg><div><b>{{ i18n.t("home.perk_refund") }}</b><span>{{ i18n.t("home.perk_refund_d") }}</span></div></li>
-      <li><svg width="22" height="22" aria-hidden="true"><use href="#i-user"/></svg><div><b>{{ i18n.t("home.perk_account") }}</b><span>{{ i18n.t("home.perk_account_d") }}</span></div></li>
-      <li><svg width="22" height="22" aria-hidden="true"><use href="#i-code"/></svg><div><b>{{ i18n.t("home.vn_dev") }}</b><span>{{ i18n.t("home.vn_dev_d") }}</span></div></li>
-    </ul>
-  </section>
-
-  <section class="section" aria-labelledby="eco-title">
-    <div class="head"><h2 id="eco-title">{{ i18n.t("home.eco_title") }}</h2></div>
-    <ul class="eco">
-      <li><a class="eco__item" href="/store"><span class="eco__mono" aria-hidden="true">L</span><b>VietLauncher</b><span>{{ i18n.t("home.product_launcher") }}</span></a></li>
-      <li><a class="eco__item" href="/developer"><span class="eco__mono" aria-hidden="true">B</span><b>VietBuilder</b><span>{{ i18n.t("home.product_builder") }}</span></a></li>
-      <li><a class="eco__item" href="/store"><span class="eco__mono" aria-hidden="true">S</span><b>{{ i18n.t("nav.store") }}</b><span>{{ i18n.t("home.feature_store") }}</span></a></li>
-      <li><a class="eco__item" href="/apps"><span class="eco__mono" aria-hidden="true">V</span><b>V-Eco</b><span>{{ i18n.t("home.product_account") }}</span></a></li>
-    </ul>
-  </section>
-
-  <section class="section" aria-labelledby="platform-title">
-    <div class="head head--center">
-      <h2 id="platform-title">{{ i18n.t("home.how_title") }}</h2>
-    </div>
-    <ol class="funnel">
-      <li class="step">
-        <span class="step__n">1</span>
-        <h3>{{ i18n.t("home.step_find") }}</h3>
-        <p>{{ i18n.t("home.step_find_d") }}</p>
-        <a class="more-link" href="#hero-q">{{ i18n.t("home.step_find_link") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </li>
-      <li class="step">
-        <span class="step__n">2</span>
-        <h3>{{ i18n.t("home.step_try") }}</h3>
-        <p>{{ i18n.t("home.step_try_d") }}</p>
-        <a class="more-link" href="/store?price=free">{{ i18n.t("home.step_try_link") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </li>
-      <li class="step step--active">
-        <span class="step__n">3</span>
-        <h3>{{ i18n.t("home.step_install") }}</h3>
-        <p>{{ i18n.t("home.step_install_d") }}</p>
-        <a class="more-link" href="/library">{{ i18n.t("home.step_install_link") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </li>
-    </ol>
-    <div class="launch">
-      <div class="window" aria-hidden="true">
-        <div class="window__bar"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span><b>VietLauncher</b><span class="badge brand">{{ i18n.t("home.demo_badge") }}</span></div>
-        <ul class="window__list">
-          <li class="lapp"><span class="lapp__icon">N</span><span class="lapp__meta"><b>{{ i18n.t("home.demo_app1") }}</b><span>{{ i18n.t("home.demo_app1_d") }}</span></span><span class="btn secondary">{{ i18n.t("home.demo_open") }}</span></li>
-          <li class="lapp"><span class="lapp__icon">T</span><span class="lapp__meta"><b>{{ i18n.t("home.demo_app2") }}</b><span>{{ i18n.t("home.demo_app2_d") }}</span></span><span class="btn cta"><svg width="16" height="16"><use href="#i-download"/></svg>{{ i18n.t("home.demo_install") }}</span><span class="progress"><i></i></span></li>
-        </ul>
-        <ol class="ticks-row">
-          <li class="is-on"><span>1</span>{{ i18n.t("home.tick_download") }}</li>
-          <li class="is-on"><span>2</span>{{ i18n.t("home.tick_verify") }}</li>
-          <li><span>3</span>{{ i18n.t("home.step_install") }}</li>
-          <li><span>4</span>{{ i18n.t("home.demo_open") }}</li>
-        </ol>
-        <p class="window__foot">{{ i18n.t("home.demo_foot") }}</p>
+        {#- Tạm ẩn slide "App của bạn ở đây" (thay đổi hide-developer-nav). -#}
       </div>
-      <ul class="launch__facts">
-        <li><svg width="22" height="22" aria-hidden="true"><use href="#i-check"/></svg>{{ i18n.t("home.fact_offline") }}</li>
-        <li><svg width="22" height="22" aria-hidden="true"><use href="#i-check"/></svg>{{ i18n.t("home.fact_codes") }}</li>
-        <li><svg width="22" height="22" aria-hidden="true"><use href="#i-check"/></svg>{{ i18n.t("home.fact_os") }}</li>
-      </ul>
+      <div class="lp-carousel__bar">
+        <div class="lp-carousel__thumbs">{% for c in featured %}<button type="button" class="lp-thumb" data-go="{{ loop.index0 }}" aria-label="{{ c.name }}">{% if !c.logo_svg.is_empty() %}<span class="app-logo app-logo--svg">{{ c.logo_svg|safe }}</span>{% else if c.has_icon %}<img class="app-logo" src="/store/{{ c.id }}/icon.png" alt="" width="40" height="40" loading="lazy">{% else %}<span class="app-logo mono" style="background:{{ c.tint }}">{{ c.monogram }}</span>{% endif %}</button>{% endfor %}</div>
+        <div class="lp-carousel__ctrl">
+          <span class="lp-carousel__count" aria-live="polite"><b>01</b> / {{ "{:02}"|format(featured.len()) }}</span>
+          <button type="button" class="lp-cbtn" data-pause data-label-pause="{{ i18n.t("home.carousel_pause") }}" data-label-play="{{ i18n.t("home.carousel_play") }}" aria-label="{{ i18n.t("home.carousel_pause") }}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g data-icon-pause fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g><path data-icon-play fill="currentColor" d="M7 5v14l12-7z"/></svg></button>
+          <button type="button" class="lp-cbtn" data-prev aria-label="{{ i18n.t("home.featured_prev") }}"><svg width="20" height="20" style="rotate:180deg" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          <button type="button" class="lp-cbtn" data-next aria-label="{{ i18n.t("home.featured_next") }}"><svg width="20" height="20" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </div>
+      </div>
     </div>
+  </section>{% endif %}
+
+  <section class="lp-chapter" aria-labelledby="vn-title">
+    <div class="lp-chapter__head">
+      <p class="lp-chapter__no"><span>{{ i18n.t("home.chapter") }}</span><b>02</b></p>
+      <div class="lp-chapter__titles"><h2 id="vn-title">{{ i18n.t("home.vn_title") }}</h2></div>
+    </div>
+    <ol class="lp-points">
+      <li><span class="n">01</span><b>{{ i18n.t("home.vn_made") }}</b><span>{{ i18n.t("home.vn_made_d") }}</span></li>
+      <li><span class="n">02</span><b>{{ i18n.t("home.perk_lang") }}</b><span>Tiếng Việt, English, Français, 日本語</span></li>
+      <li><span class="n">03</span><b>{{ i18n.t("home.perk_pay") }}</b><span>{{ i18n.t("home.perk_pay_d") }}</span></li>
+      <li><span class="n">04</span><b>{{ i18n.t("home.perk_refund") }}</b><span>{{ i18n.t("home.perk_refund_d") }}</span></li>
+      <li><span class="n">05</span><b>{{ i18n.t("home.perk_account") }}</b><span>{{ i18n.t("home.perk_account_d") }}</span></li>
+      <li><span class="n">06</span><b>{{ i18n.t("home.vn_dev") }}</b><span>{{ i18n.t("home.vn_dev_d") }}</span></li>
+    </ol>
   </section>
 
-  <section class="section" aria-labelledby="build-title">
-    <div class="build">
-      <div class="build__text">
+  <section class="lp-chapter" aria-labelledby="platform-title">
+    <div class="lp-chapter__head">
+      <p class="lp-chapter__no"><span>{{ i18n.t("home.chapter") }}</span><b>03</b></p>
+      <div class="lp-chapter__titles"><h2 id="platform-title">{{ i18n.t("home.how_title") }}</h2></div>
+    </div>
+    <ol class="lp-steps">
+      <li><span class="big" aria-hidden="true">1</span><h3>{{ i18n.t("home.step_find") }}</h3><p>{{ i18n.t("home.step_find_d") }}</p><a class="more-link" href="#hero-q">{{ i18n.t("home.step_find_link") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+      <li><span class="big" aria-hidden="true">2</span><h3>{{ i18n.t("home.step_try") }}</h3><p>{{ i18n.t("home.step_try_d") }}</p><a class="more-link" href="/store?price=free">{{ i18n.t("home.step_try_link") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+      <li><span class="big" aria-hidden="true">3</span><h3>{{ i18n.t("home.step_install") }}</h3><p>{{ i18n.t("home.step_install_d") }}</p><a class="more-link" href="/library">{{ i18n.t("home.step_install_link") }} <svg width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
+    </ol>
+  </section>
+
+  <section class="lp-chapter" aria-labelledby="eco-title">
+    <div class="lp-chapter__head">
+      <p class="lp-chapter__no"><span>{{ i18n.t("home.chapter") }}</span><b>04</b></p>
+      <div class="lp-chapter__titles"><h2 id="eco-title">{{ i18n.t("home.eco_title") }}</h2></div>
+    </div>
+    <ul class="lp-eco">
+      <li><a href="/store"><i aria-hidden="true">L</i><b>VietLauncher</b><span>{{ i18n.t("home.product_launcher") }}</span></a></li>
+      {#- Tạm ẩn VietBuilder (dẫn tới Cổng nhà phát triển) (thay đổi hide-developer-nav). -#}
+      <li><a href="/store"><i aria-hidden="true">S</i><b>{{ i18n.t("nav.store") }}</b><span>{{ i18n.t("home.feature_store") }}</span></a></li>
+      <li><a href="/apps"><i aria-hidden="true">V</i><b>V-Eco</b><span>{{ i18n.t("home.product_account") }}</span></a></li>
+    </ul>
+  </section>
+
+  <section class="lp-chapter" aria-labelledby="build-title">
+    <div class="lp-order">
+      <div>
+        <p class="lp-chapter__no"><span>{{ i18n.t("home.chapter") }}</span><b>05</b></p>
         <h2 id="build-title">{{ i18n.t("home.build_title") }}</h2>
-        <p>{{ i18n.t("home.build_desc") }}</p>
+        <p class="lp-chapter__lede">{{ i18n.t("home.build_desc") }}</p>
+        <p class="lp-order__fig"><b>30%</b><span>{{ i18n.t("home.build_fig") }}</span></p>
         <a class="btn cta" href="/orders">{{ i18n.t("home.build_cta") }}</a>
       </div>
-      <div class="build__fig"><b>30%</b><span>{{ i18n.t("home.build_fig") }}</span></div>
-      <ol class="build__steps">
-        <li><b>{{ i18n.t("home.build_s1") }}</b><span>{{ i18n.t("home.build_s1_d") }}</span></li>
-        <li><b>{{ i18n.t("home.build_s2") }}</b><span>{{ i18n.t("home.build_s2_d") }}</span></li>
-        <li><b>{{ i18n.t("home.build_s3") }}</b><span>{{ i18n.t("home.build_s3_d") }}</span></li>
-        <li><b>{{ i18n.t("home.build_s4") }}</b><span>{{ i18n.t("home.build_s4_d") }}</span></li>
+      <ol>
+        <li><i>01</i><b>{{ i18n.t("home.build_s1") }}</b><span>{{ i18n.t("home.build_s1_d") }}</span></li>
+        <li><i>02</i><b>{{ i18n.t("home.build_s2") }}</b><span>{{ i18n.t("home.build_s2_d") }}</span></li>
+        <li><i>03</i><b>{{ i18n.t("home.build_s3") }}</b><span>{{ i18n.t("home.build_s3_d") }}</span></li>
+        <li><i>04</i><b>{{ i18n.t("home.build_s4") }}</b><span>{{ i18n.t("home.build_s4_d") }}</span></li>
       </ol>
     </div>
   </section>
 
-  <section class="section section--sell" aria-labelledby="landing-cta-title">
-    <div class="seller">
-      <div class="seller__text">
-        <h2 id="landing-cta-title">{{ i18n.t("home.sell_title") }}</h2>
-        <p>{{ i18n.t("home.sell_desc") }}</p>
-        <div class="sdk-langs"><span>Rust</span><span>C</span><span>Python</span><span>TypeScript</span></div>
-        <div class="seller__actions">
-          <a class="btn" href="/developer">{{ i18n.t("home.sell_cta") }}</a>
-          <a class="btn outline" href="/developer/docs">{{ i18n.t("home.sell_docs") }}</a>
-        </div>
-      </div>
-      <figure class="code" aria-hidden="true">
-        <div class="code__bar"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span><figcaption>f-app.toml</figcaption></div>
-<pre><code><span class="k">id</span>        = <span class="s">"meeting-assistant"</span>
-<span class="k">name</span>      = <span class="s">"Meeting Assistant"</span>
-<span class="k">category</span>  = <span class="s">"Office"</span>
-<span class="k">price_vnd</span> = <span class="n">0</span>
-<span class="k">license</span>   = <span class="s">"MIT"</span></code></pre>
-      </figure>
-    </div>
-  </section>
+  {#- Tạm ẩn phần "Bán ứng dụng" dẫn tới Cổng nhà phát triển (thay đổi hide-developer-nav). -#}
+  <script src="/landing.js" defer></script>
 </main>
 {% endif %}
 {% endblock %}

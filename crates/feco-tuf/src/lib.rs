@@ -36,8 +36,8 @@ pub use client::{Client, SyncState, TargetInfo};
 pub use error::{Error, Result};
 pub use feco_storage;
 pub use repo::{
-    Change, Expiry, InitKeys, Maintenance, Outcome, Repo, Revocation, RootChange, RootDraft,
-    TargetMeta, TargetStatus, REVOCATIONS_TARGET,
+    Change, Expiry, InitKeys, Maintenance, Outcome, Published, Repo, Revocation, RootChange,
+    RootDraft, TargetMeta, TargetStatus, REVOCATIONS_TARGET,
 };
 pub use tough::schema::key::Key;
 pub use tough::schema::RoleType;

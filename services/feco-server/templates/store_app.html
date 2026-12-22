@@ -3,29 +3,39 @@
 {% block page %}
 <main class="wide">
 <ol class="crumbs"><li><a href="/store">← {{ i18n.t("store.back") }}</a></li><li aria-current="page">{{ card.name }}</li></ol>
+{% for m in messages %}<div class="msg {{ m.kind }}">{{ m.text }}</div>{% endfor %}
+{#- Phần đầu trang cùng khung với trang phần mềm sắp ra mắt (thay đổi store-detail-like-upcoming). -#}
+<section class="up-hero pd-hero" style="--tint:{{ card.tint }}" aria-labelledby="pd-title">
+  <div class="up-hero__logo pd-hero__logo">{% if !card.logo_svg.is_empty() %}<span class="app-logo app-logo--svg" id="app-logo" aria-hidden="true">{{ card.logo_svg|safe }}</span>{% else if card.has_icon %}<img class="app-logo" id="app-logo" src="/store/{{ card.id }}/icon.png" alt="" width="168" height="168">{% else %}<span class="app-logo mono" style="background:{{ card.tint }}" aria-hidden="true">{{ card.monogram }}</span>{% endif %}</div>
+  <div>
+    {% if card.first_party || card.verified %}<p class="pd-hero__badges">{% if card.first_party %}<span class="up-badge" id="first-party">{{ i18n.t("store.first_party") }}</span>{% endif %}{% if card.verified %}<span class="badge ok" id="verified">{{ i18n.t("store.verified") }}</span>{% endif %}</p>{% endif %}
+    <h1 id="pd-title">{{ card.name }}</h1>
+    <p class="up-hero__tagline">{{ card.summary }}</p>
+    <p class="pd-dev">{{ card.developer }} · {{ card.rating }}</p>
+    {% for para in intro %}<p class="up-hero__desc">{{ para }}</p>{% endfor %}
+    {#- Nút cài nằm ở khung bên phải (một nút duy nhất); ở đây chỉ còn nhắn nhà phát triển. -#}
+    {% if can_message %}<div class="up-cta pd-hero__cta"><form method="post" action="/messages/start" id="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="app_id" value="{{ card.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form></div>{% endif %}
+    <p class="up-cta__hint"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.4 8.6 8 9 4.6-.4 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></g></svg>{{ i18n.t("store.signed_hint") }}</p>
+  </div>
+</section>
 <div class="pd-top">
 <div>
-  <div class="pd-id">
-    <div class="pd-art">{% if card.has_icon %}<img class="app-logo" id="app-logo" src="/store/{{ card.id }}/icon.png" alt="" width="84" height="84">{% else %}<span class="app-logo mono" style="background:{{ card.tint }}" aria-hidden="true">{{ card.monogram }}</span>{% endif %}</div>
-    <div>
-      <h1>{{ card.name }}{% if card.first_party %}<span class="badge brand" id="first-party">{{ i18n.t("store.first_party") }}</span>{% endif %}</h1>
-      <p class="pd-dev">{{ card.developer }}{% if card.verified %}<span class="badge ok" id="verified">{{ i18n.t("store.verified") }}</span>{% endif %} · {{ card.rating }}</p>
-    </div>
-  </div>
-  {% for m in messages %}<div class="msg {{ m.kind }}">{{ m.text }}</div>{% endfor %}
-  <p class="pd-tagline">{{ card.summary }}</p>
-  {% if can_message %}<div class="pd-actions"><form method="post" action="/messages/start" id="message-developer"><input type="hidden" name="feco_csrf" value="{{ csrf }}"><input type="hidden" name="app_id" value="{{ card.id }}"><button type="submit" class="secondary">{{ i18n.t("chat.message_developer") }}</button></form></div>{% endif %}
-
-  {% if !screenshots.is_empty() %}
-  <section class="pd-sec">
-    <h2>{{ i18n.t("store.screenshots") }}</h2>
-    <div class="shots">{% for s in screenshots %}<img src="{{ s }}" alt="{{ card.name }}" loading="lazy">{% endfor %}</div>
-  </section>
-  {% endif %}
+  {#- Khu ảnh dùng chung với trang phần mềm sắp ra mắt (thay đổi store-detail-like-upcoming). -#}
+  {% if !gallery.shots.is_empty() %}<div class="pd-sec pd-shots">{% include "shots_gallery.html" %}</div>{% endif %}
 
   <section class="pd-sec">
     <h2>{{ i18n.t("store.description") }}</h2>
-    <p style="white-space:pre-line">{{ description }}</p>
+    {#- Mô tả theo quy ước `## Nhóm` / `- Tính năng: mô tả` hiện như trang sắp ra mắt. -#}
+    {% if groups.is_empty() %}<p style="white-space:pre-line">{{ description }}</p>{% else %}
+    <div class="pd-feats" style="--tint:{{ card.tint }}">
+    {% for g in groups %}<div class="up-group">
+      {% if !g.name.is_empty() %}<h3>{{ g.name }}</h3>{% endif %}
+      <ul class="up-feats">
+        {% for f in g.items %}<li><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>{{ f.title }}</b>{% if !f.desc.is_empty() %}<span>{{ f.desc }}</span>{% endif %}</div></li>
+        {% endfor %}
+      </ul>
+    </div>{% endfor %}
+    </div>{% endif %}
   </section>
 
   <section class="pd-sec">
@@ -33,9 +43,18 @@
     {% if scopes.is_empty() %}
     <p class="muted">{{ i18n.t("store.no_data") }}</p>
     {% else %}
-    <ul id="scopes" class="data-list">{% for s in scopes %}<li class="scope{% if s.required %} required{% endif %}">{{ s.text }}</li>{% endfor %}</ul>
+    <ul id="scopes" class="scope-list">{% for s in scopes %}
+      {#- Mỗi dòng: biểu tượng, tên dữ liệu kèm nhãn bắt buộc (bằng chữ, không chỉ bằng màu), mục đích. -#}
+      <li class="scope-row{% if s.required %} is-required{% endif %}">
+        <span class="scope-row__ic" aria-hidden="true"><svg width="20" height="20"><use href="#{{ s.icon }}"/></svg></span>
+        <div class="scope-row__body">
+          <p class="scope-row__head"><span class="scope-row__name">{{ s.name }}</span>{% if s.required %}<span class="scope-tag scope-tag--req">{{ i18n.t("store.required") }}</span>{% else %}<span class="scope-tag">{{ i18n.t("store.optional") }}</span>{% endif %}</p>
+          {% if !s.purpose.is_empty() %}<p class="scope-row__why">{{ s.purpose }}</p>{% endif %}
+        </div>
+      </li>{% endfor %}
+    </ul>
     {% endif %}
-    {% if card.web_url.is_empty() %}<p class="note" style="margin-top:12px">{{ i18n.t("store.isolation") }}</p>{% endif %}
+    {% if card.web_url.is_empty() %}<p class="scope-foot"><svg width="16" height="16" aria-hidden="true"><use href="#h-shield"/></svg><span>{{ i18n.t("store.isolation") }}</span></p>{% endif %}
   </section>
 
   <section class="pd-sec">
@@ -109,7 +128,7 @@
   </section>
 </div>
 
-<aside class="buy">
+<aside class="buy" id="buy">
   <div class="panel">
     <div class="buy__price">{{ card.price }}{% if !price_note.is_empty() %}<!--fcoin--><span class="muted">{{ price_note }}</span><!--/fcoin-->{% endif %}</div>
     {% if card.paid %}
@@ -136,20 +155,45 @@
     </div>
     {% endif %}
     {% if card.web_url.is_empty() %}
+    {#- Cài qua VietLauncher (openspec launcher-open-from-web): web không phục vụ gói app. Bấm nút thì
+        hệ điều hành mở VietLauncher tới trang app này; sau 2 giây trang vẫn được xem thì gợi ý tải VietLauncher. -#}
+    <div class="vl-open" id="open-launcher">
+      <a class="button cta" id="open-launcher-btn" href="vn.feco.launcher://store/{{ card.id }}">{{ i18n.t("store.open_launcher") }}</a>
+      <p class="muted" id="get-launcher">{{ i18n.t("store.no_launcher") }} <a href="/download/auto?app={{ card.id }}">{{ i18n.t("store.get_launcher") }}</a></p>
+      <div class="note" id="launcher-missing" hidden role="status"><p><strong>{{ i18n.t("store.launcher_missing") }}</strong> {{ i18n.t("store.launcher_missing_d") }}</p><a class="button secondary" href="/download/auto?app={{ card.id }}">{{ i18n.t("store.get_launcher") }}</a></div>
+    </div>
+    <script>
+    (function () {
+      var btn = document.getElementById('open-launcher-btn');
+      var box = document.getElementById('launcher-missing');
+      if (!btn || !box) return;
+      var timer = null;
+      function cancel() { clearTimeout(timer); timer = null; }
+      // VietLauncher mở thì trình duyệt mất tiêu điểm hoặc trang bị ẩn: khi đó không gợi ý tải.
+      window.addEventListener('blur', cancel);
+      document.addEventListener('visibilitychange', function () { if (document.hidden) cancel(); });
+      btn.addEventListener('click', function () {
+        box.hidden = true;
+        cancel();
+        timer = setTimeout(function () { if (document.hasFocus() && !document.hidden) box.hidden = false; }, 2000);
+      });
+    })();
+    </script>
     <p id="install" class="note"><span><strong>{{ i18n.t("store.install") }}</strong>: {{ i18n.t("store.install_hint") }}</span></p>
     {% else %}
     <p id="open-web"><a class="button" href="{{ card.web_url }}" rel="noopener" target="_blank">{{ i18n.t("store.open_web") }}</a></p>
     <p class="muted" id="web-hint">{{ i18n.t("store.web_hint") }}</p>
     {% endif %}
-    <div class="facts">
-      <span class="muted">{{ i18n.t("store.version") }}</span><span id="version">{{ latest }}</span>
-      <span class="muted">{{ i18n.t("store.updated") }}</span><span>{{ updated }}</span>
-      <span class="muted">{{ i18n.t("store.platforms") }}</span><span>{{ card.platforms }}</span>
-      <span class="muted">{{ i18n.t("store.size") }}</span><span>{{ size }}</span>
-      <span class="muted">{{ i18n.t("store.price") }}</span><span id="price">{{ card.price }}{% if !price_note.is_empty() %}<!--fcoin--> <span class="muted">({{ price_note }})</span><!--/fcoin-->{% endif %}</span>
-      <span class="muted">{{ i18n.t("store.license") }}</span><span id="license">{{ license }}</span>
-      <span class="muted">{{ i18n.t("store.privacy") }}</span><span>{% if policy_uri.is_empty() %}—{% else %}<a id="privacy" href="{{ policy_uri }}" rel="noopener">{{ policy_uri }}</a>{% endif %}</span>
-    </div>
+    {#- Mỗi dòng: nhãn bên trái, giá trị bên phải; giá trị dài xuống dòng dưới nhãn. -#}
+    <dl class="facts facts--buy">
+      <div class="fact"><dt>{{ i18n.t("store.version") }}</dt><dd id="version">{{ latest }}</dd></div>
+      <div class="fact"><dt>{{ i18n.t("store.updated") }}</dt><dd>{{ updated }}</dd></div>
+      <div class="fact fact--wrap"><dt>{{ i18n.t("store.platforms") }}</dt><dd>{{ card.platforms }}</dd></div>
+      <div class="fact"><dt>{{ i18n.t("store.size") }}</dt><dd>{{ size }}</dd></div>
+      <div class="fact fact--wrap"><dt>{{ i18n.t("store.price") }}</dt><dd id="price">{{ card.price }}{% if !price_note.is_empty() %}<!--fcoin--> <span class="muted">({{ price_note }})</span><!--/fcoin-->{% endif %}</dd></div>
+      <div class="fact fact--wide"><dt>{{ i18n.t("store.license") }}</dt><dd id="license">{{ license }}</dd></div>
+      <div class="fact fact--wrap"><dt>{{ i18n.t("store.privacy") }}</dt><dd>{% if policy_uri.is_empty() %}—{% else %}<a id="privacy" href="{{ policy_uri }}" rel="noopener">{{ policy_uri }}</a>{% endif %}</dd></div>
+    </dl>
   </div>
 </aside>
 </div>

@@ -1,7 +1,7 @@
 //! Nơi lưu kho phân phối và gói (thay đổi blob-storage-for-distribution, design B6, B7).
 //!
 //! `FECO_STORAGE=fs` (mặc định): kho TUF trong thư mục `FECO_TUF_REPO` như trước.
-//! `FECO_STORAGE=blob`: ba container Blob (`downloads`, `tuf`, `files`) đọc SAS ngắn hạn từ
+//! `FECO_STORAGE=blob`: bốn container Blob (`downloads`, `tuf`, `files`, `screenshots`) đọc SAS ngắn hạn từ
 //! `FECO_BLOB_SAS_DIR`; máy chủ không có khóa tài khoản. Hạn SAS được kiểm định kỳ
 //! ([`check_sas`]) và khi khởi động ở production ([`wait_for_sas`]).
 
@@ -31,6 +31,8 @@ pub struct BlobStores {
     pub downloads: Arc<BlobStore>,
     pub tuf: Arc<BlobStore>,
     pub files: Arc<BlobStore>,
+    /// Ảnh chụp màn hình của app (thay đổi screenshots-on-blob).
+    pub screenshots: Arc<BlobStore>,
     /// Container đã được cảnh báo trong đợt SAS sắp hết hạn hiện tại.
     alerted: Mutex<HashSet<String>>,
 }
@@ -52,13 +54,14 @@ impl BlobStores {
             downloads: store(&config.downloads_container)?,
             tuf: store(&config.tuf_container)?,
             files: store(&config.files_container)?,
-            config: config.clone(),
+            screenshots: store(&config.screenshots_container)?,
+            config: (**config).clone(),
             alerted: Mutex::new(HashSet::new()),
         }))
     }
 
-    pub fn all(&self) -> [&Arc<BlobStore>; 3] {
-        [&self.downloads, &self.tuf, &self.files]
+    pub fn all(&self) -> [&Arc<BlobStore>; 4] {
+        [&self.downloads, &self.tuf, &self.files, &self.screenshots]
     }
 
     /// Địa chỉ container kho TUF (cho `veco-tuf --repo`).
@@ -107,6 +110,16 @@ pub fn files_store(state: &AppState) -> Arc<dyn Store> {
     match &state.blob {
         Some(blob) => blob.files.clone(),
         None => Arc::new(FsStore::new(state.package_dir.join("files"))),
+    }
+}
+
+/// Nơi lưu ảnh chụp màn hình của app (thay đổi screenshots-on-blob): container `screenshots` khi
+/// dùng Blob, thư mục `screenshots/` trong `FECO_DEVELOPER_PACKAGE_DIR` khi không. Khóa theo nội
+/// dung: [`crate::upcoming::shot_key`].
+pub fn screenshots_store(state: &AppState) -> Arc<dyn Store> {
+    match &state.blob {
+        Some(blob) => blob.screenshots.clone(),
+        None => Arc::new(FsStore::new(state.package_dir.join("screenshots"))),
     }
 }
 
@@ -733,6 +746,11 @@ async fn update_row(db: &crate::store::Db, m: &Move) -> sqlx::Result<()> {
     q.execute(db).await.map(|_| ())
 }
 
+/// Điều kiện SQL chọn dòng còn giữ đường dẫn tuyệt đối trên đĩa (tệp ghi trước khi có nơi lưu):
+/// `/...` trên Linux và macOS, `C:\...`, `C:/...` hoặc `\\máy\...` trên Windows. Khóa trong nơi
+/// lưu là đường dẫn tương đối nên không khớp.
+const LEGACY_PATH: &str = r"~ '^(/|[A-Za-z]:[\\/]|\\\\)'";
+
 /// Chuyển gói và tệp riêng tư còn nằm trên đĩa (dòng CSDL có đường dẫn tuyệt đối, ghi trước thay
 /// đổi blob-storage-for-distribution) lên nơi lưu của máy chủ, rồi đổi dòng CSDL sang khóa (design
 /// B8): gói → [`packages_store`] (`<app>/<v>/<app>-<v>-<nền tảng>.zip`); mã nguồn, tệp đơn, bàn
@@ -748,11 +766,11 @@ pub async fn migrate_files(
     let files = files_store(state);
     let mut moves = Vec::new();
 
-    let rows: Vec<(uuid::Uuid, String, String, String, String, String)> = sqlx::query_as(
+    let rows: Vec<(uuid::Uuid, String, String, String, String, String)> = sqlx::query_as(&format!(
         "SELECT p.version_id, p.platform, p.storage_path, p.sha256, v.app_id, v.version
          FROM app_packages p JOIN app_versions v ON v.id = p.version_id
-         WHERE p.storage_path LIKE '/%' ORDER BY v.app_id, v.version, p.platform",
-    )
+         WHERE p.storage_path {LEGACY_PATH} ORDER BY v.app_id, v.version, p.platform",
+    ))
     .fetch_all(db)
     .await
     .map_err(db_err)?;
@@ -765,11 +783,11 @@ pub async fn migrate_files(
             row: Row::Package { version, platform },
         });
     }
-    let rows: Vec<(uuid::Uuid, String, Option<String>, String, String)> = sqlx::query_as(
+    let rows: Vec<(uuid::Uuid, String, Option<String>, String, String)> = sqlx::query_as(&format!(
         "SELECT s.version_id, s.storage_path, s.sha256, v.app_id, v.version
          FROM source_submissions s JOIN app_versions v ON v.id = s.version_id
-         WHERE s.storage_path LIKE '/%'",
-    )
+         WHERE s.storage_path {LEGACY_PATH}",
+    ))
     .fetch_all(db)
     .await
     .map_err(db_err)?;
@@ -782,11 +800,12 @@ pub async fn migrate_files(
             row: Row::Source(version),
         });
     }
-    let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String)> =
-        sqlx::query_as("SELECT id, order_id, path, sha256 FROM order_files WHERE path LIKE '/%'")
-            .fetch_all(db)
-            .await
-            .map_err(db_err)?;
+    let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String)> = sqlx::query_as(&format!(
+        "SELECT id, order_id, path, sha256 FROM order_files WHERE path {LEGACY_PATH}"
+    ))
+    .fetch_all(db)
+    .await
+    .map_err(db_err)?;
     for (id, order, path, sha) in rows {
         moves.push(Move {
             from: PathBuf::from(path),
@@ -796,11 +815,11 @@ pub async fn migrate_files(
             row: Row::OrderFile(id),
         });
     }
-    let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String)> = sqlx::query_as(
+    let rows: Vec<(uuid::Uuid, uuid::Uuid, String, String)> = sqlx::query_as(&format!(
         "SELECT a.id, m.conversation_id, a.path, a.sha256
          FROM chat_attachments a JOIN chat_messages m ON m.id = a.message_id
-         WHERE a.path LIKE '/%'",
-    )
+         WHERE a.path {LEGACY_PATH}",
+    ))
     .fetch_all(db)
     .await
     .map_err(db_err)?;

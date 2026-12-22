@@ -98,6 +98,12 @@ pub struct Listing {
     pub has_icon: bool,
     /// Địa chỉ của app web (launcher-sidebar-and-web-apps); `None` với app desktop.
     pub web_url: Option<String>,
+    /// Ảnh chụp màn hình đầu tiên, làm nền phần đầu thẻ app trên web. Không đưa vào API.
+    #[serde(skip)]
+    pub cover: Option<String>,
+    /// Màu đã thiết kế (`#RRGGBB`) của phần mềm từng sắp ra mắt; trang Store dùng cho phần đầu.
+    #[serde(skip)]
+    pub tint: Option<String>,
     pub platforms: Vec<String>,
     pub latest_version: String,
     #[serde(with = "time::serde::rfc3339")]
@@ -156,7 +162,8 @@ pub struct Report {
 }
 
 /// App mới hoặc cập nhật thông tin app (cổng nhà phát triển và kiểm duyệt sẽ gọi ở nhóm 8, 9).
-#[derive(Debug, Clone, Default, Deserialize)]
+/// `Serialize` để nằm trong yêu cầu ký TUF có ra mắt (thay đổi launch-upcoming-app).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize, serde::Serialize)]
 #[serde(default)]
 pub struct AppInput {
     pub id: String,
@@ -230,6 +237,8 @@ type AppRow = (
     i64,
     bool,
     Option<String>,
+    Option<String>,
+    Option<String>,
 );
 
 type ReviewRow = (
@@ -254,7 +263,8 @@ type ReportRow = (
 );
 
 const APP_COLUMNS: &str = "a.id, a.client_id, a.name, a.developer, a.developer_verified, \
-     a.first_party, a.summary, a.category, a.price_vnd, a.updated_at, a.price_coin, a.icon IS NOT NULL, a.web_url";
+     a.first_party, a.summary, a.category, a.price_vnd, a.updated_at, a.price_coin, a.icon IS NOT NULL, a.web_url, \
+     a.screenshots[1], a.tint";
 
 /// Điều kiện "đang hiện trong danh mục". App riêng tư (bản build bàn giao của đơn xây app, spec
 /// custom-build-orders) không hiện công khai: chỉ khách hàng của đơn thấy qua [`private_for`].
@@ -309,6 +319,8 @@ async fn decorate(db: &Db, rows: Vec<AppRow>) -> sqlx::Result<Vec<Listing>> {
                 price_coin: r.10.max(0) as u64,
                 has_icon: r.11,
                 web_url: r.12,
+                cover: r.13,
+                tint: r.14,
                 platforms,
                 rating_avg,
                 rating_count,
@@ -433,6 +445,17 @@ pub async fn icon(db: &Db, id: &str) -> sqlx::Result<Option<Vec<u8>>> {
 
 /// Thêm hoặc cập nhật app (trạng thái giữ nguyên nếu đã có).
 pub async fn upsert_app(db: &Db, cache: &Cache, a: &AppInput) -> sqlx::Result<()> {
+    write_app(db, a).await?;
+    cache.clear();
+    Ok(())
+}
+
+/// Câu ghi của [`upsert_app`], chạy được trên pool hay trong một giao dịch.
+///
+/// `screenshots` rỗng thì giữ ảnh đang có (thay đổi screenshots-on-blob, design D6): phát hành phiên
+/// bản mới hay `add-app` không khai báo ảnh không xóa ảnh. Đổi hay xóa ảnh bằng
+/// [`crate::upcoming::set_screenshots`].
+async fn write_app<'e>(ex: impl sqlx::PgExecutor<'e>, a: &AppInput) -> sqlx::Result<()> {
     let search_text = normalize(&format!(
         "{} {} {} {}",
         a.name, a.summary, a.description, a.developer
@@ -447,7 +470,8 @@ pub async fn upsert_app(db: &Db, cache: &Cache, a: &AppInput) -> sqlx::Result<()
                  (coalesce((SELECT price_vnd FROM developer_apps WHERE app_id = $1 AND price_vnd > 0), $11) + 999) / 1000), $16)
          ON CONFLICT (id) DO UPDATE SET client_id = $2, name = $3, developer = $4,
              developer_verified = $5, owner_subject = $6, first_party = $7, summary = $8,
-             description = $9, category = $10, price_vnd = EXCLUDED.price_vnd, license = $12, screenshots = $13,
+             description = $9, category = $10, price_vnd = EXCLUDED.price_vnd, license = $12,
+             screenshots = CASE WHEN cardinality($13::text[]) = 0 THEN catalog_apps.screenshots ELSE $13 END,
              search_text = $14, updated_at = now(), icon = coalesce($15, catalog_apps.icon),
              web_url = coalesce($16, catalog_apps.web_url),
              price_coin = EXCLUDED.price_coin",
@@ -473,10 +497,223 @@ pub async fn upsert_app(db: &Db, cache: &Cache, a: &AppInput) -> sqlx::Result<()
             .map(str::trim)
             .filter(|u| feco_tuf::repo::valid_web_url(u)),
     )
-    .execute(db)
+    .execute(ex)
     .await?;
-    cache.clear();
     Ok(())
+}
+
+/// Logo ký vào target TUF khi ra mắt (`tuf-enqueue publish --launch` không có `--icon`):
+/// `icon_file` của `app.json`, rồi logo đang có trong danh mục, rồi logo PNG đã thiết kế. Cùng
+/// thứ tự với [`launch_in`], để VietLauncher (chỉ đọc logo từ metadata TUF) thấy cùng logo với web.
+pub async fn launch_icon(db: &Db, app: &AppInput) -> sqlx::Result<Option<String>> {
+    if app.icon.is_some() {
+        return Ok(app.icon.clone());
+    }
+    let current: Option<Option<String>> =
+        sqlx::query_scalar("SELECT icon FROM catalog_apps WHERE id = $1")
+            .bind(&app.id)
+            .fetch_optional(db)
+            .await?;
+    Ok(current.flatten().or_else(|| {
+        crate::upcoming::logo_png(&app.id).and_then(|png| feco_tuf::repo::icon_from_png(png).ok())
+    }))
+}
+
+/// Đọc `app.json` của `veco-catalog add-app` và `tuf-enqueue publish --launch`: `icon_file`
+/// (logo PNG, tương đối với `app.json`) đổi thành base64; `web_url` phải hợp lệ.
+pub fn read_app_json(path: &std::path::Path) -> Result<AppInput, String> {
+    app_from_value(read_app_value(path)?)
+}
+
+/// Nội dung `app.json` dạng JSON (`icon_file` đã đổi thành `icon`), chưa kiểm.
+pub fn read_app_value(path: &std::path::Path) -> Result<serde_json::Value, String> {
+    let json = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut value: serde_json::Value =
+        serde_json::from_str(&json).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
+    if let Some(file) = value["icon_file"].as_str().map(str::to_owned) {
+        let file = path
+            .parent()
+            .unwrap_or(std::path::Path::new("."))
+            .join(file);
+        let bytes = std::fs::read(&file)
+            .map_err(|e| format!("không đọc được logo {}: {e}", file.display()))?;
+        value["icon"] = feco_tuf::repo::icon_from_png(&bytes)
+            .map_err(|e| e.to_string())?
+            .into();
+    }
+    Ok(value)
+}
+
+/// [`AppInput`] từ JSON của `app.json`; `web_url` phải hợp lệ.
+pub fn app_from_value(value: serde_json::Value) -> Result<AppInput, String> {
+    let input: AppInput =
+        serde_json::from_value(value).map_err(|e| format!("app.json không hợp lệ: {e}"))?;
+    if let Some(url) = &input.web_url {
+        if !feco_tuf::repo::valid_web_url(url) {
+            return Err(format!(
+                "web_url không hợp lệ: {url} (cần https://, hoặc http://localhost, http://127.0.0.1)"
+            ));
+        }
+    }
+    Ok(input)
+}
+
+/// Sửa thông tin từng phần (`veco-catalog add-app`, thay đổi store-detail-like-upcoming): app đã có
+/// thì trường không có trong `value` hoặc là chuỗi rỗng, `null` giữ giá trị đang có; app chưa có
+/// thì trả nguyên `value`. Ảnh và logo không có trong tệp thì [`upsert_app`] đã giữ.
+pub async fn merge_with_current(
+    db: &Db,
+    mut value: serde_json::Value,
+) -> Result<serde_json::Value, String> {
+    let Some(id) = value["id"].as_str().map(str::to_owned) else {
+        return Err("app.json thiếu id".into());
+    };
+    let current: Option<serde_json::Value> = sqlx::query_scalar(
+        "SELECT json_build_object('client_id', client_id, 'name', name, 'developer', developer,
+             'developer_verified', developer_verified, 'owner_subject', owner_subject,
+             'first_party', first_party, 'summary', summary, 'description', description,
+             'category', category, 'price_vnd', price_vnd, 'license', license)
+         FROM catalog_apps WHERE id = $1",
+    )
+    .bind(&id)
+    .fetch_optional(db)
+    .await
+    .map_err(|e| e.to_string())?;
+    let (Some(serde_json::Value::Object(mut merged)), Some(given)) =
+        (current, value.as_object_mut())
+    else {
+        return Ok(value);
+    };
+    for (key, v) in std::mem::take(given) {
+        let empty = v.is_null() || v.as_str().is_some_and(|s| s.trim().is_empty());
+        if !empty {
+            merged.insert(key, v);
+        }
+    }
+    merged.insert("id".into(), id.into());
+    Ok(serde_json::Value::Object(merged))
+}
+
+/// Điều kiện ra mắt kiểm lúc xếp yêu cầu ký (`tuf-enqueue publish --launch`, thay đổi
+/// launch-upcoming-app, design D2): mã trong `app.json` trùng `--app`, có `client_id` và
+/// `license`, app có trong danh mục và chưa bị gỡ. Lỗi là câu báo cho người chạy lệnh.
+pub async fn check_launch(db: &Db, app: &str, a: &AppInput) -> Result<(), String> {
+    if a.id != app {
+        return Err(format!("mã trong app.json ({}) khác --app ({app})", a.id));
+    }
+    for (field, value) in [("client_id", &a.client_id), ("license", &a.license)] {
+        if value.trim().is_empty() {
+            return Err(format!("app.json thiếu {field}: chưa ra mắt được {app}"));
+        }
+    }
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM catalog_apps WHERE id = $1")
+            .bind(app)
+            .fetch_optional(db)
+            .await
+            .map_err(|e| e.to_string())?;
+    match status.as_deref() {
+        None => Err(format!(
+            "app {app} không có trong danh mục (nạp bằng add-upcoming hoặc add-app trước)"
+        )),
+        Some("removed") => Err(format!("app {app} đã bị gỡ khỏi danh mục")),
+        Some(_) => Ok(()),
+    }
+}
+
+/// Kết quả của [`launch_in`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LaunchOutcome {
+    /// Phần mềm sắp ra mắt đã chuyển sang đã phát hành.
+    Launched,
+    /// App đã phát hành: chỉ ghi thông tin và phiên bản.
+    Updated,
+    /// App đã gỡ hoặc không có: không đổi gì.
+    Skipped,
+}
+
+/// Ra mắt cùng lần ký TUF (thay đổi launch-upcoming-app, design D3), trong giao dịch đánh dấu yêu
+/// cầu ký xong. Khóa dòng app; `upcoming` thì ghi thông tin, chuyển sang `listed` và ghi phiên bản;
+/// `listed` thì ghi thông tin và phiên bản; `removed` hay không có thì bỏ qua. Người gọi xóa bộ
+/// nhớ đệm sau khi commit.
+///
+/// `screenshots` rỗng mà app có ảnh đã nạp lúc sắp ra mắt thì dùng các ảnh đó
+/// (`/upcoming/{id}/shots/{n}`, design D4): route đó phải phục vụ cả app đã `listed`.
+///
+/// Tên, nhà phát triển, mô tả ngắn, mô tả và danh mục để trống trong `app.json` thì giữ giá trị
+/// đang có, tức thông tin đã nạp lúc sắp ra mắt (thay đổi screenshots-on-blob, design D5). Không có
+/// logo thì dùng logo đã thiết kế (thay đổi store-detail-like-upcoming).
+pub async fn launch_in(
+    conn: &mut sqlx::PgConnection,
+    a: &AppInput,
+    v: &VersionInput,
+) -> sqlx::Result<LaunchOutcome> {
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM catalog_apps WHERE id = $1 FOR UPDATE")
+            .bind(&a.id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let outcome = match status.as_deref() {
+        Some("upcoming") => LaunchOutcome::Launched,
+        Some("listed") => LaunchOutcome::Updated,
+        _ => return Ok(LaunchOutcome::Skipped),
+    };
+    let mut a = a.clone();
+    let (name, developer, summary, description, category, has_icon): (
+        String,
+        String,
+        String,
+        String,
+        String,
+        bool,
+    ) = sqlx::query_as(
+        "SELECT name, developer, summary, description, category, icon IS NOT NULL
+         FROM catalog_apps WHERE id = $1",
+    )
+    .bind(&a.id)
+    .fetch_one(&mut *conn)
+    .await?;
+    for (field, current) in [
+        (&mut a.name, name),
+        (&mut a.developer, developer),
+        (&mut a.summary, summary),
+        (&mut a.description, description),
+        (&mut a.category, category),
+    ] {
+        if field.trim().is_empty() {
+            *field = current;
+        }
+    }
+    // Chưa có logo và `app.json` không có `icon_file`: dùng logo PNG đã thiết kế
+    // (thay đổi store-detail-like-upcoming).
+    if a.icon.is_none() && !has_icon {
+        a.icon = crate::upcoming::logo_png(&a.id)
+            .and_then(|png| feco_tuf::repo::icon_from_png(png).ok());
+    }
+    if a.screenshots.is_empty() {
+        let shots: Vec<(i16, Option<String>)> = sqlx::query_as(
+            "SELECT position, sha256 FROM catalog_upcoming_shots WHERE app_id = $1 ORDER BY position",
+        )
+        .bind(&a.id)
+        .fetch_all(&mut *conn)
+        .await?;
+        a.screenshots = shots
+            .iter()
+            .map(|(n, sha)| crate::upcoming::shot_url(&a.id, *n, sha.as_deref()))
+            .collect();
+    }
+    write_app(&mut *conn, &a).await?;
+    if outcome == LaunchOutcome::Launched {
+        sqlx::query(
+            "UPDATE catalog_apps SET status = 'listed', updated_at = now()
+             WHERE id = $1 AND status = 'upcoming'",
+        )
+        .bind(&a.id)
+        .execute(&mut *conn)
+        .await?;
+    }
+    release_version_in(conn, &a.id, v).await?;
+    Ok(outcome)
 }
 
 /// Ghi một phiên bản đã qua kiểm duyệt.

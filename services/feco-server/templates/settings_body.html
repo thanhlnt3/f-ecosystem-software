@@ -1,0 +1,95 @@
+{#- Trang cài đặt tài khoản (luồng settings của Kratos): mỗi nhóm phương thức một thẻ, hồ sơ trước.
+    Giữ `form[data-group]` và id ô `f-{nhóm}-{tên}` mà test e2e dùng. -#}
+<div class="acct-body">
+  <header class="acct-head">
+    <div>
+      <h1>{{ view.title }}</h1>
+      <p>{{ i18n.t("settings.intro") }}</p>
+    </div>
+  </header>
+  {% for m in view.messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+  {% for pass in [true, false] %}
+  {% for form in view.forms %}
+  {% if (form.group == "profile") == *pass %}
+  <section class="acct-sec" id="sec-{{ form.group }}" aria-labelledby="h-sec-{{ form.group }}">
+    <div class="acct-sec__head">
+      <span class="acct-ico" aria-hidden="true">
+        {% if form.group == "profile" %}<svg><use href="#h-user"/></svg>
+        {% else if form.group == "password" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        {% else if form.group == "totp" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2M9 8h6M9 12h6"/></svg>
+        {% else if form.group == "lookup_secret" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>
+        {% else if form.group == "webauthn" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11a5 5 0 0 1 10 0v2a9 9 0 0 1-2 6M12 11v3a6 6 0 0 1-2 4.5M4 9a8 8 0 0 1 16 0"/></svg>
+        {% else if form.group == "oidc" %}<svg aria-hidden="true"><use href="#h-globe"/></svg>
+        {% else %}<svg><use href="#h-shield"/></svg>{% endif %}
+      </span>
+      <div>
+        <h2 id="h-sec-{{ form.group }}">{% if form.title.is_empty() %}{{ form.group }}{% else %}{{ form.title }}{% endif %}</h2>
+        {% if !form.desc.is_empty() %}<p>{{ form.desc }}</p>{% endif %}
+      </div>
+    </div>
+    <form method="post" action="{{ form.action }}" novalidate data-group="{{ form.group }}">
+      {% for (name, value) in form.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% for src in form.images %}<img class="qr" src="{{ src }}" alt="QR" width="180" height="180">{% endfor %}
+      {% for t in form.texts %}
+        {% if t.lines.len() > 1 %}
+          <p style="margin:16px 0 0">{{ t.label }}</p>
+          <ul class="codes" id="{{ t.id }}">{% for line in t.lines %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% else %}
+          <p style="margin:16px 0 0">{{ t.label }}<br><code id="{{ t.id }}">{% for line in t.lines %}{{ line }}{% endfor %}</code></p>
+        {% endif %}
+      {% endfor %}
+      {% if !form.fields.is_empty() %}
+      <div class="acct-fields{% if form.fields.len() == 1 %} acct-fields--one{% endif %}">
+      {% for f in form.fields %}
+        <div>
+        <label for="f-{{ form.group }}-{{ f.name }}">{{ f.label }}</label>
+        {% if f.input_type == "password" %}
+        <div class="pw">
+          <input id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}" type="password" value="{{ f.value }}"{% if f.required %} required{% endif %}{% if !f.autocomplete.is_empty() %} autocomplete="{{ f.autocomplete }}"{% endif %}>
+          <button type="button" class="pw__toggle" data-reveal aria-pressed="false" aria-label="{{ i18n.t("flow.show_password") }}" title="{{ i18n.t("flow.show_password") }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        {% else if f.options.is_empty() %}
+        <input id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}" type="{{ f.input_type }}" value="{{ f.value }}"{% if f.required %} required{% endif %}{% if !f.autocomplete.is_empty() %} autocomplete="{{ f.autocomplete }}"{% endif %}>
+        {% else %}
+        <select id="f-{{ form.group }}-{{ f.name }}" name="{{ f.name }}">
+          {% for o in f.options %}<option value="{{ o.value }}"{% if o.selected %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        {% for m in f.messages %}<div class="field-msg {{ m.kind }}">{{ m.text }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      </div>
+      {% endif %}
+      {% if !form.buttons.is_empty() %}
+      <div class="acct-foot">
+        {% if form.group == "password" %}{% if let Some(c) = challenge %}
+          {% match c.site_key %}{% when Some with (k) %}
+          <div class="challenge"><div class="cf-turnstile" data-sitekey="{{ k }}" data-response-field-name="{{ c.field }}"></div></div>
+          <script src="{{ c.script }}" async defer></script>
+          {% when None %}
+          <div class="challenge">
+            <input id="f-challenge" type="checkbox" name="{{ c.field }}" value="{{ c.value }}">
+            <label for="f-challenge" style="margin:0;font-weight:400">{{ c.label }}</label>
+          </div>
+          {% endmatch %}
+        {% endif %}{% endif %}
+        {% for b in form.buttons %}<button type="{{ b.button_type }}" name="{{ b.name }}" value="{{ b.value }}"{% if !b.onclick.is_empty() %} onclick="{{ b.onclick }}"{% endif %}>{{ b.label }}</button>{% endfor %}
+      </div>
+      {% endif %}
+    </form>
+  </section>
+  {% endif %}
+  {% endfor %}
+  {% endfor %}
+  {% for s in view.scripts %}<script src="{{ s.src }}"{% if !s.id.is_empty() %} id="{{ s.id }}"{% endif %}{% if !s.integrity.is_empty() %} integrity="{{ s.integrity }}"{% endif %}{% if !s.crossorigin.is_empty() %} crossorigin="{{ s.crossorigin }}"{% endif %}{% if !s.referrerpolicy.is_empty() %} referrerpolicy="{{ s.referrerpolicy }}"{% endif %}{% if s.is_async %} async{% endif %}></script>{% endfor %}
+</div>
+<script>
+document.querySelectorAll('[data-reveal]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var i = b.parentNode.querySelector('input');
+    var show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    b.setAttribute('aria-pressed', show ? 'true' : 'false');
+  });
+});
+</script>

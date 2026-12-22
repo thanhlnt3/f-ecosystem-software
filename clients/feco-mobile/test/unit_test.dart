@@ -600,6 +600,25 @@ void main() {
     expect(AdminSection.listFromJson(null), isEmpty);
   });
 
+  // Thay đổi hide-local-ai-and-binhai: `local_ai` của `/v1/catalog`; máy chủ cũ thì coi như hiện.
+  test('local_ai_flag_follows_the_catalog', () async {
+    var body = '{"apps":[],"local_ai":false}';
+    final http.Client mock = MockClient(
+      (req) async => http.Response(body, 200),
+    );
+    final api = HttpBackend(
+      cfg(),
+      OidcAuth(FakeTokenClient(), MemoryTokenStore()),
+      client: mock,
+    );
+    expect(api.localAi, isFalse, reason: 'ẩn tới khi tải được danh mục');
+    await api.catalog();
+    expect(api.localAi, isFalse);
+    body = '{"apps":[]}';
+    await api.catalog();
+    expect(api.localAi, isTrue);
+  });
+
   test('ai_mode_reads_and_saves_the_account_choice', () async {
     final client = FakeTokenClient();
     final auth = OidcAuth(client, MemoryTokenStore());

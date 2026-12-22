@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ i18n.t("dl.started") }}{% endblock %}
+{#- Bấm tải là tải ngay (QUESTIONS 222): trình duyệt tải tệp sau 1 giây và vẫn ở lại trang hướng dẫn này.
+    Không dùng JavaScript; liên kết "Tải lại" cho trình duyệt chặn chuyển hướng tự động. -#}
+{% block head_extra %}<meta http-equiv="refresh" content="1;url={{ build.url }}">{% endblock %}
+{% block page %}
+<main class="dlpage">
+  <section class="dl-started" aria-labelledby="dl-started-title" role="status">
+    <span class="dl-started__icon" aria-hidden="true"><svg width="28" height="28"><use href="#h-download"/></svg></span>
+    <div>
+      <p class="dl-started__for">{{ i18n.t("dl.for") }} {{ build.label }}</p>
+      <h1 id="dl-started-title">{{ i18n.t("dl.started") }}</h1>
+      <p class="dl-started__d">{{ i18n.t("dl.started_d") }}</p>
+      {% if mac_arm_only && build.is_mac_arm() %}<p class="dl-started__d" id="dl-mac-arm">{{ i18n.t("dl.mac_arm") }}</p>{% endif %}
+      <p class="dl-started__retry">{{ i18n.t("dl.retry") }} <a id="dl-retry" href="{{ build.url }}" rel="noopener">{{ i18n.t("dl.retry_link") }}</a></p>
+    </div>
+  </section>
+
+  <section class="dl-section" aria-labelledby="dl-install-title">
+    <h2 id="dl-install-title">{{ i18n.t("dl.install_title") }}</h2>
+    <ol class="dl-steps">
+      {% if build.os == "windows" %}
+      <li><span class="dl-steps__n" aria-hidden="true">1</span><p>{{ i18n.t("dl.win1") }}</p></li>
+      <li><span class="dl-steps__n" aria-hidden="true">2</span><p>{{ i18n.t("dl.win2") }}</p></li>
+      <li><span class="dl-steps__n" aria-hidden="true">3</span><p>{{ i18n.t("dl.win3") }}</p></li>
+      {% else if build.os == "macos" %}
+      <li><span class="dl-steps__n" aria-hidden="true">1</span><p>{{ i18n.t("dl.mac1") }}</p></li>
+      <li><span class="dl-steps__n" aria-hidden="true">2</span><p>{{ i18n.t("dl.mac2") }}</p><pre class="dl-cmd"><code>xattr -dr com.apple.quarantine .</code></pre></li>
+      <li><span class="dl-steps__n" aria-hidden="true">3</span><p>{{ i18n.t("dl.unix_run") }}</p><pre class="dl-cmd"><code>./vietlauncher</code></pre></li>
+      {% else %}
+      <li><span class="dl-steps__n" aria-hidden="true">1</span><p>{{ i18n.t("dl.lin1") }}</p></li>
+      <li><span class="dl-steps__n" aria-hidden="true">2</span><p>{{ i18n.t("dl.unix_run") }}</p><pre class="dl-cmd"><code>./vietlauncher</code></pre></li>
+      {% endif %}
+      <li><span class="dl-steps__n" aria-hidden="true">{% if build.os == "linux" %}3{% else %}4{% endif %}</span><p>{{ i18n.t("dl.step2") }}</p></li>
+    </ol>
+  </section>
+
+  {% match open %}
+  {% when Some with (app) %}
+  <section class="dl-open" id="dl-open" aria-labelledby="dl-open-title">
+    <div>
+      <h2 id="dl-open-title">{{ i18n.t("dl.open_title") }}</h2>
+      <p>{{ i18n.t("dl.open_d") }}</p>
+    </div>
+    <a class="button cta" id="dl-open-btn" href="vn.feco.launcher://store/{{ app.id }}">{{ i18n.t("store.open_launcher") }} · {{ app.name }}</a>
+  </section>
+  {% when None %}
+  {% endmatch %}
+
+  {% if !others.is_empty() %}
+  <p class="dl-started__others">{{ i18n.t("dl.others_q") }}
+    {% for b in others %}<a class="chip dl-chip" href="/download/{{ b.platform }}{{ app_qs }}"><svg width="16" height="16" aria-hidden="true"><use href="#h-download"/></svg>{{ b.label }}</a>{% endfor %}
+  </p>
+  {% endif %}
+</main>
+{% endblock %}

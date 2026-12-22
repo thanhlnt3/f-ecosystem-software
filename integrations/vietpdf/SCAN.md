@@ -2,16 +2,16 @@
 
 Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
 
-- **Ngày quét**: 14/12/2026
+- **Ngày quét**: 18/12/2026 (VietPDF 0.2.2; lần đầu 14/12/2026 ở commit `8ede511`)
 - **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, nhánh `mvp-wave1`
-- **Commit**: `8ede511e7e5d0305bc45b15a557da021880ac029`
+- **Commit**: `b1031bc14b4fdad7743e13c2c499b8f8fdeeca97`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 8ede511e7e5d0305bc45b15a557da021880ac029 integrations/vietpdf/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF b1031bc14b4fdad7743e13c2c499b8f8fdeeca97 integrations/vietpdf/scan-allow.toml
   ```
 
-- **Phạm vi**: 1.718 tệp, 831 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
+- **Phạm vi**: 1.747 tệp, 844 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
 
 ## Số phát hiện
 
@@ -19,7 +19,7 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 |---|---|---|
 | critical | 0 | 1 |
 | high | 0 | 0 |
-| medium | 9 | 0 |
+| medium | 10 | 0 |
 | info | 0 | 0 |
 
 ## Phát hiện đã cho phép
@@ -27,6 +27,12 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 | Luật | Tệp | Lý do |
 |---|---|---|
 | `secret.assignment` | `crates/engine/src/tests.rs:17303` | Mật khẩu mẫu `MậtKhẩu@2026` trong test kiểm tra tệp mã hóa AES-256 với mật khẩu tiếng Việt. Không phải bí mật thật, không nằm trong gói. |
+
+## Phát hiện medium ngoài thư viện
+
+| Luật | Tệp | Nội dung |
+|---|---|---|
+| `secret.assignment` | `crates/ai/tests/it.rs` | Khóa API giả trong test Trợ lý AI; test gửi tới máy chủ giả ở `127.0.0.1`, không dùng khóa thật. |
 
 ## Phát hiện medium (thư viện trong `Cargo.lock`)
 
@@ -59,6 +65,21 @@ Các thư viện này đến từ pdfcraft (upstream) và thư viện phụ thu�
   loopback chỉ bật khi có `--control` hoặc `PDFCRAFT_CONTROL_PORT` kèm token.
 
 ### Cần VietPDF sửa (đã báo, xem QUESTIONS.md 170–172)
+
+Trả lời của Viện QACI (16/12/2026, VietPDF 0.2.1, commit `1c56d20`):
+
+- **JavaScript**: app desktop tắt JavaScript và XFA ngay khi khởi động từ commit `1ff78b7` (10/12/2026,
+  trước bản ghim đầu `8ede511`); giá trị mặc định ở engine (`Session::js_off`) chỉ dùng cho CLI và
+  test. 0.2.1 tách bước này thành `PdfCraftApp::apply_desktop_settings` (gọi từ
+  `apps/pdfcraft/src/main.rs`) và có test `the_desktop_start_turns_javascript_off_unless_the_user_turned_it_on`.
+  Người dùng tự bật trong Tùy chọn thì lựa chọn đó được giữ.
+- **Dữ liệu**: khi VietLauncher mở app (`FECO_APP_DATA_DIR`), nhật ký (`logs`), từ điển (`Dictionary`),
+  clipboard (`Clipboard`), cài đặt và khôi phục đều nằm trong thư mục đó.
+- **Chữ "PdfCraft"**: giao diện mọi ngôn ngữ (kể cả tiếng Anh) không còn tên này (`i18n::rebrand`), cùng
+  tiêu đề cửa sổ, thông tin phiên bản, `Producer` của PDF tạo mới, tên app khi ký, DOCX/RTF xuất ra;
+  "ArtCraft Launcher" đổi thành VietLauncher; `OriginalFilename` là `VietPDF.exe`. Còn giữ tên thư mục
+  dữ liệu cũ ngoài VietLauncher (để không mất cài đặt) và chữ trong CLI cho lập trình viên.
+- **`rundll32`**: nằm trong craft-libs, chưa sửa ở VietPDF.
 
 | Mức | Vấn đề | Chỗ |
 |---|---|---|

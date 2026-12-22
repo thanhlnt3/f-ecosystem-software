@@ -121,7 +121,11 @@ fn zip_dir(dir: &Path, out: &Path) -> Result<(), String> {
                 .map(|c| c.as_os_str().to_string_lossy().into_owned())
                 .collect::<Vec<_>>()
                 .join("/");
-            let options = zip::write::SimpleFileOptions::default().unix_permissions(0o755);
+            // Ghi kiểu Unix cả khi đóng gói trên Windows: mặc định zip ghi kiểu DOS ở đó và bỏ
+            // quyền chạy, nên gói Linux dựng trên Windows không chạy được.
+            let options = zip::write::SimpleFileOptions::default()
+                .system(zip::System::Unix)
+                .unix_permissions(0o755);
             zip.start_file(name, options).map_err(|e| e.to_string())?;
             let mut file =
                 std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;

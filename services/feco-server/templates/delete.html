@@ -1,16 +1,31 @@
 {% extends "base.html" %}
 {% block title %}{{ i18n.t("delete.title") }}{% endblock %}
-{% block content %}
-<h1>{{ i18n.t("delete.title") }}</h1>
-{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
-<p>{{ i18n.t("delete.body") }}</p>
-<form method="post" action="/account/delete">
-  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
-  <div class="challenge">
-    <input id="f-confirm" type="checkbox" name="confirm" value="yes">
-    <label for="f-confirm" style="margin:0;font-weight:400">{{ i18n.t("delete.confirm") }}</label>
-  </div>
-  <button type="submit" class="danger">{{ i18n.t("delete.button") }}</button>
-</form>
-<div class="links"><a href="/settings">{{ i18n.t("link.back_home") }}</a></div>
+{% block page %}
+<main class="acct">
+{% let acct_active = "delete" %}
+{% include "account_nav.html" %}
+<div class="acct-body">
+  <header class="acct-head">
+    <div><h1>{{ i18n.t("delete.title") }}</h1></div>
+  </header>
+  {% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+  <section class="acct-sec acct-sec--danger">
+    <div class="acct-sec__head">
+      <span class="acct-ico acct-ico--danger" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+      <p style="color:var(--vs-fg);font-size:1rem">{{ i18n.t("delete.body") }}</p>
+    </div>
+    <form method="post" action="/account/delete">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <div class="challenge">
+        <input id="f-confirm" type="checkbox" name="confirm" value="yes">
+        <label for="f-confirm" style="margin:0;font-weight:400">{{ i18n.t("delete.confirm") }}</label>
+      </div>
+      <div class="acct-foot">
+        <a href="/settings">{{ i18n.t("delete.keep") }}</a>
+        <button type="submit" class="danger">{{ i18n.t("delete.button") }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+</main>
 {% endblock %}

@@ -245,6 +245,8 @@ fn e2e_ready() -> bool {
                     ("FECO_MOMO_SECRET_KEY", MOMO_SECRET.to_owned()),
                     ("FECO_MOMO_ENDPOINT", momo_endpoint),
                     ("FECO_FCOIN", "true".to_owned()),
+                    ("FECO_LOCAL_AI", "true".to_owned()),
+                    ("FECO_HIDDEN_APPS", "none".to_owned()),
                 ]
                 .into_iter()
                 .map(|(k, v)| (k.to_string(), v))
@@ -544,9 +546,9 @@ async fn registration_verification_login_and_throttling() {
     assert_eq!(message(&duplicate), message(&registered));
     wait_mail(&email, "Có người thử đăng ký").await;
 
-    // --- Đăng nhập khi chưa xác minh: được, nhưng trang chủ báo chưa xác minh.
+    // --- Đăng nhập khi chưa xác minh: được, nhưng trang tài khoản báo chưa xác minh.
     let form = parse_form(&get(&lan, "/login").await);
-    let home = submit(
+    submit(
         &lan,
         &form,
         &[
@@ -556,6 +558,8 @@ async fn registration_verification_login_and_throttling() {
         ],
     )
     .await;
+    // Trang chủ là trang chào; hồ sơ và trạng thái xác minh ở /account.
+    let home = get(&lan, "/account").await;
     assert!(
         home.contains(&email) && home.contains("Email chưa xác minh"),
         "{home}"
@@ -573,7 +577,7 @@ async fn registration_verification_login_and_throttling() {
         verified.contains("Bạn đã xác minh email thành công"),
         "{verified}"
     );
-    let home = get(&lan, "/").await;
+    let home = get(&lan, "/account").await;
     // Hồ sơ chỉ hiện nhãn "Đã xác minh" cạnh email, không thêm thông báo riêng.
     assert_eq!(text_of(&home, "#verified-badge"), "Đã xác minh", "{home}");
     assert!(!home.contains(r#"id="verify-status""#), "{home}");
@@ -634,6 +638,8 @@ async fn registration_verification_login_and_throttling() {
         ],
     )
     .await;
+    assert!(!home.contains("không phải robot"), "{home}");
+    let home = get(&bot, "/account").await;
     assert!(home.contains("Xin chào") && home.contains(&email), "{home}");
 }
 
@@ -698,11 +704,13 @@ async fn device_list_and_remote_logout() {
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất thiết bị."), "{page}");
     assert!(
-        get(&office, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&office, "/")
+            .await
+            .contains(r#"data-feco-auth="guest""#),
         "máy văn phòng phải bị đăng xuất"
     );
     assert!(
-        get(&laptop, "/").await.contains(&email),
+        get(&laptop, "/account").await.contains(&email),
         "laptop vẫn đăng nhập"
     );
 
@@ -713,7 +721,7 @@ async fn device_list_and_remote_logout() {
     let form = parse_form_where(&page, "form[action=\"/sessions/revoke-others\"]");
     let page = submit(&laptop, &form, &[]).await;
     assert!(page.contains("Đã đăng xuất mọi thiết bị khác."), "{page}");
-    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
+    assert!(get(&phone, "/").await.contains(r#"data-feco-auth="guest""#));
 
     // Biểu mẫu thiếu token CSRF bị từ chối.
     let page = submit(
@@ -804,6 +812,8 @@ async fn totp_recovery_codes_and_second_factor_login() {
         &[("totp_code", &totp_now(&secret)), ("method", "totp")],
     )
     .await;
+    assert!(!home.contains("Xác thực hai lớp"), "{home}");
+    let home = get(&other, "/account").await;
     assert!(home.contains(&email) && home.contains("Xin chào"), "{home}");
 
     // Trình duyệt khác: dùng mã khôi phục thay cho TOTP.
@@ -869,7 +879,7 @@ async fn account_deletion_cancel_and_purge() {
     let page = request_deletion(&c).await;
     assert!(page.contains("đang chờ xóa"), "{page}");
     assert!(
-        get(&c, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&c, "/").await.contains(r#"data-feco-auth="guest""#),
         "mọi phiên phải bị đăng xuất"
     );
     assert!(deletion_mark(&email).await.is_some());
@@ -939,7 +949,9 @@ async fn password_recovery_signs_out_other_sessions() {
 
     // Thiết bị khác bị đăng xuất; mật khẩu cũ hết hiệu lực, mật khẩu mới dùng được.
     assert!(
-        get(&laptop, "/").await.contains("Chào mừng tới V-Eco"),
+        get(&laptop, "/")
+            .await
+            .contains(r#"data-feco-auth="guest""#),
         "laptop phải bị đăng xuất"
     );
     assert!(login(&browser(), &email, &password)
@@ -1728,8 +1740,10 @@ async fn new_device_alert_and_not_me() {
     let form = parse_form_where(&page, "form[action^=\"/security/not-me/\"]");
     let done = submit(&owner, &form, &[]).await;
     assert!(done.contains("Đã đăng xuất mọi thiết bị"), "{done}");
-    assert!(get(&laptop, "/").await.contains("Chào mừng tới V-Eco"));
-    assert!(get(&phone, "/").await.contains("Chào mừng tới V-Eco"));
+    assert!(get(&laptop, "/")
+        .await
+        .contains(r#"data-feco-auth="guest""#));
+    assert!(get(&phone, "/").await.contains(r#"data-feco-auth="guest""#));
     // Liên kết chỉ dùng được một lần.
     assert!(get(&owner, &link).await.contains("Liên kết không hợp lệ"));
 }
@@ -2033,6 +2047,191 @@ fn version(v: &str, platform: &str) -> feco_server::catalog::VersionInput {
     }
 }
 
+/// Thay đổi hide-local-ai-and-binhai, "Tạm ẩn app khỏi Cửa hàng": máy chủ với
+/// `FECO_HIDDEN_APPS` và `FECO_LOCAL_AI=false` bỏ app bị ẩn (và gói Local AI) khỏi V-Store, tìm
+/// kiếm, Thư viện, `/v1/catalog`, `/v1/library`; trang và API chi tiết trả 404; app khác vẫn hiện.
+#[tokio::test]
+async fn hidden_apps_end_to_end() {
+    use feco_server::catalog;
+    if !e2e_ready() {
+        return;
+    }
+    let _serial = SERIAL.lock().await;
+    let state = local_state();
+    let tag = &uuid::Uuid::new_v4().simple().to_string()[..8];
+    let hidden_app = format!("an-app-{tag}");
+    let local_ai_model = format!("veco-local-ai-e2e-{tag}");
+    let shown_app = format!("hien-app-{tag}");
+    for (id, name) in [
+        (&hidden_app, format!("Văn Phòng Ẩn {tag}")),
+        (&local_ai_model, format!("Mô Hình Ẩn {tag}")),
+        (&shown_app, format!("Sổ Hiện {tag}")),
+    ] {
+        catalog::upsert_app(
+            &state.db,
+            &state.catalog,
+            &catalog_app(id, &format!("client-{id}"), &name),
+        )
+        .await
+        .unwrap();
+        catalog::release_version(
+            &state.db,
+            &state.catalog,
+            id,
+            &version("1.0.0", "windows-x64"),
+        )
+        .await
+        .unwrap();
+    }
+    let mut hidden = local_state();
+    hidden.local_ai_enabled = false;
+    hidden.hidden_apps = vec![format!("an-app-{tag}*")];
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hidden_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(std::sync::Arc::new(hidden))
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap();
+    });
+    let at = |p: &str| format!("{hidden_base}{p}");
+    let anon = reqwest::Client::new();
+
+    // V-Store và tìm kiếm.
+    let store = get(&anon, &at(&format!("/store?q={tag}"))).await;
+    assert!(store.contains(&shown_app), "{store}");
+    assert!(
+        !store.contains(&hidden_app) && !store.contains(&local_ai_model),
+        "{store}"
+    );
+    for path in [
+        format!("/store/{hidden_app}"),
+        format!("/store/{hidden_app}/icon.png"),
+        format!("/store/{local_ai_model}"),
+    ] {
+        assert_eq!(
+            anon.get(at(&path)).send().await.unwrap().status(),
+            404,
+            "{path}"
+        );
+    }
+    assert_eq!(
+        anon.get(at(&format!("/store/{shown_app}")))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    // Trang chủ: "Ứng dụng nổi bật" và "Sắp ra mắt" không có app bị ẩn (kể cả gói Local AI).
+    let home = get(&anon, &at("/")).await;
+    let featured = home
+        .split("id=\"featured\"")
+        .nth(1)
+        .map(|s| s.split("</section>").next().unwrap_or(""))
+        .unwrap_or("");
+    for href in featured.split("href=\"/store/").skip(1) {
+        let id = href.split(['"', '/', '?']).next().unwrap();
+        assert!(
+            !id.starts_with(&format!("an-app-{tag}")) && !id.starts_with("veco-local-ai"),
+            "app ẩn trong Ứng dụng nổi bật: {id}"
+        );
+    }
+    assert!(
+        !home.contains(&format!("/store/{hidden_app}"))
+            && !home.contains(&format!("/store/{local_ai_model}")),
+        "{home}"
+    );
+    // API danh mục.
+    let list: Value = anon
+        .get(at(&format!("/v1/catalog?q={tag}")))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ids: Vec<&str> = list["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["id"].as_str())
+        .collect();
+    assert_eq!(ids, [shown_app.as_str()], "{list}");
+    assert_eq!(list["local_ai"], false);
+    assert_eq!(
+        list["hidden_apps"],
+        serde_json::json!([format!("an-app-{tag}*"), "veco-local-ai", "veco-local-ai-*"])
+    );
+    let res = anon
+        .get(at(&format!("/v1/catalog/{hidden_app}")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    assert_eq!(res.json::<Value>().await.unwrap()["error"], "app_hidden");
+    assert_eq!(
+        anon.get(at(&format!("/v1/catalog/{shown_app}")))
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        200
+    );
+    // Thư viện: app đã cài bị ẩn không hiện.
+    let (email, password) = unique("an-app");
+    let user = app_browser();
+    register_in(&user, &email, &password, "Lê Ẩn App").await;
+    let subject = subject_of(&email).await;
+    for id in [&hidden_app, &shown_app] {
+        catalog::record_install(&state.db, subject, id, Some("1.0.0"))
+            .await
+            .unwrap();
+    }
+    let library = get(&user, &at("/library")).await;
+    assert!(library.contains(&shown_app), "{library}");
+    assert!(!library.contains(&hidden_app), "{library}");
+    let launcher = LAUNCHER.get().unwrap().clone();
+    let a = authorize(&user, &launcher, "openid offline_access profile").await;
+    let token = exchange(&launcher, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let lib: Value = anon
+        .get(at("/v1/library"))
+        .bearer_auth(&token)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let ids: Vec<&str> = lib["apps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a["id"].as_str())
+        .collect();
+    assert!(ids.contains(&shown_app.as_str()), "{lib}");
+    assert!(!ids.contains(&hidden_app.as_str()), "{lib}");
+
+    // Máy chủ chính (không ẩn gì): cả ba app hiện.
+    let main: Value = anon
+        .get(format!("{BASE}/v1/catalog?q={tag}"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(main["apps"].as_array().unwrap().len(), 3, "{main}");
+    assert_eq!(main["local_ai"], true);
+    assert_eq!(main["hidden_apps"], serde_json::json!([]));
+}
+
 /// Spec app-catalog: chỉ hiện app đã duyệt, tìm không dấu và lọc, trang chi tiết có scope trước
 /// nút cài, nhãn "Của V-Eco", đánh giá chỉ cho người đã cài, nhà phát triển trả lời, báo cáo vi
 /// phạm có email kết quả, nhận xét vi phạm bị ẩn, app bị gỡ biến mất trong 5 phút.
@@ -2180,12 +2379,21 @@ async fn catalog_search_detail_reviews_reports_and_removal() {
 
     // --- Trang chi tiết: scope và mục đích trước nút cài; license; chính sách; lịch sử.
     let page = get(&user, &format!("/store/{notebook}")).await;
-    let scope_line = "Tên hiển thị và ảnh đại diện (bắt buộc): Hiển thị trên bản nhạc bạn chia sẻ";
+    // Mỗi dòng: tên dữ liệu, nhãn bắt buộc bằng chữ, rồi mục đích.
+    let scope_line = concat!(
+        r#"<span class="scope-row__name">Tên hiển thị và ảnh đại diện</span>"#,
+        r#"<span class="scope-tag scope-tag--req">bắt buộc</span>"#
+    );
     let scope_at = page
         .find(scope_line)
         .unwrap_or_else(|| panic!("thiếu scope:\n{page}"));
+    assert!(page[scope_at..].contains("Hiển thị trên bản nhạc bạn chia sẻ"));
     assert!(scope_at < page.find("Cài bằng VietLauncher").expect("nút cài"));
-    assert!(page.contains("Địa chỉ email (không bắt buộc): Gửi bản tin"));
+    assert!(page.contains(concat!(
+        r#"<span class="scope-row__name">Địa chỉ email</span>"#,
+        r#"<span class="scope-tag">không bắt buộc</span>"#
+    )));
+    assert!(page.contains("Gửi bản tin"));
     assert!(page.contains("https://app.example/privacy") && page.contains("MIT"));
     assert!(page.contains("1.2.0") && page.contains("Thay đổi của bản 1.1.0"));
     assert!(page.contains("quyền như mọi ứng dụng khác"));
@@ -2864,9 +3072,10 @@ async fn developer_portal_end_to_end() {
     let store = get(&owner, &format!("/store/{app_id}")).await;
     assert!(store.contains("Đã xác minh"), "{store}");
     assert!(
-        store.contains(
-            "Tên hiển thị và ảnh đại diện (bắt buộc): Hiển thị trên bản nhạc bạn chia sẻ"
-        ),
+        store.contains(concat!(
+            r#"<span class="scope-row__name">Tên hiển thị và ảnh đại diện</span>"#,
+            r#"<span class="scope-tag scope-tag--req">bắt buộc</span>"#
+        )) && store.contains("Hiển thị trên bản nhạc bạn chia sẻ"),
         "{store}"
     );
     assert!(store.contains("https://soundlab.example/privacy"));
@@ -4264,7 +4473,8 @@ async fn notifications_follow_the_user_language() {
         mail.contains("within 3 business days") && !mail.contains("ngày làm việc"),
         "{mail}"
     );
-    let center = get(&user, "/notifications").await;
+    // Trung tâm thông báo trên web: dropdown chuông ở header (đoạn HTML /notifications/panel).
+    let center = get(&user, "/notifications/panel").await;
     assert!(
         center.contains(&format!("Request {} received", order.code)),
         "{center}"
@@ -6156,7 +6366,7 @@ async fn admin_console_end_to_end() {
     // Passkey bắt buộc (cờ dev tắt): không có cảnh báo.
     assert!(!home.contains("dev-no-passkey"));
     // Trang hồ sơ: người đã có passkey thấy xác thực hai lớp đang bật, và lối tắt Bảng quản trị.
-    let profile = get(&support, "/").await;
+    let profile = get(&support, "/account").await;
     assert!(profile.contains("Đang bật xác thực hai lớp"), "{profile}");
     assert!(profile.contains("link-admin"), "{profile}");
     assert_eq!(
@@ -6651,11 +6861,13 @@ async fn admin_console_end_to_end() {
     );
 
     // Scenario "Tắt thông báo cập nhật": không còn email cập nhật app, vẫn nhận email bảo mật.
-    let page = get(&customer_browser, "/notifications").await;
+    let page = get(&customer_browser, "/notifications/panel").await;
     assert!(
         page.contains("Báo giá cho đơn"),
         "trung tâm thông báo trên web"
     );
+    // Cài đặt thông báo nằm ở trang tài khoản.
+    let page = get(&customer_browser, "/account").await;
     let (_, page) = post(
         &customer_browser,
         "/notifications/settings",
@@ -6700,7 +6912,7 @@ async fn admin_console_end_to_end() {
         !notifications::enabled(&state, customer, Category::Newsletter).await,
         "bản tin mặc định tắt"
     );
-    let page = get(&customer_browser, "/notifications").await;
+    let page = get(&customer_browser, "/account").await;
     post(
         &customer_browser,
         "/notifications/settings",
@@ -7381,7 +7593,7 @@ async fn profile_page_and_french() {
     let form = parse_form_where(&sessions_page, "form[action=\"/sessions/revoke-others\"]");
     submit(&user, &form, &[]).await;
 
-    let page = get(&user, "/").await;
+    let page = get(&user, "/account").await;
     let doc = Html::parse_document(&page);
     let text = |sel: &str| -> String {
         doc.select(&Selector::parse(sel).unwrap())
@@ -7419,8 +7631,6 @@ async fn profile_page_and_french() {
         "/account/delete",
         "/orders",
         "/payments",
-        "/notifications",
-        "/preferences",
         "/logout",
     ] {
         assert!(
@@ -7428,14 +7638,24 @@ async fn profile_page_and_french() {
             "thiếu lối tắt {href}"
         );
     }
-    // Lập trình viên thấy lối tắt Cổng nhà phát triển.
+    // Lối vào trang Giao diện tạm ẩn; trang vẫn mở được bằng địa chỉ (phần test Giao diện ở trên).
+    assert!(!page.contains(r#"href="/preferences""#), "{page}");
+    // Lập trình viên: lối tắt Cổng nhà phát triển đang tạm ẩn (thay đổi hide-developer-nav), nhưng
+    // vai trò vẫn hiện và Cổng nhà phát triển vẫn mở được bằng địa chỉ.
     grant_developer(&email).await;
-    let page = get(&user, "/").await;
+    let page = get(&user, "/account").await;
     assert!(
-        page.contains("link-developer") && page.contains("Lập trình viên"),
+        !page.contains("link-developer") && page.contains("Lập trình viên"),
         "{page}"
     );
     assert!(!page.contains("link-admin"));
+    let status = user
+        .get(format!("{BASE}/developer"))
+        .send()
+        .await
+        .unwrap()
+        .status();
+    assert_eq!(status, 200);
 
     // Trình duyệt tiếng Pháp.
     let fr = browser_with(UA_WINDOWS_CHROME, "fr-FR,fr;q=0.9,en;q=0.5");
@@ -7445,7 +7665,7 @@ async fn profile_page_and_french() {
         "{page}"
     );
     assert!(page.contains(r#"href="/lang/fr""#));
-    let page = get(&user, "/lang/fr?next=/").await;
+    let page = get(&user, "/lang/fr?next=/account").await;
     assert!(page.contains("Modifier le profil"), "{page}");
     let _ = get(&user, "/lang/vi").await;
 }
@@ -8324,7 +8544,7 @@ async fn six_roles_and_role_requests() {
             .unwrap(),
         PlatformRole::Developer
     );
-    let home = get(&lan, "/").await;
+    let home = get(&lan, "/account").await;
     assert_eq!(text_of(&home, "#platform-role"), "Lập trình viên cá nhân");
     assert!(get(&lan, "/developer").await.contains("register-form"));
 
@@ -8861,14 +9081,13 @@ async fn app_logos_and_web_library() {
             .as_u16(),
         404
     );
-    // Biểu tượng trang là logo VietSoft, như logo trên header.
+    // Biểu tượng trang là logo VietSoft (assets/logos/vietsoft.svg), như logo trên header.
     let fav = reqwest::get(format!("{BASE}/favicon.svg")).await.unwrap();
     assert_eq!(fav.headers()["content-type"], "image/svg+xml");
-    assert!(fav
-        .text()
-        .await
-        .unwrap()
-        .contains("aria-label=\"VietSoft\""));
+    assert_eq!(
+        fav.text().await.unwrap(),
+        include_str!("../../../assets/logos/vietsoft.svg")
+    );
     assert!(page.contains(r#"href="/favicon.svg?v="#));
 
     // Scenario "Ứng dụng của tôi trên web": cài 1.0.0 qua launcher, có bản 1.1.0 → báo bản mới.
@@ -10297,7 +10516,8 @@ async fn external_login_with_fake_oidc_provider() {
     let page = get(&browser_with(UA_WINDOWS_CHROME, "ja"), "/registration").await;
     assert!(page.contains("Google で登録"), "{page}");
 
-    // Đăng nhập Google lần đầu: tài khoản mới, email đã xác minh, vào thẳng trang chủ.
+    // Đăng nhập Google lần đầu: tài khoản mới, email đã xác minh, rồi tới bước chọn vai trò
+    // (có nút bỏ qua, QUESTIONS 226).
     let (email, _) = unique("google");
     let stamp = uuid::Uuid::new_v4().simple().to_string();
     oidc.next_user(
@@ -10307,6 +10527,7 @@ async fn external_login_with_fake_oidc_provider() {
     let c = browser();
     let home = sign_in_with(&c, "/login", "google").await;
     assert!(home.contains(&email), "{home}");
+    assert!(home.contains(r#"id="role-welcome""#), "{home}");
     let identity = identity_of(&email).await.expect("tài khoản mới");
     assert_eq!(identity["traits"]["name"], "Lan Google");
     let address = &identity["verifiable_addresses"][0];
@@ -11310,7 +11531,7 @@ async fn fcoin_hidden_end_to_end() {
     assert_eq!(res.status(), 404);
 
     // Bật lại: máy chủ kiểm thử chạy với FECO_FCOIN=true.
-    let home = get(&user, "/").await;
+    let home = get(&user, "/account").await;
     assert!(home.contains("nav-wallet"), "{home}");
     let page = get(&user, &format!("/store/{paid}")).await;
     assert!(
@@ -12121,6 +12342,88 @@ async fn local_ai_api_end_to_end() {
         before,
         "không gửi tới máy suy luận"
     );
+
+    // Thay đổi hide-local-ai-and-binhai: máy chủ thứ hai với FECO_LOCAL_AI=false. Tài khoản đã
+    // chọn "Trên máy này" vẫn dùng AI đám mây; trang /account/ai và liên kết tới nó biến mất;
+    // VietLauncher không chọn được AI trên máy; lựa chọn đã lưu giữ nguyên.
+    let mut hidden_vars = vars.clone();
+    hidden_vars.insert("FECO_LOCAL_AI".into(), "false".into());
+    let hidden_state = AppState::from_config(&Config::from_vars(&hidden_vars).unwrap()).unwrap();
+    assert!(!hidden_state.local_ai_enabled);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let hidden_base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(
+            listener,
+            router(std::sync::Arc::new(hidden_state))
+                .into_make_service_with_connect_info::<std::net::SocketAddr>(),
+        )
+        .await
+        .unwrap()
+    });
+    let res = reqwest::Client::new()
+        .get(format!("{hidden_base}/v1/ai/preference"))
+        .bearer_auth(&ai_token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.json::<Value>().await.unwrap()["mode"], "cloud");
+    assert_eq!(
+        ai_chat(&hidden_base, &ai_token, hi.clone()).await.status(),
+        200,
+        "trả lời bằng AI đám mây, không 409 ai_local_only"
+    );
+    let res = user
+        .get(format!("{hidden_base}/account/ai"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    let home = get(&user, &format!("{hidden_base}/account")).await;
+    assert!(home.contains("/account/export"), "{home}");
+    assert!(
+        !home.contains("/account/ai") && !home.contains("localai-->"),
+        "{home}"
+    );
+    let launcher = LAUNCHER.get().unwrap().clone();
+    let a = authorize(&user, &launcher, "openid offline_access profile").await;
+    let launcher_token = exchange(&launcher, &a).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let res = reqwest::Client::new()
+        .put(format!("{hidden_base}/v1/ai/preference"))
+        .bearer_auth(&launcher_token)
+        .json(&serde_json::json!({"mode": "local"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 404);
+    assert_eq!(
+        res.json::<Value>().await.unwrap()["error"],
+        "local_ai_hidden"
+    );
+    let catalog: Value = reqwest::Client::new()
+        .get(format!("{hidden_base}/v1/catalog"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(catalog["local_ai"], false);
+    assert!(catalog["hidden_apps"]
+        .as_array()
+        .unwrap()
+        .contains(&Value::from("veco-local-ai-*")));
+    // Máy chủ chính (Local AI bật): lựa chọn đã lưu vẫn là "local", trang tài khoản có liên kết.
+    assert_eq!(
+        pref(ai_token.clone()).await.json::<Value>().await.unwrap()["mode"],
+        "local"
+    );
+    assert!(get(&user, &format!("{ai_base}/account"))
+        .await
+        .contains("/account/ai"));
     let page = user
         .get(format!("{ai_base}/account/ai"))
         .send()

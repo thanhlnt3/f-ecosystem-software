@@ -302,6 +302,7 @@ impl KratosClient {
                 {
                     crate::chat_web::remember_viewer(id);
                 }
+                crate::chat_web::remember_profile(&r.body["identity"]);
                 Whoami::Session(r.body)
             }
             StatusCode::FORBIDDEN if r.body["error"]["id"] == "session_aal2_required" => {

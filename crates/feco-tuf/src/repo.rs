@@ -64,6 +64,24 @@ pub enum Maintenance {
     Resigned,
 }
 
+/// Một target đang phát hành trong kho ([`Repo::published`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Published {
+    /// Tên target, ví dụ `vietlauncher-1.0.0-windows-x64.zip`.
+    pub name: String,
+    pub length: u64,
+    /// SHA-256 (hex) đã ký trong `targets.json`.
+    pub sha256: String,
+    pub meta: TargetMeta,
+}
+
+impl Published {
+    /// Đường dẫn của tệp trong kho, ví dụ `targets/{sha256}.{tên}` ([`Repo::target_key`]).
+    pub fn key(&self) -> String {
+        Repo::target_key(&self.name, &self.sha256)
+    }
+}
+
 /// Thông tin của một phiên bản app, ghi vào trường `custom` của target và được ký cùng hash.
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TargetMeta {
@@ -843,6 +861,31 @@ impl Repo {
         edit.editor.add_target(list_name, list_target)?;
         self.finish(edit, signers).await?;
         Ok(revocation)
+    }
+
+    /// Các target đang phát hành, đọc và xác minh chữ ký như [`Repo::load`] (không kiểm hạn). Bỏ
+    /// danh sách thu hồi, target đã thu hồi và target không có `custom` hợp lệ. Dùng cho trang tải
+    /// VietLauncher trên web (thay đổi launcher-open-from-web, QUESTIONS 222).
+    pub async fn published(&self) -> Result<Vec<Published>> {
+        let repo = self.load().await?;
+        let revoked = read_revocations(&repo).await?;
+        Ok(repo
+            .targets()
+            .signed
+            .targets
+            .iter()
+            .filter(|(name, _)| {
+                name.raw() != REVOCATIONS_TARGET && !revoked.iter().any(|r| r.target == name.raw())
+            })
+            .filter_map(|(name, target)| {
+                Some(Published {
+                    name: name.raw().to_owned(),
+                    length: target.length,
+                    sha256: hex::encode(&target.hashes.sha256),
+                    meta: target_meta(target)?,
+                })
+            })
+            .collect())
     }
 
     /// Trạng thái hiện tại của target `name` (đang phát hành, đã thu hồi, hay không có).

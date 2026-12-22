@@ -895,6 +895,7 @@ pub async fn delete_app(state: &AppState, m: &Membership, app: &DevApp) -> DevRe
                 app: app.app_id.clone(),
             }],
             release: None,
+            launch: None,
         },
         &format!("developer:{}", m.subject),
     )
@@ -1587,6 +1588,7 @@ pub async fn release(state: &AppState, version_id: Uuid, reviewer: &str) -> DevR
             changelog,
             packages: released,
         }),
+        launch: None,
     };
     let mut tx = state.db.begin().await?;
     let moved = sqlx::query(

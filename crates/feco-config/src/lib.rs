@@ -190,8 +190,8 @@ pub enum StorageConfig {
     /// Thư mục trên đĩa (`FECO_TUF_REPO`, `FECO_PACKAGE_DIR`). Mặc định, cho máy dev và test.
     #[default]
     Fs,
-    /// Azure Blob Storage.
-    Blob(BlobConfig),
+    /// Azure Blob Storage (đóng hộp: cấu hình lớn hơn nhiều so với `Fs`).
+    Blob(Box<BlobConfig>),
 }
 
 /// Các container Blob và nơi đọc SAS. Máy chủ không giữ khóa tài khoản: container `blob-sas`
@@ -207,17 +207,21 @@ pub struct BlobConfig {
     pub tuf_container: String,
     /// `FECO_BLOB_FILES_CONTAINER`, mặc định `files`.
     pub files_container: String,
+    /// `FECO_BLOB_SCREENSHOTS_CONTAINER`, mặc định `screenshots`: ảnh chụp màn hình của app
+    /// (thay đổi screenshots-on-blob), riêng tư, máy chủ phục vụ.
+    pub screenshots_container: String,
     /// `FECO_BLOB_SAS_DIR`.
     pub sas_dir: PathBuf,
 }
 
 impl BlobConfig {
-    /// Ba container máy chủ dùng: gói, kho TUF, tệp riêng.
-    pub fn containers(&self) -> [&str; 3] {
+    /// Bốn container máy chủ dùng: gói, kho TUF, tệp riêng, ảnh chụp màn hình.
+    pub fn containers(&self) -> [&str; 4] {
         [
             &self.downloads_container,
             &self.tuf_container,
             &self.files_container,
+            &self.screenshots_container,
         ]
     }
 
@@ -299,15 +303,16 @@ fn storage_config<'a>(
             })
         }
     };
-    Ok(StorageConfig::Blob(BlobConfig {
+    Ok(StorageConfig::Blob(Box::new(BlobConfig {
         account_url: url,
         downloads_container,
         tuf_container: container("FECO_BLOB_TUF_CONTAINER", "tuf")?,
         files_container: container("FECO_BLOB_FILES_CONTAINER", "files")?,
+        screenshots_container: container("FECO_BLOB_SCREENSHOTS_CONTAINER", "screenshots")?,
         sas_dir: PathBuf::from(
             value("FECO_BLOB_SAS_DIR").ok_or(ConfigError::Missing("FECO_BLOB_SAS_DIR"))?,
         ),
-    }))
+    })))
 }
 
 /// Cấu hình cổng nhà phát triển (spec developer-portal).
@@ -415,6 +420,81 @@ pub struct Config {
     pub developer: DeveloperConfig,
     pub admin_bootstrap: AdminBootstrapConfig,
     pub ai: AiConfig,
+    pub features: FeaturesConfig,
+}
+
+/// App mặc định bị ẩn khi không đặt `FECO_HIDDEN_APPS` (thay đổi hide-local-ai-and-binhai; `mentor` từ
+/// thay đổi hide-mentor: repo nguồn trả 404, không còn được quét lại).
+pub const DEFAULT_HIDDEN_APPS: &[&str] = &["binhai-office", "mentor"];
+
+/// Tính năng tạm ẩn trên web, VietLauncher và di động (thay đổi hide-local-ai-and-binhai).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FeaturesConfig {
+    /// `FECO_LOCAL_AI=true`: hiện Local AI (gói trong Cửa hàng, lựa chọn nơi chạy AI). Mặc định
+    /// `false`: tạm ẩn.
+    pub local_ai_enabled: bool,
+    /// `FECO_HIDDEN_APPS`: mã app bị ẩn khỏi Cửa hàng, cách nhau bằng dấu phẩy; `*` ở cuối là
+    /// tiền tố. Không đặt thì là [`DEFAULT_HIDDEN_APPS`]; `none` thì không ẩn app nào.
+    pub hidden_apps: Vec<String>,
+}
+
+impl Default for FeaturesConfig {
+    fn default() -> Self {
+        FeaturesConfig {
+            local_ai_enabled: false,
+            hidden_apps: DEFAULT_HIDDEN_APPS
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
+        }
+    }
+}
+
+fn features_config<'a>(
+    get: &impl Fn(&str) -> Option<&'a str>,
+) -> Result<FeaturesConfig, ConfigError> {
+    let local_ai_enabled = match get("FECO_LOCAL_AI") {
+        None | Some("false" | "0" | "") => false,
+        Some("true" | "1") => true,
+        Some(v) => {
+            return Err(ConfigError::Invalid {
+                var: "FECO_LOCAL_AI",
+                reason: format!("cần true hoặc false, nhận {v:?}"),
+            })
+        }
+    };
+    let hidden_apps = match get("FECO_HIDDEN_APPS") {
+        None => DEFAULT_HIDDEN_APPS
+            .iter()
+            .map(|s| (*s).to_owned())
+            .collect(),
+        Some("none") => Vec::new(),
+        Some(raw) => {
+            let mut apps = Vec::new();
+            for item in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                let id = item.strip_suffix('*').unwrap_or(item);
+                let valid = !id.is_empty()
+                    && id.len() <= 64
+                    && id
+                        .chars()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-.".contains(c));
+                if !valid {
+                    return Err(ConfigError::Invalid {
+                        var: "FECO_HIDDEN_APPS",
+                        reason: format!(
+                            "mỗi mục là mã app (chữ thường, số, - .), có thể kết thúc bằng *; nhận {item:?}"
+                        ),
+                    });
+                }
+                apps.push(item.to_owned());
+            }
+            apps
+        }
+    };
+    Ok(FeaturesConfig {
+        local_ai_enabled,
+        hidden_apps,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -649,6 +729,7 @@ impl Config {
         let developer = developer_config(environment, &get)?;
         let admin_bootstrap = admin_bootstrap_config(environment, &get)?;
         let ai = ai_config(&get)?;
+        let features = features_config(&get)?;
 
         let config = Config {
             environment,
@@ -659,6 +740,7 @@ impl Config {
             developer,
             admin_bootstrap,
             ai,
+            features,
             payments: PaymentsConfig {
                 vnpay,
                 momo,
@@ -1263,6 +1345,39 @@ mod tests {
         );
     }
 
+    // Thay đổi hide-local-ai-and-binhai: mặc định ẩn Local AI và BinhAI Office.
+    #[test]
+    fn local_ai_and_binhai_are_hidden_by_default() {
+        let c = Config::from_vars(&with_env("dev", &[])).unwrap();
+        assert!(!c.features.local_ai_enabled);
+        assert_eq!(c.features.hidden_apps, vec!["binhai-office", "mentor"]);
+        assert_eq!(c.features, FeaturesConfig::default());
+    }
+
+    #[test]
+    fn hidden_features_can_be_turned_back_on() {
+        let c = Config::from_vars(&with_env(
+            "dev",
+            &[("FECO_LOCAL_AI", "true"), ("FECO_HIDDEN_APPS", "none")],
+        ))
+        .unwrap();
+        assert!(c.features.local_ai_enabled);
+        assert!(c.features.hidden_apps.is_empty());
+        let c = Config::from_vars(&with_env(
+            "dev",
+            &[("FECO_HIDDEN_APPS", " binhai-office , vietai-* ")],
+        ))
+        .unwrap();
+        assert_eq!(c.features.hidden_apps, vec!["binhai-office", "vietai-*"]);
+        for bad in ["Binhai", "a b", "*", "app/x", "a*b"] {
+            assert!(
+                Config::from_vars(&with_env("dev", &[("FECO_HIDDEN_APPS", bad)])).is_err(),
+                "{bad}"
+            );
+        }
+        assert!(Config::from_vars(&with_env("dev", &[("FECO_LOCAL_AI", "yes")])).is_err());
+    }
+
     #[test]
     fn ai_upstream_must_be_https_or_private() {
         for ok in [
@@ -1684,7 +1799,7 @@ mod tests {
             b.account_url.as_str(),
             "https://acct.blob.core.windows.net/"
         );
-        assert_eq!(b.containers(), ["downloads", "tuf", "files"]);
+        assert_eq!(b.containers(), ["downloads", "tuf", "files", "screenshots"]);
         assert_eq!(b.sas_file("tuf"), PathBuf::from("/run/blob-sas/tuf.sas"));
         // Kho trên Blob chỉ cần khóa ký, không cần FECO_TUF_REPO.
         assert_eq!(c.developer.tuf.as_ref().unwrap().sign_keys.len(), 3);
@@ -1697,6 +1812,7 @@ mod tests {
             ),
             ("FECO_BLOB_TUF_CONTAINER", "tuf-prod"),
             ("FECO_BLOB_FILES_CONTAINER", "files-prod"),
+            ("FECO_BLOB_SCREENSHOTS_CONTAINER", "shots-prod"),
         ])
         .unwrap();
         let StorageConfig::Blob(b) = &c.developer.storage else {
@@ -1706,7 +1822,10 @@ mod tests {
             b.account_url.as_str(),
             "http://feco-azurite:10000/devstoreaccount1"
         );
-        assert_eq!(b.containers(), ["downloads", "tuf-prod", "files-prod"]);
+        assert_eq!(
+            b.containers(),
+            ["downloads", "tuf-prod", "files-prod", "shots-prod"]
+        );
 
         // Thiếu địa chỉ hay thư mục SAS: nêu tên biến.
         let mut v = vars(&[

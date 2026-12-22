@@ -89,10 +89,12 @@ struct HomePage {
     i18n: Lang,
     user: Option<crate::profile::Profile>,
     notices: Vec<Msg>,
-    /// App nổi bật của Store (chỉ trang giới thiệu khi chưa đăng nhập).
+    /// App nổi bật của Store và phần mềm sắp ra mắt: carousel chương 01 của trang chào (chỉ khi
+    /// chưa đăng nhập).
     featured: Vec<crate::store_web::Card>,
-    /// Phần mềm Việt sắp ra mắt (lưới logo ở phần đầu trang).
-    upcoming: Vec<crate::upcoming::Product>,
+    /// Công tắc cài đặt thông báo (chỉ trang tài khoản).
+    notify_prefs: Vec<crate::notifications::PrefView>,
+    csrf: String,
 }
 
 fn render(t: impl Template, lang: Lang) -> Response {
@@ -130,10 +132,8 @@ fn with_cookies(mut res: Response, set_cookies: &[HeaderValue]) -> Response {
 fn links_for(lang: Lang, kind: FlowKind) -> Vec<(String, String)> {
     let l = |h: &str, k: &str| (h.to_owned(), lang.t(k).to_owned());
     match kind {
-        FlowKind::Login => vec![
-            l("/registration", "link.no_account"),
-            l("/recovery", "link.forgot"),
-        ],
+        // "Quên mật khẩu?" nằm cạnh ô mật khẩu (flow_body.html); bước hai (aal2) không cần.
+        FlowKind::Login => vec![l("/registration", "link.no_account")],
         FlowKind::Registration => vec![l("/login", "link.have_account")],
         FlowKind::Recovery | FlowKind::Verification => vec![l("/login", "link.back_login")],
         FlowKind::Settings => vec![
@@ -496,7 +496,7 @@ async fn handle_submit_response(
             if let Some(id) = r.body["session"]["identity"]["id"].as_str() {
                 match account::cancel_deletion_if_pending(&state.kratos, id).await {
                     Ok(true) => {
-                        target = "/?notice=deletion_cancelled".into();
+                        target = "/account?notice=deletion_cancelled".into();
                         if let Some(subject) = subject {
                             audit::record(
                                 &state.db,
@@ -663,7 +663,23 @@ fn notify_registration_attempt(state: &Arc<AppState>, email: String) {
 }
 
 /// Trang chủ: cho biết đã đăng nhập chưa và email đã xác minh chưa.
-pub async fn home(
+/// GET /: trang chủ (landing) cho mọi người, kể cả đã đăng nhập. Hồ sơ ở `/account`.
+pub async fn home(State(state): State<Arc<AppState>>, lang: Lang) -> Response {
+    render(
+        HomePage {
+            i18n: lang,
+            user: None,
+            notices: Vec::new(),
+            featured: crate::store_web::featured(&state, lang).await,
+            notify_prefs: Vec::new(),
+            csrf: String::new(),
+        },
+        lang,
+    )
+}
+
+/// GET /account: trang hồ sơ của người đã đăng nhập; chưa đăng nhập thì sang trang đăng nhập.
+pub async fn account(
     State(state): State<Arc<AppState>>,
     lang: Lang,
     Query(q): Query<HomeQuery>,
@@ -671,31 +687,35 @@ pub async fn home(
 ) -> Response {
     let notices = match q.notice.as_deref() {
         Some("deletion_cancelled") => vec![Msg::success(lang.t("home.deletion_cancelled"))],
+        Some("notify_saved") => vec![Msg::success(lang.t("notify.saved"))],
         _ => vec![],
     };
     match state.kratos.whoami(cookie(&headers)).await {
         Err(e) => unavailable(lang, e),
         Ok(Whoami::NeedsSecondFactor(to)) => redirect(&to, &[]),
-        Ok(Whoami::Anonymous) => render(
-            HomePage {
-                i18n: lang,
-                user: None,
-                notices,
-                featured: crate::store_web::featured(&state, lang).await,
-                upcoming: crate::upcoming::list_or_empty(&state.db).await,
-            },
-            lang,
-        ),
-        Ok(Whoami::Session(session)) => render(
-            HomePage {
-                i18n: lang,
-                user: Some(crate::profile::load(&state, lang, &session).await),
-                notices,
-                featured: Vec::new(),
-                upcoming: crate::upcoming::list_or_empty(&state.db).await,
-            },
-            lang,
-        ),
+        Ok(Whoami::Anonymous) => redirect("/login", &[]),
+        Ok(Whoami::Session(session)) => {
+            let notify_prefs = match session["identity"]["id"]
+                .as_str()
+                .and_then(|s| s.parse().ok())
+            {
+                Some(subject) => crate::notifications::prefs(&state, lang, subject).await,
+                None => Vec::new(),
+            };
+            let (csrf, set) = crate::csrf::issue(&headers, state.public_url.scheme() == "https");
+            let res = render(
+                HomePage {
+                    i18n: lang,
+                    user: Some(crate::profile::load(&state, lang, &session).await),
+                    notices,
+                    featured: Vec::new(),
+                    notify_prefs,
+                    csrf,
+                },
+                lang,
+            );
+            with_cookies(res, &set.into_iter().collect::<Vec<_>>())
+        }
     }
 }
 
@@ -705,7 +725,7 @@ pub struct AfterLoginQuery {
 }
 
 /// Đích sau đăng nhập: chỉ nhận đường dẫn trong V-Eco, còn lại về trang chủ.
-fn safe_next(public_url: &url::Url, next: Option<&str>) -> String {
+pub(crate) fn safe_next(public_url: &url::Url, next: Option<&str>) -> String {
     let Some(next) = next.filter(|n| !n.is_empty()) else {
         return "/".into();
     };
@@ -733,6 +753,16 @@ fn fresh_oidc_method(session: &Value, now: std::time::SystemTime) -> Option<&Val
         .as_array()?
         .iter()
         .find(|m| m["method"] == "oidc")
+}
+
+/// Tài khoản vừa được tạo (trong 10 phút), ví dụ ngay lần đầu đăng ký bằng Google.
+fn new_identity(session: &Value, now: std::time::SystemTime) -> bool {
+    session["identity"]["created_at"]
+        .as_str()
+        .and_then(account::parse_rfc3339)
+        .is_some_and(|at| {
+            now.duration_since(at).unwrap_or_default() <= std::time::Duration::from_secs(600)
+        })
 }
 
 /// GET /auth/after-login?next=: đích của mọi luồng đăng nhập và đăng ký (thay đổi
@@ -804,10 +834,23 @@ pub async fn after_login(
                 serde_json::json!({}),
             )
             .await;
-            next = "/?notice=deletion_cancelled".into();
+            next = "/account?notice=deletion_cancelled".into();
         }
         Ok(false) => {}
         Err(e) => tracing::error!(error = %e, "không kiểm tra được yêu cầu xóa tài khoản"),
+    }
+    // Đăng ký bằng Google/GitHub không hỏi vai trò: lần đầu (tài khoản mới, vai trò mặc định,
+    // chưa từng xin vai trò) mời chọn vai trò, có nút bỏ qua (QUESTIONS 226).
+    if new_identity(&session, std::time::SystemTime::now())
+        && crate::roles::role_of(&state.db, subject).await.ok()
+            == Some(crate::roles::PlatformRole::User)
+        && matches!(
+            crate::roles::latest_request(&state.db, subject).await,
+            Ok(None)
+        )
+    {
+        let to: String = url::form_urlencoded::byte_serialize(next.as_bytes()).collect();
+        next = format!("/account/role?welcome=1&next={to}");
     }
     redirect(&next, &[])
 }
@@ -880,8 +923,201 @@ fn lang_redirect(code: &str, next: Option<String>) -> Response {
 
 #[cfg(test)]
 mod tests {
+
+    /// Bước chọn vai trò chỉ mời tài khoản vừa tạo trong 10 phút.
+    #[test]
+    fn new_identity_only_within_ten_minutes() {
+        let now = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
+        let at = |secs_ago: u64| {
+            let t = time::OffsetDateTime::from(now - std::time::Duration::from_secs(secs_ago));
+            serde_json::json!({"identity": {"created_at": t.format(&time::format_description::well_known::Rfc3339).unwrap()}})
+        };
+        assert!(new_identity(&at(30), now));
+        assert!(!new_identity(&at(3600), now));
+        assert!(!new_identity(&serde_json::json!({"identity": {}}), now));
+    }
+
     use super::*;
     use serde_json::json;
+
+    /// Trang hồ sơ (/account) dùng chung khung khu tài khoản với các trang cài đặt.
+    #[test]
+    fn profile_page_uses_account_shell() {
+        use crate::profile::{Profile, Stat};
+        let stat = |id, label, value: &str, href| Stat {
+            id,
+            label,
+            value: value.into(),
+            href,
+        };
+        let page = HomePage {
+            i18n: Lang::Vi,
+            user: Some(Profile {
+                name: "Quản trị viên V-Eco".into(),
+                email: "admin@example.test".into(),
+                verified: true,
+                initials: "QV".into(),
+                avatar: "#C7520B".into(),
+                role: "Quản trị",
+                role_code: "admin",
+                member_since: "12/2026".into(),
+                two_factor: Some(false),
+                stats: vec![
+                    stat("stat-apps", "Ứng dụng", "3", "/library"),
+                    stat("stat-sessions", "Thiết bị đang đăng nhập", "1", "/sessions"),
+                ],
+                developer: true,
+                admin: true,
+            }),
+            notices: Vec::new(),
+            featured: Vec::new(),
+            notify_prefs: Vec::new(),
+            csrf: String::new(),
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/account.html"), &page).unwrap();
+        }
+        assert!(page.contains(r#"href="/account" aria-current="page""#));
+        assert!(page.contains(r#"class="acct-nav""#));
+        assert!(page.contains(r#"id="profile-stats""#));
+    }
+
+    /// Trang cài đặt tài khoản: khung khu tài khoản, hồ sơ đứng trước mật khẩu,
+    /// mỗi nhóm một thẻ có mô tả, vẫn giữ `form[data-group]` và id ô.
+    #[test]
+    fn settings_page_uses_account_shell() {
+        let flow = json!({"id": "s1", "ui": {"nodes": [
+            {"type": "input", "group": "default", "attributes": {"name": "csrf_token", "type": "hidden", "value": "tok"}},
+            {"type": "input", "group": "profile", "attributes": {"name": "traits.email", "type": "email", "value": "a@b.c"}, "meta": {"label": {"id": 1070002, "text": "Email"}}},
+            {"type": "input", "group": "profile", "attributes": {"name": "traits.name", "type": "text", "value": "Lan"}, "meta": {"label": {"text": "Tên hiển thị"}}},
+            {"type": "input", "group": "profile", "attributes": {"name": "method", "type": "submit", "value": "profile"}, "meta": {"label": {"id": 1070003, "text": "Save"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "password", "type": "password"}, "meta": {"label": {"id": 1070001, "text": "Password"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "method", "type": "submit", "value": "password"}, "meta": {"label": {"id": 1070003, "text": "Save"}}},
+            {"type": "img", "group": "totp", "attributes": {"id": "totp_qr", "src": "data:image/png;base64,AAAA"}},
+            {"type": "text", "group": "totp", "attributes": {"id": "totp_secret_key", "text": {"id": 1050006, "text": "JBSWY3DPEHPK3PXP", "context": {"secret": "JBSWY3DPEHPK3PXP"}}}, "meta": {"label": {"id": 1050017, "text": "secret"}}},
+            {"type": "input", "group": "totp", "attributes": {"name": "totp_code", "type": "text"}, "meta": {"label": {"id": 1070006, "text": "Verify code"}}},
+            {"type": "input", "group": "totp", "attributes": {"name": "method", "type": "submit", "value": "totp"}, "meta": {"label": {"id": 1070003, "text": "Save"}}}
+        ]}});
+        let page = FlowPage {
+            i18n: Lang::Vi,
+            view: flow_view(Lang::Vi, FlowKind::Settings, &flow),
+            challenge: None,
+            links: links_for(Lang::Vi, FlowKind::Settings),
+        }
+        .render()
+        .unwrap();
+        if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+            std::fs::write(format!("{dir}/settings.html"), &page).unwrap();
+        }
+        assert!(page.contains(r#"href="/settings" aria-current="page""#));
+        let profile = page.find(r#"data-group="profile""#).unwrap();
+        let password = page.find(r#"data-group="password""#).unwrap();
+        assert!(profile < password, "hồ sơ phải đứng trước mật khẩu");
+        assert!(page.contains(r#"id="f-password-password""#));
+        assert!(page.contains(r#"id="totp_secret_key""#));
+        assert!(page.contains(Lang::Vi.t("settings.desc.password")));
+    }
+
+    fn product(
+        slug: &str,
+        name: &str,
+        shots: Vec<crate::upcoming::Shot>,
+    ) -> crate::upcoming::Product {
+        crate::upcoming::Product {
+            slug: slug.into(),
+            name: name.into(),
+            developer: "VietSoft".into(),
+            tint: "#7C3AED".into(),
+            tagline: "Lịch và lịch hẹn".into(),
+            intro: Vec::new(),
+            groups: Vec::new(),
+            shots,
+        }
+    }
+
+    /// Spec platform-support "Trang chào theo bố cục chương", scenario "Ảnh sản phẩm làm nền slide":
+    /// app có ảnh vị trí 0 thì slide dùng ảnh đó làm nền, app không có ảnh dùng nền đồng.
+    #[test]
+    fn landing_slides_use_the_first_screenshot_as_background() {
+        let shot = crate::upcoming::Shot {
+            position: 0,
+            src: crate::upcoming::shot_url("vietcalendar", 0, None),
+            width: 1600,
+            height: 1000,
+            alt: String::new(),
+        };
+        let page = HomePage {
+            i18n: Lang::Vi,
+            user: None,
+            notices: Vec::new(),
+            featured: vec![
+                crate::store_web::upcoming_card(
+                    Lang::Vi,
+                    &product("vietcalendar", "VietCalendar", vec![shot]),
+                ),
+                crate::store_web::upcoming_card(
+                    Lang::Vi,
+                    &product("vietmail", "VietMail", Vec::new()),
+                ),
+            ],
+            notify_prefs: Vec::new(),
+            csrf: String::new(),
+        };
+        let html = page.render().unwrap();
+        // 2 app; slide "App của bạn ở đây" tạm ẩn (thay đổi hide-developer-nav); bộ đếm "01 / 02".
+        assert_eq!(
+            html.matches(r#"<div class="lp-slide""#).count(),
+            2,
+            "{html}"
+        );
+        assert!(html.contains("<b>01</b> / 02"));
+        assert!(!html.contains("/developer"), "{html}");
+        let cal = &html[html.find(r#"data-app="vietcalendar""#).unwrap()
+            ..html.find(r#"data-app="vietmail""#).unwrap()];
+        assert!(
+            cal.contains(r#"class="lp-show__bg" src="/upcoming/vietcalendar/shots/0""#),
+            "{cal}"
+        );
+        let mail = &html[html.find(r#"data-app="vietmail""#).unwrap()..];
+        let mail = &mail[..mail.find("</a></div>").unwrap()];
+        assert!(
+            !mail.contains("lp-show__bg") && mail.contains(r#"<span class="lp-drum""#),
+            "{mail}"
+        );
+        // Carousel và hiệu ứng cuộn chạy bằng /landing.js; không có JS thì các slide vẫn là liên kết thường.
+        assert!(html.contains(r#"<script src="/landing.js" defer>"#));
+        assert!(html.contains(r#"href="/upcoming/vietcalendar""#));
+        // Nút tạm dừng có nhãn cho cả hai trạng thái.
+        assert!(html.contains(r#"data-label-play="Tiếp tục tự chuyển""#));
+    }
+
+    /// Spec platform-support "Màu nhấn cam của web", scenario "Nút chính màu cam".
+    #[test]
+    fn web_accent_is_orange() {
+        let css = include_str!("../templates/base.html");
+        assert!(css.contains("--vs-cta:#C7520B;"));
+        assert!(css.contains("--vs-btn:#C7520B;"));
+        assert!(css.contains("--vs-primary-strong:#B44A08;"));
+        assert!(css.contains("--vs-primary-strong:#FF9A57;"));
+        assert!(
+            !css.contains("--vs-cta:#4338CA;"),
+            "không còn màu chàm cho nút"
+        );
+    }
+
+    /// Carousel: 2 giây mỗi slide, dừng khi rê chuột vào dải slide (không phải cả carousel), tắt khi
+    /// giảm chuyển động (scenario "Carousel tự chuyển và chạy vòng", "Rê chuột vào sản phẩm thì dừng",
+    /// "Giảm chuyển động"). Hành vi chạy thật được kiểm bằng trình duyệt, xem tasks.md.
+    #[test]
+    fn landing_script_settings() {
+        let js = include_str!("landing.js");
+        assert!(js.contains("INTERVAL = 2000"));
+        assert!(js.contains("track.addEventListener('mouseenter'"));
+        assert!(!js.contains("root.addEventListener('mouseenter'"));
+        assert!(js.contains("prefers-reduced-motion: reduce"));
+    }
 
     #[test]
     fn identifier_is_read_from_login_flow() {

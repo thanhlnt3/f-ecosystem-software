@@ -109,6 +109,8 @@ pub struct TextNode {
 pub struct FormGroup {
     pub group: String,
     pub title: String,
+    /// Một dòng giải thích nhóm, hiện dưới tiêu đề ở trang cài đặt tài khoản.
+    pub desc: String,
     pub action: String,
     pub hidden: Vec<(String, String)>,
     pub fields: Vec<Field>,
@@ -124,6 +126,21 @@ pub struct FlowView {
     pub messages: Vec<Msg>,
     pub forms: Vec<FormGroup>,
     pub scripts: Vec<Script>,
+    /// Màn đăng nhập (bước đầu, không phải bước hai) hoặc đăng ký: bố cục gọn, một nút chính,
+    /// "hoặc" rồi nút tài khoản bên ngoài.
+    pub entry: bool,
+}
+
+impl FlowView {
+    /// Màn đăng nhập bước đầu: liên kết "Quên mật khẩu?" nằm cạnh ô mật khẩu.
+    pub fn is_login(&self) -> bool {
+        self.entry && self.kind == FlowKind::Login
+    }
+
+    /// Trang cài đặt tài khoản: dựng trong khung khu tài khoản (menu bên, mỗi nhóm một thẻ).
+    pub fn is_settings(&self) -> bool {
+        self.kind == FlowKind::Settings
+    }
 }
 
 pub fn title(lang: Lang, kind: FlowKind, aal2: bool) -> &'static str {
@@ -146,7 +163,7 @@ pub fn translate(lang: Lang, id: i64, text: &str) -> String {
     let vi = match id {
         // Nhãn
         1010001 => "Đăng nhập",
-        1010022 => "Đăng nhập bằng mật khẩu",
+        1010022 => "Đăng nhập",
         1040001 => "Đăng ký",
         1050005 => "Mã QR cho ứng dụng xác thực",
         1050017 => "Khóa bí mật (nếu không quét được mã QR)",
@@ -303,6 +320,20 @@ fn group_title(lang: Lang, group: &str) -> String {
     }
 }
 
+fn group_desc(lang: Lang, group: &str) -> String {
+    lang.t(match group {
+        "profile" => "settings.desc.profile",
+        "password" => "settings.desc.password",
+        "totp" => "settings.desc.totp",
+        "lookup_secret" => "settings.desc.lookup_secret",
+        "webauthn" => "settings.desc.webauthn",
+        "code" => "settings.desc.code",
+        "oidc" => "settings.desc.oidc",
+        _ => return String::new(),
+    })
+    .to_owned()
+}
+
 /// Thêm một nút (không phải script) vào biểu mẫu.
 fn add_node(lang: Lang, form: &mut FormGroup, node: &Value) {
     let a = &node["attributes"];
@@ -429,6 +460,7 @@ pub fn flow_view(lang: Lang, kind: FlowKind, flow: &Value) -> FlowView {
     for group in groups {
         let mut form = FormGroup {
             title: group_title(lang, &group),
+            desc: group_desc(lang, &group),
             group: group.clone(),
             action: action.clone(),
             hidden: vec![],
@@ -438,6 +470,11 @@ pub fn flow_view(lang: Lang, kind: FlowKind, flow: &Value) -> FlowView {
             texts: vec![],
         };
         for n in &default_nodes {
+            // Ô "identifier" của Kratos nằm trong nhóm default nhưng chỉ thuộc biểu mẫu mật khẩu:
+            // biểu mẫu tài khoản bên ngoài chỉ nhận nút ẩn (csrf_token).
+            if group == "oidc" && n["attributes"]["type"] != "hidden" {
+                continue;
+            }
             add_node(lang, &mut form, n);
         }
         for n in nodes
@@ -456,6 +493,7 @@ pub fn flow_view(lang: Lang, kind: FlowKind, flow: &Value) -> FlowView {
         messages: messages_of(lang, &ui["messages"]),
         forms,
         scripts,
+        entry: matches!(kind, FlowKind::Registration) || (kind == FlowKind::Login && !aal2),
     }
 }
 
@@ -525,6 +563,22 @@ pub fn add_role_fields(
             .position(|f| f.name == "password")
             .unwrap_or(form.fields.len());
         form.fields.splice(at..at, fields);
+        // Thứ tự dễ điền: tên, email, mật khẩu, vai trò (kèm thông tin doanh nghiệp), ngôn ngữ.
+        const ORDER: &[&str] = &[
+            "traits.name",
+            "traits.email",
+            "password",
+            "feco_role",
+            "feco_legal_name",
+            "feco_tax_code",
+            "traits.locale",
+        ];
+        form.fields.sort_by_key(|f| {
+            ORDER
+                .iter()
+                .position(|n| *n == f.name)
+                .unwrap_or(ORDER.len())
+        });
     }
 }
 
@@ -591,6 +645,85 @@ mod tests {
             .starts_with("Email lan@example.com đã có tài khoản V-Eco"));
     }
 
+    /// Màn đăng ký: tên, email, mật khẩu, vai trò rồi thông tin doanh nghiệp; ngôn ngữ đi sau
+    /// cùng (trang để ẩn, lấy theo ngôn ngữ đang dùng).
+    #[test]
+    fn registration_fields_in_filling_order() {
+        let flow = json!({"id": "f", "ui": {"nodes": [
+            {"type": "input", "group": "default", "attributes": {"name": "csrf_token", "type": "hidden", "value": "tok"}},
+            {"type": "input", "group": "password", "attributes": {"name": "traits.email", "type": "email", "required": true}, "meta": {"label": {"id": 1070002, "text": "Email"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "password", "type": "password", "required": true}, "meta": {"label": {"id": 1070001, "text": "Password"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "traits.name", "type": "text"}, "meta": {"label": {"id": 1070002, "text": "Tên hiển thị"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "traits.locale", "type": "text"}, "meta": {"label": {"id": 1070002, "text": "Ngôn ngữ"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "method", "type": "submit", "value": "password"}, "meta": {"label": {"id": 1040001, "text": "Sign up"}}}
+        ], "messages": []}});
+        let mut view = flow_view(Lang::Vi, FlowKind::Registration, &flow);
+        add_role_fields(
+            Lang::Vi,
+            &mut view,
+            &crate::roles::RoleChoice::default(),
+            None,
+        );
+        let names: Vec<&str> = view.forms[0]
+            .fields
+            .iter()
+            .map(|f| f.name.as_str())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "traits.name",
+                "traits.email",
+                "password",
+                "feco_role",
+                "feco_legal_name",
+                "feco_tax_code",
+                "traits.locale"
+            ]
+        );
+        assert!(view.entry && !view.is_login());
+    }
+
+    /// Màn đăng nhập có Google: ô Email (nhóm default của Kratos) chỉ thuộc biểu mẫu mật khẩu,
+    /// biểu mẫu Google chỉ có nút; bước hai (aal2) không dùng bố cục màn đăng nhập.
+    #[test]
+    fn login_with_google_keeps_email_in_the_password_form() {
+        let flow = json!({"id": "f", "ui": {"nodes": [
+            {"type": "input", "group": "oidc", "attributes": {"name": "provider", "type": "submit", "value": "google"},
+             "meta": {"label": {"id": 1010002, "text": "Sign in with Google", "context": {"provider": "Google"}}}},
+            {"type": "input", "group": "default", "attributes": {"name": "csrf_token", "type": "hidden", "value": "tok"}},
+            {"type": "input", "group": "default", "attributes": {"name": "identifier", "type": "text", "value": ""},
+             "meta": {"label": {"id": 1070004, "text": "Email"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "password", "type": "password"},
+             "meta": {"label": {"id": 1070001, "text": "Password"}}},
+            {"type": "input", "group": "password", "attributes": {"name": "method", "type": "submit", "value": "password"},
+             "meta": {"label": {"id": 1010022, "text": "Sign in with password"}}}
+        ], "messages": []}});
+        let view = flow_view(Lang::Vi, FlowKind::Login, &flow);
+        assert!(view.entry && view.is_login());
+        let group = |g: &str| view.forms.iter().find(|f| f.group == g).expect(g);
+        let password = group("password");
+        assert_eq!(
+            password
+                .fields
+                .iter()
+                .map(|f| f.name.as_str())
+                .collect::<Vec<_>>(),
+            ["identifier", "password"]
+        );
+        assert_eq!(password.buttons[0].label, "Đăng nhập");
+        let oidc = group("oidc");
+        assert!(oidc.fields.is_empty(), "{:?}", oidc.fields);
+        assert_eq!(oidc.hidden, [("csrf_token".to_owned(), "tok".to_owned())]);
+        assert_eq!(oidc.buttons[0].label, "Đăng nhập bằng Google");
+        // Mật khẩu trước, Google sau ("hoặc" nằm giữa).
+        assert_eq!(view.forms[0].group, "password");
+
+        let mut aal2 = flow.clone();
+        aal2["requested_aal"] = json!("aal2");
+        assert!(!flow_view(Lang::Vi, FlowKind::Login, &aal2).entry);
+    }
+
     use serde_json::json;
 
     use super::*;
@@ -652,14 +785,15 @@ mod tests {
             names,
             [
                 "traits.email",
+                "password",
                 "feco_role",
                 "feco_legal_name",
                 "feco_tax_code",
-                "password",
                 "traits.locale"
             ]
         );
-        let role = &v.forms[0].fields[1];
+        let field = |n: &str| v.forms[0].fields.iter().find(|f| f.name == n).unwrap();
+        let role = field("feco_role");
         let options: Vec<(&str, &str, bool)> = role
             .options
             .iter()
@@ -675,9 +809,9 @@ mod tests {
                 ("dev_company", "Công ty phát triển phần mềm", true),
             ]
         );
-        assert_eq!(v.forms[0].fields[2].value, "Công ty CP Sao Mai");
-        assert_eq!(v.forms[0].fields[3].messages[0].kind, "error");
-        assert!(v.forms[0].fields[2].messages.is_empty());
+        assert_eq!(field("feco_legal_name").value, "Công ty CP Sao Mai");
+        assert_eq!(field("feco_tax_code").messages[0].kind, "error");
+        assert!(field("feco_legal_name").messages.is_empty());
     }
 
     #[test]

@@ -69,7 +69,7 @@ Chủ dự án đã chọn (07/12/2026):
 ## Impact
 
 - **Máy chủ** (`services/feco-server`):
-  - migration `0026_repo_links.sql`;
+  - migration `0031_repo_links.sql`;
   - module mới `repo_link.rs` (provider, poll, webhook);
   - sửa `developer.rs` (`release` chuyển quyền), `dev_web.rs` (hộp thoại), `review.rs` (báo quản trị, trạng thái chờ phát hành), `source_scan.rs` (nguồn `repo_link`), `admin.rs` và `templates/admin.html` (hàng chờ phát hành), `i18n*.rs`.
 - **VietLauncher máy tính** (`clients/feco-launcher`): `install.rs`, `auth.rs` (`rollout_version`), `main.rs`: hạ phiên bản khi bản đang cài bị rút. VietLauncher di động không cài app desktop nên không đổi.

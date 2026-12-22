@@ -291,3 +291,23 @@ async fn reports_installed_version_and_uninstall() {
         [r#"POST "soundlab" "1.3.0""#, "DELETE soundlab"]
     );
 }
+
+/// Trang trình duyệt hiện sau khi đăng nhập: có logo, kết quả và lời nhắc quay lại VietLauncher;
+/// không tải gì từ mạng.
+#[test]
+fn callback_page_is_self_contained() {
+    let ok = feco_launcher::auth::callback_page(true);
+    assert!(ok.contains("<svg") && ok.contains("VietLauncher"), "{ok}");
+    assert!(ok.contains("Đã đăng nhập") || ok.contains("Signed in"));
+    let bad = feco_launcher::auth::callback_page(false);
+    assert!(bad.contains("mark bad"));
+    if let Ok(dir) = std::env::var("FECO_PREVIEW_DIR") {
+        std::fs::write(format!("{dir}/callback_ok.html"), &ok).unwrap();
+        std::fs::write(format!("{dir}/callback_bad.html"), &bad).unwrap();
+    }
+    for page in [&ok, &bad] {
+        assert!(!page.contains("http://") || page.contains("http://www.w3.org/2000/svg"));
+        assert!(!page.contains("https://"), "không tải tài nguyên ngoài");
+        assert!(!page.contains("<script"));
+    }
+}

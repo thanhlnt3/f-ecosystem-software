@@ -462,6 +462,33 @@ chat attachments       ->  files/chat/<conversation>/...
   `/etc/cron.d/vietsoft-store-downloads`; `/var/log/vietsoft-store-downloads.log` and
   `/var/lib/vietsoft-store-downloads/` can be deleted.
 
+### Screenshots in Blob
+
+Product screenshots live in the **`screenshots`** container (private), keyed by content:
+`screenshots/<app>/<sha256>.<png|jpg|webp>`. The database keeps only the key, type, size and caption;
+the server reads the image from Blob and serves it at `/upcoming/<app>/shots/<n>?v=<first 8 of sha256>`
+(browsers keep it for a year). Screenshots loaded before this change are still in the database and
+show as before.
+
+- Create the container once per storage account (dev and prod), **without** public read access:
+  `az storage container create --name screenshots --connection-string "$AZURE_STORAGE_CONNECTION_STRING"`.
+  `blob-sas` issues a `racwl` SAS (no delete) for it; rename it with
+  `FECO_BLOB_SCREENSHOTS_CONTAINER`.
+- Loading screenshots (type checked by content, PNG/JPEG/WebP, ≤ 2 MB, ≤ 4096 px, ≤ 8 images,
+  caption ≤ 200 characters; one bad image changes nothing):
+  - coming-soon apps: the `"screenshots": [{"file": "shots/a.png", "alt": "..."}]` field in the
+    `veco-catalog add-upcoming` file;
+  - listed apps (or any app): `veco-catalog set-screenshots --app <app> shots.json`, an array of the
+    same shape with paths relative to the JSON file. It replaces only the screenshots; `[]` removes them.
+
+  ```bash
+  docker compose cp shots/ vietsoft-server:/tmp/shots
+  docker compose exec vietsoft-server veco-catalog set-screenshots --app vietmail /tmp/shots/shots.json
+  ```
+
+- `add-app` or releasing a new version with `"screenshots": []` **keeps** the current screenshots; use
+  `set-screenshots` to change or remove them.
+
 ## 10. TUF update repository
 
 Installed F-Launchers only install or update packages listed and signed in this repository. It
@@ -581,6 +608,39 @@ request ID, waits up to 10 minutes and prints `done` or the error; watch the que
 (System administrator). Running it again for a published version finishes without signing anything. Installed launchers find the version on
 their next hourly sync, download it in the background and show "Restart to update". The launcher is
 **not** registered in the web catalog (`veco-catalog add-app`): it reads its own versions from TUF.
+
+### Launching a coming-soon app
+
+A coming-soon app (loaded with `veco-catalog add-upcoming`) goes live in the Store **at the same time**
+its first package is signed into TUF, so the web and VietLauncher never disagree and there is no
+separate "launch" step to forget.
+
+1. Create the app's OAuth client in Hydra (as for other apps) and note its `client_id`.
+2. Write `app.json` following `docs/catalog-app.example.json`, with `id` equal to the coming-soon
+   app's id, plus `client_id` and `license`. Fields you fill in win; name, developer, summary,
+   description, category and screenshots left empty are taken from what was loaded while the app was
+   coming soon. Without `"icon_file"` the app gets its designed logo
+   (`assets/logos/upcoming/<id>-128.png`), so usually you only add `price_vnd`.
+
+   Once listed, `veco-catalog add-app` can update part of an app: the file needs only `id` and the
+   fields to change, for example `{"id": "vietword", "description": "..."}`. Fields that are missing
+   or empty strings keep their current value (a price of `0` means free, not empty).
+3. Copy the package and `app.json` into the container and sign each platform with `--launch`:
+
+```bash
+docker compose cp vietword/ vietsoft-server:/tmp/vietword
+docker compose exec vietsoft-server veco-catalog tuf-enqueue publish \
+  --file /tmp/vietword/vietword-1.0.0-windows-x64.zip --name vietword-1.0.0-windows-x64.zip \
+  --app vietword --version 1.0.0 --platform windows-x64 --title VietWord --entry vietword.exe \
+  --launch /tmp/vietword/app.json
+```
+
+The command refuses right away (nothing is queued) when `client_id`/`license` is missing, `id`
+differs from `--app`, or the app was removed. Once it prints `done`, the app is at `/store/vietword`,
+`/upcoming/vietword` redirects there, and the app leaves the home page and `/v1/upcoming`;
+VietLauncher sees it on its next sync. When no coming-soon app is left, the "Coming soon" header link
+disappears within a minute. Signing further platforms also uses `--launch` (it only adds the version).
+If signing fails, the app stays coming soon.
 
 ## 12. Operations and troubleshooting
 

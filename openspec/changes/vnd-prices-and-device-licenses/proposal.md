@@ -40,7 +40,7 @@ Chủ dự án chọn: mua app trả thẳng bằng ₫ qua cổng thanh toán (
 
 ## Impact
 
-- Migration `0027`: cột `developer_apps.price_vnd`, bảng `app_orders`, `install_licenses`, cột `payment_requests.app_order_id`, `app_purchases.price_vnd`.
+- Migration `0023`: cột `developer_apps.price_vnd`, bảng `app_orders`, `install_licenses`, cột `payment_requests.app_order_id`, `app_purchases.price_vnd`.
 - Thêm phụ thuộc trực tiếp `ring` 0.17 (đã có trong `Cargo.lock` qua `tough`, giấy phép Apache-2.0 AND ISC), không tải thêm.
 - Giới hạn: chạy thẳng tệp chương trình đã chép sang máy khác, không qua VietLauncher, thì V-Eco không chặn được nếu app không dùng V-SDK; app dùng V-SDK sẽ không đăng nhập được vì không có mã khởi chạy (QUESTIONS.md).
 - Gói cài trong kho TUF vẫn tải công khai được bằng đường dẫn trực tiếp (gói có chữ ký nhưng không bí mật); VietLauncher chỉ tải khi đã có giấy phép.

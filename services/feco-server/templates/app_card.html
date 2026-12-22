@@ -1,7 +1,8 @@
 {#- Thẻ ứng dụng dùng chung cho trang chủ và Store. Cần biến `c` (store_web::Card) và vòng lặp `loop`. -#}
 <li><a class="acard{% if c.upcoming %} acard--soon{% endif %}" href="{{ c.href }}" data-app="{{ c.id }}" style="--tint:{{ c.tint }}">
-  <div class="acard__cover" aria-hidden="true">
-    {% if c.has_icon %}<img class="acard__glow" src="/store/{{ c.id }}/icon.png" alt="" loading="lazy">{% endif %}
+  {#- Phần đầu thẻ: ảnh chụp màn hình đầu tiên của app; không có ảnh thì nền chung có hoa văn trống đồng. -#}
+  <div class="acard__cover{% if !c.shot.is_empty() %} acard__cover--shot{% endif %}" aria-hidden="true">
+    {% if !c.shot.is_empty() %}<img class="acard__shot" src="{{ c.shot }}" alt="" loading="lazy" decoding="async">{% else %}<span class="lp-drum acard__drum"></span>{% endif %}
     <span class="acard__num">{{ "{:02}"|format(loop.index) }}</span>
     <span class="acard__kind">{{ c.platform_tags.join(" · ") }}</span>
   </div>
