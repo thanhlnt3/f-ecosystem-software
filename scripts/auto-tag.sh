@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bước của .github/workflows/auto-tag.yml: nếu commit vừa đẩy là kết quả gộp một pull request vào
-# nhánh này thì tạo tag tiếp theo (scripts/next-version.sh) và chạy desktop.yml từ tag đó.
+# nhánh này thì tạo tag tiếp theo (scripts/next-version.sh) có hậu tố .launcher (chủ dự án yêu cầu
+# ngày 22/12/2026: chỉ dựng VietLauncher, ví dụ v1.26.5.launcher) và chạy desktop.yml từ tag đó.
 #
 # Biến: GH_TOKEN, GH_REPO, GITHUB_SHA, GITHUB_REF_NAME.
 set -euo pipefail
@@ -36,9 +37,9 @@ tag=""
 for attempt in 1 2 3 4 5; do
   list="$(tags)"
   # Chạy lại sau khi đã tạo tag: dùng lại tag của commit này.
-  tag="$(awk -v sha="$GITHUB_SHA" '$2 == sha { print $1 }' <<<"$list" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | tail -n 1 || true)"
+  tag="$(awk -v sha="$GITHUB_SHA" '$2 == sha { print $1 }' <<<"$list" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(\.launcher)?$' | tail -n 1 || true)"
   [ -z "$tag" ] || break
-  next="$(cut -d' ' -f1 <<<"$list" | bash scripts/next-version.sh)"
+  next="$(cut -d' ' -f1 <<<"$list" | bash scripts/next-version.sh).launcher"
   if gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$next" -f sha="$GITHUB_SHA" >/dev/null; then
     tag="$next"
     break

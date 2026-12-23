@@ -3,7 +3,9 @@
 //!
 //! Chỉ phục vụ `/tuf/metadata/<tên>` và `/tuf/targets/<tên>` với tên hợp lệ như
 //! [`feco_tuf::repo::validate_target_name`]; đường dẫn khác trả 404, không liệt kê thư mục. Nội
-//! dung target được truyền luồng (không giữ cả gói trong bộ nhớ, không ghi ra đĩa). Lỗi `Store`
+//! dung target được truyền luồng (không giữ cả gói trong bộ nhớ, không ghi ra đĩa). Target nhận
+//! `Range` một khoảng (206, `Accept-Ranges: bytes`), để launcher và trình duyệt tải tiếp gói lớn
+//! sau khi bị ngắt thay vì tải lại từ đầu hoặc bỏ cuộc. Lỗi `Store`
 //! trả 503 và chỉ ghi nhật ký (thông báo của `feco-storage` không chứa SAS). Không cần đăng nhập;
 //! route không có giới hạn thời gian nhưng vẫn qua giới hạn tần suất theo IP của
 //! [`crate::security::layer`].
@@ -84,8 +86,66 @@ fn unavailable(path: &str, store: &dyn Store, e: &feco_storage::Error) -> Respon
         .into_response()
 }
 
+/// Phần của target mà yêu cầu `Range` xin.
+#[derive(Debug, PartialEq, Eq)]
+enum ByteRange {
+    /// Cả tệp: không có `Range`, `If-Range` không khớp, hoặc dạng không hỗ trợ.
+    Full,
+    /// Byte `start` tới `end` (tính cả `end`).
+    Part { start: u64, end: u64 },
+    /// Byte đầu nằm ngoài tệp: 416.
+    Unsatisfiable,
+}
+
+/// Đọc `Range` cho một target dài `len` byte, ETag `etag` (đã có ngoặc kép). Chỉ nhận một khoảng
+/// `bytes=a-` hay `bytes=a-b`: đủ để launcher (`tough`) và trình duyệt tải tiếp sau khi bị ngắt.
+/// Nhiều khoảng hay `bytes=-n` thì trả cả tệp, như RFC 9110 cho phép.
+fn byte_range(headers: &HeaderMap, etag: &str, len: u64) -> ByteRange {
+    let Some(value) = headers
+        .get(header::RANGE)
+        .and_then(|v| v.to_str().ok())
+    else {
+        return ByteRange::Full;
+    };
+    // `If-Range` khác ETag hiện tại: tệp đã đổi so với phần client đang có, gửi lại cả tệp.
+    if let Some(if_range) = headers.get(header::IF_RANGE) {
+        if if_range.to_str().ok().map(str::trim) != Some(etag) {
+            return ByteRange::Full;
+        }
+    }
+    let Some((start, end)) = value
+        .trim()
+        .strip_prefix("bytes=")
+        .filter(|r| !r.contains(','))
+        .and_then(|r| r.split_once('-'))
+    else {
+        return ByteRange::Full;
+    };
+    let Ok(start) = start.trim().parse::<u64>() else {
+        return ByteRange::Full;
+    };
+    let end = match end.trim() {
+        "" => None,
+        e => match e.parse::<u64>() {
+            Ok(e) if e >= start => Some(e),
+            _ => return ByteRange::Full,
+        },
+    };
+    if start >= len {
+        return ByteRange::Unsatisfiable;
+    }
+    ByteRange::Part {
+        start,
+        end: end.map_or(len - 1, |e| e.min(len - 1)),
+    }
+}
+
 fn headers_for(path: &str, meta: &Meta, len: u64) -> Vec<(header::HeaderName, HeaderValue)> {
     let mut h = vec![(header::CONTENT_LENGTH, HeaderValue::from(len))];
+    if path.starts_with("targets/") {
+        // `tough` chỉ tải tiếp (thay vì bỏ cuộc) khi máy chủ báo nhận `Range`.
+        h.push((header::ACCEPT_RANGES, HeaderValue::from_static("bytes")));
+    }
     let content_type = if path.ends_with(".json") {
         "application/json"
     } else {
@@ -164,18 +224,36 @@ pub async fn serve(
             Err(e) => unavailable(&path, store.as_ref(), &e),
         };
     }
-    // Target không bao giờ đổi nội dung: truyền luồng với độ dài từ `head`.
-    match store.get_stream(&path).await {
+    // Target không bao giờ đổi nội dung: truyền luồng với độ dài từ `head`; `Range` thì chỉ phần
+    // được xin (tải tiếp sau khi bị ngắt).
+    let (status, offset, len, content_range) =
+        match byte_range(&headers, &quoted_etag(&meta.etag), meta.len) {
+            ByteRange::Full => (StatusCode::OK, 0, meta.len, None),
+            ByteRange::Part { start, end } => (
+                StatusCode::PARTIAL_CONTENT,
+                start,
+                end - start + 1,
+                Some(format!("bytes {start}-{end}/{}", meta.len)),
+            ),
+            ByteRange::Unsatisfiable => {
+                let mut h = vec![(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"))];
+                if let Ok(v) = HeaderValue::from_str(&format!("bytes */{}", meta.len)) {
+                    h.push((header::CONTENT_RANGE, v));
+                }
+                return with_headers(StatusCode::RANGE_NOT_SATISFIABLE, h, Body::empty());
+            }
+        };
+    match store.get_stream_from(&path, offset).await {
         Ok(Some(stream)) => {
             let log_path = path.clone();
-            let stream = stream.inspect_err(move |e| {
+            let stream = feco_storage::take_bytes(stream, len).inspect_err(move |e| {
                 tracing::error!(path = %log_path, error = %e, "ngắt khi truyền target");
             });
-            with_headers(
-                StatusCode::OK,
-                headers_for(&path, &meta, meta.len),
-                Body::from_stream(stream),
-            )
+            let mut h = headers_for(&path, &meta, len);
+            if let Some(v) = content_range.and_then(|v| HeaderValue::from_str(&v).ok()) {
+                h.push((header::CONTENT_RANGE, v));
+            }
+            with_headers(status, h, Body::from_stream(stream))
         }
         Ok(None) => StatusCode::NOT_FOUND.into_response(),
         Err(e) => unavailable(&path, store.as_ref(), &e),
@@ -238,6 +316,45 @@ mod tests {
             CACHE_IMMUTABLE
         );
         assert_eq!(default_cache_control("targets/ab.x.zip"), CACHE_IMMUTABLE);
+    }
+
+    #[test]
+    fn range_requests() {
+        let etag = "\"0x8D1\"";
+        let range = |range: Option<&'static str>, if_range: Option<&'static str>, len| {
+            let mut h = HeaderMap::new();
+            if let Some(r) = range {
+                h.insert(header::RANGE, HeaderValue::from_static(r));
+            }
+            if let Some(i) = if_range {
+                h.insert(header::IF_RANGE, HeaderValue::from_static(i));
+            }
+            byte_range(&h, etag, len)
+        };
+        let part = |start, end| ByteRange::Part { start, end };
+        assert_eq!(range(None, None, 100), ByteRange::Full);
+        // Dạng `tough` gửi khi tải tiếp.
+        assert_eq!(range(Some("bytes=40-"), None, 100), part(40, 99));
+        assert_eq!(range(Some("bytes=0-9"), None, 100), part(0, 9));
+        assert_eq!(range(Some("bytes=99-"), None, 100), part(99, 99));
+        // Đuôi vượt quá tệp: cắt về byte cuối.
+        assert_eq!(range(Some("bytes=90-500"), None, 100), part(90, 99));
+        assert_eq!(range(Some("bytes=100-"), None, 100), ByteRange::Unsatisfiable);
+        assert_eq!(range(Some("bytes=0-"), None, 0), ByteRange::Unsatisfiable);
+        // Không hỗ trợ hoặc sai: trả cả tệp.
+        for full in [
+            "bytes=-10",
+            "bytes=0-1,5-6",
+            "bytes=9-3",
+            "bytes=a-",
+            "items=0-",
+            "bytes 0-",
+        ] {
+            assert_eq!(range(Some(full), None, 100), ByteRange::Full, "{full}");
+        }
+        // `If-Range`: khớp ETag thì nhận khoảng, khác thì cả tệp.
+        assert_eq!(range(Some("bytes=40-"), Some("\"0x8D1\""), 100), part(40, 99));
+        assert_eq!(range(Some("bytes=40-"), Some("\"0x8D2\""), 100), ByteRange::Full);
     }
 
     #[test]

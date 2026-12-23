@@ -14,6 +14,9 @@ default = ["blob"]
 # Kho trên Azure Blob Storage (máy chủ, `veco-tuf --repo https://…`). Launcher chỉ cần phần client
 # nên tắt tính năng này.
 blob = ["feco-storage/blob"]
+# Client tải kho qua HTTP(S) với giới hạn thời gian riêng cho gói (xem `transport::HttpTransport`).
+# Launcher bật tính năng này.
+http = ["tough/http"]
 
 [dependencies]
 async-trait = "0.1"

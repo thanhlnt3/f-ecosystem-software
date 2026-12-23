@@ -15,7 +15,7 @@ name: desktop
 # Tải lên Blob chưa phải phát hành: launcher đến người dùng khi chạy deploy/publish-launcher.sh trên
 # máy ảo. Thiết lập trên GitHub (biến, bí mật, môi trường): docs/ops/deployment.md.
 #
-# Gộp pull request vào dev: auto-tag.yml tạo tag tiếp theo và chạy workflow này từ tag đó. Gộp vào releases
+# Gộp pull request vào dev: auto-tag.yml tạo tag tiếp theo (hậu tố .launcher) và chạy workflow này từ tag đó. Gộp vào releases
 # không tạo tag: bản prod là lần chạy của tag đó, sau khi được duyệt.
 on:
   push:

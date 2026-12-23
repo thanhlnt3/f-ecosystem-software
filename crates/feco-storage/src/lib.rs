@@ -166,6 +166,45 @@ impl Source {
     }
 }
 
+/// Bỏ `n` byte đầu của luồng.
+pub fn skip_bytes(stream: ByteStream, n: u64) -> ByteStream {
+    if n == 0 {
+        return stream;
+    }
+    Box::pin(
+        stream
+            .scan(n, |left, chunk| {
+                let out = chunk.map(|mut bytes| {
+                    let drop = usize::try_from(*left).unwrap_or(usize::MAX).min(bytes.len());
+                    *left -= drop as u64;
+                    bytes.split_off(drop)
+                });
+                futures::future::ready(Some(out))
+            })
+            .try_filter(|bytes| futures::future::ready(!bytes.is_empty())),
+    )
+}
+
+/// Chỉ lấy `n` byte đầu của luồng.
+pub fn take_bytes(stream: ByteStream, n: u64) -> ByteStream {
+    Box::pin(
+        stream
+            .scan(n, |left, chunk| {
+                if *left == 0 {
+                    return futures::future::ready(None);
+                }
+                let out = chunk.map(|mut bytes| {
+                    let keep = usize::try_from(*left).unwrap_or(usize::MAX).min(bytes.len());
+                    *left -= keep as u64;
+                    bytes.truncate(keep);
+                    bytes
+                });
+                futures::future::ready(Some(out))
+            })
+            .try_filter(|bytes| futures::future::ready(!bytes.is_empty())),
+    )
+}
+
 /// Đọc tệp thành luồng các khối 256 KB.
 pub fn file_stream(file: tokio::fs::File) -> impl Stream<Item = io::Result<Bytes>> + Send {
     use tokio::io::AsyncReadExt;
@@ -196,6 +235,16 @@ pub trait Store: Send + Sync + fmt::Debug {
 
     /// Nội dung dạng luồng; `None` nếu không có.
     async fn get_stream(&self, path: &str) -> Result<Option<ByteStream>>;
+
+    /// Nội dung từ byte `offset` tới hết (để tải tiếp một lần tải bị ngắt); `offset` bằng 0 như
+    /// [`Store::get_stream`]. Mặc định đọc từ đầu và bỏ `offset` byte; [`FsStore`] và
+    /// `BlobStore` chỉ đọc phần cần.
+    async fn get_stream_from(&self, path: &str, offset: u64) -> Result<Option<ByteStream>> {
+        Ok(self
+            .get_stream(path)
+            .await?
+            .map(|stream| skip_bytes(stream, offset)))
+    }
 
     /// Thuộc tính; `None` nếu không có.
     async fn head(&self, path: &str) -> Result<Option<Meta>>;
@@ -416,6 +465,10 @@ impl Store for FaultyStore {
         self.inner.get_stream(path).await
     }
 
+    async fn get_stream_from(&self, path: &str, offset: u64) -> Result<Option<ByteStream>> {
+        self.inner.get_stream_from(path, offset).await
+    }
+
     async fn head(&self, path: &str) -> Result<Option<Meta>> {
         self.inner.head(path).await
     }
@@ -496,6 +549,48 @@ pub(crate) fn rechunk(stream: ByteStream, size: usize) -> ByteStream {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn chunks(parts: &[&'static [u8]]) -> ByteStream {
+        let items: Vec<io::Result<Bytes>> =
+            parts.iter().map(|p| Ok(Bytes::from_static(p))).collect();
+        Box::pin(futures::stream::iter(items))
+    }
+
+    async fn collect(s: ByteStream) -> Vec<u8> {
+        let parts: Vec<Bytes> = s.try_collect().await.unwrap();
+        parts.concat()
+    }
+
+    #[tokio::test]
+    async fn skip_and_take_cross_chunk_boundaries() {
+        let parts: &[&'static [u8]] = &[b"abc", b"", b"defg", b"hi"];
+        let all = b"abcdefghi";
+        for n in 0..=all.len() + 2 {
+            let start = n.min(all.len());
+            assert_eq!(
+                collect(skip_bytes(chunks(parts), n as u64)).await,
+                &all[start..],
+                "skip {n}"
+            );
+            assert_eq!(
+                collect(take_bytes(chunks(parts), n as u64)).await,
+                &all[..start],
+                "take {n}"
+            );
+        }
+        // Một khoảng giữa: bỏ 2, lấy 5.
+        assert_eq!(
+            collect(take_bytes(skip_bytes(chunks(parts), 2), 5)).await,
+            b"cdefg"
+        );
+        // Lỗi của luồng vẫn được trả ra.
+        let failing: ByteStream = Box::pin(futures::stream::iter(vec![
+            Ok(Bytes::from_static(b"ab")),
+            Err(io::Error::other("ngắt")),
+        ]));
+        let got: io::Result<Vec<Bytes>> = skip_bytes(failing, 1).try_collect().await;
+        assert!(got.is_err());
+    }
 
     #[test]
     fn paths() {

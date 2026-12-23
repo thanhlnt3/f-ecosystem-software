@@ -1,7 +1,7 @@
 name: auto-tag
 
 # Pull request được gộp vào dev: tạo tag phiên bản tiếp theo (tag lớn nhất, tăng số cuối:
-# v1.2.3 → v1.2.4) rồi chạy desktop.yml từ tag đó (thay đổi github-desktop-release). Đẩy thẳng lên
+# v1.2.3 → v1.2.4, thêm hậu tố .launcher: v1.2.4.launcher, chỉ dựng VietLauncher) rồi chạy desktop.yml từ tag đó (thay đổi github-desktop-release). Đẩy thẳng lên
 # nhánh, không qua pull request, thì không tạo tag.
 #
 # Dùng `push` thay vì `pull_request: closed` để pull request từ fork không chạy được workflow này.
