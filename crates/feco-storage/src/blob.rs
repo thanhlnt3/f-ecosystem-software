@@ -13,10 +13,10 @@ use std::time::{Duration, SystemTime};
 use async_trait::async_trait;
 use azure_core::http::{RequestContent, StatusCode, Url};
 use azure_storage_blob::models::{
-    BlobClientDownloadOptions, BlobClientGetPropertiesResultHeaders, BlobClientSetPropertiesOptions,
-    BlobClientStartCopyFromUrlOptions, BlobContainerClientListBlobsOptions,
-    BlockBlobClientCommitBlockListOptions, BlockBlobClientUploadOptions, BlockLookupList,
-    CopyStatus,
+    BlobClientDownloadOptions, BlobClientGetPropertiesResultHeaders,
+    BlobClientSetPropertiesOptions, BlobClientStartCopyFromUrlOptions,
+    BlobContainerClientListBlobsOptions, BlockBlobClientCommitBlockListOptions,
+    BlockBlobClientUploadOptions, BlockLookupList, CopyStatus,
 };
 use azure_storage_blob::{BlobClient, BlobContainerClient};
 use bytes::Bytes;

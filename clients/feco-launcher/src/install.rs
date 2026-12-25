@@ -1140,7 +1140,10 @@ mod tests {
         assert!(interrupted(seen));
 
         let err = classify(io_error(std::io::ErrorKind::TimedOut), true);
-        assert!(matches!(err, LauncherError::DownloadInterrupted(_)), "{err:?}");
+        assert!(
+            matches!(err, LauncherError::DownloadInterrupted(_)),
+            "{err:?}"
+        );
         assert!(!err.to_string().contains("TimedOut"), "{err}");
         assert!(err.detail().contains("TimedOut"));
 
