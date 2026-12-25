@@ -226,8 +226,7 @@ async fn check_route(state: Arc<AppState>, store: Arc<dyn Store>, dir: &Path) {
     assert_eq!(h[header::CONTENT_RANGE], format!("bytes */{len}").as_str());
     assert!(body.is_empty());
     // Metadata không nhận `Range`.
-    let (status, h, _) =
-        call_range(&state, "/tuf/metadata/timestamp.json", "bytes=1-", None).await;
+    let (status, h, _) = call_range(&state, "/tuf/metadata/timestamp.json", "bytes=1-", None).await;
     assert_eq!(status, StatusCode::OK);
     assert!(h.get(header::ACCEPT_RANGES).is_none());
 

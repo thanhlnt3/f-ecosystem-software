@@ -179,11 +179,7 @@ async fn contract(store: &dyn Store, p: &str) {
             .unwrap();
         assert_eq!(rest.concat(), &big[offset..], "offset {offset}");
     }
-    assert!(store
-        .get_stream_from(&missing, 3)
-        .await
-        .unwrap()
-        .is_none());
+    assert!(store.get_stream_from(&missing, 3).await.unwrap().is_none());
 
     // Ghi từ tệp trên đĩa.
     let tmp = tempfile::NamedTempFile::new().unwrap();
