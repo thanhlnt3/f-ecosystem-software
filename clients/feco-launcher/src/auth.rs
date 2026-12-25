@@ -829,6 +829,9 @@ impl Auth {
             }
             reqwest::StatusCode::UNAUTHORIZED => Err(LicenseError::Auth(AuthError::Expired)),
             reqwest::StatusCode::PAYMENT_REQUIRED => Err(LicenseError::PurchaseRequired),
+            reqwest::StatusCode::NOT_FOUND if body["error"] == "not_found" => {
+                Err(LicenseError::NotListed)
+            }
             s => Err(LicenseError::Failed(
                 body["message_vi"]
                     .as_str()
@@ -1319,6 +1322,9 @@ pub enum LicenseError {
     Auth(AuthError),
     #[error("App này có giá. Hãy mua trong V-Store trước khi cài.")]
     PurchaseRequired,
+    /// Máy chủ không có app này trong danh mục.
+    #[error("Không có app này trong danh mục.")]
+    NotListed,
     #[error("Không cấp được giấy phép cài: {0}")]
     Failed(String),
 }

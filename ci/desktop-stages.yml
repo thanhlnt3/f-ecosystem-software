@@ -138,29 +138,16 @@ stages:
                 # Biến chưa đặt thì Azure để nguyên chữ "$(TÊN)": dừng thay vì đóng gói giá trị sai.
                 case "$FECO_LAUNCHER_BUILTIN_SERVER" in https://*) ;; *) echo "LAUNCHER_SERVER_URL chưa đặt trong vietsoft-${{ parameters.env }}" >&2; exit 1 ;; esac
                 case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-${{ parameters.env }}" >&2; exit 1 ;; esac
-                cargo build --release --locked -p feco-launcher --target "$TARGET"
-              displayName: Build feco-launcher
+                # VietLauncher.app: DMG để cài lần đầu, zip cùng .app để ký vào kho TUF (launcher-macos-app-bundle).
+                version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+                name="vietlauncher-$version-$PLATFORM"
+                bash clients/feco-launcher/packaging/macos/package.sh
+                test -f "dist/$name.zip" && test -f "dist/$name.dmg"
+              displayName: Build and package VietLauncher (DMG + zip)
               env:
                 FECO_LAUNCHER_BUILTIN_SERVER: $(LAUNCHER_SERVER_URL)
                 FECO_LAUNCHER_BUILTIN_CLIENT_ID: $(LAUNCHER_CLIENT_ID)
                 FECO_LAUNCHER_BUILTIN_ROOT_FILE: $(launcherRoot.secureFilePath)
-            # Azure Pipelines không nhận YAML anchor: bước này lặp lại nguyên văn ở job Linux.
-            - bash: |
-                set -euo pipefail
-                version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-                name="vietlauncher-$version-$PLATFORM"
-                out="dist/$name"
-                mkdir -p "$out/notices" "$out/sbom"
-                cp "target/$TARGET/release/vietlauncher" "$out/"
-                cp LICENSE-MIT LICENSE-APACHE "$out/"
-                cargo run -q --locked -p feco-license-check --bin veco-sbom -- feco-launcher "$TARGET" "$out/sbom"
-                mv "$out"/sbom/*THIRD_PARTY_NOTICES.md "$out/notices/"
-                # zip (không phải tar.gz): VietLauncher chỉ giải nén bản cập nhật dạng zip; zipfile giữ quyền chạy.
-                (cd dist && python3 -m zipfile -c "$name.zip" "$name")
-                rm -rf "$out"
-                (cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256")
-                ls -l dist
-              displayName: Package VietLauncher
             - task: PublishPipelineArtifact@1
               displayName: Publish
               inputs:

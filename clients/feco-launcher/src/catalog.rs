@@ -26,6 +26,9 @@ pub struct CatalogEntry {
     /// Mọi nền tảng có gói đã ký của cùng app và cùng phiên bản (trang chi tiết: "Chạy trên").
     #[serde(default)]
     pub platforms: Vec<String>,
+    /// Gói đóng kèm `VietLauncher.app`, không phải của kho phân phối (xem [`crate::bundled`]).
+    #[serde(default)]
+    pub bundled: bool,
 }
 
 /// Thông tin hiển thị của một app (spec launcher, "Thông tin hiển thị của app"). Chỉ lấy từ
@@ -134,6 +137,7 @@ pub fn build(state: &SyncState, platform: &str) -> Vec<CatalogEntry> {
                 private: meta.private,
                 info: AppInfo::from_meta(meta),
                 platforms: Vec::new(),
+                bundled: false,
             })
         })
         .collect();
@@ -156,12 +160,17 @@ pub fn build(state: &SyncState, platform: &str) -> Vec<CatalogEntry> {
         platforms.dedup();
         entry.platforms = platforms;
     }
-    out.sort_by(|a, b| {
+    sort(&mut out);
+    out
+}
+
+/// Xếp theo app rồi phiên bản mới nhất trước.
+pub(crate) fn sort(entries: &mut [CatalogEntry]) {
+    entries.sort_by(|a, b| {
         a.app
             .cmp(&b.app)
             .then_with(|| compare_versions(&b.version, &a.version))
     });
-    out
 }
 
 /// Bản mới nhất của từng app.

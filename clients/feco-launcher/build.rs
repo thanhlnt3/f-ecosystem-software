@@ -8,8 +8,11 @@
 //! | `FECO_LAUNCHER_BUILTIN_CLIENT_ID` | Client ID của launcher trong Hydra |
 //! | `FECO_LAUNCHER_BUILTIN_ROOT_FILE` | Đường dẫn tới `1.root.json` của kho TUF; nội dung được nhúng vào chương trình |
 //!
-//! Hai biến đầu được `option_env!` đọc trong `src/config.rs`; script này chỉ nhúng `root.json`
-//! (vào `OUT_DIR/builtin-root.json`, rỗng khi không đặt).
+//! | `FECO_LAUNCHER_BUNDLED_FILE` | Danh sách app đóng kèm `VietLauncher.app` (JSON, do `packaging/macos/fetch-apps.py` ghi) |
+//!
+//! Ba biến đầu được `option_env!` đọc trong `src/config.rs`; script này chỉ nhúng `root.json`
+//! (vào `OUT_DIR/builtin-root.json`, rỗng khi không đặt) và danh sách app đóng kèm (vào
+//! `OUT_DIR/builtin-bundled.json`, `[]` khi không đặt).
 
 use std::path::PathBuf;
 
@@ -43,5 +46,23 @@ fn main() {
     };
     let dest = out.join("builtin-root.json");
     std::fs::write(&dest, root)
+        .unwrap_or_else(|e| panic!("không ghi được {}: {e}", dest.display()));
+
+    println!("cargo::rerun-if-env-changed=FECO_LAUNCHER_BUNDLED_FILE");
+    let bundled = match std::env::var_os("FECO_LAUNCHER_BUNDLED_FILE") {
+        Some(path) if !path.is_empty() => {
+            let path = PathBuf::from(path);
+            println!("cargo::rerun-if-changed={}", path.display());
+            std::fs::read(&path).unwrap_or_else(|e| {
+                panic!(
+                    "FECO_LAUNCHER_BUNDLED_FILE: không đọc được {}: {e}",
+                    path.display()
+                )
+            })
+        }
+        _ => b"[]".to_vec(),
+    };
+    let dest = out.join("builtin-bundled.json");
+    std::fs::write(&dest, bundled)
         .unwrap_or_else(|e| panic!("không ghi được {}: {e}", dest.display()));
 }

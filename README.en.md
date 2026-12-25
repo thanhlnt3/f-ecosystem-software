@@ -166,7 +166,9 @@ Every address must use HTTPS unless the server runs on this machine (`127.0.0.1`
 
 ### macOS
 
-The package is for Macs with Apple silicon and runs from Terminal (there is no `.app` bundle yet).
+**VietLauncher (DMG).** The desktop pipeline builds `vietlauncher-<version>-macos-arm64.dmg` for Macs with Apple silicon, with the server settings built in: open the DMG and drag **VietLauncher** into **Applications**. The program has no Apple Developer ID yet, so macOS blocks the first launch: go to **System Settings > Privacy & Security** and click **Open Anyway**. Only do this after the checksum matched. To build the DMG yourself: `clients/feco-launcher/packaging/macos/package.sh`.
+
+**The full `feco-…` package** is also for Apple silicon; it contains the bare programs and runs from Terminal:
 
 ```bash
 cd ~/Downloads

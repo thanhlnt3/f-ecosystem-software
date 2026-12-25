@@ -73,33 +73,25 @@ curl -fsS --retry 3 -o "$work/SHA256SUMS.txt" "$src/SHA256SUMS.txt$q" ||
 
 [ "${DRY_RUN:-0}" = 1 ] || docker compose exec -T vietsoft-server mkdir -p "$in_container"
 published=0
-for platform in "${platforms[@]}"; do
-  name="vietlauncher-$version-$platform.zip"
-  if ! grep -q "  $name\$" "$work/SHA256SUMS.txt"; then
-    echo "-- $platform: không có $name trong bản $version, bỏ qua"
-    continue
-  fi
-  echo "-- $platform: tải $name"
-  curl -fsS --retry 3 -o "$work/$name" "$src/$name$q"
-  (cd "$work" && grep "  $name\$" SHA256SUMS.txt | sha256sum -c --quiet -) ||
-    { echo "SHA-256 của $name không khớp SHA256SUMS.txt: dừng" >&2; exit 1; }
 
-  case "$platform" in windows-*) ext=".exe" ;; *) ext="" ;; esac
-  # Tệp chạy phải có trong gói đúng đường dẫn, nếu không bản cập nhật không chạy được: trong thư mục
-  # cùng tên gói (bản do pipeline dựng) hoặc ở gốc gói.
-  entry="$(python3 -c 'import sys, zipfile
-names = set(zipfile.ZipFile(sys.argv[1]).namelist())
-print(next((e for e in sys.argv[2:] if e in names), ""))' "$work/$name" \
-    "vietlauncher-$version-$platform/vietlauncher$ext" "vietlauncher$ext")"
-  [ -n "$entry" ] || { echo "$name không chứa vietlauncher$ext: dừng" >&2; exit 1; }
+# Tải $1 (tên tệp trong bản này) từ Blob về $work và kiểm theo SHA256SUMS.txt.
+fetch() {
+  echo "-- tải $1"
+  curl -fsS --retry 3 -o "$work/$1" "$src/$1$q"
+  (cd "$work" && grep "  $1\$" SHA256SUMS.txt | sha256sum -c --quiet -) ||
+    { echo "SHA-256 của $1 không khớp SHA256SUMS.txt: dừng" >&2; exit 1; }
+}
 
+# Đưa $1 (đã tải) vào hàng đợi ký với nền tảng $2; tham số còn lại là cờ thêm.
+enqueue() {
+  local name="$1" platform="$2" sha out
+  shift 2
   sha="$(grep "  $name\$" "$work/SHA256SUMS.txt" | cut -d' ' -f1)"
-  cmd=(veco-catalog tuf-enqueue publish --file "$in_container/$name" --name "$name" --sha256 "$sha"
-       --app feco-launcher --version "$version" --platform "$platform"
-       --title VietLauncher --entry "$entry")
+  local cmd=(veco-catalog tuf-enqueue publish --file "$in_container/$name" --name "$name" --sha256 "$sha"
+             --app feco-launcher --version "$version" --platform "$platform" --title VietLauncher "$@")
   if [ "${DRY_RUN:-0}" = 1 ]; then
     echo "DRY_RUN: docker compose exec vietsoft-server ${cmd[*]}"
-    continue
+    return 0
   fi
   docker compose cp "$work/$name" "vietsoft-server:$in_container/$name" >/dev/null
   # Lệnh chờ bộ xử lý ký xong nên tệp trong container còn tới lúc đó.
@@ -110,6 +102,34 @@ print(next((e for e in sys.argv[2:] if e in names), ""))' "$work/$name" \
     echo "$out" >&2
     echo "không phát hành được $name" >&2
     exit 1
+  fi
+}
+
+for platform in "${platforms[@]}"; do
+  base="vietlauncher-$version-$platform"
+  name="$base.zip"
+  if ! grep -q "  $name\$" "$work/SHA256SUMS.txt"; then
+    echo "-- $platform: không có $name trong bản $version, bỏ qua"
+    continue
+  fi
+  fetch "$name"
+
+  case "$platform" in windows-*) ext=".exe" ;; *) ext="" ;; esac
+  # Tệp chạy phải có trong gói đúng đường dẫn, nếu không bản cập nhật không chạy được: trong
+  # VietLauncher.app (macOS), trong thư mục cùng tên gói (bản do pipeline dựng) hoặc ở gốc gói.
+  entry="$(python3 -c 'import sys, zipfile
+names = set(zipfile.ZipFile(sys.argv[1]).namelist())
+print(next((e for e in sys.argv[2:] if e in names), ""))' "$work/$name" \
+    "$base/VietLauncher.app/Contents/MacOS/vietlauncher" "$base/vietlauncher$ext" "vietlauncher$ext")"
+  [ -n "$entry" ] || { echo "$name không chứa vietlauncher$ext: dừng" >&2; exit 1; }
+  enqueue "$name" "$platform" --entry "$entry"
+
+  # DMG để cài lần đầu (thay đổi launcher-macos-app-bundle): trang /download đưa tệp này cho macOS.
+  # VietLauncher chỉ giải nén được zip, nên DMG mang nền tảng riêng và không có --entry để bản đã cài
+  # không nhận làm bản cập nhật.
+  if grep -q "  $base.dmg\$" "$work/SHA256SUMS.txt"; then
+    fetch "$base.dmg"
+    enqueue "$base.dmg" "$platform-dmg"
   fi
 done
 
