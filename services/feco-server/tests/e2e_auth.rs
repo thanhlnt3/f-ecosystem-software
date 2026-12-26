@@ -9644,7 +9644,7 @@ async fn web_apps_and_server_side_login() {
         )) && page.contains("Mở ứng dụng web"),
         "{page}"
     );
-    assert!(page.contains("<span>Web</span>"), "{page}");
+    assert!(page.contains("<dd>Web</dd>"), "{page}");
     assert!(!page.contains(r#"id="install""#), "{page}");
     // Địa chỉ không an toàn bị bỏ qua, địa chỉ cũ giữ nguyên.
     a.web_url = Some("http://example.com/app".into());

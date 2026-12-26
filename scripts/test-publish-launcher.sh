@@ -13,10 +13,10 @@ import hashlib, pathlib, sys, zipfile
 blob = pathlib.Path(sys.argv[1])
 for platform, exe in [("macos-arm64", "VietLauncher.app/Contents/MacOS/vietlauncher"),
                       ("linux-x64", "vietlauncher"), ("windows-x64", "vietlauncher.exe")]:
-    base = f"vietlauncher-1.2.3-{platform}"
+    base = f"VietLauncher-1.2.3-{platform}"
     with zipfile.ZipFile(blob / f"{base}.zip", "w") as z:
         z.writestr(f"{base}/{exe}", "x")
-(blob / "vietlauncher-1.2.3-macos-arm64.dmg").write_text("dmg")
+(blob / "VietLauncher-1.2.3-macos-arm64.dmg").write_text("dmg")
 sums = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(blob.iterdir())]
 (blob / "SHA256SUMS.txt").write_text("".join(sums))
 PY
@@ -41,21 +41,37 @@ fail() { echo "$1; kết quả:" >&2; echo "$out" >&2; exit 1; }
 line() { grep -- "--name $1 " <<<"$out" || fail "không ký $1"; }
 has() { grep -qF -- "$2" <<<"$1" || fail "thiếu '$2'"; }
 
-zip="$(line vietlauncher-1.2.3-macos-arm64.zip)"
+zip="$(line VietLauncher-1.2.3-macos-arm64.zip)"
 has "$zip" "--platform macos-arm64 "
-has "$zip" "--entry vietlauncher-1.2.3-macos-arm64/VietLauncher.app/Contents/MacOS/vietlauncher"
-dmg="$(line vietlauncher-1.2.3-macos-arm64.dmg)"
+has "$zip" "--entry VietLauncher-1.2.3-macos-arm64/VietLauncher.app/Contents/MacOS/vietlauncher"
+dmg="$(line VietLauncher-1.2.3-macos-arm64.dmg)"
 has "$dmg" "--app feco-launcher --version 1.2.3 --platform macos-arm64-dmg "
 if grep -q -- "--entry" <<<"$dmg"; then fail "DMG không được có --entry"; fi
-has "$(line vietlauncher-1.2.3-windows-x64.zip)" "--entry vietlauncher-1.2.3-windows-x64/vietlauncher.exe"
-has "$(line vietlauncher-1.2.3-linux-x64.zip)" "--entry vietlauncher-1.2.3-linux-x64/vietlauncher"
+has "$(line VietLauncher-1.2.3-windows-x64.zip)" "--entry VietLauncher-1.2.3-windows-x64/vietlauncher.exe"
+has "$(line VietLauncher-1.2.3-linux-x64.zip)" "--entry VietLauncher-1.2.3-linux-x64/vietlauncher"
 
 # Chỉ một nền tảng: không ký DMG của macOS.
 out="$(publish 1.2.3 windows-x64)"
 if grep -q macos <<<"$out"; then fail "ký cả macOS khi chỉ chọn Windows"; fi
 
+# Bản dựng trước có tên vietlauncher-…, f-launcher-… trên Blob: vẫn ký, bằng tên VietLauncher-….
+for old in vietlauncher:1.2.4 f-launcher:1.2.5; do
+  v="${old#*:}"
+  dir="$work/blob/downloads/vietlauncher/$v"
+  mkdir -p "$dir"
+  python3 - "$dir" "${old%:*}-$v-windows-x64" <<'PY'
+import hashlib, pathlib, sys, zipfile
+d, base = pathlib.Path(sys.argv[1]), sys.argv[2]
+with zipfile.ZipFile(d / f"{base}.zip", "w") as z:
+    z.writestr(f"{base}/vietlauncher.exe", "x")
+(d / "SHA256SUMS.txt").write_text(f"{hashlib.sha256((d / f'{base}.zip').read_bytes()).hexdigest()}  {base}.zip\n")
+PY
+  out="$(publish "$v")"
+  has "$(line "VietLauncher-$v-windows-x64.zip")" "--entry ${old%:*}-$v-windows-x64/vietlauncher.exe"
+done
+
 # Tệp trên Blob không khớp SHA256SUMS.txt: dừng.
-echo sua > "$blob/vietlauncher-1.2.3-macos-arm64.dmg"
+echo sua > "$blob/VietLauncher-1.2.3-macos-arm64.dmg"
 if out="$(publish 1.2.3 macos-arm64 2>&1)"; then fail "DMG bị sửa mà vẫn ký"; fi
-has "$out" "SHA-256 của vietlauncher-1.2.3-macos-arm64.dmg không khớp"
+has "$out" "SHA-256 của VietLauncher-1.2.3-macos-arm64.dmg không khớp"
 echo "publish-launcher.sh: ok"

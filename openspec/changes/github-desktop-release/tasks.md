@@ -10,7 +10,7 @@
   - Xác minh: `on:` chỉ còn `workflow_dispatch`.
 - [x] 1.4 `auto-tag.yml`, `scripts/auto-tag.sh`, `scripts/next-version.sh`.
   - Xác minh: `scripts/test-auto-tag.sh` (job `spec` của CI, `gh` giả): gộp PR, chạy lại, hai lần gộp cùng lúc, tag có hậu tố `.launcher` và tăng từ tag `.launcher` lớn nhất, đẩy thẳng, PR vào nhánh khác, PR vào `releases` không tạo tag.
-- [x] 1.5 VietLauncher lên thư mục `downloads/vietlauncher/` (thay `f-launcher/`), gói tên `vietlauncher-<phiên bản>-<nền tảng>.zip`; `publish-launcher.sh` đọc từ đó; mã app `vietlauncher` bị cấm ở cổng nhà phát triển.
+- [x] 1.5 VietLauncher lên thư mục `downloads/vietlauncher/` (thay `f-launcher/`), gói tên `VietLauncher-<phiên bản>-<nền tảng>.zip` (thay đổi `vietlauncher-file-name`); `publish-launcher.sh` đọc từ đó; mã app `vietlauncher` bị cấm ở cổng nhà phát triển.
   - Xác minh: `scripts/test-upload-desktop-builds.sh` (job `spec` của CI; trượt với script cũ), test `platform_app_ids_are_reserved`.
 
 ## 2. Tài liệu

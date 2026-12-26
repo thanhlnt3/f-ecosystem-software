@@ -2,9 +2,12 @@
 
 An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**VietBuilder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
 
-> **Version 1.25.3** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or by running `.github/workflows/release.yml` by hand (pick a tag to create a draft release).
+> **Version 1.26.2** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or by running `.github/workflows/release.yml` by hand (pick a tag to create a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
+> - **New VietWord, VietSlide, VietMeet versions (1.26.2)**: the Store has VietWord 0.1.2 (first release `v0.1.0`: mail merge, AI assistant), VietSlide 0.2.1-beta (19 fixes after `v0.2-beta`) and VietMeet 0.1.2 (meeting recording, 1:1 calls, file sharing in rooms); all three were security-scanned again (critical 0, high 0) and licence-checked.
+> - **VietLauncher download files, wasmtime patch (1.26.1)**: the VietLauncher package users download is now named `VietLauncher-<version>-<platform>.zip` (no longer `f-launcher-…`), and the `/download` page picks the newest version; a download from a dev machine's website has the dev machine's settings built in, so it runs straight away; VietBuilder uses wasmtime 51.0.2 (RUSTSEC-2026-0691, 0692, 0693).
+> - **VietSoft look, product images on Blob, new sub-app versions (1.26.0)**: the web home page uses a chapter layout with a "Featured apps" carousel (hidden apps left out), plus a "Coming soon" page and a VietLauncher download page that takes installers from the TUF repository; app detail pages get the same image gallery as coming-soon pages, with screenshots stored on Blob (`screenshots` container); links to the Developer Portal and the Appearance page are hidden for now; the Azure DevOps dev branch is merged (migrations 0028–0032, migration renumbering script `deploy/fix-migration-numbers.sql`). The Store has VietNotion 1.6.0, VietMail 0.2.0 and VietPDF 0.2.3.
 > - **New names VietLauncher, VietBuilder (1.25.3)**: V-Launcher is now VietLauncher (desktop, web, mobile) and V-Builder is now VietBuilder; the programs are `vietlauncher`, `vietbuilder`, `vietbuilder-cli`. Sign-ins, installed apps, projects and MCP configurations are kept.
 > - **VietPDF replaces VPdf, V-Coin fully hidden (1.25.2)**: the store has VietPDF (QACI Institute; view, edit and sign Vietnamese PDFs on Windows, offline), security-scanned before the merge; VPdf leaves the store. While V-Coin is hidden, the admin console no longer has the V-Coin wallet section either.
 > - **Safer payments (1.25.1)**: a fully refunded app purchase takes the app and its licences back; refunds can no longer be split to avoid the second approver; cancelling an order while a payment is being recorded no longer loses the deposit; payments left half-recorded (for example by MoMo) are finished automatically; an app order at an old price can no longer be paid after the price changes.
@@ -166,7 +169,7 @@ Every address must use HTTPS unless the server runs on this machine (`127.0.0.1`
 
 ### macOS
 
-**VietLauncher (DMG).** The desktop pipeline builds `vietlauncher-<version>-macos-arm64.dmg` for Macs with Apple silicon, with the server settings built in: open the DMG and drag **VietLauncher** into **Applications**. The program has no Apple Developer ID yet, so macOS blocks the first launch: go to **System Settings > Privacy & Security** and click **Open Anyway**. Only do this after the checksum matched. To build the DMG yourself: `clients/feco-launcher/packaging/macos/package.sh`.
+**VietLauncher (DMG).** The desktop pipeline builds `VietLauncher-<version>-macos-arm64.dmg` for Macs with Apple silicon, with the server settings built in: open the DMG and drag **VietLauncher** into **Applications**. The program has no Apple Developer ID yet, so macOS blocks the first launch: go to **System Settings > Privacy & Security** and click **Open Anyway**. Only do this after the checksum matched. To build the DMG yourself: `clients/feco-launcher/packaging/macos/package.sh`.
 
 **The full `feco-…` package** is also for Apple silicon; it contains the bare programs and runs from Terminal:
 
@@ -320,7 +323,7 @@ The first build takes a few minutes. When you see the line `veco-server đang ch
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.3"}
+# {"status":"ok","environment":"dev","version":"1.26.2"}
 ```
 
 In the `dev` environment, every address has a default value pointing to the infrastructure from step 2, and the database schema is created automatically at startup. See also the [Configuration](#configuration) section.
@@ -431,12 +434,13 @@ Installing apps needs sign-in. Before downloading a package, the launcher asks t
    scripts/dev-launcher.sh refresh   # the TUF timestamp expires after 1 hour: run again when the launcher reports expired metadata
    ```
 
-   Try VietLauncher self-update: build a release with a version newer than the running one, then sign it into the dev repository. The older VietLauncher downloads it after the next sync, shows a **Restart to update** button, and installs the new version on restart.
+   Try VietLauncher self-update: raise the version above the running one, then sign the new version into the dev repository. The older VietLauncher downloads it after the next sync, shows a **Restart to update** button, and installs the new version on restart.
 
    ```bash
-   cargo build --release -p feco-launcher
-   scripts/dev-launcher.sh publish-self   # package feco-launcher-<version>-<platform>.zip, app id feco-launcher
+   scripts/dev-launcher.sh publish-self   # builds the release, package VietLauncher-<version>-<platform>.zip, app id feco-launcher
    ```
+
+   `publish-self` builds the release itself with the dev machine's settings built in (server `127.0.0.1:8080`, Hydra `127.0.0.1:4444`, the client ID in `.dev/launcher-client-id`, the dev repository's `root.json`), so the file downloaded from the dev machine's `/download` page runs as soon as it is unzipped, without environment variables. A signed version cannot be signed again under the same name: sign a fix as a new version, for example `publish-self 1.26.0-1`.
 
    Click **Sync** to make the launcher sync right away (normally it syncs every hour). **Roll back** (Quay lại) restores the previous version
    without downloading it again. **Uninstall** asks whether to delete local data (kept by default) and reminds you that data permissions

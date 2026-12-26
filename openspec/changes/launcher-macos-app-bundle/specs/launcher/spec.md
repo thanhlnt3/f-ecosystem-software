@@ -7,7 +7,7 @@ Bổ sung cho capability `launcher`: gói macOS của VietLauncher và app đón
 ## ADDED Requirements
 
 ### Requirement: Gói macOS của VietLauncher
-Bản macOS của VietLauncher SHALL là `VietLauncher.app`, phát hành thành `vietlauncher-<phiên bản>-macos-arm64.dmg` để cài lần đầu và `vietlauncher-<phiên bản>-macos-arm64.zip` chứa cùng `.app` để ký vào kho phân phối.
+Bản macOS của VietLauncher SHALL là `VietLauncher.app`, phát hành thành `VietLauncher-<phiên bản>-macos-arm64.dmg` để cài lần đầu và `VietLauncher-<phiên bản>-macos-arm64.zip` chứa cùng `.app` để ký vào kho phân phối.
 
 #### Scenario: Pipeline dựng DMG và zip cho macOS
 - **WHEN** pipeline desktop đóng gói VietLauncher cho `macos-arm64`

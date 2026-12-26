@@ -6,6 +6,42 @@
 
 Sửa lỗi cài gói lớn bằng VietLauncher (chủ dự án báo ngày 22/12/2026): cài VietPDF 0.2.3 (100 MB) báo "Đang ngoại tuyến (… reqwest::Error { kind: Body, source: TimedOut })". Client TUF của launcher dùng HTTP mặc định của `tough`, giới hạn **30 giây cho cả lần tải kể cả lúc nhận gói**, và máy chủ không nhận `Range` nên `tough` không tải tiếp được. Nay: launcher tải gói với giới hạn 30 phút (metadata vẫn 30 giây; tính năng `http` mới của `feco-tuf`); `/tuf/targets/*` nhận `Range` một khoảng (206, `Accept-Ranges: bytes`, 416 khi ngoài tệp, `If-Range`), đọc từ giữa tệp trên đĩa hay Blob (`Store::get_stream_from`), nên launcher đã cài và trình duyệt tải tiếp sau khi bị ngắt; tải gói bị ngắt báo "Tải gói bị gián đoạn… Hãy thử lại." thay vì "ngoại tuyến" kèm cấu trúc lỗi. Phần máy chủ có tác dụng ngay khi triển khai; giới hạn 30 phút cần bản VietLauncher mới.
 
+**Gộp `main` (1.26.2) vào `dev`** (chủ dự án yêu cầu ngày 26/12/2026): `dev` nhận bản vá wasmtime 51.0.2, test E2E theo trang Store mới, VietPDF 0.2.4 và VietNotion 1.7.0.
+
+Thay đổi OpenSpec `github-desktop-release` (chủ dự án yêu cầu ngày 17/12/2026):
+
+- **GitHub Actions dựng app desktop và tải lên Azure Blob Storage** (`desktop.yml`, `desktop-build.yml`), cùng luồng với pipeline Azure: tag đi dev, chờ duyệt, rồi prod. Thiết lập: `docs/ops/deployment.md` mục 8.
+- **Tự tăng phiên bản**: gộp pull request vào `dev` thì `auto-tag.yml` tạo tag tiếp theo (`v1.2.3` → `v1.2.4`; từ ngày 22/12/2026 có hậu tố `.launcher`, chỉ dựng VietLauncher) và chạy `desktop.yml`.
+- **`release.yml` chỉ còn chạy tay**: tag `v*` không còn tự tạo bản phát hành nháp, APK và gói iOS Simulator.
+- **VietLauncher trên Blob ở `downloads/vietlauncher/`**, gói tên `VietLauncher-<phiên bản>-<nền tảng>.zip` (thay đổi `vietlauncher-file-name`; `publish-launcher.sh` vẫn nhận gói cũ tên `vietlauncher-…`, `f-launcher-…` và ký bằng tên mới) (trước: `f-launcher/`, `f-launcher-…zip`); `deploy/publish-launcher.sh` đọc từ đó, mã app `vietlauncher` bị cấm ở cổng nhà phát triển.
+- **Workflow `ci.yml` chỉ chạy cho nhánh và pull request**, không chạy lại cho tag.
+
+**VietNotion 1.7.0** (tag `VietNotion-v1.7`, `71973d5`, nhóm VietNotion yêu cầu ngày 22/12/2026): hướng dẫn sử dụng ngay trong app, tour ngắn tự mở lần đầu ở Trang chủ (5 bước) và khi mở trang đầu tiên (5 bước), xem lại bằng nút Hướng dẫn ở chân thanh bên; tour chạy trong trang web VietNotion, không cần quyền mới. Quét lại bằng `veco-codescan`: critical 0, high 0; cho phép thêm parse5 7.3.0 (GHSA-wp8c-jm64-5g84) vì chỉ là thư viện chạy test của app web, không vào bản dựng hay gói desktop (SCAN.md).
+
+## 1.26.2 (21/12/2026)
+
+**Cập nhật VietWord, VietSlide, VietMeet trong Cửa hàng dev** (chủ dự án yêu cầu ngày 21/12/2026). Đối chiếu commit ghim của 10 app con với repo gốc. VietCalendar, VietMail, VietPDF và BinhAI Office không có bản mới. VietNotion chỉ thêm bộ câu hỏi đo tìm kiếm, VietCell `main` đang lỗi CI và Mentor 0.2.5 là gói do tác giả dựng: ba app này giữ bản cũ. Ba app được cập nhật:
+
+- **VietWord 0.1.2**: tag `v0.1.0`, `c7f8230`, bản phát hành đầu tiên của VietWord. Có trộn thư theo 4 bước và trợ lý AI trong khung bên cạnh như VietSlide (gói ChatGPT, Claude Code, khóa API hoặc mô hình trên máy).
+- **VietSlide 0.2.1-beta**: `main`, `0829276`, 19 commit sửa lỗi sau `v0.2-beta`: giao diện theo đợt kiểm tra chất lượng, từ chối .pptx hỏng và liên kết không an toàn, âm thanh xuất MP4 và lời thuyết minh.
+- **VietMeet 0.1.2**: `main`, `88c4094`, các mốc M11–M17: ghi hình cuộc họp, gọi 1:1, gửi tệp trong phòng, trạng thái và thông báo. Đường đăng nhập F-Eco mới của VietMeet chưa khớp với V-Eco (QUESTIONS.md 229). libwebrtc giữ bản đã duyệt.
+
+Quét lại bằng `veco-codescan`: critical 0 và high 0 cho cả ba. Thư viện bên thứ ba đều có giấy phép trong danh sách cho phép.
+
+## 1.26.1 (19/12/2026)
+
+**VietLauncher tải từ trang web máy dev chạy được ngay** (thay đổi OpenSpec `vietlauncher-dev-download`, chủ dự án báo ngày 19/12/2026): tệp tải từ `/download` trên máy dev báo "thiếu FECO_LAUNCHER_CLIENT_ID" vì gói do `scripts/dev-launcher.sh publish-self` ký là bản dựng không có cấu hình đóng gói sẵn, chỉ chạy được khi `.dev/run-launcher.ps1` đặt biến môi trường. Nay `publish-self` tự dựng bản release với máy chủ, Hydra, client ID và `root.json` của máy dev đóng gói sẵn; biến lúc dựng mới, tùy chọn `FECO_LAUNCHER_BUILTIN_HYDRA` cho Hydra khác địa chỉ máy chủ (không đặt thì như trước: Hydra cùng địa chỉ máy chủ). Bản phát hành từ pipeline Azure vốn đã đóng gói sẵn cấu hình nên không bị. Kho dev: thu hồi `VietLauncher-1.26.0`, ký `VietLauncher-1.26.0-1`.
+
+**Tệp tải VietLauncher mang tên VietLauncher** (thay đổi OpenSpec `vietlauncher-file-name`, chủ dự án yêu cầu ngày 19/12/2026): gói VietLauncher người dùng tải về nay tên `VietLauncher-<phiên bản>-<nền tảng>.zip` ở pipeline desktop, khi ký vào kho TUF trên máy chủ (`deploy/publish-launcher.sh`, kể cả bản dựng trước có tên `f-launcher-…`) và ở kho dev (`scripts/dev-launcher.sh publish-self`). Mã app `feco-launcher` giữ nguyên để VietLauncher đã cài vẫn tự cập nhật. Trang tải `/download/auto` trên máy dev tải `feco-launcher-1.17.0` vì kho TUF dev chỉ có bản đó (ký ngày 23/11/2026); máy chủ chọn đúng bản mới nhất trong kho, nên chỉ cần ký bản mới (QUESTIONS.md 228).
+
+**Gộp `releases` vào `main`**: `main` lên 1.26.0 với PR #10, #11, #12, #15.
+
+**Test E2E sau PR #15**: `web_apps_and_server_side_login` kiểm nền tảng theo bố cục mới của trang chi tiết Store (`<dd>Web</dd>` thay cho `<span>Web</span>`); job CI `infra` trên `releases` lỗi vì test chưa theo.
+
+**VietBuilder: wasmtime 51.0.2** (CI `f-builder` báo RUSTSEC-2026-0691, 0692, 0693 ngày 18/12/2026): nâng wasmtime và cranelift lên bản vá (51.0.1 → 51.0.2, 0.138.1 → 0.138.2) trong `clients/f-builder/Cargo.lock`. wasmtime chỉ được dựng khi bật tính năng `wasm-plugins` (không pipeline nào bật), nên các gói đã phát hành không chứa mã bị ảnh hưởng.
+
+## 1.26.0 (18/12/2026)
+
 Thay đổi OpenSpec `store-detail-like-upcoming` (chủ dự án yêu cầu ngày 18/12/2026): trang chi tiết `/store/<id>` có phần đầu cùng khung với trang sắp ra mắt (logo lớn theo màu đã thiết kế, đoạn giới thiệu; nút cài chỉ ở khung cài đặt, bảng thông tin kẻ từng dòng), dùng chung khu ảnh với trang sắp ra mắt (3 ảnh mỗi trang, phóng to, chú thích) và hiện mô tả theo quy ước `## Nhóm` / `- Tính năng: mô tả` thành danh sách tính năng; trang và thẻ Store ưu tiên logo SVG đã thiết kế. Ra mắt mà `app.json` không có `icon_file` thì app nhận logo đã thiết kế; danh mục để trống giữ giá trị đang có. `veco-catalog add-app` với app đã có chỉ đổi các trường có trong tệp và không rỗng. Thẻ app hiện ảnh sản phẩm đầu tiên sau biểu tượng, không có ảnh thì nền chung có hoa văn trống đồng.
 
 Thay đổi OpenSpec `screenshots-on-blob` (chủ dự án yêu cầu ngày 18/12/2026): **ảnh chụp màn hình lưu trên Blob**, container riêng tư `screenshots` (đã tạo ở `vietsoftstoragedev` và `vietsoftstorageprod`), khóa theo SHA-256; CSDL chỉ giữ khóa, loại, kích thước, chú thích (migration `0032`); máy chủ vẫn phục vụ ở `/upcoming/<app>/shots/<n>`, nay kèm `?v=` để trình duyệt giữ ảnh một năm. Lệnh mới `veco-catalog set-screenshots --app <app> shots.json` chỉ thay ảnh của app đã lên kệ. Ra mắt bằng `--launch` lấy tên, nhà phát triển, mô tả và ảnh đã nạp lúc sắp ra mắt khi `app.json` để trống. Phát hành phiên bản mới hay `add-app` với `"screenshots": []` không còn xóa ảnh. Ảnh nạp trước đó (trong CSDL) vẫn hiện.
@@ -15,6 +51,10 @@ Thay đổi OpenSpec `hide-developer-nav` (chủ dự án yêu cầu ngày 18/12
 Thay đổi OpenSpec `hide-preferences-link` (chủ dự án yêu cầu ngày 18/12/2026): **tạm ẩn lối vào trang Giao diện** (`/preferences`) ở menu tài khoản, chân trang và trang tài khoản; trang vẫn mở được bằng địa chỉ, lựa chọn đã lưu vẫn áp dụng, chủ đề và ngôn ngữ vẫn chọn được ở thanh trên cùng.
 
 Sửa trang "Đang tải VietLauncher": liên kết tải bản cho máy khác (macOS, Linux) thiếu kiểu nút nên hiện thành liên kết thô, biểu tượng lệch dòng.
+
+**VietMail 0.2.0** (tag `v0.2.0`, `128d129`, chủ dự án yêu cầu ngày 18/12/2026): trợ lý AI kết nối qua Claude Code trên máy hoặc khóa API, Ctrl+J để viết thư cùng AI, Cài đặt có menu bên trái, kiểm tra chính tả tiếng Việt, tìm kiếm trên máy chủ khi gõ và nhiều bản sửa từ 0.1.0. Ghim ZIP phát hành mới (SHA-256 `a1537d7f…`). Quét lại bằng `veco-codescan`: critical 0, high 0, medium 9 như bản 0.1.0; ngoại lệ chuỗi mẫu trong test AI cập nhật theo dòng mới (SCAN.md).
+
+**VietNotion 1.6.0** (tag `VietNotion-v1.6`, `4c35e70`, nhóm VietNotion yêu cầu ngày 18/12/2026): trợ lý AI dùng được Claude, OpenAI hoặc Gemini bằng khoá API riêng của người dùng (khoá giữ trong phiên, máy chủ VietNotion che định danh trước khi gửi, không lưu khoá), chọn màu nhấn, sửa Hỏi VietNotion báo nhầm tìm thấy và khối mã ở giao diện sáng; gộp bản 1.5 (viết thử không cần tài khoản, sửa chung thời gian thực, xuất bản có mật khẩu). Quét lại bằng `veco-codescan`: critical 0, high 0; lý do cho phép lỗ hổng thư viện máy chủ cập nhật theo thư viện thật (libsqlite3-sys, rsa, smallstr, ttf-parser), bỏ mục cho phép `web/**` không còn khớp (SCAN.md).
 
 Gộp PR #8 "Giao diện VietSoft, ra mắt phần mềm sắp ra mắt, trang tải VietLauncher từ TUF" (chủ dự án yêu cầu sửa rồi gộp ngày 17/12/2026): gộp `main` (PR #6); test E2E theo bố cục mới (trang `/` là trang chào, hồ sơ, trạng thái xác minh và liên kết "AI cho app" ở `/account`; biểu tượng trang so với `assets/logos/vietsoft.svg`); tách yêu cầu quá dài của OpenSpec `landing-bronze-chapters` (53/53 hợp lệ).
 
@@ -47,14 +87,6 @@ Cập nhật app con trong Cửa hàng (chủ dự án yêu cầu ngày 17/12/20
 - Không đổi: VietCalendar (không có bản mới), VietMail (chưa có ZIP phát hành mới, QUESTIONS.md 215), VietBrowser (vẫn chưa tích hợp, QUESTIONS.md 216).
 - Định dạng lại mã Local AI theo `cargo fmt` (CI của `main` báo lỗi từ commit `4f67044`).
 
-Thay đổi OpenSpec `github-desktop-release` (chủ dự án yêu cầu ngày 17/12/2026):
-
-- **GitHub Actions dựng app desktop và tải lên Azure Blob Storage** (`desktop.yml`, `desktop-build.yml`), cùng luồng với pipeline Azure: tag đi dev, chờ duyệt, rồi prod. Thiết lập: `docs/ops/deployment.md` mục 8.
-- **Tự tăng phiên bản**: gộp pull request vào `dev` thì `auto-tag.yml` tạo tag tiếp theo (`v1.2.3` → `v1.2.4`; từ ngày 22/12/2026 có hậu tố `.launcher`, chỉ dựng VietLauncher) và chạy `desktop.yml`.
-- **`release.yml` chỉ còn chạy tay**: tag `v*` không còn tự tạo bản phát hành nháp, APK và gói iOS Simulator.
-- **VietLauncher trên Blob ở `downloads/vietlauncher/`**, gói tên `vietlauncher-<phiên bản>-<nền tảng>.zip` (trước: `f-launcher/`, `f-launcher-…zip`); `deploy/publish-launcher.sh` đọc từ đó, mã app `vietlauncher` bị cấm ở cổng nhà phát triển.
-- **Workflow `ci.yml` chỉ chạy cho nhánh và pull request**, không chạy lại cho tag.
-
 Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16/12/2026):
 
 - **"VietLauncher AI" đổi tên thành "Local AI"** trong Cửa hàng, VietLauncher (Việt, Anh, Pháp, Nhật), V-SDK, trang tài khoản và tài liệu. Mã app vẫn là `veco-local-ai`; lệnh mới `veco-tuf set-listing` đổi tên, mô tả của phiên bản đã ký mà không đổi tệp, nên máy đã cài không tải lại.
@@ -62,7 +94,7 @@ Thay đổi OpenSpec `local-ai-model-choice` (chủ dự án yêu cầu ngày 16
 
 Thay đổi OpenSpec `subapp-code-independence` (chủ dự án yêu cầu ngày 16/12/2026): app con trong Cửa hàng có mã độc lập với V-Eco.
 
-- **VietPDF 0.2.2** (18/12/2026): ghim `b1031bc`: Trợ lý AI thêm cách không cần khóa (Claude Code, Codex, Gemini CLI đã đăng nhập trên máy), sửa chữ đỏ trùng ID ở thanh điều hướng, bỏ các tùy chọn không có tác dụng. Trước đó (17/12/2026) ghim `75c8f97`; giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon có Lưu, Trợ lý AI dạng chat bên cạnh trang); Trợ lý AI bằng khóa API của người dùng (Gemini, Claude, OpenAI; khóa trong kho bảo mật của máy) và MCP, bỏ VietSoft AI nên `dev-apps.sh vietpdf` không còn đăng ký client OAuth; quét lại: critical 0, high 0. Trước đó 0.2.1 (16/12/2026): ghim commit `1c56d20`; sửa theo rà soát (JavaScript tắt khi khởi động có test, dữ liệu trong `FECO_APP_DATA_DIR`, không còn "PdfCraft"); Trợ lý AI dùng VietSoft AI qua `fsdk::ai` (client OAuth scope `ai`, cổng 47281); 5 ảnh màn hình trên trang cửa hàng (`dev-apps.sh` nhận `SCREENSHOTS`).
+- **VietPDF 0.2.4** (24/12/2026): ghim `0844cc7`: sửa lỗi đợt kiểm thử toàn diện 24/12 (JavaScript tắt mặc định trên mọi máy, nén dưới 1 MB, dấu tick ô kiểm, ngày dd/mm/yyyy, khổ A4, con dấu tiếng Việt, dịch phần còn tiếng Anh, Ctrl+Y); quét lại: critical 0, high 0. Trước đó 0.2.3 Refine UI AI (18/12/2026) ghim `d1d1bcc`: cấu hình Trợ lý AI theo kiểu VietSlide (thẻ Tài khoản AI của bạn cho Codex, Claude Code, Gemini CLI với nút Cài đặt/Đăng nhập/Dùng; Cài đặt tự cài bằng npm, tự cài Node.js qua winget nếu thiếu; Đăng nhập mở cửa sổ đăng nhập của công cụ; khóa API ở Tùy chọn khác; Kiểm tra kết nối; Hủy/Lưu cấu hình), khung chat Kết nối AI một chạm / AI đã kết nối; tên tệp NFD kiểu macOS hiện đủ dấu; OCR hàng loạt báo thiếu dữ liệu bằng tiếng Việt; quét lại: critical 0, high 0. Trước đó 0.2.2 ghim `b1031bc`: Trợ lý AI thêm cách không cần khóa (Claude Code, Codex, Gemini CLI đã đăng nhập trên máy), sửa chữ đỏ trùng ID ở thanh điều hướng, bỏ các tùy chọn không có tác dụng. Trước đó (17/12/2026) ghim `75c8f97`; giao diện theo thiết kế VietSoft (thanh điều hướng, ribbon có Lưu, Trợ lý AI dạng chat bên cạnh trang); Trợ lý AI bằng khóa API của người dùng (Gemini, Claude, OpenAI; khóa trong kho bảo mật của máy) và MCP, bỏ VietSoft AI nên `dev-apps.sh vietpdf` không còn đăng ký client OAuth; quét lại: critical 0, high 0. Trước đó 0.2.1 (16/12/2026): ghim commit `1c56d20`; sửa theo rà soát (JavaScript tắt khi khởi động có test, dữ liệu trong `FECO_APP_DATA_DIR`, không còn "PdfCraft"); Trợ lý AI dùng VietSoft AI qua `fsdk::ai` (client OAuth scope `ai`, cổng 47281); 5 ảnh màn hình trên trang cửa hàng (`dev-apps.sh` nhận `SCREENSHOTS`).
 - **Bản vá Mentor sang repo riêng** `E:\F-Eco\Mentor-VEco` (git riêng, như VietAI): `mentor-gateway.patch`, `mentor-app.patch`, `tauri.feco.conf.json`, `build-desktop.sh` chuyển nguyên vẹn; `integrations/mentor/` chỉ còn commit ghim, gói desktop ghim mã băm, `fetch-desktop.sh`, cấu hình quét và tài liệu.
 - **CI chỉ cho V-Eco**: bỏ job dựng app con `binhai-office`, `vietpdf`, `mentor-desktop`; job `integration-scan` vẫn quét mọi app con ở commit ghim. Job `spec` chạy thêm `scripts/check-integrations.sh`: `integrations/` chỉ có tài liệu, script, cấu hình và tệp ghim.
 - **Bản phát hành không kèm Mentor**: bỏ job `mentor` của `release.yml`; gói desktop Mentor đến người dùng qua Cửa hàng. Kiểm BinhAI Office trùng bản của tác giả vẫn chạy khi `scripts/dev-apps.sh binhai`.

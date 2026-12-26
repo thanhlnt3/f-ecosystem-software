@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Đóng gói VietLauncher cho macOS (Apple Silicon):
 #
-#   dist/vietlauncher-<phiên bản>-macos-arm64.dmg   cài lần đầu: kéo VietLauncher.app vào Applications
-#   dist/vietlauncher-<phiên bản>-macos-arm64.zip   cùng VietLauncher.app, để ký vào kho TUF (tự cập nhật)
+#   dist/VietLauncher-<phiên bản>-macos-arm64.dmg   cài lần đầu: kéo VietLauncher.app vào Applications
+#   dist/VietLauncher-<phiên bản>-macos-arm64.zip   cùng VietLauncher.app, để ký vào kho TUF (tự cập nhật)
 #   kèm .sha256 của từng tệp
 #
 #   clients/feco-launcher/packaging/macos/package.sh [--with-apps]
@@ -43,7 +43,7 @@ version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$root/Cargo.toml" | head -n 1)"
 commit="$(git -C "$root" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)"
 # Máy CI sửa phiên bản trong Cargo.toml theo tag (version-from-tag.sh): không tính là bản dựng có sửa đổi.
 [ -n "${CI:-}${TF_BUILD:-}" ] || [ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ] || commit="$commit-dirty"
-name="vietlauncher-$version-$platform"
+name="VietLauncher-$version-$platform"
 rm -rf "${CARGO_TARGET_DIR:?}/macos-package"
 mkdir -p "$work" "$dist"
 

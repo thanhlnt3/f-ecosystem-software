@@ -24,7 +24,7 @@ fn macos_pipelines_package_app_bundle_and_dmg() {
     }
     let sh = read("clients/feco-launcher/packaging/macos/package.sh");
     // Tên tệp và tệp chạy phải khớp chỗ deploy/publish-launcher.sh tìm.
-    assert!(sh.contains(r#"name="vietlauncher-$version-$platform""#));
+    assert!(sh.contains(r#"name="VietLauncher-$version-$platform""#));
     assert!(sh.contains(r#"app="$work/$name/VietLauncher.app""#));
     for ext in ["zip", "dmg"] {
         assert!(sh.contains(&format!("$dist/$name.{ext}")), "{ext}");

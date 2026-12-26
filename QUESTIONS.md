@@ -1093,7 +1093,23 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      `macos-arm64` (spec app-catalog "Trang tải VietLauncher"). Cần chọn: dựng thêm `macos-x64` (trang
      tải tự hiện "macOS (Intel)", không phải sửa code), dựng bản universal, hay không hỗ trợ Mac Intel.
 
-230. **DMG, app đóng kèm và ký mã macOS (25/12/2026).** (Số 228, 229 đã dùng trên nhánh `main`.) `package.sh --with-apps`
+228. **Tên tệp phát hành VietLauncher (19/12/2026).** Chủ dự án yêu cầu tệp VietLauncher người dùng tải về
+     mang tên VietLauncher (thay đổi `vietlauncher-file-name`): nay là `VietLauncher-<phiên bản>-<nền tảng>.zip`.
+     Đã chọn giữ nguyên, cần chủ dự án xác nhận: (a) mã app `feco-launcher` trong kho TUF (đổi thì
+     VietLauncher đã cài không tìm thấy bản cập nhật); (b) tên artifact `f-launcher-<nền tảng>` của pipeline
+     (nội bộ; thư mục Blob đã đổi thành `downloads/vietlauncher/` ở thay đổi `github-desktop-release`); (c) gói tổng
+     `feco-<phiên bản>-<target>.zip` của GitHub Release (gồm máy chủ, VietLauncher, VietBuilder; không phải
+     tệp tải từ trang `/download`). Kho dev vẫn còn `feco-launcher-1.17.0-windows-x64.zip`; bản cũ hơn không
+     ảnh hưởng vì trang tải chọn bản mới nhất.
+
+229. **Đăng nhập F-Eco của VietMeet (21/12/2026).** VietMeet `88c4094` (mốc M16) có đường đăng nhập F-Eco: máy chủ
+     VietMeet (`apps/api-rs`, `src/v1/feco.rs`) gửi mã khởi chạy hoặc mã ủy quyền tới `POST {VIETMEET_FECO_URL}/v1/exchange`
+     kèm client secret và nhận lại danh tính (tổ chức, `sub` theo cặp). Máy chủ V-Eco không có đường `/v1/exchange`: V-Eco
+     cấp danh tính qua OIDC của Hydra (mã ủy quyền, `/oauth2/token`). Bản trong kho dev dựng từ commit này nên chưa đăng nhập
+     được bằng V-Eco. Cần chủ dự án chọn: đề nghị nhóm VietMeet dùng OIDC chuẩn như Mentor (client OAuth phía máy chủ, scope
+     `openid profile email`), hay V-Eco thêm đường đổi mã cho app (một thay đổi OpenSpec riêng).
+
+230. **DMG, app đóng kèm và ký mã macOS (25/12/2026).** `package.sh --with-apps`
      đóng kèm VietCalendar, VietMeet, VietNotion, VietWord vào `VietLauncher.app` vì kho TUF chưa có gói macOS của app
      con. Đã chọn: pipeline không bật tùy chọn này. Cần chủ dự án quyết định: (a) phát hành bản có app đóng kèm, hay ký 4
      gói macOS vào kho TUF (khi đó Cửa hàng tự dùng gói trong kho, không cần đóng kèm); (b) giấy phép của VietMeet và

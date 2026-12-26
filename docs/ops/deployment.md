@@ -400,7 +400,7 @@ Thiết lập một lần, cần quyền quản trị repo (Settings):
 ## 9. Bản tải về trên Blob Storage
 
 ```text
-downloads/vietlauncher/<nhãn>/vietlauncher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
+downloads/vietlauncher/<nhãn>/VietLauncher-<phiên bản>-<nền tảng>.zip (+ .sha256), SHA256SUMS.txt
 downloads/f-devkit/<nhãn>/…
 downloads/f-builder/<nhãn>/…
 downloads/<sản phẩm>/latest.json      phiên bản, tệp, kích thước, SHA-256, URL
@@ -593,14 +593,14 @@ bash publish-launcher.sh 1.23.0             # mọi nền tảng của 1.23.0
 ```
 
 Script đọc `DOWNLOADS_BASE_URL` trong `.env`, kiểm từng zip theo `SHA256SUMS.txt` và kiểm gói có
-`vietlauncher-<phiên bản>-<nền tảng>/vietlauncher(.exe)` (macOS: `VietLauncher.app` trong thư mục đó), rồi đưa yêu cầu phát hành app
+`VietLauncher-<phiên bản>-<nền tảng>/vietlauncher(.exe)` (macOS: `VietLauncher.app` trong thư mục đó), rồi đưa yêu cầu phát hành app
 `feco-launcher` vào hàng đợi ký (`veco-catalog tuf-enqueue publish`). Lệnh in mã yêu cầu, chờ tối đa
 10 phút và in `done` hoặc lỗi; theo dõi ở `/admin/tuf-jobs` (Quản trị hệ thống). Chạy lại với bản đã
 phát hành thì xong mà không ký gì. Launcher đã cài thấy bản mới ở lần đồng bộ sau (mỗi
 giờ), tải nền và hiện nút "Khởi động lại để cập nhật". Launcher **không** được đăng ký vào danh mục
 web (`veco-catalog add-app`): nó đọc phiên bản của chính mình từ TUF.
 
-Bản macOS có thêm `vietlauncher-<phiên bản>-macos-arm64.dmg` để cài lần đầu. Script ký tệp này với nền tảng
+Bản macOS có thêm `VietLauncher-<phiên bản>-macos-arm64.dmg` để cài lần đầu. Script ký tệp này với nền tảng
 `macos-arm64-dmg`: trang `/download` đưa DMG cho người dùng Mac, còn VietLauncher đã cài vẫn cập nhật bằng zip. Triển
 khai máy chủ có trang tải DMG trước khi chạy script; máy chủ cũ hiện DMG thành một dòng "macOS (arm64-dmg)".
 

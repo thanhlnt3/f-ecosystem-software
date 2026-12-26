@@ -2,9 +2,12 @@
 
 Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**VietBuilder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.25.3** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc chạy tay `.github/workflows/release.yml` (chọn một tag để tạo bản phát hành nháp).
+> **Phiên bản 1.26.2** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc chạy tay `.github/workflows/release.yml` (chọn một tag để tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
+> - **VietWord, VietSlide, VietMeet bản mới (1.26.2)**: Cửa hàng có VietWord 0.1.2 (bản phát hành đầu tiên `v0.1.0`: trộn thư, trợ lý AI), VietSlide 0.2.1-beta (19 bản sửa lỗi sau `v0.2-beta`) và VietMeet 0.1.2 (ghi hình cuộc họp, gọi 1:1, gửi tệp trong phòng); cả ba đã quét bảo mật lại (critical 0, high 0) và kiểm tra giấy phép.
+> - **Tệp tải VietLauncher, bản vá wasmtime (1.26.1)**: gói VietLauncher người dùng tải về nay tên `VietLauncher-<phiên bản>-<nền tảng>.zip` (không còn `f-launcher-…`), trang `/download` chọn bản mới nhất theo phiên bản; bản tải từ trang web máy dev có cấu hình máy dev đóng gói sẵn nên chạy được ngay; VietBuilder dùng wasmtime 51.0.2 (RUSTSEC-2026-0691, 0692, 0693).
+> - **Giao diện VietSoft, ảnh sản phẩm trên Blob, app con mới (1.26.0)**: trang chủ web theo bố cục chương với carousel "Ứng dụng nổi bật" (không có app đang ẩn), trang "Sắp ra mắt" và trang tải VietLauncher lấy bản cài từ kho TUF; trang chi tiết app có bộ ảnh như trang sắp ra mắt, ảnh chụp màn hình lưu trên Blob (container `screenshots`); tạm ẩn lối vào Cổng nhà phát triển và trang Giao diện; gộp nhánh dev từ Azure DevOps (migration 0028–0032, script sửa số migration `deploy/fix-migration-numbers.sql`). Cửa hàng có VietNotion 1.6.0, VietMail 0.2.0, VietPDF 0.2.3.
 > - **Tên mới VietLauncher, VietBuilder (1.25.3)**: V-Launcher đổi thành VietLauncher (máy tính, web, điện thoại), V-Builder đổi thành VietBuilder; tệp chương trình `vietlauncher`, `vietbuilder`, `vietbuilder-cli`. Đăng nhập, app đã cài, dự án và cấu hình MCP giữ nguyên.
 > - **VietPDF thay VPdf, ẩn hết V-Coin (1.25.2)**: kho ứng dụng có VietPDF (Viện QACI, xem, sửa, ký PDF tiếng Việt trên Windows, chạy offline), đã quét bảo mật trước khi gộp; VPdf rời kho. Khi V-Coin tạm ẩn, bảng quản trị cũng không còn mục Ví V-Coin.
 > - **Thanh toán an toàn hơn (1.25.1)**: hoàn đủ tiền đơn mua app thì thu lại app và giấy phép; không tách nhỏ lệnh hoàn để né người duyệt thứ hai; không mất tiền cọc khi hủy đơn đúng lúc đang ghi nhận thanh toán; khoản đã thu mà ghi nhận dừng giữa chừng (ví dụ MoMo) được tự làm nốt; đơn mua app theo giá cũ không trả được sau khi đổi giá.
@@ -166,7 +169,7 @@ Mọi địa chỉ phải là HTTPS, trừ khi máy chủ chạy ngay trên máy
 
 ### macOS
 
-**VietLauncher (DMG).** Pipeline desktop dựng `vietlauncher-<phiên bản>-macos-arm64.dmg` cho máy Mac chip Apple, đã đóng gói sẵn cấu hình máy chủ: mở DMG rồi kéo **VietLauncher** vào **Applications**. Chương trình chưa có Apple Developer ID nên macOS chặn lần mở đầu: vào **System Settings > Privacy & Security**, bấm **Open Anyway**. Chỉ làm vậy sau khi mã băm đã khớp. Tự dựng DMG: `clients/feco-launcher/packaging/macos/package.sh`.
+**VietLauncher (DMG).** Pipeline desktop dựng `VietLauncher-<phiên bản>-macos-arm64.dmg` cho máy Mac chip Apple, đã đóng gói sẵn cấu hình máy chủ: mở DMG rồi kéo **VietLauncher** vào **Applications**. Chương trình chưa có Apple Developer ID nên macOS chặn lần mở đầu: vào **System Settings > Privacy & Security**, bấm **Open Anyway**. Chỉ làm vậy sau khi mã băm đã khớp. Tự dựng DMG: `clients/feco-launcher/packaging/macos/package.sh`.
 
 **Gói tổng `feco-…`** cũng dành cho chip Apple, chứa tệp chạy và chạy từ Terminal:
 
@@ -320,7 +323,7 @@ Lần đầu biên dịch mất vài phút. Khi thấy dòng `veco-server đang 
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.25.3"}
+# {"status":"ok","environment":"dev","version":"1.26.2"}
 ```
 
 Ở môi trường `dev`, mọi địa chỉ đã có giá trị mặc định trỏ tới hạ tầng ở bước 2, và lược đồ cơ sở dữ liệu được tạo tự động khi khởi động. Xem thêm phần [Cấu hình](#cấu-hình).
@@ -431,12 +434,13 @@ Cài app cần đăng nhập. Trước khi tải gói, launcher xin máy chủ g
    scripts/dev-launcher.sh refresh   # timestamp TUF hết hạn sau 1 giờ: chạy lại khi launcher báo metadata hết hạn
    ```
 
-   Thử VietLauncher tự cập nhật: dựng bản release mang số phiên bản mới hơn bản đang chạy, rồi ký nó vào kho dev. VietLauncher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
+   Thử VietLauncher tự cập nhật: nâng số phiên bản cao hơn bản đang chạy, rồi ký bản mới vào kho dev. VietLauncher bản cũ tải bản mới sau lần đồng bộ tới, hiện nút **Khởi động lại để cập nhật**, và cài bản mới khi khởi động lại.
 
    ```bash
-   cargo build --release -p feco-launcher
-   scripts/dev-launcher.sh publish-self   # gói feco-launcher-<phiên bản>-<nền tảng>.zip, mã app feco-launcher
+   scripts/dev-launcher.sh publish-self   # dựng bản release, gói VietLauncher-<phiên bản>-<nền tảng>.zip, mã app feco-launcher
    ```
+
+   `publish-self` tự dựng bản release có cấu hình máy dev đóng gói sẵn (máy chủ `127.0.0.1:8080`, Hydra `127.0.0.1:4444`, client ID trong `.dev/launcher-client-id`, `root.json` của kho dev), nên tệp tải từ trang `/download` của máy dev giải nén là chạy được, không cần biến môi trường. Bản đã ký thì không ký lại được cùng tên: ký bản sửa bằng phiên bản mới, ví dụ `publish-self 1.26.0-1`.
 
    Bấm **Đồng bộ** để launcher đồng bộ ngay (bình thường mỗi giờ). **Quay lại** khôi phục bản trước
    mà không tải lại. **Gỡ** hỏi có xóa dữ liệu cục bộ không (mặc định giữ) và nhắc rằng quyền dữ liệu

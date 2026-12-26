@@ -73,7 +73,7 @@ stages:
             - pwsh: |
                 $ErrorActionPreference = 'Stop'
                 $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
-                $name = "vietlauncher-$version-windows-x64"
+                $name = "VietLauncher-$version-windows-x64"
                 $out = Join-Path 'dist' $name
                 New-Item -ItemType Directory -Force -Path "$out/notices", "$out/sbom" | Out-Null
                 Copy-Item "target/$env:TARGET/release/vietlauncher.exe" $out
@@ -140,7 +140,7 @@ stages:
                 case "$FECO_LAUNCHER_BUILTIN_CLIENT_ID" in ""|*'$('*) echo "LAUNCHER_CLIENT_ID chưa đặt trong vietsoft-${{ parameters.env }}" >&2; exit 1 ;; esac
                 # VietLauncher.app: DMG để cài lần đầu, zip cùng .app để ký vào kho TUF (launcher-macos-app-bundle).
                 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-                name="vietlauncher-$version-$PLATFORM"
+                name="VietLauncher-$version-$PLATFORM"
                 bash clients/feco-launcher/packaging/macos/package.sh
                 test -f "dist/$name.zip" && test -f "dist/$name.dmg"
               displayName: Build and package VietLauncher (DMG + zip)
@@ -204,7 +204,7 @@ stages:
             - bash: |
                 set -euo pipefail
                 version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
-                name="vietlauncher-$version-$PLATFORM"
+                name="VietLauncher-$version-$PLATFORM"
                 out="dist/$name"
                 mkdir -p "$out/notices" "$out/sbom"
                 cp "target/$TARGET/release/vietlauncher" "$out/"

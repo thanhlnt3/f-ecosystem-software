@@ -6,7 +6,7 @@ VietSlide là ứng dụng soạn thảo và trình chiếu bài thuyết trình
 
 | Phần | Repo | Tag | Commit đã dùng |
 |---|---|---|---|
-| App desktop (`deckcraft-base/apps/deckcraft`) | https://github.com/Qaci-Vietsoft/VietSlide | `v0.2-beta` | `ced7a75dfefecaaa8dbab446d802742a809f22e1` |
+| App desktop (`deckcraft-base/apps/deckcraft`) | https://github.com/Qaci-Vietsoft/VietSlide | `main` | `08292760eabf7a1b78dd32748dc2df37781182ad` |
 
 Chưa đăng nhập bằng V-Eco (không dùng `fsdk`); VietLauncher cài, mở, cập nhật và gỡ như mọi app.
 
@@ -26,3 +26,4 @@ scripts/dev-apps.sh vietslide
 - Bản dựng dùng Rust stable (`RUSTUP_TOOLCHAIN=stable`) thay cho 1.100.1 trong `rust-toolchain.toml`; `rust-version` của gói là 1.95.
 - Cây phụ thuộc có `aws-lc-sys` (qua rustls, sigstore). Giấy phép của nó gồm điều khoản OpenSSL, chưa có trong danh sách cho phép (QUESTIONS.md).
 - Tính năng AI của VietSlide dùng khóa Gemini, OpenAI hoặc Ollama do người dùng nhập, chưa dùng AI của V-Eco (`fsdk::ai`).
+- Ghim `main` tại `0829276` (21/12/2026): 19 commit sửa lỗi ngày 18–20/12/2026 sau tag `v0.2-beta` (`ced7a75`). VietSlide chưa gắn tag mới nên kho dev của V-Eco ghi số hiệu 0.2.1-beta.
