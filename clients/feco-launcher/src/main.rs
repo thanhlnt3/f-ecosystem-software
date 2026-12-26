@@ -348,7 +348,7 @@ fn font_ascent(bytes: &[u8]) -> Option<f32> {
     }
     let upem = f32::from(u16_at(head? + 18)?);
     let ascent = f32::from(u16_at(hhea? + 4)? as i16);
-    (upem > 0.0).then(|| ascent / upem)
+    (upem > 0.0).then_some(ascent / upem)
 }
 
 /// Phông dự phòng (phông hệ thống, phông tiếng Nhật): dịch chữ xuống cho cùng đường chân chữ với
