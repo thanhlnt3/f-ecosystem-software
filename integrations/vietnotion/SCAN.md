@@ -2,17 +2,17 @@
 
 Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3).
 
-- **Ngày quét**: 22/12/2026
-- **Repo**: https://github.com/Qaci-Vietsoft/VietNotion, `VietNotion-v1.7`
-- **Commit**: `71973d5321d3a3c4e3a97c8679b96eb60942e67e`
-- **Bản trước**: VietNotion-v1.6 (`4c35e70`)
+- **Ngày quét**: 26/12/2026
+- **Repo**: https://github.com/Qaci-Vietsoft/VietNotion, `VietNotion-v1.8`
+- **Commit**: `dafa52b8c53306eb0e394b4720133dc85999c58f`
+- **Bản trước**: VietNotion-v1.7 (`71973d5`)
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietNotion 71973d5321d3a3c4e3a97c8679b96eb60942e67e integrations/vietnotion/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietNotion dafa52b8c53306eb0e394b4720133dc85999c58f integrations/vietnotion/scan-allow.toml
   ```
 
-- **Phạm vi**: 950 (25590 KB) tệp, thư viện đọc từ lockfile: 1396 (crates.io 736, npm 660); đã tra OSV.dev.
+- **Phạm vi**: 959 (25646 KB) tệp, thư viện đọc từ lockfile: 1396 (crates.io 736, npm 660); đã tra OSV.dev.
 
 ## Số phát hiện
 

@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**VietNotion 1.8.0** (tag `VietNotion-v1.8`, `dafa52b`, nhóm VietNotion yêu cầu ngày 26/12/2026): logo VietNotion chính thức, nút đổi Sáng / Tối / Theo máy ở trang giới thiệu, nút Nhập tệp ở thanh bên và Trang chủ, đường dẫn trang, mục Trợ lý AI trong Cài đặt, trang chưa đặt tên tự lấy tên từ dòng đầu. Sửa 4 lỗi soạn thảo đợt kiểm thử 25/12: kéo thả khối trong app desktop, Telex lặp ký tự với phím tắt Markdown, gạch chân và màu chữ mất sau khi tải lại, chữ và hàng bảng bị nhân đôi khi mạng chậm. Không cần quyền mới. Quét lại bằng `veco-codescan`: critical 0, high 0, không có phát hiện mới (SCAN.md).
+
 **VietNotion 1.7.0** (tag `VietNotion-v1.7`, `71973d5`, nhóm VietNotion yêu cầu ngày 22/12/2026): hướng dẫn sử dụng ngay trong app, tour ngắn tự mở lần đầu ở Trang chủ (5 bước) và khi mở trang đầu tiên (5 bước), xem lại bằng nút Hướng dẫn ở chân thanh bên; tour chạy trong trang web VietNotion, không cần quyền mới. Quét lại bằng `veco-codescan`: critical 0, high 0; cho phép thêm parse5 7.3.0 (GHSA-wp8c-jm64-5g84) vì chỉ là thư viện chạy test của app web, không vào bản dựng hay gói desktop (SCAN.md).
 
 ## 1.26.2 (21/12/2026)
