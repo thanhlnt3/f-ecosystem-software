@@ -23,6 +23,10 @@
       <li><span class="dl-steps__n" aria-hidden="true">1</span><p>{{ i18n.t("dl.win1") }}</p></li>
       <li><span class="dl-steps__n" aria-hidden="true">2</span><p>{{ i18n.t("dl.win2") }}</p></li>
       <li><span class="dl-steps__n" aria-hidden="true">3</span><p>{{ i18n.t("dl.win3") }}</p></li>
+      {% else if build.dmg %}
+      <li><span class="dl-steps__n" aria-hidden="true">1</span><p>{{ i18n.t("dl.dmg1") }}</p></li>
+      <li><span class="dl-steps__n" aria-hidden="true">2</span><p>{{ i18n.t("dl.dmg2") }}</p></li>
+      <li><span class="dl-steps__n" aria-hidden="true">3</span><p>{{ i18n.t("dl.dmg3") }}</p></li>
       {% else if build.os == "macos" %}
       <li><span class="dl-steps__n" aria-hidden="true">1</span><p>{{ i18n.t("dl.mac1") }}</p></li>
       <li><span class="dl-steps__n" aria-hidden="true">2</span><p>{{ i18n.t("dl.mac2") }}</p><pre class="dl-cmd"><code>xattr -dr com.apple.quarantine .</code></pre></li>

@@ -101,10 +101,7 @@ enum ByteRange {
 /// `bytes=a-` hay `bytes=a-b`: đủ để launcher (`tough`) và trình duyệt tải tiếp sau khi bị ngắt.
 /// Nhiều khoảng hay `bytes=-n` thì trả cả tệp, như RFC 9110 cho phép.
 fn byte_range(headers: &HeaderMap, etag: &str, len: u64) -> ByteRange {
-    let Some(value) = headers
-        .get(header::RANGE)
-        .and_then(|v| v.to_str().ok())
-    else {
+    let Some(value) = headers.get(header::RANGE).and_then(|v| v.to_str().ok()) else {
         return ByteRange::Full;
     };
     // `If-Range` khác ETag hiện tại: tệp đã đổi so với phần client đang có, gửi lại cả tệp.
@@ -339,7 +336,10 @@ mod tests {
         assert_eq!(range(Some("bytes=99-"), None, 100), part(99, 99));
         // Đuôi vượt quá tệp: cắt về byte cuối.
         assert_eq!(range(Some("bytes=90-500"), None, 100), part(90, 99));
-        assert_eq!(range(Some("bytes=100-"), None, 100), ByteRange::Unsatisfiable);
+        assert_eq!(
+            range(Some("bytes=100-"), None, 100),
+            ByteRange::Unsatisfiable
+        );
         assert_eq!(range(Some("bytes=0-"), None, 0), ByteRange::Unsatisfiable);
         // Không hỗ trợ hoặc sai: trả cả tệp.
         for full in [
@@ -353,8 +353,14 @@ mod tests {
             assert_eq!(range(Some(full), None, 100), ByteRange::Full, "{full}");
         }
         // `If-Range`: khớp ETag thì nhận khoảng, khác thì cả tệp.
-        assert_eq!(range(Some("bytes=40-"), Some("\"0x8D1\""), 100), part(40, 99));
-        assert_eq!(range(Some("bytes=40-"), Some("\"0x8D2\""), 100), ByteRange::Full);
+        assert_eq!(
+            range(Some("bytes=40-"), Some("\"0x8D1\""), 100),
+            part(40, 99)
+        );
+        assert_eq!(
+            range(Some("bytes=40-"), Some("\"0x8D2\""), 100),
+            ByteRange::Full
+        );
     }
 
     #[test]

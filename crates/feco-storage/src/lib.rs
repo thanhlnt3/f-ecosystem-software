@@ -175,7 +175,9 @@ pub fn skip_bytes(stream: ByteStream, n: u64) -> ByteStream {
         stream
             .scan(n, |left, chunk| {
                 let out = chunk.map(|mut bytes| {
-                    let drop = usize::try_from(*left).unwrap_or(usize::MAX).min(bytes.len());
+                    let drop = usize::try_from(*left)
+                        .unwrap_or(usize::MAX)
+                        .min(bytes.len());
                     *left -= drop as u64;
                     bytes.split_off(drop)
                 });
@@ -194,7 +196,9 @@ pub fn take_bytes(stream: ByteStream, n: u64) -> ByteStream {
                     return futures::future::ready(None);
                 }
                 let out = chunk.map(|mut bytes| {
-                    let keep = usize::try_from(*left).unwrap_or(usize::MAX).min(bytes.len());
+                    let keep = usize::try_from(*left)
+                        .unwrap_or(usize::MAX)
+                        .min(bytes.len());
                     *left -= keep as u64;
                     bytes.truncate(keep);
                     bytes

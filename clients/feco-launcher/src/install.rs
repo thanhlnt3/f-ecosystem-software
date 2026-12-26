@@ -6,6 +6,7 @@
 //! phiên bản, và chỉ khi đó mới ghi `state.json`. Lỗi ở bất kỳ bước nào trước đó thì trạng thái
 //! cũ giữ nguyên và bản cũ vẫn mở được. Bản ngay trước được giữ lại trên đĩa để quay lại.
 
+use crate::bundled::{self, BundledApp};
 use crate::catalog::{self, CatalogEntry};
 use crate::events::EventLog;
 use crate::paths::{safe_component, safe_relative, Paths};
@@ -14,6 +15,7 @@ use feco_tuf::{Client, Revocation};
 use jiff::{SignedDuration, Timestamp};
 use serde_json::json;
 use std::cmp::Ordering;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Kiểm tra bản cập nhật mỗi 6 giờ (spec launcher, "Cập nhật app con").
@@ -184,6 +186,10 @@ pub struct Launcher {
     /// Lý do lần đồng bộ gần nhất bị từ chối dù kết nối được máy chủ (metadata hết hạn hoặc
     /// không hợp lệ); `None` sau lần đồng bộ thành công.
     distribution_error: Option<&'static str>,
+    /// Đang chạy từ gói `.app` (macOS): chỉ nhận bản tự cập nhật cũng là gói `.app`.
+    in_app_bundle: bool,
+    /// App đóng kèm `VietLauncher.app`.
+    bundled: Vec<BundledApp>,
 }
 
 /// Kết quả một lần chuyển app về bản quản trị chỉ định.
@@ -215,7 +221,34 @@ impl Launcher {
             events,
             online: false,
             distribution_error: None,
+            in_app_bundle: false,
+            bundled: Vec::new(),
         })
+    }
+
+    /// VietLauncher chạy từ gói `.app`, có thể đóng kèm app (thay đổi launcher-macos-app-bundle).
+    pub fn set_app_bundle(&mut self, bundled: Vec<BundledApp>) {
+        self.in_app_bundle = true;
+        self.bundled = bundled;
+        // Trước lần đồng bộ đầu: giữ client OAuth đã biết từ lần trước.
+        let clients = client_ids(
+            self.state
+                .catalog
+                .iter()
+                .map(|e| (&e.app, e.client_id.as_ref())),
+        );
+        bundled::merge(&mut self.state.catalog, &self.bundled, &clients);
+    }
+
+    /// Gói đóng kèm ứng với SHA-256 này. So với danh sách nhúng trong chương trình, không tin cờ
+    /// `bundled` trong `state.json`.
+    fn bundled_package(&self, sha256: &str) -> Option<&BundledApp> {
+        self.bundled.iter().find(|b| b.entry.sha256 == sha256)
+    }
+
+    /// `entry` là gói đóng kèm VietLauncher này.
+    pub fn is_bundled(&self, entry: &CatalogEntry) -> bool {
+        self.bundled_package(&entry.sha256).is_some()
     }
 
     pub fn paths(&self) -> &Paths {
@@ -252,6 +285,14 @@ impl Launcher {
         match self.tuf.sync().await {
             Ok(synced) => {
                 self.state.catalog = catalog::build(&synced, &self.platform);
+                let clients = client_ids(
+                    synced
+                        .targets
+                        .values()
+                        .filter_map(|t| t.meta.as_ref())
+                        .map(|m| (&m.app, m.client_id.as_ref())),
+                );
+                bundled::merge(&mut self.state.catalog, &self.bundled, &clients);
                 self.state.revocations = synced.revocations;
                 self.state.last_sync = Some(now);
                 self.online = true;
@@ -321,6 +362,8 @@ impl Launcher {
             .filter(|e| e.app == SELF_APP && e.platform == self.platform)
             .filter(|e| compare(&e.version, current) == Ordering::Greater)
             .filter(|e| self.revocation(&e.target).is_none())
+            // Gói chỉ có tệp chạy không thay được gói `.app` (hỏng chữ ký, mất app đóng kèm).
+            .filter(|e| !self.in_app_bundle || crate::selfupdate::is_app_entry(&e.entry))
             .max_by(|a, b| compare(&a.version, &b.version))
     }
 
@@ -735,10 +778,15 @@ impl Launcher {
         partial: &Path,
         staging: &Path,
     ) -> Result<(), LauncherError> {
-        self.tuf
-            .download_to(&entry.target, partial)
-            .await
-            .map_err(|e| classify(e, true))?;
+        if let Some(b) = self.bundled_package(&entry.sha256) {
+            // Gói đóng kèm: chép từ `VietLauncher.app`, rồi kiểm SHA-256 như gói tải về.
+            std::fs::copy(&b.path, partial).map_err(io(&b.path))?;
+        } else {
+            self.tuf
+                .download_to(&entry.target, partial)
+                .await
+                .map_err(|e| classify(e, true))?;
+        }
         // Thêm một lớp: gói phải khớp đúng bản trong danh mục người dùng đã chọn.
         let sha = sha256_file(partial)?;
         if sha != entry.sha256 {
@@ -950,14 +998,27 @@ impl Launcher {
         self.save()
     }
 
-    /// App desktop đã cài (không phải app web) chưa có giấy phép hợp lệ cho máy `device`.
+    /// App desktop đã cài (không phải app web) chưa có giấy phép hợp lệ cho máy `device`. Bản cài từ
+    /// gói đóng kèm không cần giấy phép: gói đi cùng VietLauncher, máy chủ có thể chưa có app đó.
     pub fn unlicensed(&self, device: &str) -> Vec<String> {
         self.state
             .apps
-            .keys()
-            .filter(|app| !self.is_web_app(app) && !self.license_ok(app, device))
-            .cloned()
+            .iter()
+            .filter(|(app, a)| {
+                !self.is_web_app(app)
+                    && self.bundled_package(&a.current.sha256).is_none()
+                    && !self.license_ok(app, device)
+            })
+            .map(|(app, _)| app.clone())
             .collect()
+    }
+
+    /// Bản cập nhật của `app` lấy từ kho nhưng máy này chưa có giấy phép: phải xin trước khi cài, nếu
+    /// không bản mới không mở được (app đang cài từ gói đóng kèm, hoặc chép từ máy khác).
+    pub fn update_needs_license(&self, app: &str, device: &str) -> bool {
+        !self.is_web_app(app)
+            && !self.license_ok(app, device)
+            && self.update_for(app).is_some_and(|e| !self.is_bundled(e))
     }
 
     fn is_web_app(&self, app: &str) -> bool {
@@ -1041,6 +1102,14 @@ impl Launcher {
             web_url: None,
         })
     }
+}
+
+/// Client OAuth theo app (bỏ app không có).
+fn client_ids<'a>(
+    apps: impl Iterator<Item = (&'a String, Option<&'a String>)>,
+) -> HashMap<String, String> {
+    apps.filter_map(|(app, id)| Some((app.clone(), id?.clone())))
+        .collect()
 }
 
 fn compare(a: &str, b: &str) -> Ordering {
@@ -1140,7 +1209,10 @@ mod tests {
         assert!(interrupted(seen));
 
         let err = classify(io_error(std::io::ErrorKind::TimedOut), true);
-        assert!(matches!(err, LauncherError::DownloadInterrupted(_)), "{err:?}");
+        assert!(
+            matches!(err, LauncherError::DownloadInterrupted(_)),
+            "{err:?}"
+        );
         assert!(!err.to_string().contains("TimedOut"), "{err}");
         assert!(err.detail().contains("TimedOut"));
 

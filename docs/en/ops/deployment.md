@@ -231,7 +231,7 @@ Stage **Build** (9 jobs on Microsoft-hosted agents):
 
 | Product | Windows x64 | macOS | Linux x64 |
 | --- | --- | --- | --- |
-| VietLauncher | `.zip` | `.zip` (Apple Silicon) | `.zip` |
+| VietLauncher | `.zip` | `.dmg` + `.zip`, same `VietLauncher.app` (Apple Silicon) | `.zip` |
 | F-Devkit | `.zip` | `.tar.gz` (Apple Silicon) | `.tar.gz` |
 | VietBuilder | `.msi` + portable `.zip` | `.dmg` + CLI `.zip` (universal) | `.tar.gz` |
 
@@ -602,12 +602,17 @@ bash publish-launcher.sh 1.23.0             # every platform in 1.23.0
 ```
 
 The script reads `DOWNLOADS_BASE_URL` from `.env`, checks each zip against `SHA256SUMS.txt` and checks
-it contains `vietlauncher-<version>-<platform>/vietlauncher(.exe)`, then adds a request to publish app
+it contains `vietlauncher-<version>-<platform>/vietlauncher(.exe)` (macOS: `VietLauncher.app` in that folder), then adds a request to publish app
 `feco-launcher` to the signing queue (`veco-catalog tuf-enqueue publish`). The command prints the
 request ID, waits up to 10 minutes and prints `done` or the error; watch the queue at `/admin/tuf-jobs`
 (System administrator). Running it again for a published version finishes without signing anything. Installed launchers find the version on
 their next hourly sync, download it in the background and show "Restart to update". The launcher is
 **not** registered in the web catalog (`veco-catalog add-app`): it reads its own versions from TUF.
+
+The macOS build also has `vietlauncher-<version>-macos-arm64.dmg` for first installs. The script signs it under the
+platform `macos-arm64-dmg`: the `/download` page gives Mac users the DMG, while installed launchers keep updating from
+the zip. Deploy a server whose download page knows about the DMG before running the script; an older server lists the
+DMG as a separate "macOS (arm64-dmg)" entry.
 
 ### Launching a coming-soon app
 

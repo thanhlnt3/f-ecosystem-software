@@ -227,7 +227,7 @@ Stage **Build** (9 job trên agent của Microsoft):
 
 | Sản phẩm | Windows x64 | macOS | Linux x64 |
 | --- | --- | --- | --- |
-| VietLauncher | `.zip` | `.zip` (Apple Silicon) | `.zip` |
+| VietLauncher | `.zip` | `.dmg` + `.zip`, cùng `VietLauncher.app` (Apple Silicon) | `.zip` |
 | F-Devkit | `.zip` | `.tar.gz` (Apple Silicon) | `.tar.gz` |
 | VietBuilder | `.msi` + `.zip` portable | `.dmg` + `.zip` của CLI (universal) | `.tar.gz` |
 
@@ -261,7 +261,7 @@ Stage **Build** (9 job trên agent của Microsoft):
   `WGPU_BACKEND=vulkan` hoặc `gl` vẫn ép backend khác để thử. macOS (Metal) và Linux (Vulkan/OpenGL)
   không đổi. Windows 7/8.1 không có DX12 nên không được hỗ trợ.
 - Gói launcher là `.zip` trên mọi nền tảng: launcher chỉ giải nén bản cập nhật dạng zip, nên một tệp
-  vừa là bản tải về vừa là gói TUF.
+  vừa là bản tải về vừa là gói TUF. macOS có thêm DMG chứa cùng `VietLauncher.app`, chỉ để cài lần đầu (mục 11).
 - VietBuilder cho macOS dựng universal vì agent macOS của Azure là Intel, và script đóng gói chạy thử
   CLI trong DMG.
 - Chưa ký mã (Windows SmartScreen cảnh báo; máy Mac khác chặn DMG).
@@ -593,12 +593,16 @@ bash publish-launcher.sh 1.23.0             # mọi nền tảng của 1.23.0
 ```
 
 Script đọc `DOWNLOADS_BASE_URL` trong `.env`, kiểm từng zip theo `SHA256SUMS.txt` và kiểm gói có
-`vietlauncher-<phiên bản>-<nền tảng>/vietlauncher(.exe)`, rồi đưa yêu cầu phát hành app
+`vietlauncher-<phiên bản>-<nền tảng>/vietlauncher(.exe)` (macOS: `VietLauncher.app` trong thư mục đó), rồi đưa yêu cầu phát hành app
 `feco-launcher` vào hàng đợi ký (`veco-catalog tuf-enqueue publish`). Lệnh in mã yêu cầu, chờ tối đa
 10 phút và in `done` hoặc lỗi; theo dõi ở `/admin/tuf-jobs` (Quản trị hệ thống). Chạy lại với bản đã
 phát hành thì xong mà không ký gì. Launcher đã cài thấy bản mới ở lần đồng bộ sau (mỗi
 giờ), tải nền và hiện nút "Khởi động lại để cập nhật". Launcher **không** được đăng ký vào danh mục
 web (`veco-catalog add-app`): nó đọc phiên bản của chính mình từ TUF.
+
+Bản macOS có thêm `vietlauncher-<phiên bản>-macos-arm64.dmg` để cài lần đầu. Script ký tệp này với nền tảng
+`macos-arm64-dmg`: trang `/download` đưa DMG cho người dùng Mac, còn VietLauncher đã cài vẫn cập nhật bằng zip. Triển
+khai máy chủ có trang tải DMG trước khi chạy script; máy chủ cũ hiện DMG thành một dòng "macOS (arm64-dmg)".
 
 ### Ra mắt phần mềm sắp ra mắt
 

@@ -1041,6 +1041,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      `vn.feco.launcher` qua `CFBundleURLTypes` trong `Info.plist` của một gói `.app`; bản macOS hiện
      là tệp chạy trong zip nên chưa mở được từ trang web. Cần đổi pipeline đóng gói
      (`ci/desktop-stages.yml`) sang `VietLauncher.app` (kèm ký mã và notarize nếu phát hành rộng).
+     **Cập nhật (25/12/2026):** pipeline đã dựng `VietLauncher.app` có `CFBundleURLTypes` (thay đổi
+     `launcher-macos-app-bundle`), nên đường dẫn web mở được VietLauncher. Còn mở: macOS gửi URL qua Apple Event
+     chứ không qua tham số dòng lệnh, VietLauncher chưa nhận nên chưa chuyển tới đúng trang app.
 
 224. **Mở lại app sau khi tải VietLauncher (16/12/2026).** Máy chưa có VietLauncher thì người dùng bấm
      "Mở trong VietLauncher" trên `/store/{id}`, tải VietLauncher, chạy lần đầu, nhưng VietLauncher mở ở
@@ -1089,3 +1092,11 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      chú "Bản macOS hiện chỉ chạy trên máy Mac dùng chip Apple (M1 trở lên)" khi kho chỉ có bản
      `macos-arm64` (spec app-catalog "Trang tải VietLauncher"). Cần chọn: dựng thêm `macos-x64` (trang
      tải tự hiện "macOS (Intel)", không phải sửa code), dựng bản universal, hay không hỗ trợ Mac Intel.
+
+230. **DMG, app đóng kèm và ký mã macOS (25/12/2026).** (Số 228, 229 đã dùng trên nhánh `main`.) `package.sh --with-apps`
+     đóng kèm VietCalendar, VietMeet, VietNotion, VietWord vào `VietLauncher.app` vì kho TUF chưa có gói macOS của app
+     con. Đã chọn: pipeline không bật tùy chọn này. Cần chủ dự án quyết định: (a) phát hành bản có app đóng kèm, hay ký 4
+     gói macOS vào kho TUF (khi đó Cửa hàng tự dùng gói trong kho, không cần đóng kèm); (b) giấy phép của VietMeet và
+     VietWord: hai repo chưa công bố giấy phép, VietMeet còn dùng FFmpeg LGPL (mục 193), nên chưa nên phát hành ra ngoài;
+     (c) tài khoản Apple Developer để ký Developer ID và notarize. Gói của 4 app hiện ký ad-hoc, nên bản có app đóng kèm
+     khó qua notarize tới khi các nhóm app ký lại; bản không đóng kèm thì không vướng.

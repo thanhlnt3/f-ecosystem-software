@@ -166,7 +166,9 @@ Mọi địa chỉ phải là HTTPS, trừ khi máy chủ chạy ngay trên máy
 
 ### macOS
 
-Gói dành cho máy Mac chip Apple, chạy từ Terminal (chưa có gói `.app`).
+**VietLauncher (DMG).** Pipeline desktop dựng `vietlauncher-<phiên bản>-macos-arm64.dmg` cho máy Mac chip Apple, đã đóng gói sẵn cấu hình máy chủ: mở DMG rồi kéo **VietLauncher** vào **Applications**. Chương trình chưa có Apple Developer ID nên macOS chặn lần mở đầu: vào **System Settings > Privacy & Security**, bấm **Open Anyway**. Chỉ làm vậy sau khi mã băm đã khớp. Tự dựng DMG: `clients/feco-launcher/packaging/macos/package.sh`.
+
+**Gói tổng `feco-…`** cũng dành cho chip Apple, chứa tệp chạy và chạy từ Terminal:
 
 ```bash
 cd ~/Downloads

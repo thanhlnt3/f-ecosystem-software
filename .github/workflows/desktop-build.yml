@@ -79,8 +79,14 @@ jobs:
           py=python3; [ "$RUNNER_OS" = Windows ] && py=python
           "$py" -c 'import json, sys; r = json.load(open(sys.argv[1], encoding="utf-8")); sys.exit(r["signed"]["_type"] != "root" or not r["signatures"])' "$FECO_LAUNCHER_BUILTIN_ROOT_FILE" 2>/dev/null ||
             { echo "::error::biến ${prefix}_TUF_ROOT_JSON phải là nội dung 1.root.json của kho TUF $ENV"; exit 1; }
-          cargo build --release --locked -p feco-launcher --target "$TARGET"
+          if [ "$RUNNER_OS" = macOS ]; then
+            # Dựng VietLauncher.app rồi đóng DMG (cài lần đầu) và zip (tự cập nhật) vào dist/.
+            bash clients/feco-launcher/packaging/macos/package.sh
+          else
+            cargo build --release --locked -p feco-launcher --target "$TARGET"
+          fi
       - name: Package VietLauncher
+        if: runner.os != 'macOS'
         run: |
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
           name="vietlauncher-$version-$PLATFORM"

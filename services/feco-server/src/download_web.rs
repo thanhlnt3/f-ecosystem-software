@@ -32,6 +32,8 @@ pub struct Build {
     pub label: String,
     /// Địa chỉ tệp; rỗng khi chưa có bản.
     pub url: String,
+    /// Tệp là DMG (macOS): hướng dẫn cài khác tệp zip.
+    pub dmg: bool,
 }
 
 impl Build {
@@ -115,6 +117,11 @@ const OSES: [(&str, &str, &str); 3] = [
     ("linux", "Linux", "linux-x64"),
 ];
 
+/// Hậu tố nền tảng của DMG trong kho TUF (`macos-arm64-dmg`, thay đổi launcher-macos-app-bundle).
+/// VietLauncher chỉ giải nén được zip khi tự cập nhật, nên DMG phải là nền tảng riêng: bản đã cài
+/// lọc theo nền tảng của máy và không thấy target này.
+const DMG_SUFFIX: &str = "-dmg";
+
 /// Tên loại máy của một nền tảng, như nhãn nền tảng trong VietLauncher (`library::platform_label`).
 fn platform_label(platform: &str) -> String {
     let (os, arch) = platform.split_once('-').unwrap_or((platform, ""));
@@ -176,17 +183,28 @@ async fn published(state: &AppState) -> Arc<Vec<Published>> {
     }
 }
 
+fn is_dmg(p: &Published) -> bool {
+    p.meta.platform.ends_with(DMG_SUFFIX)
+}
+
+/// Loại máy của target: nền tảng, bỏ hậu tố DMG.
+fn machine(p: &Published) -> &str {
+    let platform = p.meta.platform.as_str();
+    platform.strip_suffix(DMG_SUFFIX).unwrap_or(platform)
+}
+
 /// Mọi bản VietLauncher trong kho TUF: bản mới nhất (semver) của từng nền tảng Windows, macOS,
 /// Linux, bỏ target riêng tư; xếp theo hệ điều hành rồi nền tảng. Tải qua
-/// `/tuf/targets/{sha256}.{tên}` (QUESTIONS 222).
+/// `/tuf/targets/{sha256}.{tên}` (QUESTIONS 222). Cùng phiên bản có cả DMG và zip thì lấy DMG.
 fn builds(published: &[Published]) -> Vec<Build> {
     let mut newest: std::collections::BTreeMap<&str, &Published> = Default::default();
     for p in published
         .iter()
         .filter(|p| p.meta.app == LAUNCHER_APP && !p.meta.private)
     {
-        let slot = newest.entry(p.meta.platform.as_str()).or_insert(p);
-        if compare_versions(&p.meta.version, &slot.meta.version).is_gt() {
+        let slot = newest.entry(machine(p)).or_insert(p);
+        let newer = compare_versions(&p.meta.version, &slot.meta.version);
+        if newer.is_gt() || (newer.is_eq() && is_dmg(p)) {
             *slot = p;
         }
     }
@@ -201,6 +219,7 @@ fn builds(published: &[Published]) -> Vec<Build> {
                     platform: (*platform).to_owned(),
                     label: platform_label(platform),
                     url: format!("/tuf/{}", p.key()),
+                    dmg: is_dmg(p),
                 })
         })
         .collect()
@@ -247,6 +266,7 @@ fn page(lang: Lang, all: Vec<Build>, os: Option<&str>, open: Option<OpenApp>) ->
             platform: String::new(),
             label: platform_label(os),
             url: String::new(),
+            dmg: false,
         })
     });
     let shown = mine.as_ref().map(|b| b.platform.clone());
@@ -569,6 +589,43 @@ mod tests {
             .unwrap();
         assert!(html.contains("xattr -dr com.apple.quarantine ."), "{html}");
         assert!(!html.contains("Run anyway"));
+    }
+
+    /// Thay đổi launcher-macos-app-bundle, scenario "Người dùng Mac tải DMG": cùng phiên bản có zip
+    /// (tự cập nhật) và DMG thì trang tải đưa DMG, không hiện thêm một loại máy, hướng dẫn kéo vào
+    /// Applications thay vì gõ lệnh.
+    #[test]
+    fn mac_downloads_the_dmg() {
+        let zip = |v| target("l-macos-arm64.zip", LAUNCHER_APP, v, "macos-arm64");
+        let dmg = |v| target("l-macos-arm64.dmg", LAUNCHER_APP, v, "macos-arm64-dmg");
+        for repo in [
+            [zip("1.26.6"), dmg("1.26.6")],
+            [dmg("1.26.6"), zip("1.26.6")],
+        ] {
+            let all = builds(&repo);
+            assert_eq!(all.len(), 1, "{all:?}");
+            let mac = get(&all, "macos");
+            assert_eq!(
+                (mac.platform.as_str(), mac.dmg),
+                ("macos-arm64", true),
+                "{mac:?}"
+            );
+            assert!(mac.url.ends_with(".l-macos-arm64.dmg"), "{}", mac.url);
+            assert!(mac_arm_only(&all));
+            assert!(pick(&all, "macos-arm64-dmg", None).is_none());
+            let html = page(Lang::Vi, all.clone(), Some("macos"), None)
+                .render()
+                .unwrap();
+            assert!(html.contains("tệp .dmg") && !html.contains("tệp .zip"));
+            let html = started(Lang::Vi, all, mac, None).render().unwrap();
+            assert!(html.contains("VietLauncher cho macOS (Apple Silicon)"));
+            assert!(html.contains("Applications"), "{html}");
+            assert!(html.contains("Open Anyway"), "{html}");
+            assert!(!html.contains("xattr") && !html.contains("./vietlauncher"));
+        }
+        // Scenario "Bản mới hơn chỉ có zip": không đưa DMG cũ.
+        let mac = get(&builds(&[dmg("1.26.6"), zip("1.26.7")]), "macos");
+        assert!(!mac.dmg && mac.url.ends_with(".zip"), "{mac:?}");
     }
 
     /// Thay đổi hide-preferences-link, scenario "Không có lối vào trang Giao diện": menu tài khoản và

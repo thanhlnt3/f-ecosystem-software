@@ -959,6 +959,121 @@ async fn self_update_downloads_verifies_and_installs_on_restart() {
     assert!(l.self_update("1.17.0").is_none());
 }
 
+/// Gói `app` đóng kèm VietLauncher.app: tệp zip thật và mục danh sách như lúc dựng.
+fn bundle(f: &Fixture, app: &str, version: &str) -> feco_launcher::bundled::BundledApp {
+    use sha2::Digest;
+    let dir = f
+        .tmp
+        .path()
+        .join("VietLauncher.app/Contents/Resources/apps");
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join(target(app, version));
+    let program = format!("{app}.app/Contents/MacOS/{app}");
+    make_zip(&file, &[(program.as_str(), b"dong kem")]);
+    let bytes = std::fs::read(&file).unwrap();
+    let manifest = serde_json::json!([{
+        "app": app, "title": app, "version": version, "platform": PLATFORM,
+        "target": target(app, version), "length": bytes.len(),
+        "sha256": hex::encode(sha2::Sha256::digest(&bytes)), "entry": program,
+    }]);
+    feco_launcher::bundled::load(&manifest.to_string(), &dir, PLATFORM)
+        .unwrap()
+        .remove(0)
+}
+
+/// Thay đổi launcher-macos-app-bundle: scenario "Cài app đóng kèm", "Gói đóng kèm bị sửa", "Kho có bản
+/// mới hơn". App không có trong kho vẫn hiện, cài và mở được không cần giấy phép; bản mới lấy từ kho thì
+/// cần giấy phép như mọi app.
+#[tokio::test]
+async fn bundled_app_installs_from_the_app_bundle_and_updates_from_the_store() {
+    const DEVICE: &str = "0123456789abcdef0123456789abcdef";
+    let f = Fixture::new().await;
+    f.publish_app("soundlab", "1.2.0").await;
+    let kit = bundle(&f, "vietmeet", "0.1.1");
+    let mut l = f.launcher().await;
+    l.set_app_bundle(vec![kit.clone()]);
+    l.sync(Timestamp::now()).await.unwrap();
+    let shown: Vec<&str> = l.catalog_latest().iter().map(|e| e.app.as_str()).collect();
+    assert_eq!(shown, ["soundlab", "vietmeet"]);
+    let meet = entry(&l, "vietmeet", "0.1.1");
+    assert!(l.is_bundled(&meet) && !l.is_bundled(&entry(&l, "soundlab", "1.2.0")));
+
+    // Gói bị sửa (cùng độ dài) sau khi dựng: từ chối, ghi sự kiện bảo mật.
+    let original = std::fs::read(&kit.path).unwrap();
+    std::fs::write(&kit.path, vec![0u8; original.len()]).unwrap();
+    let err = l.install(&meet, Timestamp::now()).await.unwrap_err();
+    assert!(matches!(err, LauncherError::InvalidPackage(_)), "{err:?}");
+    assert!(kinds(l.events()).contains(&"invalid_package".to_owned()));
+    std::fs::write(&kit.path, original).unwrap();
+
+    l.install(&meet, Timestamp::now()).await.unwrap();
+    let plan = l.prepare_launch("vietmeet").unwrap();
+    assert_eq!(std::fs::read(&plan.program).unwrap(), b"dong kem");
+    assert!(l.unlicensed(DEVICE).is_empty());
+    assert!(!l.update_needs_license("vietmeet", DEVICE));
+
+    // Kho có bản mới hơn: được đề nghị cập nhật, và phải xin giấy phép trước.
+    f.publish_app("vietmeet", "0.2.0").await;
+    l.sync(Timestamp::now()).await.unwrap();
+    assert_eq!(l.update_for("vietmeet").unwrap().version, "0.2.0");
+    assert!(l.update_needs_license("vietmeet", DEVICE));
+    let update = entry(&l, "vietmeet", "0.2.0");
+    l.install(&update, Timestamp::now()).await.unwrap();
+    assert_eq!(l.unlicensed(DEVICE), ["vietmeet"]);
+
+    // VietLauncher không đóng kèm gói đó thì cờ trong state.json không bỏ qua được giấy phép.
+    drop(l);
+    let other = f.launcher().await;
+    assert_eq!(other.unlicensed(DEVICE), ["vietmeet"]);
+}
+
+/// Scenario "DMG không phải bản cập nhật": `publish-launcher.sh` ký DMG cùng mã app và phiên bản, với
+/// nền tảng riêng và không có tệp chạy; VietLauncher đã cài vẫn chọn gói zip.
+#[tokio::test]
+async fn dmg_in_the_store_is_not_an_update() {
+    use feco_launcher::install::SELF_APP;
+    let f = Fixture::new().await;
+    let zip = f.publish_app(SELF_APP, "99.0.0").await;
+    let name = format!("{SELF_APP}-99.0.0-{PLATFORM}.dmg");
+    let file = f.tmp.path().join(&name);
+    std::fs::write(&file, b"dmg").unwrap();
+    let meta = TargetMeta {
+        app: SELF_APP.into(),
+        version: "99.0.0".into(),
+        platform: format!("{PLATFORM}-dmg"),
+        title: Some("VietLauncher".into()),
+        ..Default::default()
+    };
+    f.repo
+        .publish(
+            &file,
+            &name,
+            &meta,
+            &signers(&f.keys),
+            Expiry::default(),
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    assert_eq!(l.self_update("1.26.5").unwrap().target, zip);
+    assert!(l.state().catalog.iter().all(|e| e.target != name));
+}
+
+/// Chạy từ gói `.app`: gói VietLauncher chỉ có tệp chạy (pipeline cũ) không được đề nghị.
+#[tokio::test]
+async fn app_bundle_ignores_updates_without_an_app_bundle() {
+    use feco_launcher::install::SELF_APP;
+    let f = Fixture::new().await;
+    f.publish_app(SELF_APP, "99.0.0").await;
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    assert!(l.self_update("1.26.2").is_some());
+    l.set_app_bundle(Vec::new());
+    assert!(l.self_update("1.26.2").is_none());
+}
+
 /// Giấy phép do máy chủ kiểm thử ký cho (app, máy).
 fn signed_license(
     kp: &ring::signature::Ed25519KeyPair,
