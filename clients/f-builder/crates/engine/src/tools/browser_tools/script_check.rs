@@ -330,7 +330,7 @@ fn closest(name: &str, options: &[&str]) -> Option<String> {
         "key" | "keypress" | "keydown" => Some("press"),
         "css" | "locator" | "element" | "target" => Some("selector"),
         "text" | "label" => Some("name"),
-        "testid" | "testId" | "data_testid" | "data-testid" => Some("test_id"),
+        "testid" | "data_testid" | "data-testid" => Some("test_id"),
         "duration" | "time" | "timeout" | "milliseconds" => Some("ms"),
         "href" | "link" | "address" => Some("url"),
         _ => None,
