@@ -1195,13 +1195,21 @@ async fn attachments_are_scanned_before_download() {
     assert_eq!(res.status().as_u16(), 403);
     let v: Value = res.json().await.unwrap();
     assert_eq!(v["error"], "chat_attachment_blocked");
-    let alerts: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM admin_alerts WHERE kind = 'chat_malware' AND details->>'attachment' = $1",
-    )
-    .bind(att.0.to_string())
-    .fetch_one(db)
-    .await
-    .unwrap();
+    // Cảnh báo được ghi sau trạng thái "infected" nên phải chờ.
+    let mut alerts: i64 = 0;
+    for _ in 0..40 {
+        alerts = sqlx::query_scalar(
+            "SELECT count(*) FROM admin_alerts WHERE kind = 'chat_malware' AND details->>'attachment' = $1",
+        )
+        .bind(att.0.to_string())
+        .fetch_one(db)
+        .await
+        .unwrap();
+        if alerts > 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
     assert_eq!(alerts, 1);
     wait_mail(ADMIN_EMAIL, "Tệp đính kèm trong chat có mã độc").await;
     let page = get(&cus.c, &format!("/messages/{conv}")).await;
