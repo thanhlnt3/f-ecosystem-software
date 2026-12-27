@@ -29,8 +29,8 @@ const UA_WINDOWS_CHROME: &str =
 const UA_LINUX_FIREFOX: &str =
     "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0";
 
-/// Kratos dev dùng SQLite trong bộ nhớ (`DSN=memory`), vốn báo "database table is locked"
-/// khi nhiều luồng cùng ghi. Các test E2E vì vậy chạy lần lượt qua khóa này.
+/// Kratos trên máy dev dùng SQLite, vốn báo "database table is locked" khi nhiều luồng cùng ghi
+/// (CI dùng PostgreSQL). Các test E2E vì vậy chạy lần lượt qua khóa này.
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// Client ID của VietLauncher, tạo trong Hydra khi khởi động máy chủ kiểm thử.
 static LAUNCHER: OnceLock<String> = OnceLock::new();

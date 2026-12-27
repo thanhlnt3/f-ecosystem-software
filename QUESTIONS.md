@@ -22,8 +22,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
    `SELFSERVICE_METHODS_OIDC_CONFIG_PROVIDERS` cho Kratos khi có client ID thật (README, mục Cấu hình).
 5. **Passkey khi phát triển.** WebAuthn không chạy trên địa chỉ IP, nên muốn thử passkey ở máy
    cần chuyển dev sang tên miền `localhost` (Kratos, veco-server, cookie). Có làm ngay không?
-6. **Kratos ở staging và production dùng PostgreSQL.** Dev và CI dùng SQLite trong bộ nhớ, vốn
-   báo "database table is locked" khi ghi đồng thời (test E2E vì vậy chạy lần lượt).
+6. **Kratos ở staging và production dùng PostgreSQL.** Dev dùng SQLite, vốn báo
+   "database table is locked" khi ghi đồng thời (test E2E vì vậy chạy lần lượt). CI dùng PostgreSQL
+   từ ngày 27/12/2026 (mục 120).
 
 ## Nhóm 3: dữ liệu người dùng và đồng ý
 
@@ -481,6 +482,8 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 120. **Kratos trong CI dùng cơ sở dữ liệu bộ nhớ.** Hai lần CI gặp lỗi 500 "Could not update flow" của
      Kratos (`DSN=memory`) khi nhiều test chạy cùng lúc; chạy lại thì qua. Có nên chuyển Kratos của CI
      sang SQLite trên đĩa hoặc PostgreSQL không?
+     **Đã quyết định (27/12/2026):** dùng PostgreSQL có sẵn của CI, CSDL riêng `kratos`
+     (`infra/docker-compose.e2e.yml`).
 121. **Thông báo của hệ điều hành và thông báo đẩy.** VietLauncher máy tính báo bản mới bằng hộp thoại,
      huy hiệu và trung tâm thông báo, chưa có thông báo của Windows/macOS. Điện thoại chỉ biết khi
      mở app hoặc quay lại từ nền, chưa có thông báo đẩy. Cả hai cần thư viện mới (ví dụ `notify-rust`;
