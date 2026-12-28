@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**VietMail 0.2.1** (tag `v0.2.1`, `b02b6cd`, chủ dự án yêu cầu ngày 28/12/2026): sửa các lỗi tester báo ở bản 0.2.0. Phần đọc thư mới giữ bố cục và cho sao chép nội dung, ẩn ảnh từ xa cho tới khi người dùng bấm hiện; thay tệp quá lớn bằng liên kết tải về; In ngay mở hộp thoại in; cảnh báo tên người quen từ địa chỉ lạ. Tệp Word, Excel, PowerPoint, PDF và lời mời họp mở bằng các app đã cài từ VietLauncher, trên đúng dữ liệu của app đó. Ghim ZIP phát hành mới (SHA-256 `4121d967…`). Quét lại bằng `veco-codescan`: critical 0, high 0, medium 10; mục mới là zbus 5.19.0 (RUSTSEC-2026-0724), chỉ dùng trên Linux, không nằm trong bản Windows (SCAN.md).
+
 **Vá lỗ hổng `zbus` của VietLauncher trên Linux** (RUSTSEC-2026-0724, chủ dự án duyệt ngày 28/12/2026): `zbus-secret-service-keyring-store` 1.0.1 → 2.0.0, kéo theo `secret-service` 6.0.0 và `zbus` 6.9.0. Trước bản vá, một chương trình khác trên cùng máy có thể làm launcher mất kết nối D-Bus tới Secret Service. Cách tìm mục đã lưu không đổi nên không phải đăng nhập lại. Bản Windows và macOS không có thư viện này. Gỡ ba ngoại lệ RUSTSEC-2026-0370, 0371, 0372 trong `deny.toml` vì đã hết `zbus` 5.
 
 **CI ổn định hơn** (chủ dự án yêu cầu ngày 27/12/2026): Kratos của job `infra` lưu trong PostgreSQL thay vì SQLite trong bộ nhớ, nên hết lỗi 500 "Could not update flow" do khóa bảng (QUESTIONS.md mục 120); test quét mã độc trong chat chờ cảnh báo quản trị được ghi xong; sửa các chỗ clippy của Rust 1.101 báo lỗi.
