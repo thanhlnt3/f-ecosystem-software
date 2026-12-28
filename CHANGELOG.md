@@ -1,6 +1,6 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.27.0 (28/12/2026)
 
 **VietMail 0.2.1** (tag `v0.2.1`, `b02b6cd`, chủ dự án yêu cầu ngày 28/12/2026): sửa các lỗi tester báo ở bản 0.2.0. Phần đọc thư mới giữ bố cục và cho sao chép nội dung, ẩn ảnh từ xa cho tới khi người dùng bấm hiện; thay tệp quá lớn bằng liên kết tải về; In ngay mở hộp thoại in; cảnh báo tên người quen từ địa chỉ lạ. Tệp Word, Excel, PowerPoint, PDF và lời mời họp mở bằng các app đã cài từ VietLauncher, trên đúng dữ liệu của app đó. Ghim ZIP phát hành mới (SHA-256 `4121d967…`). Quét lại bằng `veco-codescan`: critical 0, high 0, medium 10; mục mới là zbus 5.19.0 (RUSTSEC-2026-0724), chỉ dùng trên Linux, không nằm trong bản Windows (SCAN.md).
 
