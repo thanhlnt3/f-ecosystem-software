@@ -971,8 +971,15 @@ impl LauncherApp {
             config.tuf_targets.clone(),
             paths.tuf_datastore(),
         );
-        let launcher =
+        let mut launcher =
             Launcher::open(paths, tuf, config.platform.clone()).map_err(|e| e.to_string())?;
+        // Chạy từ VietLauncher.app (macOS): app đóng kèm, tự cập nhật theo cả gói.
+        if let Some(bundle) = std::env::current_exe()
+            .ok()
+            .and_then(|exe| feco_launcher::selfupdate::app_bundle(&exe))
+        {
+            launcher.set_app_bundle(feco_launcher::bundled::compiled(&bundle, &config.platform));
+        }
         let events = launcher.events().clone();
         let identity = Arc::new(Identity {
             auth: Auth::new(
@@ -1326,6 +1333,15 @@ impl LauncherApp {
                     .update_for(&app)
                     .cloned()
                     .ok_or(t("không có bản cập nhật"))?;
+                // Đang dùng bản đóng kèm (không cần giấy phép), bản mới lấy từ kho: xin giấy phép.
+                if s.device
+                    .as_deref()
+                    .is_some_and(|d| l.update_needs_license(&app, d))
+                {
+                    drop(l);
+                    obtain_license(&s, &entry).await?;
+                    l = s.launcher.lock().await;
+                }
                 l.install(&entry, Timestamp::now())
                     .await
                     .map_err(|e| e.to_string())?;
@@ -2735,6 +2751,18 @@ struct Pager {
     started: f64,
     /// Chuyển tới (trang mới trượt vào từ bên phải), kể cả khi tự quay từ trang cuối về trang đầu.
     forward: bool,
+}
+
+impl Pager {
+    /// Rê chuột vào hàng thẻ: đếm lại thời gian tự chuyển từ `now`, không cắt ngang hiệu ứng
+    /// trượt đang chạy. Hiệu ứng đã xong thì bỏ `from`, nếu không [`paged`] thấy mốc thời gian
+    /// mới sẽ phát lại cú trượt cũ mỗi [`HERO_TRANSITION`] giây (hàng thẻ nhảy liên tục).
+    fn hold(&mut self, now: f64) {
+        if self.from.is_none() || now - self.started >= HERO_TRANSITION {
+            self.from = None;
+            self.started = now;
+        }
+    }
 }
 
 /// Tiêu đề hàng có lật trang và nút ‹ › bên phải khi có nhiều trang. `link`: tiêu đề có dấu › và
@@ -5125,12 +5153,7 @@ impl LauncherApp {
         } else if hover && pages > 1 {
             // Rê chuột vào: tính lại thời gian chờ từ lúc rời chuột.
             let now = ui.input(|i| i.time);
-            ui.data_mut(|d| {
-                let state: &mut Pager = d.get_temp_mut_or_default(id);
-                if state.from.is_none() || now - state.started >= HERO_TRANSITION {
-                    state.started = now;
-                }
-            });
+            ui.data_mut(|d| d.get_temp_mut_or_default::<Pager>(id).hold(now));
         }
         paged(ui, id, area, pages, |ui, page, rect| {
             for (i, item) in items
@@ -8558,7 +8581,7 @@ async fn obtain_license(s: &Shared, entry: &CatalogEntry) -> Result<(), String> 
         .device
         .as_deref()
         .ok_or(t("Không đọc được mã máy này nên không cài được app."))?;
-    let (license, key) = s
+    let issued = s
         .identity
         .auth
         .issue_license(
@@ -8567,13 +8590,17 @@ async fn obtain_license(s: &Shared, entry: &CatalogEntry) -> Result<(), String> 
             device,
             &feco_launcher::license::machine_name(),
         )
-        .await
-        .map_err(|e| match e {
-            LicenseError::PurchaseRequired => {
-                t("App này có giá. Hãy mua trong V-Store trước khi cài.").to_owned()
-            }
-            other => other.to_string(),
-        })?;
+        .await;
+    if matches!(issued, Err(LicenseError::NotListed)) && s.launcher.lock().await.is_bundled(entry) {
+        // Gói đóng kèm VietLauncher.app mà máy chủ chưa có trong danh mục: cài không cần giấy phép.
+        return Ok(());
+    }
+    let (license, key) = issued.map_err(|e| match e {
+        LicenseError::PurchaseRequired => {
+            t("App này có giá. Hãy mua trong V-Store trước khi cài.").to_owned()
+        }
+        other => other.to_string(),
+    })?;
     let mut l = s.launcher.lock().await;
     if !license.valid_for(&key, &entry.app, device) {
         return Err(t("Giấy phép cài máy chủ trả về không hợp lệ.").to_owned());
@@ -8627,10 +8654,16 @@ fn check_license(s: &Shared, l: &Launcher, app: &str) -> Result<(), String> {
 /// app không có giấy phép hợp lệ cho máy này.
 fn skip_unlicensed(s: &Shared, l: &Launcher) -> std::collections::BTreeMap<String, String> {
     let mut skipped = s.skipped.lock().expect("khóa").clone();
-    let unlicensed = match &s.device {
-        Some(d) => l.unlicensed(d),
-        None => l.installed().into_iter().map(|(a, _)| a).collect(),
-    };
+    let unlicensed: Vec<String> = l
+        .installed()
+        .into_iter()
+        .map(|(a, _)| a)
+        .filter(|a| {
+            s.device
+                .as_deref()
+                .is_none_or(|d| l.update_needs_license(a, d))
+        })
+        .collect();
     for app in unlicensed {
         if let Some(e) = l.update_for(&app) {
             skipped.insert(app, e.version.clone());
@@ -8812,6 +8845,26 @@ async fn open_app(s: &Arc<Shared>, app: &str) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+
+    /// Rê chuột lên hàng thẻ sau khi lật trang: cú trượt cũ không được phát lại (hàng "Sắp ra mắt"
+    /// nhảy liên tục khi bấm ›), còn cú trượt đang chạy thì không bị cắt ngang.
+    #[test]
+    fn hovering_the_shelf_does_not_replay_the_slide() {
+        let mut p = super::Pager {
+            page: 1,
+            from: Some(0),
+            started: 10.0,
+            forward: true,
+        };
+        // Đang trượt: giữ nguyên.
+        p.hold(10.2);
+        assert_eq!((p.from, p.started), (Some(0), 10.0));
+        // Đã trượt xong: bỏ trang cũ, đếm lại thời gian tự chuyển; rê tiếp không có gì để phát lại.
+        p.hold(10.5);
+        assert_eq!((p.from, p.started), (None, 10.5));
+        p.hold(11.2);
+        assert_eq!((p.page, p.from, p.started), (1, None, 11.2));
+    }
 
     /// Chip nhóm ở trang Ứng dụng: đủ chỗ thì hiện hết; thiếu chỗ thì chừa chip "Thêm", và nhóm
     /// đang chọn trong phần bị ẩn được đưa lên hàng.
@@ -9020,6 +9073,7 @@ mod tests {
                 ..Default::default()
             },
             platforms: Vec::new(),
+            bundled: false,
         };
         MyApp {
             app: app.into(),

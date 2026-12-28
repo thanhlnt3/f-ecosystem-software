@@ -2,7 +2,7 @@
 
 Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**VietBuilder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.26.2** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
+> **Phiên bản 1.26.2** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc chạy tay `.github/workflows/release.yml` (chọn một tag để tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
 > - **VietWord, VietSlide, VietMeet bản mới (1.26.2)**: Cửa hàng có VietWord 0.1.2 (bản phát hành đầu tiên `v0.1.0`: trộn thư, trợ lý AI), VietSlide 0.2.1-beta (19 bản sửa lỗi sau `v0.2-beta`) và VietMeet 0.1.2 (ghi hình cuộc họp, gọi 1:1, gửi tệp trong phòng); cả ba đã quét bảo mật lại (critical 0, high 0) và kiểm tra giấy phép.
@@ -169,7 +169,9 @@ Mọi địa chỉ phải là HTTPS, trừ khi máy chủ chạy ngay trên máy
 
 ### macOS
 
-Gói dành cho máy Mac chip Apple, chạy từ Terminal (chưa có gói `.app`).
+**VietLauncher (DMG).** Pipeline desktop dựng `VietLauncher-<phiên bản>-macos-arm64.dmg` cho máy Mac chip Apple, đã đóng gói sẵn cấu hình máy chủ: mở DMG rồi kéo **VietLauncher** vào **Applications**. Chương trình chưa có Apple Developer ID nên macOS chặn lần mở đầu: vào **System Settings > Privacy & Security**, bấm **Open Anyway**. Chỉ làm vậy sau khi mã băm đã khớp. Tự dựng DMG: `clients/feco-launcher/packaging/macos/package.sh`.
+
+**Gói tổng `feco-…`** cũng dành cho chip Apple, chứa tệp chạy và chạy từ Terminal:
 
 ```bash
 cd ~/Downloads

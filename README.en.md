@@ -2,7 +2,7 @@
 
 An open platform for third-party developers to publish **sub-apps** through a shared launcher, with shared user accounts, a self-service app-building tool (**VietBuilder**), and a paid **build-to-order app** service. The idea is inspired by the launcher + app suite model of ArtCraft, but open to third parties.
 
-> **Version 1.26.2** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or automatically when a `v*` tag is pushed (`.github/workflows/release.yml`, which creates a draft release).
+> **Version 1.26.2** (Tiếng Việt: [README.md](README.md)) ([changelog](CHANGELOG.md)). Integrating a sub-app into V-Eco: [developer guide](docs/en/integration-guide.md); bringing an open-source app from GitHub into V-Eco: [docs/en/github-apps.md](docs/en/github-apps.md); configuring the payment gateways, e-invoicing and email: [docs/en/payments-setup.md](docs/en/payments-setup.md). The release package (binaries, V-SDK, documentation, `THIRD_PARTY_NOTICES`, SBOM) is built with `scripts/package-release.sh`, or by running `.github/workflows/release.yml` by hand (pick a tag to create a draft release).
 >
 > Working today (open items are listed at the end of the changelog and in `QUESTIONS.md`):
 > - **New VietWord, VietSlide, VietMeet versions (1.26.2)**: the Store has VietWord 0.1.2 (first release `v0.1.0`: mail merge, AI assistant), VietSlide 0.2.1-beta (19 fixes after `v0.2-beta`) and VietMeet 0.1.2 (meeting recording, 1:1 calls, file sharing in rooms); all three were security-scanned again (critical 0, high 0) and licence-checked.
@@ -169,7 +169,9 @@ Every address must use HTTPS unless the server runs on this machine (`127.0.0.1`
 
 ### macOS
 
-The package is for Macs with Apple silicon and runs from Terminal (there is no `.app` bundle yet).
+**VietLauncher (DMG).** The desktop pipeline builds `VietLauncher-<version>-macos-arm64.dmg` for Macs with Apple silicon, with the server settings built in: open the DMG and drag **VietLauncher** into **Applications**. The program has no Apple Developer ID yet, so macOS blocks the first launch: go to **System Settings > Privacy & Security** and click **Open Anyway**. Only do this after the checksum matched. To build the DMG yourself: `clients/feco-launcher/packaging/macos/package.sh`.
+
+**The full `feco-…` package** is also for Apple silicon; it contains the bare programs and runs from Terminal:
 
 ```bash
 cd ~/Downloads

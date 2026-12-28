@@ -61,6 +61,10 @@ impl Store for PrefixedStore {
         self.inner.get_stream(&self.full(path)?).await
     }
 
+    async fn get_stream_from(&self, path: &str, offset: u64) -> Result<Option<ByteStream>> {
+        self.inner.get_stream_from(&self.full(path)?, offset).await
+    }
+
     async fn head(&self, path: &str) -> Result<Option<Meta>> {
         self.inner.head(&self.full(path)?).await
     }

@@ -502,6 +502,23 @@ async fn write_app<'e>(ex: impl sqlx::PgExecutor<'e>, a: &AppInput) -> sqlx::Res
     Ok(())
 }
 
+/// Logo ký vào target TUF khi ra mắt (`tuf-enqueue publish --launch` không có `--icon`):
+/// `icon_file` của `app.json`, rồi logo đang có trong danh mục, rồi logo PNG đã thiết kế. Cùng
+/// thứ tự với [`launch_in`], để VietLauncher (chỉ đọc logo từ metadata TUF) thấy cùng logo với web.
+pub async fn launch_icon(db: &Db, app: &AppInput) -> sqlx::Result<Option<String>> {
+    if app.icon.is_some() {
+        return Ok(app.icon.clone());
+    }
+    let current: Option<Option<String>> =
+        sqlx::query_scalar("SELECT icon FROM catalog_apps WHERE id = $1")
+            .bind(&app.id)
+            .fetch_optional(db)
+            .await?;
+    Ok(current.flatten().or_else(|| {
+        crate::upcoming::logo_png(&app.id).and_then(|png| feco_tuf::repo::icon_from_png(png).ok())
+    }))
+}
+
 /// Đọc `app.json` của `veco-catalog add-app` và `tuf-enqueue publish --launch`: `icon_file`
 /// (logo PNG, tương đối với `app.json`) đổi thành base64; `web_url` phải hợp lệ.
 pub fn read_app_json(path: &std::path::Path) -> Result<AppInput, String> {

@@ -404,6 +404,7 @@ mod tests {
             private: false,
             info: AppInfo::default(),
             platforms: vec!["windows-x64".into()],
+            bundled: false,
         };
         let upcoming = [up("vietword"), up("vietcell")];
         let left = not_yet_released(&upcoming, &[entry("vietword"), entry("vietpdf")]);
@@ -557,6 +558,7 @@ mod tests {
             private: false,
             info,
             platforms: vec!["windows-x64".into()],
+            bundled: false,
         };
         let items = vec![
             entry("small", 10, AppInfo::default()),

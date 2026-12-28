@@ -1044,6 +1044,9 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      `vn.feco.launcher` qua `CFBundleURLTypes` trong `Info.plist` của một gói `.app`; bản macOS hiện
      là tệp chạy trong zip nên chưa mở được từ trang web. Cần đổi pipeline đóng gói
      (`ci/desktop-stages.yml`) sang `VietLauncher.app` (kèm ký mã và notarize nếu phát hành rộng).
+     **Cập nhật (25/12/2026):** pipeline đã dựng `VietLauncher.app` có `CFBundleURLTypes` (thay đổi
+     `launcher-macos-app-bundle`), nên đường dẫn web mở được VietLauncher. Còn mở: macOS gửi URL qua Apple Event
+     chứ không qua tham số dòng lệnh, VietLauncher chưa nhận nên chưa chuyển tới đúng trang app.
 
 224. **Mở lại app sau khi tải VietLauncher (16/12/2026).** Máy chưa có VietLauncher thì người dùng bấm
      "Mở trong VietLauncher" trên `/store/{id}`, tải VietLauncher, chạy lần đầu, nhưng VietLauncher mở ở
@@ -1096,8 +1099,8 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
 228. **Tên tệp phát hành VietLauncher (19/12/2026).** Chủ dự án yêu cầu tệp VietLauncher người dùng tải về
      mang tên VietLauncher (thay đổi `vietlauncher-file-name`): nay là `VietLauncher-<phiên bản>-<nền tảng>.zip`.
      Đã chọn giữ nguyên, cần chủ dự án xác nhận: (a) mã app `feco-launcher` trong kho TUF (đổi thì
-     VietLauncher đã cài không tìm thấy bản cập nhật); (b) thư mục Blob `downloads/f-launcher/` và tên artifact
-     `f-launcher-<nền tảng>` của pipeline (đường dẫn nội bộ, `latest.json` có thể đang được dùng); (c) gói tổng
+     VietLauncher đã cài không tìm thấy bản cập nhật); (b) tên artifact `f-launcher-<nền tảng>` của pipeline
+     (nội bộ; thư mục Blob đã đổi thành `downloads/vietlauncher/` ở thay đổi `github-desktop-release`); (c) gói tổng
      `feco-<phiên bản>-<target>.zip` của GitHub Release (gồm máy chủ, VietLauncher, VietBuilder; không phải
      tệp tải từ trang `/download`). Kho dev vẫn còn `feco-launcher-1.17.0-windows-x64.zip`; bản cũ hơn không
      ảnh hưởng vì trang tải chọn bản mới nhất.
@@ -1108,3 +1111,11 @@ Ghi lại những điểm spec chưa rõ hoặc cần chủ dự án quyết đ�
      cấp danh tính qua OIDC của Hydra (mã ủy quyền, `/oauth2/token`). Bản trong kho dev dựng từ commit này nên chưa đăng nhập
      được bằng V-Eco. Cần chủ dự án chọn: đề nghị nhóm VietMeet dùng OIDC chuẩn như Mentor (client OAuth phía máy chủ, scope
      `openid profile email`), hay V-Eco thêm đường đổi mã cho app (một thay đổi OpenSpec riêng).
+
+230. **DMG, app đóng kèm và ký mã macOS (25/12/2026).** `package.sh --with-apps`
+     đóng kèm VietCalendar, VietMeet, VietNotion, VietWord vào `VietLauncher.app` vì kho TUF chưa có gói macOS của app
+     con. Đã chọn: pipeline không bật tùy chọn này. Cần chủ dự án quyết định: (a) phát hành bản có app đóng kèm, hay ký 4
+     gói macOS vào kho TUF (khi đó Cửa hàng tự dùng gói trong kho, không cần đóng kèm); (b) giấy phép của VietMeet và
+     VietWord: hai repo chưa công bố giấy phép, VietMeet còn dùng FFmpeg LGPL (mục 193), nên chưa nên phát hành ra ngoài;
+     (c) tài khoản Apple Developer để ký Developer ID và notarize. Gói của 4 app hiện ký ad-hoc, nên bản có app đóng kèm
+     khó qua notarize tới khi các nhóm app ký lại; bản không đóng kèm thì không vướng.

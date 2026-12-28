@@ -16,6 +16,7 @@
 
 pub mod auth;
 pub mod broker;
+pub mod bundled;
 pub mod catalog;
 pub mod chat;
 pub mod config;

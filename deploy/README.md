@@ -132,16 +132,19 @@ trên máy ảo.
 
 ## Phát hành VietLauncher để bản đã cài tự cập nhật
 
-Pipeline `azure-pipelines-desktop.yml` tải gói VietLauncher (`VietLauncher-<phiên bản>-<nền tảng>.zip`) lên
-Blob Storage, `downloads/f-launcher/<phiên bản>/`. Để VietLauncher đã cài nhận bản đó, ký nó vào kho TUF trên
-máy ảo (gói luôn ký bằng tên `VietLauncher-…`, kể cả bản dựng trước có tên `f-launcher-…`; đó là tên tệp
-người dùng tải từ trang `/download`):
+Pipeline desktop (GitHub `desktop.yml` hoặc `azure-pipelines-desktop.yml`) tải gói VietLauncher
+(`VietLauncher-<phiên bản>-<nền tảng>.zip`) lên Blob Storage, `downloads/vietlauncher/<phiên bản>/`. Để
+VietLauncher đã cài nhận bản đó, ký nó vào kho TUF trên máy ảo (gói luôn ký bằng tên `VietLauncher-…`, kể cả
+bản dựng trước có tên `vietlauncher-…` hay `f-launcher-…`; đó là tên tệp người dùng tải từ trang `/download`):
 
 ```bash
 cd /workspace/vietsoft/deploy
 bash publish-launcher.sh 1.23.0              # mọi nền tảng có trong bản 1.23.0
 bash publish-launcher.sh 1.23.0 windows-x64  # chỉ một nền tảng
 ```
+
+Bản macOS có thêm DMG (để cài lần đầu): script ký DMG cùng lúc, và trang `/download` đưa DMG cho người dùng Mac.
+Cập nhật máy chủ lên bản có trang tải DMG trước khi chạy script.
 
 Script tải gói từ `DOWNLOADS_BASE_URL` (đặt trong `.env`), kiểm SHA-256 theo `SHA256SUMS.txt`, kiểm
 gói có tệp chạy, rồi đưa yêu cầu vào hàng đợi ký của máy chủ (`veco-catalog tuf-enqueue publish`, app

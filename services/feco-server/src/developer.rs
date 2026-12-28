@@ -664,8 +664,9 @@ fn check_app_id(app_id: &str) -> DevResult<()> {
 }
 
 /// Mã app trùng thư mục của bản dựng pipeline desktop trong container `downloads` (design B5):
-/// gói của nhà phát triển nằm ở `downloads/<mã app>/…` nên không được lẫn vào đó.
-pub const RESERVED_APP_IDS: &[&str] = &["f-launcher", "f-devkit"];
+/// gói của nhà phát triển nằm ở `downloads/<mã app>/…` nên không được lẫn vào đó. VietLauncher nằm ở
+/// `vietlauncher/`; `f-launcher/` là thư mục cũ, vẫn giữ.
+pub const RESERVED_APP_IDS: &[&str] = &["vietlauncher", "f-launcher", "f-devkit"];
 
 /// Tạo app và OAuth client của nó (spec "Thông tin đăng nhập cho app").
 pub async fn create_app(

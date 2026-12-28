@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mẫu: packaging/macos/package.sh thay @VERSION@ (đủ, ví dụ 1.27.0-rc.1), @SHORT_VERSION@ (X.Y.Z) và
+     @BUILD_COMMIT@. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>vi</string>
+  <key>CFBundleDisplayName</key>
+  <string>VietLauncher</string>
+  <key>CFBundleName</key>
+  <string>VietLauncher</string>
+  <key>CFBundleExecutable</key>
+  <string>vietlauncher</string>
+  <key>CFBundleIdentifier</key>
+  <string>vn.feco.launcher</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@SHORT_VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@SHORT_VERSION@</string>
+  <key>FEcoVersion</key>
+  <string>@VERSION@</string>
+  <key>FEcoBuildCommit</key>
+  <string>@BUILD_COMMIT@</string>
+  <key>CFBundleIconFile</key>
+  <string>VietLauncher</string>
+  <!-- Liên kết vn.feco.launcher://store/{id} trên trang web mở VietLauncher (QUESTIONS 223). -->
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>vn.feco.launcher</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>vn.feco.launcher</string>
+      </array>
+    </dict>
+  </array>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.productivity</string>
+  <!-- Khớp MACOSX_DEPLOYMENT_TARGET trong package.sh. -->
+  <key>LSMinimumSystemVersion</key>
+  <string>11.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSSupportsAutomaticGraphicsSwitching</key>
+  <true/>
+  <!-- App con chạy như tiến trình con của VietLauncher, nên macOS hỏi quyền theo VietLauncher. Thiếu hai
+       mô tả này thì app họp (VietMeet) bị hệ điều hành tắt khi xin camera hay micro. -->
+  <key>NSCameraUsageDescription</key>
+  <string>App mở từ VietLauncher (ví dụ VietMeet) dùng camera trong cuộc họp.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>App mở từ VietLauncher (ví dụ VietMeet) dùng micro trong cuộc họp.</string>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright (c) 2026 V-Eco contributors. MIT OR Apache-2.0.</string>
+</dict>
+</plist>

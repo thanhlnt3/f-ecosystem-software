@@ -6,9 +6,10 @@
 #
 # <thư mục artifact> chứa các thư mục f-launcher-*, f-devkit-*, f-builder-* (mỗi nền tảng một thư
 # mục, như "download: current" của Azure Pipelines). Mỗi sản phẩm được tải lên
-#   downloads/<sản phẩm>/<nhãn phiên bản>/<tệp>
+#   downloads/<thư mục>/<nhãn phiên bản>/<tệp>
 # ghi đè tệp cùng tên nếu đã có (chạy lại cùng một phiên bản thay bản cũ), rồi ghi
-#   downloads/<sản phẩm>/latest.json   (phiên bản, tệp, kích thước, SHA-256, URL; ghi đè mỗi lần)
+#   downloads/<thư mục>/latest.json   (phiên bản, tệp, kích thước, SHA-256, URL; ghi đè mỗi lần)
+# <thư mục>: vietlauncher (artifact f-launcher-*), f-devkit, f-builder.
 #
 # Biến môi trường: STORAGE_ACCOUNT, DOWNLOADS_SAS (SAS của container "downloads", quyền add,
 # create, write; không in ra nhật ký). DRY_RUN=1: chỉ in việc sẽ làm, không gọi Azure.
@@ -37,11 +38,14 @@ az_blob() {
   az storage blob "$@" --account-name "$account" --sas-token "$sas" --only-show-errors
 }
 
-for product in f-launcher f-devkit f-builder; do
+# <tiền tố artifact>:<thư mục trên Blob>
+for entry in f-launcher:vietlauncher f-devkit:f-devkit f-builder:f-builder; do
+  artifact="${entry%%:*}"
+  product="${entry#*:}"
   stage="$work/$product"
   mkdir -p "$stage"
   shopt -s nullglob
-  dirs=("$src"/"$product"-*/)
+  dirs=("$src"/"$artifact"-*/)
   shopt -u nullglob
   if [ "${#dirs[@]}" -eq 0 ]; then
     echo "bỏ qua $product: không có artifact"

@@ -22,6 +22,9 @@ fn desktop_pipeline_packages_vietlauncher_zip() {
         2,
         "macOS và Linux"
     );
+    // GitHub Actions: một bước chung cho Windows và Linux; macOS dùng packaging/macos/package.sh.
+    assert!(read(".github/workflows/desktop-build.yml")
+        .contains(r#"name="VietLauncher-$version-$PLATFORM""#));
     for old in [r#""f-launcher-$version"#, r#""feco-launcher-$version"#] {
         assert!(!yml.contains(old), "{old}");
     }

@@ -163,7 +163,7 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
             if !file.is_file() {
                 return Err(format!("không có tệp {}", file.display()));
             }
-            let meta = feco_tuf::TargetMeta::from_flags(&f, jiff::Timestamp::now())?;
+            let mut meta = feco_tuf::TargetMeta::from_flags(&f, jiff::Timestamp::now())?;
             // `--sha256` có sẵn (SHA256SUMS.txt của bản dựng) thì bộ xử lý không băm lại tệp; nội
             // dung tải lên kho vẫn được kiểm khớp.
             let sha256 = f.get("sha256").cloned();
@@ -180,6 +180,12 @@ async fn tuf_enqueue(state: &AppState, args: &[String], reviewer: &str) -> Resul
             if let Some(path) = f.get("launch") {
                 let app = catalog::read_app_json(std::path::Path::new(path))?;
                 catalog::check_launch(&state.db, &meta.app, &app).await?;
+                // Không có `--icon`: ký logo của app vào target, không thì VietLauncher vẽ ô chữ cái.
+                if meta.icon.is_none() {
+                    meta.icon = catalog::launch_icon(&state.db, &app)
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
                 launch = Some(tuf_queue::LaunchHook {
                     app,
                     version: meta.version.clone(),

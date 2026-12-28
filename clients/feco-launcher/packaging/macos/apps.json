@@ -1,0 +1,58 @@
+[
+  {
+    "app": "vietcalendar",
+    "title": "VietCalendar",
+    "version": "0.1.2",
+    "repo": "Qaci-Vietsoft/VietCalendar",
+    "tag": "v0.1.2",
+    "commit": "2157273caa55912fb7c46e36f072c0dee0c861e5",
+    "asset": "VietCalendar-macos-arm64-feco.zip",
+    "sha256": "4c793902f74b3944b7fdf6d2e0070e08af4e28a0bf8f7fb068e2726e1d6e23b1",
+    "entry": "VietCalendar.app/Contents/MacOS/vietcalendar-desktop",
+    "license": "MIT",
+    "summary": "Lịch làm việc và lịch âm Việt Nam.",
+    "features": ["Xem Ngày, Tuần, Tháng, Năm và Lịch biểu", "Lịch âm Việt Nam", "Mời khách, trả lời RSVP", "Dùng ngoại tuyến"]
+  },
+  {
+    "app": "vietmeet",
+    "title": "VietMeet",
+    "version": "0.1.1",
+    "repo": "Qaci-Vietsoft/VietMeet",
+    "tag": "v0.1.1",
+    "commit": "8dc915162349e1023c0f8a5b88c9d0d87a74aaa8",
+    "asset": "VietMeet-macos-arm64-feco.zip",
+    "sha256": "a88ad5bf057ca5f40ee1cc4f52a5b2e993644395195fd460e98a53f765265e01",
+    "entry": "VietMeet.app/Contents/MacOS/vietmeet",
+    "license": "Chưa công bố (bản thử nghiệm)",
+    "summary": "Họp trực tuyến và chat nhóm tiếng Việt (bản thử nghiệm).",
+    "features": ["Họp có hình và tiếng", "Chia sẻ màn hình", "Chat tiếng Việt", "Gửi và xem tệp"]
+  },
+  {
+    "app": "vietnotion",
+    "title": "VietNotion",
+    "version": "1.7.0",
+    "repo": "Qaci-Vietsoft/VietNotion",
+    "tag": "VietNotion-v1.7",
+    "commit": "71973d5321d3a3c4e3a97c8679b96eb60942e67e",
+    "asset": "VietNotion_1.7.0_aarch64.dmg",
+    "sha256": "79e09460ca38decff58737f1aeb7d5162ced14b881793be444fae850b66ae192",
+    "entry": "VietNotion.app/Contents/MacOS/vietnotion-desktop",
+    "license": "MIT",
+    "summary": "Ghi chú và không gian làm việc tri thức tiếng Việt (cần mạng).",
+    "features": ["Ghi chú theo khối", "Bảng dữ liệu", "Tìm kiếm tiếng Việt không dấu", "Trợ lý AI che thông tin định danh"]
+  },
+  {
+    "app": "vietword",
+    "title": "VietWord",
+    "version": "0.1.0",
+    "repo": "Qaci-Vietsoft/VietWord",
+    "tag": "v0.1.0",
+    "commit": "9b0e6f4b779a5b3d4adf68e15d535d1bf3013ba9",
+    "asset": "VietWord-v0.1.0-macos-arm64.zip",
+    "sha256": "2014190f83cb56e3e61e3664e4b20b18ffaf68781cf8567763c5d46c191636b4",
+    "entry": "VietWord.app/Contents/MacOS/vietword",
+    "license": "Chưa công bố (bản thử nghiệm)",
+    "summary": "Soạn thảo văn bản .docx tiếng Việt.",
+    "features": ["Mở và lưu .docx", "Chính tả tiếng Việt, tìm không dấu", "Trộn thư", "Trợ lý AI"]
+  }
+]
