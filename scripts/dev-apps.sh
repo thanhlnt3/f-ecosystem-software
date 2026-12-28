@@ -240,7 +240,7 @@ ENVEOF
 vietpdf() {
   need_repo
   build
-  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.4}"
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.5}"
   local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
   [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
   ICON="$ROOT/assets/logos/vietpdf-128.png"
@@ -249,7 +249,7 @@ vietpdf() {
   FEATURES="Tìm tiếng Việt không dấu (gõ bach dang ra Bạch Đằng)|Trợ lý AI hỏi đáp tài liệu, trích dẫn số trang|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
   local shots_base="${VIETPDF_SHOTS_BASE:-https://raw.githubusercontent.com/Qaci-Vietsoft/VietPDF/mvp-wave1/docs/store}"
   local SCREENSHOTS="$shots_base/1-man-hinh-chinh.png|$shots_base/2-tim-khong-dau.png|$shots_base/3-tro-ly-ai.png|$shots_base/4-ky-ten.png|$shots_base/5-sap-xep-trang.png"
-  NOTES="VietPDF 0.2.4 (nhánh mvp-wave1, commit 0844cc7): sửa lỗi đợt kiểm thử toàn diện 24/12: JavaScript tắt mặc định trên mọi máy, nén dưới dung lượng nhận mục tiêu dưới 1 MB, ô kiểm hiện dấu tick, ngày dd/mm/yyyy, khổ giấy in A4, con dấu tiếng Việt (ĐÃ DUYỆT, MẬT…), dịch hết chữ tiếng Anh còn sót (menu hiển thị trang, tooltip, phím tắt, Tùy chọn, thông báo in), Ctrl+Y làm lại, Áp dụng cho tất cả khi thoát, ô tìm bình luận; vẫn có Trợ lý AI dùng Codex, Claude Code, Gemini CLI hoặc khóa API của bạn; dữ liệu trong thư mục của VietLauncher."
+  NOTES="VietPDF 0.2.5 (nhánh mvp-wave1, commit 41fd640): giao diện tiếng Việt mặc định (kể cả Windows tiếng Anh); sửa lỗi đợt kiểm thử 25/12: Hủy hộp Bates, Đầu trang và chân trang, Hình mờ, Nền không để lại thay đổi; báo mật khẩu sai bằng tiếng Việt; hộp ký số dùng \"chứng thư số\", ngày dd/mm/yyyy, không chọn sẵn chứng thư hết hạn; dịch phần còn tiếng Anh (tooltip, Giới thiệu, Phím tắt, hộp In); bảng công cụ đọc đủ chữ; chữ Đ, Ệ trên con dấu nét đậm; vẫn có Trợ lý AI dùng Codex, Claude Code, Gemini CLI hoặc khóa API của bạn; dữ liệu trong thư mục của VietLauncher."
   publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
