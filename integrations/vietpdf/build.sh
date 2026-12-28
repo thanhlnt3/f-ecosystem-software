@@ -52,7 +52,11 @@ if [[ -n "${VIETPDF_EXE:-}" ]]; then
   echo "dùng tệp chạy dựng sẵn: $exe (chỉ để thử trên máy dev)" >&2
 else
   target="${CARGO_TARGET_DIR:-$src/target}"
-  cargo build --release --locked --manifest-path "$src/Cargo.toml" -p pdfcraft
+  target="$(mkdir -p "$target" && cd "$target" && pwd)" # tuyệt đối, vì cargo chạy trong $src
+  # Chạy cargo trong thư mục nguồn: cargo chỉ đọc .cargo/config.toml (CRAFT_I18N_DIR, CRAFT_FONTS_DIR) theo thư mục
+  # đang đứng, không theo --manifest-path; thiếu nó, bản dựng không có bản dịch và giao diện chỉ còn tiếng Anh.
+  # CRAFT_I18N_REQUIRED=1 làm bước dựng dừng nếu thiếu bản dịch.
+  (cd "$src" && CARGO_TARGET_DIR="$target" CRAFT_I18N_REQUIRED=1 cargo build --release --locked -p pdfcraft)
   exe="$target/release/pdfcraft.exe"
 fi
 [[ -f "$exe" ]] || { echo "không thấy $exe" >&2; exit 1; }
