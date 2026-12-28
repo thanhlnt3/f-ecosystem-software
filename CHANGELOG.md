@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**Vá lỗ hổng `zbus` của VietLauncher trên Linux** (RUSTSEC-2026-0724, chủ dự án duyệt ngày 28/12/2026): `zbus-secret-service-keyring-store` 1.0.1 → 2.0.0, kéo theo `secret-service` 6.0.0 và `zbus` 6.9.0. Trước bản vá, một chương trình khác trên cùng máy có thể làm launcher mất kết nối D-Bus tới Secret Service. Cách tìm mục đã lưu không đổi nên không phải đăng nhập lại. Bản Windows và macOS không có thư viện này. Gỡ ba ngoại lệ RUSTSEC-2026-0370, 0371, 0372 trong `deny.toml` vì đã hết `zbus` 5.
+
 **CI ổn định hơn** (chủ dự án yêu cầu ngày 27/12/2026): Kratos của job `infra` lưu trong PostgreSQL thay vì SQLite trong bộ nhớ, nên hết lỗi 500 "Could not update flow" do khóa bảng (QUESTIONS.md mục 120); test quét mã độc trong chat chờ cảnh báo quản trị được ghi xong; sửa các chỗ clippy của Rust 1.101 báo lỗi.
 
 **VietNotion 1.8.0** (tag `VietNotion-v1.8`, `dafa52b`, nhóm VietNotion yêu cầu ngày 26/12/2026): logo VietNotion chính thức, nút đổi Sáng / Tối / Theo máy ở trang giới thiệu, nút Nhập tệp ở thanh bên và Trang chủ, đường dẫn trang, mục Trợ lý AI trong Cài đặt, trang chưa đặt tên tự lấy tên từ dòng đầu. Sửa 4 lỗi soạn thảo đợt kiểm thử 25/12: kéo thả khối trong app desktop, Telex lặp ký tự với phím tắt Markdown, gạch chân và màu chữ mất sau khi tải lại, chữ và hàng bảng bị nhân đôi khi mạng chậm. Không cần quyền mới. Quét lại bằng `veco-codescan`: critical 0, high 0, không có phát hiện mới (SCAN.md).
