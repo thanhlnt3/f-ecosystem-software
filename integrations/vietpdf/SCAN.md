@@ -2,16 +2,16 @@
 
 Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình của thay đổi chat-and-source-scan (design S3). Job CI `integration-scan` và workflow `integration-scan.yml` quét lại commit này, dùng `scan-allow.toml`.
 
-- **Ngày quét**: 28/12/2026 (VietPDF 0.2.5, tiếng Việt mặc định và sửa lỗi kiểm thử 25/12; trước đó 0.2.4 ở `0844cc7`, 0.2.3 ở `d1d1bcc`, 0.2.2 ở `b1031bc`; lần đầu 14/12/2026 ở commit `8ede511`)
+- **Ngày quét**: 29/12/2026 (VietPDF 0.2.6, thêm workflow dựng Windows, macOS, Linux; app như 0.2.5; trước đó 0.2.5 ở `41fd640`, 0.2.4 ở `0844cc7`, 0.2.3 ở `d1d1bcc`, 0.2.2 ở `b1031bc`; lần đầu 14/12/2026 ở commit `8ede511`)
 - **Repo**: https://github.com/Qaci-Vietsoft/VietPDF, nhánh `mvp-wave1`
-- **Commit**: `41fd640b155ec9a604bfdbfd6c56950c65b79e12`
+- **Commit**: `0558e5870c13e78be1a89f880c72d7b034fc0747`
 - **Lệnh**:
 
   ```bash
-  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 41fd640b155ec9a604bfdbfd6c56950c65b79e12 integrations/vietpdf/scan-allow.toml
+  scripts/scan-integration.sh Qaci-Vietsoft/VietPDF 0558e5870c13e78be1a89f880c72d7b034fc0747 integrations/vietpdf/scan-allow.toml
   ```
 
-- **Phạm vi**: 1.755 tệp, 844 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
+- **Phạm vi**: 1.756 tệp, 844 thư viện crates.io đọc từ `Cargo.lock`, đã tra OSV.dev.
 
 ## Số phát hiện
 
@@ -43,7 +43,7 @@ Quét bằng `veco-codescan` qua `scripts/scan-integration.sh`, theo quy trình 
 | `tokio` | 1.53.1 | RUSTSEC-2026-0386 | `AsyncFd::new` và các hàm dựng liên quan vi phạm an toàn I/O |
 | `chrono` | 0.4.45 | RUSTSEC-2026-0543 | ngừng bảo trì |
 | `proc-macro-error` | 1.0.4 | RUSTSEC-2024-0370 | ngừng bảo trì |
-| `zbus` | 5.19.0 | RUSTSEC-2026-0724 | thư báo có trường tiêu đề lạ có thể cắt chương trình khỏi D-Bus (chỉ dùng trên Linux; cảnh báo mới, thư viện không đổi so với 0.2.4) |
+| `zbus` | 5.19.0 | RUSTSEC-2026-0724 | thư báo có trường tiêu đề lạ có thể cắt chương trình khỏi D-Bus (chỉ dùng trên Linux; cảnh báo mới, thư viện không đổi so với 0.2.4; 0.2.6 giữ nguyên) |
 | `zbus_names` | 4.3.4 | RUSTSEC-2026-0371 | ngừng bảo trì |
 | `zvariant` | 5.15.0 | RUSTSEC-2026-0370 | ngừng bảo trì |
 | `zvariant_derive` | 5.15.0 | RUSTSEC-2026-0372 | ngừng bảo trì |
