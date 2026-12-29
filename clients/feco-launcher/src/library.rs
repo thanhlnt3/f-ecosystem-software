@@ -269,19 +269,34 @@ pub fn neighbors<'a>(order: &'a [String], app: &str) -> (Option<&'a str>, Option
     )
 }
 
+/// Tên hệ điều hành của một nền tảng: `macos-arm64` → "macOS".
+pub fn os_name(platform: &str) -> &str {
+    match platform.split_once('-').map_or(platform, |(os, _)| os) {
+        "windows" => "Windows",
+        "macos" => "macOS",
+        "linux" => "Linux",
+        other => other,
+    }
+}
+
+/// Tên bản còn thiếu của một app trên máy `platform`: chỉ tên hệ điều hành ("macOS"), hoặc kèm loại
+/// chip khi app đã có bản cho hệ điều hành này nhưng khác chip ("macOS (Intel)").
+pub fn missing_build(platform: &str, available: &[String]) -> String {
+    let os = os_name(platform);
+    if available.iter().any(|p| os_name(p) == os) {
+        platform_label(platform)
+    } else {
+        os.to_owned()
+    }
+}
+
 /// Tên dễ đọc của một nền tảng: `windows-x64` → "Windows (x64)".
 pub fn platform_label(platform: &str) -> String {
     if platform == feco_tuf::repo::WEB_PLATFORM {
         return t("Trình duyệt web").to_owned();
     }
-    let (os, arch) = platform.split_once('-').unwrap_or((platform, ""));
-    let os = match os {
-        "windows" => "Windows",
-        "macos" => "macOS",
-        "linux" => "Linux",
-        other => other,
-    };
-    match (os, arch) {
+    let arch = platform.split_once('-').map_or("", |(_, arch)| arch);
+    match (os_name(platform), arch) {
         ("macOS", "arm64") => "macOS (Apple Silicon)".into(),
         ("macOS", "x64") => "macOS (Intel)".into(),
         (os, "") => os.to_owned(),
@@ -619,6 +634,13 @@ mod tests {
         assert_eq!(platform_label("macos-x64"), "macOS (Intel)");
         assert_eq!(platform_label("linux-x64"), "Linux (x64)");
         assert_eq!(platform_label("freebsd"), "freebsd");
+        assert_eq!(os_name("macos-arm64"), "macOS");
+        assert_eq!(os_name("windows-x64"), "Windows");
+        assert_eq!(os_name("freebsd"), "freebsd");
+        let has = ["windows-x64".to_owned(), "macos-arm64".to_owned()];
+        assert_eq!(missing_build("macos-x64", &has), "macOS (Intel)");
+        assert_eq!(missing_build("macos-x64", &has[..1]), "macOS");
+        assert_eq!(missing_build("linux-x64", &has), "Linux");
         assert_eq!(platform_label("web"), t("Trình duyệt web"));
         // Giữa trưa UTC: cùng ngày ở mọi múi giờ từ -11 tới +11.
         assert_eq!(

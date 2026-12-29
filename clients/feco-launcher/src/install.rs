@@ -54,6 +54,9 @@ pub enum LauncherError {
         version: String,
         reason: String,
     },
+    /// Gói dành cho hệ điều hành khác (thay đổi store-other-platforms).
+    #[error("{0} chưa có bản cho máy này")]
+    WrongPlatform(String),
     #[error("App {0} chưa được cài")]
     NotInstalled(String),
     #[error("Không có bản trước để quay lại")]
@@ -252,6 +255,7 @@ impl Launcher {
         match self.tuf.sync().await {
             Ok(synced) => {
                 self.state.catalog = catalog::build(&synced, &self.platform);
+                self.state.other_platforms = catalog::other_platforms(&synced, &self.platform);
                 self.state.revocations = synced.revocations;
                 self.state.last_sync = Some(now);
                 self.online = true;
@@ -285,10 +289,24 @@ impl Launcher {
     pub fn catalog_latest(&self) -> Vec<&CatalogEntry> {
         catalog::latest(&self.state.catalog)
             .into_iter()
-            .filter(|e| e.app != SELF_APP)
-            .filter(|e| !e.private || self.state.private_apps.contains(&e.app))
-            .filter(|e| !self.is_hidden(&e.app))
+            .filter(|e| self.shown_in_store(e))
             .collect()
+    }
+
+    /// App đang phát hành nhưng chưa có bản cho máy này (thay đổi store-other-platforms), theo cùng
+    /// quy tắc ẩn và riêng tư với [`Launcher::catalog_latest`]. Chỉ để hiện, không cài được.
+    pub fn other_platforms(&self) -> Vec<&CatalogEntry> {
+        self.state
+            .other_platforms
+            .iter()
+            .filter(|e| self.shown_in_store(e))
+            .collect()
+    }
+
+    fn shown_in_store(&self, e: &CatalogEntry) -> bool {
+        e.app != SELF_APP
+            && (!e.private || self.state.private_apps.contains(&e.app))
+            && !self.is_hidden(&e.app)
     }
 
     /// App máy chủ đang tạm ẩn (thay đổi hide-local-ai-and-binhai): không hiện trong Cửa hàng và
@@ -654,6 +672,9 @@ impl Launcher {
                 json!({ "target": entry.target, "detail": err.detail() }),
             );
             return Err(err);
+        }
+        if !entry.runs_on(&self.platform) {
+            return Err(LauncherError::WrongPlatform(entry.title.clone()));
         }
         if let Some(err) = self.revoked_error(&entry.title, &entry.version, &entry.target) {
             return Err(err);

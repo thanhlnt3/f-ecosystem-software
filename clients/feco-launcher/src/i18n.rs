@@ -159,6 +159,9 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("Đang ngoại tuyến. Danh mục sẽ cập nhật khi có mạng; các app đã cài vẫn mở được.", "Offline. The catalog will update when you're back online; installed apps still open.", "Hors ligne. Le catalogue sera mis à jour au retour du réseau ; les applis installées s'ouvrent toujours."),
     ("Xem chi tiết", "View details", "Voir les détails"),
     ("Sắp ra mắt", "Coming soon", "Bientôt disponible"),
+    ("Chưa có bản {}", "Not on {} yet", "Pas encore sur {}"),
+    ("Chưa có bản cho máy này", "Not available for this computer yet", "Pas encore disponible pour cet ordinateur"),
+    ("Chưa có app nào cho {}. Các app dưới đây đã có cho máy khác.", "No apps for {} yet. The apps below are available for other computers.", "Aucune appli pour {} pour l'instant. Les applis ci-dessous existent pour d'autres ordinateurs."),
     ("Xem chi tiết ↗", "View details ↗", "Voir les détails ↗"),
     // Thẻ app
     ("Mở", "Open", "Ouvrir"),

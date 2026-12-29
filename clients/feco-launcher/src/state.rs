@@ -49,6 +49,9 @@ pub struct LocalState {
     pub last_sync: Option<Timestamp>,
     #[serde(default)]
     pub catalog: Vec<CatalogEntry>,
+    /// App chỉ có gói cho hệ điều hành khác (thay đổi store-other-platforms): chỉ để hiện.
+    #[serde(default)]
+    pub other_platforms: Vec<CatalogEntry>,
     #[serde(default)]
     pub revocations: Vec<Revocation>,
     #[serde(default)]

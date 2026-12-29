@@ -577,10 +577,22 @@ struct View {
     ai_local: bool,
     /// Phần mềm sắp ra mắt (launcher-store-sync).
     upcoming: Vec<UpcomingApp>,
+    /// App đã phát hành nhưng chưa có bản cho máy này (store-other-platforms): chỉ để hiện.
+    elsewhere: Vec<CatalogEntry>,
     /// Mô hình Local AI đã cài, để chọn trong Cài đặt (thay đổi local-ai-model-choice).
     ai_models: Vec<feco_launcher::local_ai::ModelChoice>,
     /// Local AI có hiện (hide-local-ai-and-binhai): `false` thì ẩn mục "AI cho app".
     ai_shown: bool,
+}
+
+impl View {
+    /// App trong Cửa hàng theo mã, kể cả app chưa có bản cho máy này.
+    fn store_entry(&self, app: &str) -> Option<&CatalogEntry> {
+        self.catalog
+            .iter()
+            .chain(&self.elsewhere)
+            .find(|e| e.app == app)
+    }
 }
 
 async fn snapshot(shared: &Shared) -> View {
@@ -605,7 +617,9 @@ async fn snapshot(shared: &Shared) -> View {
         .set_bundles(dir(feco_launcher::local_ai::APP_ID), model_dirs);
     let catalog: Vec<_> = l.catalog_latest().into_iter().cloned().collect();
     // Bỏ phần mềm đã ra mắt (đã có trong danh mục TUF), launch-upcoming-app D6.
-    let upcoming = library::not_yet_released(&l.state().upcoming, &catalog);
+    let elsewhere: Vec<_> = l.other_platforms().into_iter().cloned().collect();
+    let released: Vec<_> = catalog.iter().chain(&elsewhere).cloned().collect();
+    let upcoming = library::not_yet_released(&l.state().upcoming, &released);
     View {
         online: l.is_online(),
         distribution_error: l.distribution_error(),
@@ -632,6 +646,7 @@ async fn snapshot(shared: &Shared) -> View {
         ai_usage: shared.local_ai.usage(),
         ai_local: shared.local_ai.is_enabled(),
         upcoming,
+        elsewhere,
         ai_models: shared.local_ai.models(),
         ai_shown: shared
             .local_ai_shown
@@ -1055,6 +1070,7 @@ impl LauncherApp {
         });
         let view = rt.block_on(snapshot(&shared));
         register_icons(&view.catalog);
+        register_icons(&view.elsewhere);
         register_upcoming_icons(&view.upcoming);
         let (tx, rx) = mpsc::channel();
         let (chat_tx, chat_rx) = mpsc::channel();
@@ -1156,7 +1172,7 @@ impl LauncherApp {
             ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
         }
         let id = self.pending_link.clone()?;
-        if self.view.catalog.iter().any(|e| e.app == id) {
+        if self.view.store_entry(&id).is_some() {
             self.pending_link = None;
             self.page = Page::Discover;
             return Some(Action::ShowDetail(Detail {
@@ -1182,6 +1198,7 @@ impl LauncherApp {
             }
             self.view = done.view;
             register_icons(&self.view.catalog);
+            register_icons(&self.view.elsewhere);
             self.adopt_ai_mode();
             register_upcoming_icons(&self.view.upcoming);
             match done.result {
@@ -3088,6 +3105,22 @@ fn coming_soon_badge(ui: &mut egui::Ui) {
     pill(ui, t("Sắp ra mắt"), vs::ACCENT_SOFT, vs::ACCENT_INK);
 }
 
+/// Nhãn thay cho nút Cài khi app chưa có bản cho máy này. Dùng `Button` không nhận bấm để cao theo
+/// chữ như các nút cùng chỗ, không giãn theo chiều cao của hàng.
+fn unavailable_badge(ui: &mut egui::Ui, text: &str) {
+    ui.add(
+        egui::Button::new(
+            egui::RichText::new(text)
+                .font(bold(12.0))
+                .color(vs::MUTED_FG),
+        )
+        .fill(vs::MUTED)
+        .stroke(egui::Stroke::NONE)
+        .corner_radius(10.0)
+        .sense(egui::Sense::hover()),
+    );
+}
+
 /// Nút cửa sổ ở góc phải header (thay thanh tiêu đề của hệ điều hành): Thu nhỏ, Phóng to/Khôi
 /// phục, Đóng (đỏ khi rê chuột). Mỗi nút rộng 46 px, cao bằng header.
 fn window_controls(ui: &mut egui::Ui, maximized: bool) {
@@ -4530,6 +4563,12 @@ impl LauncherApp {
         enabled: bool,
         actions: &mut Vec<Action>,
     ) {
+        let platform = &self.shared.config.platform;
+        if !entry.runs_on(platform) {
+            let missing = library::missing_build(platform, &entry.platforms);
+            unavailable_badge(ui, &tf("Chưa có bản {}", &[&missing]));
+            return;
+        }
         match acquire(&self.view, &entry.app) {
             Acquire::Install => {
                 if primary_button(ui, enabled, Icon::Download, install_label(entry)) {
@@ -4665,6 +4704,52 @@ impl LauncherApp {
             }
         }
         clicked
+    }
+
+    /// Máy chưa có app nào cho hệ điều hành này: nói rõ, để trang trống không bị hiểu là lỗi.
+    fn no_app_here_notice(&self, ui: &mut egui::Ui) {
+        if !self.view.catalog.is_empty() || self.view.elsewhere.is_empty() {
+            return;
+        }
+        let platform = library::platform_label(&self.shared.config.platform);
+        let text = tf(
+            "Chưa có app nào cho {}. Các app dưới đây đã có cho máy khác.",
+            &[&platform],
+        );
+        notice_box(ui, &text);
+        ui.add_space(16.0);
+    }
+
+    /// Trang Khám phá: app chưa có bản cho máy này (thay đổi store-other-platforms). Mỗi hàng ghi
+    /// app chạy trên đâu, và nhãn thay cho nút Cài.
+    fn elsewhere_section(&self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
+        if self.view.elsewhere.is_empty() {
+            return;
+        }
+        section_title(ui, t("Chưa có bản cho máy này"));
+        let items: Vec<StoreItem> = self
+            .view
+            .elsewhere
+            .iter()
+            .cloned()
+            .map(StoreItem::App)
+            .collect();
+        let shown: Vec<&StoreItem> = items.iter().collect();
+        let order = self.view.elsewhere.iter().map(|e| e.app.clone()).collect();
+        let clicked = self.app_rows(
+            ui,
+            &shown,
+            52.0,
+            2,
+            |i| match i {
+                StoreItem::App(e) => platforms_line(e),
+                StoreItem::Upcoming { .. } => String::new(),
+            },
+            |me, ui, i| me.store_item_button(ui, i, actions),
+        );
+        if let Some(id) = clicked {
+            self.open_store_item(id, order, actions);
+        }
     }
 
     /// Ghi chú trạng thái của danh mục (ngoại tuyến, lỗi phân phối).
@@ -5166,10 +5251,11 @@ impl LauncherApp {
             .show(ui, |ui| {
                 page_header(ui, t("Khám phá"), None);
                 self.catalog_notice(ui);
-                if catalog.is_empty() && upcoming.is_empty() {
+                if catalog.is_empty() && upcoming.is_empty() && self.view.elsewhere.is_empty() {
                     ui.label(t("Danh mục trống."));
                     return;
                 }
+                self.no_app_here_notice(ui);
                 let order: Vec<String> = catalog.iter().map(|e| e.app.clone()).collect();
                 // Khu nổi bật: trình chiếu bên trái, ba ô bên phải (phần mềm sắp ra mắt trước, rồi
                 // app trong danh mục).
@@ -5228,6 +5314,7 @@ impl LauncherApp {
                     });
                     ui.add_space(gap);
                 }
+                self.elsewhere_section(ui, actions);
                 // Phần mềm sắp ra mắt: một hàng thẻ nhỏ, lật trang.
                 if !upcoming.is_empty() {
                     ui.add_space(12.0);
@@ -5243,7 +5330,15 @@ impl LauncherApp {
     /// (Tất cả, từng nhóm, Sắp ra mắt), ô sắp xếp, lưới thẻ app. Mục "Trò chơi" sau này là một
     /// trang ngang hàng trong menu.
     fn categories_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        let catalog = self.view.catalog.clone();
+        // App chưa có bản cho máy này cũng hiện (sau app cài được), kèm nhãn thay cho nút Cài.
+        let platform = self.shared.config.platform.clone();
+        let catalog: Vec<CatalogEntry> = self
+            .view
+            .catalog
+            .iter()
+            .chain(&self.view.elsewhere)
+            .cloned()
+            .collect();
         let upcoming = self.view.upcoming.clone();
         let categories = library::categories(&catalog);
         // Bộ lọc đang chọn: None = Tất cả; mã nhóm; hoặc UPCOMING_FILTER.
@@ -5266,6 +5361,7 @@ impl LauncherApp {
                     ui.label(t("Danh mục trống."));
                     return;
                 }
+                self.no_app_here_notice(ui);
                 // Chip lọc có số lượng, và ô sắp xếp bên phải.
                 let mut prefs = self.prefs.clone();
                 ui.horizontal(|ui| {
@@ -5359,9 +5455,13 @@ impl LauncherApp {
                             category: other.map(str::to_owned),
                             sort: self.prefs.store_sort,
                         };
-                        library::arrange(&catalog, &query)
-                            .into_iter()
-                            .cloned()
+                        let (here, elsewhere): (Vec<_>, Vec<_>) =
+                            library::arrange(&catalog, &query)
+                                .into_iter()
+                                .cloned()
+                                .partition(|e| e.runs_on(&platform));
+                        here.into_iter()
+                            .chain(elsewhere)
                             .map(StoreItem::App)
                             .collect()
                     }
@@ -5617,6 +5717,7 @@ impl LauncherApp {
         };
         let mut items: Vec<StoreItem> = library::arrange(&catalog, &query)
             .into_iter()
+            .chain(library::arrange(&self.view.elsewhere, &query))
             .cloned()
             .map(StoreItem::App)
             .collect();
@@ -6490,6 +6591,18 @@ struct Detail {
     order: Vec<String>,
 }
 
+/// Các nền tảng app đang có gói, ví dụ "Windows (x64), Linux (x64)".
+fn platforms_line(e: &CatalogEntry) -> String {
+    if e.platforms.is_empty() {
+        return library::platform_label(&e.platform);
+    }
+    e.platforms
+        .iter()
+        .map(|p| library::platform_label(p))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 fn section_title(ui: &mut egui::Ui, text: &str) {
     ui.add_space(24.0);
     ui.label(
@@ -6645,9 +6758,7 @@ impl LauncherApp {
     /// Tên hiển thị của một app (trong danh mục hoặc đã cài), cho nút Trước/Sau.
     fn title_of(&self, app: &str) -> String {
         self.view
-            .catalog
-            .iter()
-            .find(|e| e.app == app)
+            .store_entry(app)
             .map(|e| e.title.clone())
             .or_else(|| {
                 self.view
@@ -7308,12 +7419,7 @@ impl LauncherApp {
     }
 
     fn detail_page(&mut self, ui: &mut egui::Ui, detail: &Detail, actions: &mut Vec<Action>) {
-        let entry = self
-            .view
-            .catalog
-            .iter()
-            .find(|e| e.app == detail.app)
-            .cloned();
+        let entry = self.view.store_entry(&detail.app).cloned();
         let installed = self
             .view
             .my_apps
@@ -7476,17 +7582,7 @@ impl LauncherApp {
 
                 ui.add_space(24.0);
                 // Dải thông số (bản "Kiểu App Store"): phiên bản, nhà phát triển, nhóm, nơi chạy, bảo mật.
-                let platforms = entry.as_ref().map(|e| {
-                    if e.platforms.is_empty() {
-                        library::platform_label(&e.platform)
-                    } else {
-                        e.platforms
-                            .iter()
-                            .map(|p| library::platform_label(p))
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    }
-                });
+                let platforms = entry.as_ref().map(platforms_line);
                 let version = entry
                     .as_ref()
                     .map(|e| e.version.clone())

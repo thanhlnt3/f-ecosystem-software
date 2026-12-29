@@ -56,6 +56,12 @@ pub(crate) const JA: &[(&str, &str)] = &[
     ("Chưa cài app nào.", "まだアプリがインストールされていません。"),
     ("Mở Cửa hàng", "ストアを開く"),
     ("Danh mục trống.", "カタログは空です。"),
+    ("Chưa có bản {}", "{} 版は未対応"),
+    (
+        "Chưa có app nào cho {}. Các app dưới đây đã có cho máy khác.",
+        "{} 向けのアプリはまだありません。以下のアプリは他のパソコンで利用できます。",
+    ),
+    ("Chưa có bản cho máy này", "このパソコンにはまだ対応していません"),
     ("Đang ngoại tuyến. Danh mục sẽ cập nhật khi có mạng; các app đã cài vẫn mở được.", "オフラインです。ネットワークに戻るとカタログが更新されます。インストール済みのアプリは引き続き開けます。"),
     ("Xem chi tiết", "詳細を見る"),
     ("Sắp ra mắt", "近日公開"),

@@ -2,7 +2,7 @@
 //! phần mô tả, ảnh, đánh giá lấy từ đó; nguồn tin cậy cho gói cài đặt vẫn là TUF.
 
 use feco_tuf::repo::{valid_web_url, WEB_PLATFORM};
-use feco_tuf::SyncState;
+use feco_tuf::{SyncState, TargetInfo};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 
@@ -77,6 +77,11 @@ impl CatalogEntry {
     pub fn is_web(&self) -> bool {
         self.platform == WEB_PLATFORM
     }
+
+    /// Mở được trên máy có nền tảng `platform` (gói đúng nền tảng, hoặc app web).
+    pub fn runs_on(&self, platform: &str) -> bool {
+        self.platform == platform || self.is_web()
+    }
 }
 
 impl AppInfo {
@@ -121,20 +126,7 @@ pub fn build(state: &SyncState, platform: &str) -> Vec<CatalogEntry> {
             if meta.platform != platform && meta.platform != WEB_PLATFORM {
                 return None;
             }
-            Some(CatalogEntry {
-                app: meta.app.clone(),
-                title: meta.title.clone().unwrap_or_else(|| meta.app.clone()),
-                version: meta.version.clone(),
-                platform: meta.platform.clone(),
-                target: t.name.clone(),
-                length: t.length,
-                sha256: t.sha256.clone(),
-                entry: meta.entry.clone()?,
-                client_id: meta.client_id.clone(),
-                private: meta.private,
-                info: AppInfo::from_meta(meta),
-                platforms: Vec::new(),
-            })
+            to_entry(t)
         })
         .collect();
     let native: std::collections::HashSet<String> = out
@@ -143,8 +135,59 @@ pub fn build(state: &SyncState, platform: &str) -> Vec<CatalogEntry> {
         .map(|e| e.app.clone())
         .collect();
     out.retain(|e| !e.is_web() || !native.contains(&e.app));
-    // Nền tảng của cùng app và phiên bản, kể cả nền tảng khác máy này.
-    for entry in &mut out {
+    fill_platforms(state, &mut out);
+    out.sort_by(|a, b| {
+        a.app
+            .cmp(&b.app)
+            .then_with(|| compare_versions(&b.version, &a.version))
+    });
+    out
+}
+
+/// App đang phát hành nhưng không có gói cho nền tảng này lẫn bản web (thay đổi
+/// store-other-platforms): bản mới nhất của mỗi app, để Cửa hàng cho biết app có trên hệ điều hành
+/// nào. Danh sách này tách khỏi [`build`], nên không bao giờ được dùng để cài hay cập nhật.
+pub fn other_platforms(state: &SyncState, platform: &str) -> Vec<CatalogEntry> {
+    let here: std::collections::HashSet<&str> = state
+        .targets
+        .values()
+        .filter_map(|t| t.meta.as_ref())
+        .filter(|m| m.platform == platform || m.platform == WEB_PLATFORM)
+        .map(|m| m.app.as_str())
+        .collect();
+    let all: Vec<CatalogEntry> = state
+        .targets
+        .values()
+        .filter_map(to_entry)
+        .filter(|e| !here.contains(e.app.as_str()))
+        .collect();
+    let mut out: Vec<CatalogEntry> = latest(&all).into_iter().cloned().collect();
+    fill_platforms(state, &mut out);
+    out.sort_by(|a, b| a.app.cmp(&b.app));
+    out
+}
+
+fn to_entry(t: &TargetInfo) -> Option<CatalogEntry> {
+    let meta = t.meta.as_ref()?;
+    Some(CatalogEntry {
+        app: meta.app.clone(),
+        title: meta.title.clone().unwrap_or_else(|| meta.app.clone()),
+        version: meta.version.clone(),
+        platform: meta.platform.clone(),
+        target: t.name.clone(),
+        length: t.length,
+        sha256: t.sha256.clone(),
+        entry: meta.entry.clone()?,
+        client_id: meta.client_id.clone(),
+        private: meta.private,
+        info: AppInfo::from_meta(meta),
+        platforms: Vec::new(),
+    })
+}
+
+/// Nền tảng của cùng app và phiên bản, kể cả nền tảng khác máy này.
+fn fill_platforms(state: &SyncState, entries: &mut [CatalogEntry]) {
+    for entry in entries {
         let mut platforms: Vec<String> = state
             .targets
             .values()
@@ -156,12 +199,6 @@ pub fn build(state: &SyncState, platform: &str) -> Vec<CatalogEntry> {
         platforms.dedup();
         entry.platforms = platforms;
     }
-    out.sort_by(|a, b| {
-        a.app
-            .cmp(&b.app)
-            .then_with(|| compare_versions(&b.version, &a.version))
-    });
-    out
 }
 
 /// Bản mới nhất của từng app.

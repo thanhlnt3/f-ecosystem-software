@@ -1,5 +1,9 @@
 # Nhật ký thay đổi
 
+## Chưa phát hành
+
+**Cửa hàng cho biết app chưa có bản cho máy này** (thay đổi OpenSpec `store-other-platforms`, chủ dự án báo ngày 29/12/2026): VietLauncher trên macOS để trống Cửa hàng vì app con gần như chỉ có gói Windows, trông như lỗi. Nay app chưa có bản cho máy vẫn hiện, sau app cài được, với nhãn "Chưa có bản macOS" (hoặc "macOS (Intel)" khi chỉ thiếu loại chip) thay cho nút Cài, và các nền tảng đang có. Khi chưa app nào có bản cho máy, trang Khám phá và Ứng dụng nói rõ điều đó. Gói sai nền tảng bị từ chối trước khi tải. Để cài được trên macOS, nhóm phát triển app con vẫn phải phát hành gói macOS.
+
 ## 1.27.1 (29/12/2026)
 
 **VietCalendar 0.1.4** (tag `v0.1.4`, `866fffd`, chủ dự án VietCalendar yêu cầu ngày 29/12/2026): app chạy độc lập, không phụ thuộc máy chủ riêng; mời khách qua Google hoặc Outlook của người dùng. Phần cần máy chủ riêng (đăng nhập V-Eco, chia sẻ lịch) chưa đưa vào dùng thực tế nên bản này không bật. Quét lại: critical 0, high 0, medium 18 (SCAN.md).

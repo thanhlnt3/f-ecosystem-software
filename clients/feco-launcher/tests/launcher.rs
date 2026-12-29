@@ -1316,3 +1316,75 @@ async fn hidden_apps_leave_store_and_library() {
     l.set_hidden_apps(Vec::new()).unwrap();
     assert_eq!(library(&l), ["binhai-office"]);
 }
+
+/// Thay đổi store-other-platforms: app chỉ có gói cho hệ điều hành khác nằm trong danh sách riêng
+/// (bản mới nhất, các nền tảng đang có), theo cùng quy tắc ẩn và riêng tư; không lẫn vào danh mục
+/// cài được và không cài được.
+#[tokio::test]
+async fn apps_for_other_platforms_are_listed_but_not_installable() {
+    let f = Fixture::new().await;
+    f.publish_app("paintbox", "0.9.0").await;
+    let publish = |app: &'static str, version: &'static str, platform: &'static str| {
+        let f = &f;
+        async move {
+            let upload = f.tmp.path().join("uploads");
+            std::fs::create_dir_all(&upload).unwrap();
+            let name = format!("{app}-{version}-{platform}.zip");
+            let file = upload.join(&name);
+            make_zip(&file, &[("bin/app", name.as_bytes())]);
+            let meta = TargetMeta {
+                app: app.into(),
+                version: version.into(),
+                platform: platform.into(),
+                title: Some(app.into()),
+                entry: Some("bin/app".into()),
+                private: app.ends_with("-rieng"),
+                ..Default::default()
+            };
+            f.repo
+                .publish(
+                    &file,
+                    &name,
+                    &meta,
+                    &signers(&f.keys),
+                    Expiry::default(),
+                    Timestamp::now(),
+                )
+                .await
+                .unwrap();
+        }
+    };
+    // Tên nền tảng không trùng máy nào chạy bộ kiểm thử.
+    publish("vietpdf", "0.2.4", "khac-x64").await;
+    publish("vietpdf", "0.2.5", "khac-x64").await;
+    publish("vietpdf", "0.2.5", "khac-arm64").await;
+    // Có gói cho máy này (dù cũ hơn): vẫn là app cài được, không vào danh sách kia.
+    publish("paintbox", "1.0.0", "khac-x64").await;
+    publish("kho-rieng", "0.1.0", "khac-x64").await;
+    publish("an-di", "0.1.0", "khac-x64").await;
+
+    let mut l = f.launcher().await;
+    l.sync(Timestamp::now()).await.unwrap();
+    l.set_hidden_apps(vec!["an-di".into()]).unwrap();
+    let installable: Vec<&str> = l.catalog_latest().iter().map(|e| e.app.as_str()).collect();
+    assert_eq!(installable, ["paintbox"]);
+    let other = |l: &Launcher| -> Vec<(String, String, Vec<String>)> {
+        l.other_platforms()
+            .iter()
+            .map(|e| (e.app.clone(), e.version.clone(), e.platforms.clone()))
+            .collect()
+    };
+    let vietpdf = (
+        "vietpdf".to_owned(),
+        "0.2.5".to_owned(),
+        vec!["khac-arm64".to_owned(), "khac-x64".to_owned()],
+    );
+    assert_eq!(other(&l), std::slice::from_ref(&vietpdf));
+    // Lưu cùng trạng thái: mở lại khi ngoại tuyến vẫn hiện.
+    assert_eq!(other(&f.launcher().await), [vietpdf]);
+
+    let entry = l.other_platforms()[0].clone();
+    let err = l.install(&entry, Timestamp::now()).await.unwrap_err();
+    assert!(matches!(err, LauncherError::WrongPlatform(_)), "{err:?}");
+    assert!(l.installed().is_empty());
+}
