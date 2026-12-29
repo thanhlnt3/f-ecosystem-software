@@ -71,6 +71,8 @@ pub struct Product {
     pub developer: String,
     /// Màu nền logo (#RRGGBB, DB đã kiểm tra), dùng cho bóng đổ.
     pub tint: String,
+    /// Logo PNG base64 trong danh mục (app quản trị thêm, thay đổi admin-app-releases).
+    pub icon: Option<String>,
     pub tagline: String,
     pub intro: Vec<String>,
     pub groups: Vec<Group>,
@@ -78,10 +80,18 @@ pub struct Product {
 }
 
 impl Product {
-    /// Logo SVG đã thiết kế (assets/logos/upcoming); app chưa có logo thì dùng ô chữ cái đầu.
+    /// Logo SVG đã thiết kế (assets/logos/upcoming), rồi logo PNG trong danh mục; app chưa có logo
+    /// thì dùng ô chữ cái đầu.
     pub fn logo(&self) -> String {
         if let Some(svg) = logo_svg(&self.slug) {
             return svg.to_owned();
+        }
+        if self.icon.is_some() {
+            return format!(
+                "<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\">\
+                 <image href=\"/store/{}/icon.png\" width=\"64\" height=\"64\"/></svg>",
+                escape(&self.slug),
+            );
         }
         let initial: String = self
             .name
@@ -629,8 +639,17 @@ pub async fn refresh_any(db: &Db) {
 
 /// Các phần mềm sắp ra mắt, theo thứ tự ưu tiên.
 pub async fn list(db: &Db) -> sqlx::Result<Vec<Product>> {
-    let rows: Vec<(String, String, String, Option<String>, String, String)> = sqlx::query_as(
-        "SELECT id, name, developer, tint, summary, description FROM catalog_apps
+    type Row = (
+        String,
+        String,
+        String,
+        Option<String>,
+        String,
+        String,
+        Option<String>,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT id, name, developer, tint, summary, description, icon FROM catalog_apps
          WHERE status = 'upcoming' ORDER BY sort_order NULLS LAST, name, id",
     )
     .fetch_all(db)
@@ -644,30 +663,33 @@ pub async fn list(db: &Db) -> sqlx::Result<Vec<Product>> {
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(slug, name, developer, tint, tagline, description)| {
-            let (intro, groups) = parse_description(&description);
-            let shots = shot_rows
-                .iter()
-                .filter(|r| r.0 == slug)
-                .map(|(_, position, width, height, alt, sha256)| Shot {
-                    position: *position,
-                    src: shot_url(&slug, *position, sha256.as_deref()),
-                    width: *width,
-                    height: *height,
-                    alt: alt.clone(),
-                })
-                .collect();
-            Product {
-                slug,
-                name,
-                developer,
-                tint: tint.unwrap_or_else(|| "#475569".into()),
-                tagline,
-                intro,
-                groups,
-                shots,
-            }
-        })
+        .map(
+            |(slug, name, developer, tint, tagline, description, icon)| {
+                let (intro, groups) = parse_description(&description);
+                let shots = shot_rows
+                    .iter()
+                    .filter(|r| r.0 == slug)
+                    .map(|(_, position, width, height, alt, sha256)| Shot {
+                        position: *position,
+                        src: shot_url(&slug, *position, sha256.as_deref()),
+                        width: *width,
+                        height: *height,
+                        alt: alt.clone(),
+                    })
+                    .collect();
+                Product {
+                    slug,
+                    name,
+                    developer,
+                    tint: tint.unwrap_or_else(|| "#475569".into()),
+                    icon,
+                    tagline,
+                    intro,
+                    groups,
+                    shots,
+                }
+            },
+        )
         .collect())
 }
 
@@ -814,7 +836,9 @@ pub fn api_entry(base: &url::Url, p: &Product) -> serde_json::Value {
         "tagline": p.tagline,
         "tint": if valid_tint(&p.tint) { p.tint.as_str() } else { "#475569" },
         "url": base.join(&format!("upcoming/{}", p.slug)).map(|u| u.to_string()).ok(),
-        "icon": logo_png(&p.slug).map(|b| base64::engine::general_purpose::STANDARD.encode(b)),
+        "icon": logo_png(&p.slug)
+            .map(|b| base64::engine::general_purpose::STANDARD.encode(b))
+            .or_else(|| p.icon.clone()),
         // Trang giới thiệu trong VietLauncher: đoạn giới thiệu, tính năng và ảnh chụp màn hình
         // (ảnh phục vụ từ chính máy chủ, như trang web).
         "intro": p.intro,
@@ -995,6 +1019,7 @@ mod tests {
             name: name.into(),
             developer: "VietSoft".into(),
             tint: "#2865F6".into(),
+            icon: None,
             tagline: "Trình duyệt web".into(),
             intro,
             groups,
@@ -1135,6 +1160,12 @@ mod tests {
         let logo = product("khac", "<b>x", BROWSER).logo();
         assert!(logo.contains(">B</text>"), "{logo}");
         assert!(!logo.contains("<b>"));
+        // Logo quản trị đã tải lên (thay đổi admin-app-releases).
+        let mut with_icon = product("khac", "Khác", BROWSER);
+        with_icon.icon = Some("iVBO".into());
+        assert!(with_icon.logo().contains("/store/khac/icon.png"));
+        let base = url::Url::parse("https://store.example/").unwrap();
+        assert_eq!(api_entry(&base, &with_icon)["icon"], "iVBO");
     }
 
     #[tokio::test]

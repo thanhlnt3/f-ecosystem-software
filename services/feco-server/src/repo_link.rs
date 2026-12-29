@@ -722,6 +722,14 @@ impl<'a> RepoClient<'a> {
             .map_err(|_| RepoError::Failed(format!("{path} không phải UTF-8")))
     }
 
+    /// Danh sách release dạng JSON của GitHub, mới nhất trước (thay đổi admin-app-releases: cần cả
+    /// ghi chú, kích thước và SHA-256 của tệp).
+    pub(crate) async fn github_releases(&self) -> Result<Value, RepoError> {
+        let mut url = self.url(&["releases"])?;
+        url.query_pairs_mut().append_pair("per_page", "30");
+        self.json(&url).await
+    }
+
     /// Release (GitHub, GitLab; bỏ bản nháp) hoặc tag (Azure DevOps) có tên là phiên bản SemVer,
     /// tối đa 30 mục mới nhất.
     pub async fn releases(&self) -> Result<Vec<Release>, RepoError> {

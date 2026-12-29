@@ -182,7 +182,7 @@ pub async fn enqueue_rescans(db: &Db) -> sqlx::Result<u64> {
     .rows_affected())
 }
 
-async fn engines(state: &AppState) -> sqlx::Result<Vec<Engine>> {
+pub(crate) async fn engines(state: &AppState) -> sqlx::Result<Vec<Engine>> {
     let signatures: Vec<(String, String)> =
         sqlx::query_as("SELECT sha256, name FROM malware_signatures")
             .fetch_all(&state.db)

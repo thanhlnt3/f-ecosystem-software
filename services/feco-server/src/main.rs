@@ -157,6 +157,30 @@ fn spawn_background_jobs(state: Arc<AppState>) {
             }
         }
     });
+    // Bản mới của app do quản trị thêm: mỗi app một giờ một lần, hoặc ngay khi quản trị bấm "Kiểm tra
+    // ngay" (thay đổi admin-app-releases).
+    let s = state.clone();
+    tokio::spawn(async move {
+        if let Err(e) = feco_server::app_releases::reset_checks(&s).await {
+            tracing::error!(error = %e, "không đặt lại được lần kiểm bản mới");
+        }
+        // Chỉ máy đã triển khai (https): máy của lập trình viên không tự tải gói của cả 8 app.
+        if s.public_url.scheme() == "https" {
+            match feco_server::app_releases::link_known_apps(&s).await {
+                Ok(0) => {}
+                Ok(n) => tracing::info!(n, "đã thêm liên kết GitHub cho app đang có"),
+                Err(e) => tracing::error!(error = %e, "không thêm được liên kết GitHub"),
+            }
+        }
+        let mut tick = tokio::time::interval(Duration::from_secs(5));
+        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            tick.tick().await;
+            if let Err(e) = feco_server::app_releases::poll_due(&s).await {
+                tracing::error!(error = %e, "không kiểm được bản mới của app");
+            }
+        }
+    });
     // Chat: nghe `LISTEN feco_chat` để phát sự kiện tin mới; mỗi phút quét lại tệp đính kèm chưa
     // quét xong (thay đổi chat-and-source-scan).
     feco_server::chat::start_listener(&state);

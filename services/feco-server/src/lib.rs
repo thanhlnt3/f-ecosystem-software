@@ -7,6 +7,8 @@ pub mod admin;
 pub mod ai;
 pub mod alerts;
 pub mod api;
+pub mod app_releases;
+pub mod app_releases_web;
 pub mod apps;
 pub mod audit;
 pub mod auth;
@@ -158,6 +160,9 @@ pub struct AppState {
     pub repo: feco_config::RepoConfig,
     /// Client gọi máy repo: DNS và URL chỉ trỏ tới địa chỉ công cộng (repo_link::fetcher).
     pub repo_fetcher: feco_codescan::fetch::Fetcher,
+    /// Cửa hàng dev mà máy prod lấy phiên bản app (`FECO_APP_RELEASES_FROM`); `None` thì theo dõi
+    /// GitHub Releases (thay đổi admin-app-releases).
+    pub release_source: Option<Url>,
     /// Bảng quản trị không bắt buộc passkey (chỉ dev; feco-config đã kiểm).
     pub admin_passkey_optional: bool,
     /// Số người dùng đếm gần nhất cho dashboard quản trị (QUESTIONS 80): (lúc đếm, số).
@@ -306,6 +311,7 @@ impl AppState {
             gitlab_url: config.developer.gitlab_url.clone(),
             repo: config.developer.repo.clone(),
             repo_fetcher: repo_link::fetcher(&config.developer.repo).map_err(StartError::Repo)?,
+            release_source: config.developer.release_source.clone(),
             admin_passkey_optional: config.security.admin_passkey_optional,
             user_count: std::sync::Mutex::new(None),
             zalopay: config.payments.zalopay.as_ref().map(zalopay::ZaloPay::new),
@@ -579,6 +585,17 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/landing.js", get(ui_prefs::landing_js))
         // Kho TUF cho VietLauncher (blob-storage-for-distribution, design B4); `get` nhận cả HEAD.
         .route("/tuf/{*path}", get(tuf_files::serve))
+        // Thêm app và phát hành phiên bản từ GitHub Releases (thay đổi admin-app-releases).
+        .route(
+            "/manage-apps",
+            get(app_releases_web::list).post(app_releases_web::add),
+        )
+        .route("/manage-apps/check", post(app_releases_web::check_all))
+        .route("/manage-apps/{app}", get(app_releases_web::show))
+        .route(
+            "/manage-apps/{app}/{action}",
+            post(app_releases_web::action),
+        )
         .route("/admin/tuf-jobs", get(tuf_web::page))
         .route("/admin/tuf-jobs/{id}/cancel", post(tuf_web::cancel))
         .route("/fonts/{name}", get(ui_prefs::font))
@@ -752,6 +769,7 @@ mod tests {
             },
             repo_fetcher: feco_codescan::fetch::http_client(std::time::Duration::from_secs(5))
                 .unwrap(),
+            release_source: None,
             admin_passkey_optional: false,
             user_count: std::sync::Mutex::new(None),
             zalopay: None,

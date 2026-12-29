@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}{% if let Some(a) = app %}{{ a.name }} · {% endif %}{{ i18n.t("nav.manage_apps") }}{% endblock %}
+{% macro err(field) %}{% if !add.error_for(field).is_empty() %}<p class="field-error" id="err-{{ field }}">{{ add.error_for(field) }}</p>{% endif %}{% endmacro %}
+{% macro invalid(field) %}{% if !add.error_for(field).is_empty() %} aria-invalid="true" aria-describedby="err-{{ field }}"{% endif %}{% endmacro %}
+{% macro mark(id, logo, has_icon, initial) %}{% if !logo.is_empty() %}<span class="app-row__mark rel-logo" aria-hidden="true">{{ logo|safe }}</span>{% else if has_icon %}<span class="app-row__mark rel-logo" aria-hidden="true"><img src="/store/{{ id }}/icon.png" alt=""></span>{% else %}<span class="app-row__mark" aria-hidden="true">{{ initial }}</span>{% endif %}{% endmacro %}
+{% block page %}
+<style>
+  .submit-dialog { width:min(40rem, calc(100vw - 2rem)); max-height:calc(100vh - 2rem); padding:0; border:1px solid var(--vs-border); border-radius:12px; background:var(--vs-card, var(--vs-bg)); color:var(--vs-fg); }
+  .submit-dialog::backdrop { background:rgb(0 0 0 / .45); }
+  .submit-dialog form { padding:1.25rem 1.5rem 1.5rem; }
+  .submit-dialog h2 { margin-top:0; }
+  .submit-dialog .hint { display:block; margin:.15rem 0 .35rem; font-size:.85rem; }
+  .submit-dialog .field-error { margin:.25rem 0 .5rem; color:var(--vs-danger-fg, var(--vs-danger)); font-weight:600; white-space:pre-line; }
+  .submit-dialog [aria-invalid="true"] { border-color:var(--vs-danger); }
+  .submit-dialog .actions { display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem; }
+  .submit-dialog .notes { max-height:10rem; overflow:auto; margin:.5rem 0; padding:.75rem 1rem; border-radius:var(--r-sm); background:var(--vs-muted); white-space:pre-line; font-size:.9rem; }
+  .submit-dialog .notes-title { margin:16px 0 6px; }
+  .rel-pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(14rem, 1fr)); gap:0 1rem; }
+  .rel-icon { display:flex; align-items:center; gap:1rem; }
+  .rel-icon img { width:64px; height:64px; border-radius:14px; object-fit:contain; }
+  .rel-icon input { flex:1; min-width:0; }
+  .rel-head { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem 1rem; }
+  .rel-head h1 { margin:0; }
+  .rel-head .badge { margin:0; }
+  .rel-head .app-row__mark { width:56px; height:56px; border-radius:14px; }
+  .rel-head .rel-logo img, .rel-head .rel-logo svg { width:56px; height:56px; }
+  .acct-head .rel-back { margin:0 0 10px; }
+  .rel-actions { display:flex; flex-wrap:wrap; gap:.75rem; }
+  .rel-actions button { min-height:44px; }
+  .acct-sec .facts { margin:0; }
+  main.page > h2 { margin:12px 0 -8px; font-size:1.15rem; }
+  main.page > p, main.page > .app-rows { margin:0; }
+  .app-row__mark.rel-logo { background:none; overflow:hidden; }
+  .rel-logo img, .rel-logo svg { width:40px; height:40px; object-fit:contain; }
+  .app-row__ver { flex-wrap:wrap; }
+  .app-row .button { position:relative; z-index:1; width:auto; min-height:40px; padding:0 14px; }
+  #versions .badge, #history .badge { margin:0; white-space:nowrap; }
+  #versions td { vertical-align:top; }
+  #versions tr.has-notes > td { border-bottom:0; }
+  .rel-notes ul { margin:0; padding-left:1.1rem; }
+  .rel-notes .bad { color:var(--vs-danger-fg, var(--vs-danger)); font-weight:600; }
+</style>
+<main class="page"{% if busy %} data-busy{% endif %}>
+{% if need_passkey %}
+<header class="acct-head"><div><h1>{{ i18n.t("nav.manage_apps") }}</h1></div></header>
+<div class="acct-empty acct-empty--lg" id="need-passkey">
+  <span class="acct-ico" aria-hidden="true"><svg><use href="#h-shield"/></svg></span>
+  <h2>{{ i18n.t("apprel.need_passkey") }}</h2>
+  <p>{{ i18n.t("apprel.need_passkey_text") }}</p>
+  <a class="btn" href="/settings">{{ i18n.t("home.settings") }}</a>
+</div>
+{% else %}
+{% if dev_no_passkey %}<div class="msg warn" role="alert">{{ i18n.t("admin.dev_no_passkey") }}</div>{% endif %}
+{% for m in messages %}<div class="msg {{ m.kind }}" role="status">{{ m.text }}</div>{% endfor %}
+{% if let Some(a) = app %}
+<header class="acct-head">
+  <div>
+    <p class="rel-back"><a href="/manage-apps">← {{ i18n.t("nav.manage_apps") }}</a></p>
+    <div class="rel-head">
+      {% call mark(a.id, a.logo, a.has_icon, a.initial) %}{% endcall %}
+      <h1>{{ a.name }}</h1>
+      {% if a.upcoming %}<span class="badge warn">{{ i18n.t("apprel.upcoming") }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="head-actions rel-actions">
+    {% if !from_dev %}<button type="button" class="secondary" id="link-open" data-open="link-app" aria-haspopup="dialog">{% if a.linked %}{{ i18n.t("apprel.change_link") }}{% else %}{{ i18n.t("apprel.link") }}{% endif %}</button>{% endif %}
+    {% if a.linked || from_dev %}<form method="post" action="/manage-apps/{{ a.id }}/check">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <button type="submit" class="secondary" id="check-now"{% if busy %} disabled{% endif %}>{{ i18n.t("apprel.check_now") }}</button>
+    </form>{% endif %}
+  </div>
+</header>
+<section class="acct-sec">
+  <div class="facts" id="app-facts">
+    <span class="muted">{{ i18n.t("apprel.app_id") }}</span><span><code>{{ a.id }}</code></span>
+    <span class="muted">{{ i18n.t("apprel.current") }}</span><span>{% if a.current.is_empty() %}{{ i18n.t("apprel.none_yet") }}{% else %}{{ a.current }}{% endif %}</span>
+    <span class="muted">{{ i18n.t("apprel.source") }}</span><span>{% if from_dev %}{{ i18n.t("apprel.dev_store") }}{% else if a.linked %}<a href="{{ a.repository }}/releases" rel="noopener">{{ a.repository }}</a>{% else %}{{ i18n.t("apprel.not_linked") }}{% endif %}</span>
+  </div>
+  <p class="muted" id="checked" aria-live="polite">{% if busy %}{{ i18n.t("apprel.checking") }}{% else if !a.checked.is_empty() %}{{ i18n.t("apprel.checked") }} {{ a.checked }}{% endif %}</p>
+</section>
+{% if !a.last_error.is_empty() %}<div class="msg error" role="alert" id="check-error"><div><strong>{{ i18n.t("apprel.check_failed") }}</strong><br><span style="white-space:pre-line">{{ a.last_error }}</span></div></div>{% endif %}
+{% if !a.odd_tag.is_empty() %}<div class="msg warn" id="odd-tag"><div>{{ i18n.t("apprel.odd_tag") }} <code>{{ a.odd_tag }}</code></div></div>{% endif %}
+
+<h2>{{ i18n.t("apprel.versions") }}</h2>
+{% if a.open.is_empty() %}<p class="muted" id="versions-empty">{% if a.linked || from_dev %}{{ i18n.t("apprel.no_versions") }}{% else %}{{ i18n.t("apprel.link_first") }}{% endif %}</p>{% else %}
+<div class="table-scroll">
+<table id="versions">
+  <thead><tr><th>{{ i18n.t("apprel.version") }}</th><th>Windows</th><th>macOS</th><th>Linux</th><th>{{ i18n.t("apprel.scan") }}</th><th></th></tr></thead>
+  <tbody>
+  {% for v in a.open %}
+  <tr data-version="{{ v.version }}"{% if v.noted() %} class="has-notes"{% endif %}>
+    <td class="nowrap"><strong>{{ v.version }}</strong><br><span class="muted">{{ self.time(v.published_at) }}</span></td>
+    {% for c in v.cells %}<td data-platform="{{ c.platform }}" data-state="{{ c.state }}"><span class="badge {{ self.state_tone(c.state) }}">{{ self.state_label(c.state) }}</span></td>{% endfor %}
+    <td><span class="badge {{ self.scan_tone(v.scan) }}">{{ i18n.t(self.scan_key(v.scan)) }}</span></td>
+    <td class="row-actions">{% if v.can_publish() %}<button type="button" data-open="publish-{{ loop.index }}" aria-haspopup="dialog">{{ i18n.t("apprel.publish") }}</button>{% endif %}</td>
+  </tr>
+  {% if v.noted() %}<tr class="rel-notes"><td colspan="6"><ul>
+    {% if !v.missing().is_empty() %}<li data-note="missing">{{ i18n.t("apprel.missing") }} <strong>{{ self.os_list(v.missing()) }}</strong>. {{ i18n.t("apprel.missing_hint") }}</li>{% endif %}
+    {% for c in v.cells %}{% if !self.note(c.error).is_empty() %}<li class="bad" data-note="error">{{ self.os(c.platform) }}: {{ self.note(c.error) }}</li>{% endif %}{% if c.changed %}<li class="bad" data-note="changed">{{ self.os(c.platform) }}: {{ i18n.t("apprel.changed") }}</li>{% endif %}{% endfor %}
+    {% if !v.odd_files.is_empty() %}<li data-note="odd">{{ i18n.t("apprel.odd_files") }} {% for f in v.odd_files %}<code>{{ f }}</code>{% if !loop.last %}, {% endif %}{% endfor %}</li>{% endif %}
+    {% if !self.note(v.scan_note).is_empty() %}<li{% if v.blocked() %} class="bad"{% endif %} data-note="scan" style="white-space:pre-line">{{ self.note(v.scan_note) }}</li>{% endif %}
+  </ul></td></tr>{% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if !a.history.is_empty() %}
+<h2>{{ i18n.t("apprel.history") }}</h2>
+<div class="table-scroll">
+<table id="history">
+  <thead><tr><th>{{ i18n.t("apprel.version") }}</th><th>Windows</th><th>macOS</th><th>Linux</th></tr></thead>
+  <tbody>{% for v in a.history %}
+  <tr data-version="{{ v.version }}"><td class="nowrap"><strong>{{ v.version }}</strong> <span class="muted">{{ self.time(v.published_at) }}</span></td>
+    {% for c in v.cells %}<td data-platform="{{ c.platform }}" data-state="{{ c.state }}">{% if c.state == "missing" && v.old %}<span class="muted">–</span>{% else %}<span class="badge {{ self.state_tone(c.state) }}">{{ self.state_label(c.state) }}</span>{% endif %}{% if c.changed %} <span class="badge warn" title="{{ i18n.t("apprel.changed") }}">!</span>{% endif %}</td>{% endfor %}
+  </tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if !from_dev %}<details id="rule"><summary>{{ i18n.t("apprel.rule") }}</summary>
+<p>{{ i18n.t("apprel.rule_tag") }} <code>v1.2.0</code></p>
+<p>{{ i18n.t("apprel.rule_files") }} <code>{{ a.id }}-1.2.0-windows-x64.zip</code>, <code>{{ a.id }}-1.2.0-macos-arm64.zip</code>, <code>{{ a.id }}-1.2.0-linux-x64.zip</code></p>
+<p>{{ i18n.t("apprel.rule_zip") }}</p>
+</details>{% endif %}
+
+{% for v in a.open %}{% if v.can_publish() %}
+<dialog id="publish-{{ loop.index }}" class="submit-dialog" aria-labelledby="publish-{{ loop.index }}-title">
+<form method="post" action="/manage-apps/{{ a.id }}/publish">
+  <h2 id="publish-{{ loop.index }}-title">{{ i18n.t("apprel.publish") }} {{ a.name }} {{ v.version }}</h2>
+  <p class="muted">{{ i18n.t("apprel.publish_to") }} <strong>{{ host }}</strong>. {{ i18n.t("apprel.publish_intro") }}</p>
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  <input type="hidden" name="version" value="{{ v.version }}">
+  {% if !v.missing().is_empty() %}<div class="msg warn"><div>{{ i18n.t("apprel.missing") }} <strong>{{ self.os_list(v.missing()) }}</strong>. {{ i18n.t("apprel.missing_hint") }}</div></div>{% endif %}
+  {% if v.scan == "review" %}<div class="msg warn"><div style="white-space:pre-line">{{ self.note(v.scan_note) }}</div></div>{% endif %}
+  {% for c in v.cells %}{% if c.state == "ready" %}
+  <label for="entry-{{ loop.index }}-{{ v.version }}-{{ c.platform }}">{{ self.os(c.platform) }}: {{ i18n.t("apprel.entry") }}</label>
+  <select name="entry_{{ c.platform }}" id="entry-{{ loop.index }}-{{ v.version }}-{{ c.platform }}" required>
+    {% if c.entry.is_empty() %}<option value="">{{ i18n.t("apprel.entry_choose") }}</option>{% endif %}
+    {% for e in c.entries %}<option value="{{ e }}"{% if *e == c.entry %} selected{% endif %}>{{ e }}</option>{% endfor %}
+  </select>
+  {% endif %}{% endfor %}
+  {% if !v.notes.is_empty() %}<p class="notes-title"><strong>{{ i18n.t("apprel.notes") }}</strong></p><div class="notes" tabindex="0">{{ v.notes }}</div>{% endif %}
+  <div class="actions">
+    <button type="button" class="secondary" data-close>{{ i18n.t("dev.close") }}</button>
+    <button type="submit">{{ i18n.t("apprel.publish") }}</button>
+  </div>
+</form>
+</dialog>
+{% endif %}{% endfor %}
+{% if !from_dev %}
+<dialog id="link-app" class="submit-dialog" aria-labelledby="link-app-title"{% if a.link_open %} open data-reopen{% endif %}>
+<form method="post" action="/manage-apps/{{ a.id }}/link">
+  <h2 id="link-app-title">{{ i18n.t("apprel.link") }}</h2>
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  {% if !a.link_error.is_empty() %}<div class="msg error" role="alert">{{ a.link_error }}</div>{% endif %}
+  <label for="link-repo">{{ i18n.t("apprel.repo") }}</label>
+  <input type="url" name="repo_url" id="link-repo" value="{{ a.link_url }}" placeholder="https://github.com/org/app" required autocomplete="off"{% if a.link_open %} aria-invalid="true"{% endif %}>
+  <label for="link-token">{{ i18n.t("apprel.token") }}</label>
+  <span class="hint muted" id="link-token-hint">{{ i18n.t("apprel.token_hint") }}</span>
+  <input type="password" name="token" id="link-token" autocomplete="off" aria-describedby="link-token-hint">
+  <div class="actions">
+    <button type="button" class="secondary" data-close>{{ i18n.t("dev.close") }}</button>
+    <button type="submit">{{ i18n.t("apprel.save") }}</button>
+  </div>
+</form>
+</dialog>
+{% endif %}
+{% else %}
+<header class="acct-head">
+  <div>
+    <h1>{{ i18n.t("nav.manage_apps") }}</h1>
+    <p>{% if from_dev %}{{ i18n.t("apprel.intro_dev") }}{% else %}{{ i18n.t("apprel.intro") }}{% endif %}</p>
+    <p id="checked" aria-live="polite">{% if busy %}{{ i18n.t("apprel.checking") }}{% else if !source_checked.is_empty() %}{{ i18n.t("apprel.checked") }} {{ source_checked }}{% endif %}</p>
+  </div>
+  <div class="head-actions rel-actions">
+    <form method="post" action="/manage-apps/check">
+      <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+      <button type="submit" class="secondary" id="check-now"{% if busy %} disabled{% endif %}>{{ i18n.t("apprel.check_now") }}</button>
+    </form>
+    {% if !from_dev %}<button type="button" id="add-open" data-open="add-app" aria-haspopup="dialog">{{ i18n.t("apprel.add") }}</button>{% endif %}
+  </div>
+</header>
+{% if !source_error.is_empty() %}<div class="msg error" role="alert" id="check-error"><div><strong>{{ i18n.t("apprel.check_failed") }}</strong><br><span style="white-space:pre-line">{{ source_error }}</span></div></div>{% endif %}
+{% if !imports.is_empty() %}
+<h2>{{ i18n.t("apprel.imports") }}</h2>
+<ul class="app-rows" id="imports">{% for m in imports %}
+  <li class="app-row">
+    <span class="app-row__mark" aria-hidden="true">{{ m.initial }}</span>
+    <span class="app-row__name"><strong>{{ m.name }}</strong><span class="muted">{{ m.id }}</span></span>
+    <span class="app-row__ver"><span class="rq-ver">{{ m.version }}</span></span>
+    <span class="app-row__src"><a class="button" href="/manage-apps?import={{ m.id }}">{{ i18n.t("apprel.import") }}</a></span>
+  </li>{% endfor %}
+</ul>
+<h2>{{ i18n.t("apprel.in_store") }}</h2>
+{% endif %}
+{% if apps.is_empty() %}<p class="muted" id="apps-empty">{{ i18n.t("apprel.no_apps") }}</p>{% else %}
+<ul class="app-rows" id="apps">{% for a in apps %}
+  <li class="app-row" data-app="{{ a.id }}">
+    {% call mark(a.id, a.logo, a.has_icon, a.initial) %}{% endcall %}
+    <span class="app-row__name"><a href="/manage-apps/{{ a.id }}">{{ a.name }}</a><span class="muted">{{ a.id }}{% if !a.repository.is_empty() %} · {{ a.repository }}{% endif %}</span></span>
+    <span class="app-row__ver">
+      {% if a.upcoming %}<span class="badge warn">{{ i18n.t("apprel.upcoming") }}</span>{% else if !a.current.is_empty() %}<span class="rq-ver">{{ a.current }}</span>{% endif %}
+      {% if let Some(v) = a.new.first() %}<span class="badge info">{{ i18n.t("apprel.new") }} {{ v }}</span>{% endif %}
+      {% if a.error %}<span class="badge error">{{ i18n.t("apprel.has_error") }}</span>{% endif %}
+    </span>
+    <span class="app-row__src muted">{% if !a.linked && !from_dev %}{{ i18n.t("apprel.not_linked") }}{% else %}{{ a.checked }}{% endif %}</span>
+  </li>{% endfor %}
+</ul>
+{% endif %}
+{% if !from_dev || add.import %}
+<dialog id="add-app" class="submit-dialog" aria-labelledby="add-app-title"{% if add.open %} open data-reopen{% endif %}>
+<form method="post" action="/manage-apps" enctype="multipart/form-data" id="add-app-form">
+  <h2 id="add-app-title">{% if add.import %}{{ i18n.t("apprel.import_title") }}{% else %}{{ i18n.t("apprel.add") }}{% endif %}</h2>
+  <p class="muted">{{ i18n.t("apprel.add_intro") }}</p>
+  {% if !add.general_error().is_empty() %}<div class="msg error" role="alert" id="add-error">{{ add.general_error() }}</div>{% endif %}
+  <input type="hidden" name="feco_csrf" value="{{ csrf }}">
+  {% if add.import %}<input type="hidden" name="import" value="1">{% endif %}
+
+  <label for="add-name">{{ i18n.t("apprel.name") }}</label>
+  <input type="text" name="name" id="add-name" value="{{ add.values.name }}" required maxlength="100" autocomplete="off"{% call invalid("name") %}{% endcall %}>
+  {% call err("name") %}{% endcall %}
+
+  <label for="add-id">{{ i18n.t("apprel.app_id") }}</label>
+  <span class="hint muted" id="add-id-hint">{{ i18n.t("apprel.app_id_hint") }}</span>
+  <input type="text" name="app_id" id="add-id" value="{{ add.values.id }}" placeholder="vietmeet" required autocomplete="off"{% if add.import %} readonly{% endif %}{% call invalid("app_id") %}{% endcall %}>
+  {% call err("app_id") %}{% endcall %}
+
+  <label for="add-icon">{{ i18n.t("apprel.icon") }}</label>
+  <span class="hint muted">{% if add.import %}{{ i18n.t("apprel.icon_import_hint") }}{% else %}{{ i18n.t("apprel.icon_hint") }}{% endif %}</span>
+  <div class="rel-icon"><img id="add-icon-preview" alt="" hidden>
+  <input type="file" name="icon" id="add-icon" accept="image/png,image/jpeg,image/webp,image/svg+xml"{% if !add.import %} required{% endif %}{% call invalid("icon") %}{% endcall %}></div>
+  {% call err("icon") %}{% endcall %}
+
+  {% if !from_dev %}
+  <label for="add-repo">{{ i18n.t("apprel.repo") }}</label>
+  <input type="url" name="repo_url" id="add-repo" value="{{ add.values.repo_url }}" placeholder="https://github.com/org/app" required autocomplete="off"{% call invalid("repo_url") %}{% endcall %}>
+  {% call err("repo_url") %}{% endcall %}
+
+  <label for="add-token">{{ i18n.t("apprel.token") }}</label>
+  <span class="hint muted">{{ i18n.t("apprel.token_hint") }}</span>
+  <input type="password" name="token" id="add-token" autocomplete="off"{% call invalid("token") %}{% endcall %}>
+  {% call err("token") %}{% endcall %}
+  {% endif %}
+
+  <label for="add-summary">{{ i18n.t("apprel.summary") }}</label>
+  <input type="text" name="summary" id="add-summary" value="{{ add.values.summary }}" required maxlength="200" autocomplete="off"{% call invalid("summary") %}{% endcall %}>
+  {% call err("summary") %}{% endcall %}
+
+  <label for="add-description">{{ i18n.t("apprel.description") }}</label>
+  <span class="hint muted">{{ i18n.t("apprel.description_hint") }}</span>
+  <textarea name="description" id="add-description" required rows="5" maxlength="8000"{% call invalid("description") %}{% endcall %}>{{ add.values.description }}</textarea>
+  {% call err("description") %}{% endcall %}
+
+  <div class="rel-pair">
+    <div><label for="add-developer">{{ i18n.t("apprel.developer") }}</label>
+    <input type="text" name="developer" id="add-developer" value="{{ add.values.developer }}" required maxlength="100"{% call invalid("developer") %}{% endcall %}>
+    {% call err("developer") %}{% endcall %}</div>
+    <div><label for="add-license">{{ i18n.t("apprel.license") }}</label>
+    <input type="text" name="license" id="add-license" value="{{ add.values.license }}" placeholder="MIT" required maxlength="100"{% call invalid("license") %}{% endcall %}>
+    {% call err("license") %}{% endcall %}</div>
+    <div><label for="add-category">{{ i18n.t("apprel.category") }}</label>
+    <select name="category" id="add-category"{% call invalid("category") %}{% endcall %}>{% for c in self.categories() %}<option value="{{ c }}"{% if *c == add.values.category %} selected{% endif %}>{{ self.category_label(c) }}</option>{% endfor %}</select>
+    {% call err("category") %}{% endcall %}</div>
+    <div><label for="add-price">{{ i18n.t("apprel.price") }}</label>
+    <input type="number" name="price" id="add-price" value="{{ add.values.price_vnd }}" min="0" max="1000000000" step="1" placeholder="0"{% if add.import %} required{% endif %}{% call invalid("price") %}{% endcall %}>
+    {% call err("price") %}{% endcall %}</div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="secondary" data-close>{{ i18n.t("dev.close") }}</button>
+    <button type="submit">{% if add.import %}{{ i18n.t("apprel.import") }}{% else %}{{ i18n.t("apprel.add") }}{% endif %}</button>
+  </div>
+</form>
+</dialog>
+{% endif %}
+{% endif %}
+<script>
+(function () {
+  document.querySelectorAll('[data-open]').forEach(function (b) {
+    var dlg = document.getElementById(b.getAttribute('data-open'));
+    b.addEventListener('click', function () { dlg.showModal(); });
+    dlg.addEventListener('close', function () { b.focus(); });
+  });
+  document.querySelectorAll('dialog [data-close]').forEach(function (b) {
+    b.addEventListener('click', function () { b.closest('dialog').close(); });
+  });
+  // Sau một lần gửi lỗi (hoặc nhập từ dev): mở lại dạng hộp thoại, con trỏ ở ô bị lỗi.
+  var again = document.querySelector('dialog[data-reopen]');
+  if (again) {
+    again.removeAttribute('open');
+    again.showModal();
+    var bad = again.querySelector('[aria-invalid="true"]');
+    if (bad) bad.focus();
+  }
+  // Đang kiểm hoặc đang phát hành: tải lại trang, trừ khi quản trị đang mở hộp thoại.
+  if (document.querySelector('[data-busy]')) {
+    setInterval(function () { if (!document.querySelector('dialog[open]')) location.replace(location.pathname); }, 4000);
+  }
+  // Gợi ý mã app từ tên.
+  var name = document.getElementById('add-name'), id = document.getElementById('add-id');
+  if (name && !id.readOnly) {
+    var typed = id.value !== '';
+    id.addEventListener('input', function () { typed = id.value !== ''; });
+    name.addEventListener('input', function () {
+      if (!typed) id.value = name.value.toLowerCase().normalize('NFD').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
+    });
+  }
+  // Thu nhỏ logo về PNG 256 px trước khi gửi (giới hạn của Cửa hàng: 64 KB).
+  var icon = document.getElementById('add-icon'), preview = document.getElementById('add-icon-preview');
+  if (icon) icon.addEventListener('change', function () {
+    var file = icon.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        preview.src = img.src; preview.hidden = false;
+        shrink(img, file.name, [256, 192, 128, 96]);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  function shrink(img, name, sizes) {
+    var size = sizes[0], c = document.createElement('canvas');
+    c.width = c.height = size;
+    var k = Math.min(size / (img.naturalWidth || size), size / (img.naturalHeight || size));
+    var w = (img.naturalWidth || size) * k, h = (img.naturalHeight || size) * k;
+    c.getContext('2d').drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+    c.toBlob(function (blob) {
+      if (!blob) return;
+      if (blob.size > 65536 && sizes.length > 1) { shrink(img, name, sizes.slice(1)); return; }
+      var dt = new DataTransfer();
+      dt.items.add(new File([blob], name.replace(/\.[^.]*$/, '') + '.png', { type: 'image/png' }));
+      icon.files = dt.files;
+    }, 'image/png');
+  }
+})();
+</script>
+{% endif %}
+</main>
+{% endblock %}

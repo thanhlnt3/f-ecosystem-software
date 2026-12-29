@@ -430,11 +430,11 @@ pub async fn detail(db: &Db, id: &str) -> sqlx::Result<Option<Detail>> {
     }))
 }
 
-/// Logo PNG của một app đang niêm yết (byte).
+/// Logo PNG của một app đang niêm yết hoặc sắp ra mắt (byte).
 pub async fn icon(db: &Db, id: &str) -> sqlx::Result<Option<Vec<u8>>> {
     use base64::Engine;
     let b64: Option<Option<String>> =
-        sqlx::query_scalar("SELECT icon FROM catalog_apps WHERE id = $1 AND status = 'listed'")
+        sqlx::query_scalar("SELECT icon FROM catalog_apps WHERE id = $1 AND status <> 'removed'")
             .bind(id)
             .fetch_optional(db)
             .await?;
@@ -500,6 +500,19 @@ async fn write_app<'e>(ex: impl sqlx::PgExecutor<'e>, a: &AppInput) -> sqlx::Res
     .execute(ex)
     .await?;
     Ok(())
+}
+
+/// Thêm app mới ở trạng thái sắp ra mắt, đủ thông tin để ra mắt khi ký gói đầu tiên (thay đổi
+/// admin-app-releases). Mã app đã có thì lỗi trùng khóa.
+pub async fn insert_upcoming_in(conn: &mut sqlx::PgConnection, a: &AppInput) -> sqlx::Result<()> {
+    sqlx::query(
+        "INSERT INTO catalog_apps (id, client_id, name, developer, license, search_text, status)
+         VALUES ($1, '', '', '', '', '', 'upcoming')",
+    )
+    .bind(&a.id)
+    .execute(&mut *conn)
+    .await?;
+    write_app(&mut *conn, a).await
 }
 
 /// Logo ký vào target TUF khi ra mắt (`tuf-enqueue publish --launch` không có `--icon`):

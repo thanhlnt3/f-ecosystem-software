@@ -1030,6 +1030,7 @@ mod tests {
             name: name.into(),
             developer: "VietSoft".into(),
             tint: "#7C3AED".into(),
+            icon: None,
             tagline: "Lịch và lịch hẹn".into(),
             intro: Vec::new(),
             groups: Vec::new(),

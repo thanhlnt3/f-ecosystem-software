@@ -1333,7 +1333,7 @@ pub async fn upload_package(
 
 /// Đọc một trường chữ của biểu mẫu nhiều phần, tối đa `max` byte (route không giới hạn thân
 /// yêu cầu vì có gói tới 2 GB).
-async fn small_text(
+pub(crate) async fn small_text(
     field: &mut axum::extract::multipart::Field<'_>,
     max: usize,
 ) -> DevResult<String> {

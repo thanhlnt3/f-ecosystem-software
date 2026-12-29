@@ -604,6 +604,37 @@ Bản macOS có thêm `VietLauncher-<phiên bản>-macos-arm64.dmg` để cài l
 `macos-arm64-dmg`: trang `/download` đưa DMG cho người dùng Mac, còn VietLauncher đã cài vẫn cập nhật bằng zip. Triển
 khai máy chủ có trang tải DMG trước khi chạy script; máy chủ cũ hiện DMG thành một dòng "macOS (arm64-dmg)".
 
+### Phát hành app từ trang web
+
+Trang `/manage-apps` (vai trò Người duyệt) thêm app và phát hành phiên bản mới, không cần SSH.
+
+- **Dev**: "Thêm app" (tên, mã app, logo, liên kết GitHub, mô tả…). App hiện "Sắp ra mắt". 8 app
+  VietSoft đang có được thêm sẵn liên kết GitHub khi máy chủ khởi động. Máy chủ kiểm GitHub Releases mỗi giờ (hoặc
+  khi bấm "Kiểm tra ngay"), chép gói mới về; bấm "Phát hành" ở phiên bản muốn đưa lên.
+- **Prod**: đặt `FECO_APP_RELEASES_FROM=https://<tên miền dev>` trong `.env` rồi
+  `docker compose up -d vietsoft-server`. Trang chỉ liệt kê phiên bản đã phát hành ở dev và phát hành đúng tệp
+  đó. App chưa có ở prod nằm ở đầu trang với nút "Nhập từ dev".
+- Đặt `FECO_GITHUB_TOKEN` trên dev: token chỉ đọc, không cần quyền nào với repo công khai. Không có token thì
+  GitHub chỉ cho 60 yêu cầu mỗi giờ.
+- Trang là mục "Quản lý ứng dụng" trên header, chỉ Người duyệt thấy, và cần đăng nhập bằng passkey. Trên dev có thể
+  đặt `FECO_ADMIN_PASSKEY_OPTIONAL=true` để dùng mật khẩu (mở luôn cả bảng quản trị `/admin`); máy production từ chối
+  khởi động nếu bật.
+- Mỗi tệp trong gói được tới 400 MB (giới hạn quét virus, `clamav/clamd.conf`).
+- Mã nguồn có mật khẩu hay khóa cố định, hoặc thư viện có lỗ hổng, chỉ hiện cảnh báo kèm tên tệp: xem tệp đó rồi hãy
+  phát hành. Mã có dấu hiệu độc hại thì bị chặn.
+
+Quy tắc release cho mọi app:
+
+- tag `v<phiên bản>`, ba số, lớn hơn bản trước (`v1.2.0`); bản thử thêm `-beta.1`;
+- tệp `<mã app>-<phiên bản>-<nền tảng>.zip`, chữ thường, không có `v`: `vietmeet-1.2.0-windows-x64.zip`,
+  `vietmeet-1.2.0-macos-arm64.zip`, `vietmeet-1.2.0-linux-x64.zip`;
+- zip chứa chính app đã dựng, không phải bộ cài, tối đa 2 GB; tên tệp chạy giữ nguyên giữa các bản; zip macOS
+  chứa `.app` đã ký;
+- tạo release ở dạng nháp, tải đủ tệp rồi mới công bố; không thay tệp đã công bố.
+
+Tên cũ của VietCalendar, VietCell, VietMail, VietNotion, VietPDF, VietSlide và VietWord vẫn được nhận (bảng `LEGACY` trong
+`services/feco-server/src/app_releases.rs`); xóa dòng của app khi nhóm đã chuyển sang quy tắc.
+
 ### Ra mắt phần mềm sắp ra mắt
 
 Phần mềm sắp ra mắt (nạp bằng `veco-catalog add-upcoming`) lên Store **cùng lúc** gói đầu tiên của nó

@@ -1940,7 +1940,8 @@
     <a class="auth-only" href="/projects" id="nav-projects">{{ i18n.t("nav.projects") }}</a>
     <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>
     {#- Tạm ẩn mục "Nhà phát triển" trên menu (thay đổi hide-developer-nav). -#}
-  </nav>
+    {#- Chỉ Người duyệt thấy: `chat_web::nav_badge` bỏ dấu chú thích quanh mục này. -#}
+    <!--feco-reviewer <a class="auth-only" href="/manage-apps" id="nav-manage-apps">{{ i18n.t("nav.manage_apps") }}</a> feco-reviewer--></nav>
   <div class="tools">
     {#- Tải VietLauncher: app chỉ cài qua VietLauncher, nên lối tải luôn có trên header. -#}
     <a class="hdl" href="/download/auto" id="nav-download" title="{{ i18n.t("store.get_launcher") }}"><svg width="18" height="18" aria-hidden="true"><use href="#h-download"/></svg><span class="hdl__label">{{ i18n.t("store.get_launcher") }}</span></a>
@@ -1996,6 +1997,7 @@
         <a class="auth-only" href="/library">{{ i18n.t("nav.library") }}</a>
         <a class="auth-only" href="/projects">{{ i18n.t("nav.projects") }}</a>
         <a class="auth-only" href="/orders">{{ i18n.t("nav.orders") }}</a>
+        <!--feco-reviewer <a class="auth-only" href="/manage-apps">{{ i18n.t("nav.manage_apps") }}</a> feco-reviewer-->
         {#- Tạm ẩn mục "Nhà phát triển" trên menu (thay đổi hide-developer-nav). -#}
         <!--fcoin--><a class="auth-only" href="/wallet">{{ i18n.t("nav.wallet") }}</a><!--/fcoin-->
         <a class="guest-only" href="/registration">{{ i18n.t("home.register") }}</a>

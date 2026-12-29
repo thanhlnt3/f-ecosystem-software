@@ -158,6 +158,28 @@ pub async fn gate(
     path: &str,
     need: Option<Role>,
 ) -> Result<Admin, Box<Response>> {
+    let (admin, key) = member(state, lang, headers, path).await?;
+    if !key {
+        return Err(Box::new(page_status(
+            lang,
+            StatusCode::FORBIDDEN,
+            "admin.need_security_key",
+        )));
+    }
+    if let Some(r) = need {
+        require_role(state, lang, &admin, path, r).await?;
+    }
+    Ok(admin)
+}
+
+/// Thành viên quản trị của phiên, và phiên có đủ mạnh cho việc quản trị không (passkey, khóa bảo mật,
+/// hoặc dev đã bỏ yêu cầu đó). Nơi gọi MUST kiểm giá trị thứ hai trước khi cho xem hay làm gì.
+pub(crate) async fn member(
+    state: &AppState,
+    lang: Lang,
+    headers: &HeaderMap,
+    path: &str,
+) -> Result<(Admin, bool), Box<Response>> {
     let cookie = headers.get(header::COOKIE).and_then(|v| v.to_str().ok());
     let session = match state.kratos.whoami(cookie).await {
         Ok(Whoami::Session(s)) => s,
@@ -207,38 +229,41 @@ pub async fn gate(
             )));
         }
     };
-    if !has_security_key(&session) && !state.admin_passkey_optional {
-        return Err(Box::new(page_status(
-            lang,
-            StatusCode::FORBIDDEN,
-            "admin.need_security_key",
-        )));
-    }
     let admin = Admin {
         subject,
         email,
         roles,
         fcoin: state.fcoin_enabled,
     };
-    if let Some(r) = need {
-        if !admin.has(r) {
-            audit::record(
-                &state.db,
-                admin.actor(),
-                "admin.forbidden",
-                Some(path),
-                None,
-                json!({"needed": r.as_str()}),
-            )
-            .await;
-            return Err(Box::new(page_status(
-                lang,
-                StatusCode::FORBIDDEN,
-                "admin.role_forbidden",
-            )));
-        }
+    let key = has_security_key(&session) || state.admin_passkey_optional;
+    Ok((admin, key))
+}
+
+/// Sai vai trò: ghi nhật ký kiểm toán và trả 403.
+pub(crate) async fn require_role(
+    state: &AppState,
+    lang: Lang,
+    admin: &Admin,
+    path: &str,
+    need: Role,
+) -> Result<(), Box<Response>> {
+    if admin.has(need) {
+        return Ok(());
     }
-    Ok(admin)
+    audit::record(
+        &state.db,
+        admin.actor(),
+        "admin.forbidden",
+        Some(path),
+        None,
+        json!({"needed": need.as_str()}),
+    )
+    .await;
+    Err(Box::new(page_status(
+        lang,
+        StatusCode::FORBIDDEN,
+        "admin.role_forbidden",
+    )))
 }
 
 fn form(body: &Bytes) -> Vec<(String, String)> {

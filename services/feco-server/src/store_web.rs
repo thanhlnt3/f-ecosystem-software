@@ -1317,6 +1317,7 @@ mod tests {
             name: "VietPDF".into(),
             developer: "VietSoft".into(),
             tint: "#E63450".into(),
+            icon: None,
             tagline: "Đọc, ký và chỉnh PDF".into(),
             intro: Vec::new(),
             groups: Vec::new(),

@@ -14,13 +14,14 @@ use std::{net::SocketAddr, path::Path, time::Duration};
 use sha2::Digest;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-/// Tệp lớn nhất trong gói được đọc vào bộ nhớ để quét; tệp lớn hơn làm gói bị từ chối.
-const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
+/// Tệp lớn nhất trong gói được đọc vào bộ nhớ để quét; tệp lớn hơn làm gói bị từ chối. Đổi thì đổi cả
+/// `StreamMaxLength` và `MaxFileSize` trong `deploy/clamav/clamd.conf`.
+const MAX_FILE_BYTES: u64 = 400 * 1024 * 1024;
 /// Tổng dung lượng giải nén tối đa của một gói (chống "zip bomb").
 const MAX_TOTAL_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 /// Số mục (tệp và thư mục) tối đa trong một gói.
 pub const MAX_ENTRIES: usize = 10_000;
-const CLAMD_TIMEOUT: Duration = Duration::from_secs(120);
+const CLAMD_TIMEOUT: Duration = Duration::from_secs(180);
 
 /// Mẫu thử chống virus EICAR, ghép lúc chạy để chính mã nguồn và tệp build không chứa nguyên
 /// chuỗi (tránh bị phần mềm diệt virus trên máy dev cách ly).
@@ -398,7 +399,7 @@ pub async fn check_package(
         if too_big {
             report
                 .problems
-                .push(format!("{name} lớn hơn 256 MB, không quét được"));
+                .push(format!("{name} lớn hơn 400 MB, không quét được"));
             continue;
         }
         total += bytes.len() as u64;

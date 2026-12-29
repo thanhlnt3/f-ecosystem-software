@@ -236,6 +236,13 @@ services:
       FECO_DNS_SERVERS: ${FECO_DNS_SERVERS:-}
       FECO_OSV: ${FECO_OSV:-}
       FECO_REPO_AZURE_DEVOPS: ${FECO_REPO_AZURE_DEVOPS:-}
+      # Chỉ máy dev: true thì quản trị viên đăng nhập bằng mật khẩu vẫn dùng được trang quản trị. Máy chủ
+      # từ chối khởi động nếu bật ở production.
+      FECO_ADMIN_PASSKEY_OPTIONAL: ${FECO_ADMIN_PASSKEY_OPTIONAL:-}
+      # Máy prod: địa chỉ máy dev, để /manage-apps chỉ phát hành gói đã có ở Cửa hàng dev.
+      FECO_APP_RELEASES_FROM: ${FECO_APP_RELEASES_FROM:-}
+      # Token GitHub chỉ đọc (tùy chọn): 5000 yêu cầu API mỗi giờ thay cho 60.
+      FECO_GITHUB_TOKEN: ${FECO_GITHUB_TOKEN:-}
       FECO_OSV_URL: ${FECO_OSV_URL:-}
       FECO_SOURCE_FETCH_URL: ${FECO_SOURCE_FETCH_URL:-}
       FECO_GITLAB_URL: ${FECO_GITLAB_URL:-}

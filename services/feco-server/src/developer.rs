@@ -647,7 +647,7 @@ fn hydra(e: crate::hydra::HydraError) -> DevError {
 }
 
 /// Mã app đúng dạng và không dành cho bản dựng của nền tảng.
-fn check_app_id(app_id: &str) -> DevResult<()> {
+pub(crate) fn check_app_id(app_id: &str) -> DevResult<()> {
     if !feco_manifest::valid_app_id(app_id) {
         return Err(invalid(
             "Mã app chỉ dùng chữ thường, số, '.', '-', '_' (tối đa 63 ký tự).",
@@ -684,6 +684,36 @@ pub async fn create_app(
     create_app_for(state, &m.account, app_id, name, server_side, &redirects).await
 }
 
+/// Tạo OAuth client của một app trong Hydra; trả client Hydra đã tạo.
+pub(crate) async fn create_oauth_client(
+    state: &AppState,
+    name: &str,
+    developer: &str,
+    developer_verified: bool,
+    server_side: bool,
+    redirects: &[String],
+) -> DevResult<Value> {
+    state
+        .hydra
+        .create_client(&json!({
+            "client_name": name,
+            "grant_types": ["authorization_code", "refresh_token"],
+            "response_types": ["code"],
+            "scope": ALL_SCOPES,
+            "redirect_uris": redirects,
+            // App desktop: client công khai, bắt buộc PKCE, không có secret trong gói.
+            "token_endpoint_auth_method": if server_side { "client_secret_basic" } else { "none" },
+            "subject_type": "pairwise",
+            "metadata": {
+                "developer": developer,
+                "developer_verified": developer_verified,
+                "scopes": {},
+            },
+        }))
+        .await
+        .map_err(hydra)
+}
+
 /// Tạo app và OAuth client cho `account`, không kiểm vai trò thành viên: dùng khi người duyệt
 /// duyệt một đề xuất tích hợp (thay đổi integration-proposals, design I5).
 pub async fn create_app_for(
@@ -712,25 +742,15 @@ pub async fn create_app_for(
             "This app ID is already taken.",
         ));
     }
-    let client = state
-        .hydra
-        .create_client(&json!({
-            "client_name": name.trim(),
-            "grant_types": ["authorization_code", "refresh_token"],
-            "response_types": ["code"],
-            "scope": ALL_SCOPES,
-            "redirect_uris": redirects,
-            // App desktop: client công khai, bắt buộc PKCE, không có secret trong gói.
-            "token_endpoint_auth_method": if server_side { "client_secret_basic" } else { "none" },
-            "subject_type": "pairwise",
-            "metadata": {
-                "developer": account.display_name,
-                "developer_verified": account.domain_verified,
-                "scopes": {},
-            },
-        }))
-        .await
-        .map_err(hydra)?;
+    let client = create_oauth_client(
+        state,
+        name.trim(),
+        &account.display_name,
+        account.domain_verified,
+        server_side,
+        redirects,
+    )
+    .await?;
     let client_id = client["client_id"]
         .as_str()
         .ok_or_else(|| DevError::Upstream("Hydra không trả client_id".into()))?

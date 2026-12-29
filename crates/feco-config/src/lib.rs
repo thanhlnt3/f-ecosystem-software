@@ -340,6 +340,9 @@ pub struct DeveloperConfig {
     pub gitlab_url: Url,
     /// Liên kết repo (thay đổi repo-linked-submission).
     pub repo: RepoConfig,
+    /// Cửa hàng mà máy chủ này lấy phiên bản app để phát hành (`FECO_APP_RELEASES_FROM`, máy prod
+    /// trỏ tới máy dev; thay đổi admin-app-releases). `None`: theo dõi GitHub Releases.
+    pub release_source: Option<Url>,
 }
 
 /// Liên kết repo của app (thay đổi repo-linked-submission, design L1, L3).
@@ -1159,6 +1162,11 @@ fn developer_config<'a>(
         "FECO_GITLAB_URL",
         get("FECO_GITLAB_URL").unwrap_or("https://gitlab.com"),
     )?;
+    let release_source = get("FECO_APP_RELEASES_FROM")
+        .map(str::trim)
+        .filter(|u| !u.is_empty())
+        .map(|u| gateway_url(environment, "FECO_APP_RELEASES_FROM", u))
+        .transpose()?;
     let allow_loopback = match get("FECO_REPO_ALLOW_LOOPBACK").map(str::trim) {
         None | Some("" | "false" | "0") => false,
         Some("true" | "1") if environment == Environment::Dev => true,
@@ -1212,6 +1220,7 @@ fn developer_config<'a>(
         osv_url,
         source_fetch_url,
         gitlab_url,
+        release_source,
         repo,
     })
 }
@@ -1619,6 +1628,7 @@ mod tests {
             "https://codeload.github.com/"
         );
         assert_eq!(c.developer.gitlab_url.as_str(), "https://gitlab.com/");
+        assert_eq!(c.developer.release_source, None);
         let c = Config::from_vars(&with_env(
             "dev",
             &[

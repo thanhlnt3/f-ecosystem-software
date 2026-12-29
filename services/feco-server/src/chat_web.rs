@@ -124,13 +124,34 @@ pub async fn nav_badge(State(state): State<Arc<AppState>>, req: Request, next: N
             return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         }
     };
-    let out = Bytes::from(fill_account(
+    let mut page = fill_account(
         &notif_badge(&mark_signed_in(&bytes, n), notes),
         &profile.0,
         &profile.1,
-    ));
+    );
+    if find(&page, REVIEWER_OPEN).is_some() {
+        let roles = crate::admin::admin_roles(&state, subject).await;
+        if matches!(roles, Ok(Some((_, r))) if r.contains(&crate::admin::Role::Reviewer)) {
+            page = show_reviewer_item(&page);
+        }
+    }
+    let out = Bytes::from(page);
     parts.headers.remove(header::CONTENT_LENGTH);
     Response::from_parts(parts, Body::from(out))
+}
+
+/// Mục "Quản lý ứng dụng" trên header (menu chính và menu màn hẹp) nằm trong chú thích HTML; bỏ dấu chú thích khi
+/// người xem là Người duyệt. Đây chỉ là lối vào: trang tự kiểm quyền.
+const REVIEWER_OPEN: &[u8] = b"<!--feco-reviewer ";
+const REVIEWER_CLOSE: &[u8] = b" feco-reviewer-->";
+
+fn show_reviewer_item(page: &[u8]) -> Vec<u8> {
+    let mut page = page.to_vec();
+    while find(&page, REVIEWER_OPEN).is_some() {
+        page = replace_first(&page, REVIEWER_OPEN, b"");
+        page = replace_first(&page, REVIEWER_CLOSE, b"");
+    }
+    page
 }
 
 /// Dấu trong `base.html` cho biết người xem chưa đăng nhập; đổi thành `MEMBER` khi đã đăng nhập.
@@ -191,8 +212,12 @@ fn fill_account(page: &[u8], name: &str, email: &str) -> Vec<u8> {
     replace_first(&page, ACCT_EMAIL, esc(email).as_bytes())
 }
 
+fn find(page: &[u8], what: &[u8]) -> Option<usize> {
+    page.windows(what.len()).position(|w| w == what)
+}
+
 fn replace_first(page: &[u8], from: &[u8], to: &[u8]) -> Vec<u8> {
-    match page.windows(from.len()).position(|w| w == from) {
+    match find(page, from) {
         Some(i) => [&page[..i], to, &page[i + from.len()..]].concat(),
         None => page.to_vec(),
     }
@@ -208,6 +233,17 @@ mod nav_tests {
         assert!(out(3).contains(r#"id="nav-notif-unread">3</span>"#));
         assert!(out(12).contains(">9+</span>"));
         assert!(!out(0).contains("nav-notif-unread"));
+    }
+
+    /// Mục "Quản lý ứng dụng": ở cả hai menu của header, mặc định nằm trong chú thích HTML.
+    #[test]
+    fn reviewer_item_is_shown_only_when_unwrapped() {
+        let page = b"<nav><!--feco-reviewer <a>1</a> feco-reviewer--></nav><!--feco-reviewer <a>2</a> feco-reviewer-->";
+        let out = String::from_utf8(super::show_reviewer_item(page)).unwrap();
+        assert_eq!(out, "<nav><a>1</a></nav><a>2</a>");
+        let base = include_str!("../templates/base.html");
+        assert_eq!(base.matches("<!--feco-reviewer ").count(), 2);
+        assert_eq!(base.matches(" feco-reviewer-->").count(), 2);
     }
 
     /// Menu Tài khoản: tên, email và chữ cái đầu được điền và thoát HTML; chưa có tên thì dùng email.

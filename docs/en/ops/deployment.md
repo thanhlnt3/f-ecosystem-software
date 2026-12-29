@@ -614,6 +614,37 @@ platform `macos-arm64-dmg`: the `/download` page gives Mac users the DMG, while 
 the zip. Deploy a server whose download page knows about the DMG before running the script; an older server lists the
 DMG as a separate "macOS (arm64-dmg)" entry.
 
+### Publishing apps from the website
+
+The `/manage-apps` page (Reviewer role) adds apps and publishes new versions, with no SSH.
+
+- **Dev**: "Add app" (name, app ID, icon, GitHub link, description…). The app shows as "Coming soon". The 8
+  existing VietSoft apps get their GitHub links automatically when the server starts. The server checks GitHub Releases every
+  hour (or on "Check now") and copies new packages; click "Publish" on the version you want.
+- **Prod**: set `FECO_APP_RELEASES_FROM=https://<dev domain>` in `.env`, then
+  `docker compose up -d vietsoft-server`. The page lists only versions already published on dev and publishes
+  the same file. Apps not in prod yet are at the top of the page with an "Import from dev" button.
+- Set `FECO_GITHUB_TOKEN` on dev: a read-only token, with no permissions needed for public repositories. Without
+  it GitHub allows only 60 requests an hour.
+- The page is the "Manage apps" tab in the header. Only Reviewers see it, and it needs a passkey sign-in. On dev you
+  can set `FECO_ADMIN_PASSKEY_OPTIONAL=true` to allow passwords (this also opens the `/admin` console); a production
+  server refuses to start with it on.
+- Each file inside a package can be up to 400 MB (the virus scan limit, `clamav/clamd.conf`).
+- Fixed passwords or keys in the source code, and libraries with known vulnerabilities, only show a warning with the
+  file name: look at that file before publishing. Code that looks malicious is blocked.
+
+Release rule for every app:
+
+- tag `v<version>`, three numbers, higher than the last one (`v1.2.0`); test versions add `-beta.1`;
+- file `<app ID>-<version>-<platform>.zip`, lowercase, no `v`: `vietmeet-1.2.0-windows-x64.zip`,
+  `vietmeet-1.2.0-macos-arm64.zip`, `vietmeet-1.2.0-linux-x64.zip`;
+- the zip holds the built app itself, not an installer, at most 2 GB; the program file keeps its name between
+  versions; the macOS zip holds the signed `.app`;
+- create the release as a draft, upload every file, then publish it; never replace a published file.
+
+The old names of VietCalendar, VietCell, VietMail, VietNotion, VietPDF, VietSlide and VietWord are still accepted (the
+`LEGACY` table in `services/feco-server/src/app_releases.rs`); delete an app's row once its team follows the rule.
+
 ### Launching a coming-soon app
 
 A coming-soon app (loaded with `veco-catalog add-upcoming`) goes live in the Store **at the same time**
