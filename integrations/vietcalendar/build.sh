@@ -82,18 +82,18 @@ cp "$src/apps/desktop/assets/vietcalendar-icon.svg" "$out/assets/"
 cp "$src/apps/desktop/assets/vietcalendar-icon-128.png" "$out/assets/"
 printf 'VietCalendar: https://github.com/%s tại commit %s\nGiấy phép: MIT\n' "$repo" "$commit" > "$out/SOURCE.txt"
 
-# v-dev pack đóng gói các nền tảng khai báo trong f-app.toml (windows-x64, macos-arm64, macos-x64).
+# v-dev pack đóng gói các nền tảng khai báo trong f-app.toml (windows-x64, macos-arm64, linux-x64).
 if [[ "$plat" == "windows-x64" || "$plat" == "macos-arm64" || "$plat" == "macos-x64" ]]; then
   pack_stage="$(mktemp -d)"
   trap 'rm -rf "$pack_stage"' EXIT
   mkdir -p "$pack_stage/$plat"
   cp -a "$out/." "$pack_stage/$plat/"
-  # f-app.toml khai cả windows và macos; một máy chỉ dựng được gói của nền tảng mình nên v-dev pack
+  # f-app.toml khai nhiều nền tảng; một máy chỉ dựng được gói của nền tảng mình nên v-dev pack
   # báo thiếu nền tảng kia. Gói dev cho scripts/dev-apps.sh đã ở $out, nên lỗi pack chỉ là cảnh báo.
   "$vdev" pack --manifest "$src/apps/desktop/f-app.toml" --package "$pack_stage" --out "$dist" \
     || echo "cảnh báo: v-dev pack cần gói của mọi nền tảng trong f-app.toml; gói dev ở $out" >&2
 else
-  echo "Đã dựng gói dev $plat vào $out (bỏ qua v-dev pack vì f-app.toml chỉ khai báo windows/macos)." >&2
+  echo "Đã dựng gói dev $plat vào $out (bỏ qua v-dev pack: cần gói của mọi nền tảng trong f-app.toml)." >&2
 fi
 
 echo "Đã dựng VietCalendar $repo ($plat, ${commit:0:12}) vào $out:" >&2
