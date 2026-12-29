@@ -56,8 +56,9 @@ zip_dir() {
 json_str() { "$PY" -X utf8 -I -c 'import json,sys; print(json.dumps(sys.argv[1], ensure_ascii=False))' "$1"; }
 
 # Nội dung trang chi tiết của app sắp phát hành (đặt trước khi gọi publish_app). WEB_URL khác rỗng
-# thì app là app web: target nền tảng `web`, launcher mở địa chỉ này bằng trình duyệt.
-DESCRIPTION="" FEATURES="" WEBSITE="" NOTES="" ICON="" WEB_URL=""
+# thì app là app web: target nền tảng `web`, launcher mở địa chỉ này bằng trình duyệt. APP_PLATFORM khác
+# rỗng thì gói là của nền tảng đó (ví dụ macos-arm64) thay cho nền tảng của máy đang chạy script.
+DESCRIPTION="" FEATURES="" WEBSITE="" NOTES="" ICON="" WEB_URL="" APP_PLATFORM=""
 
 # publish_app ID TÊN VERSION THƯ-MỤC-HOẶC-ZIP FILE-CHẠY CLIENT-ID-TUF SUMMARY CATEGORY DEVELOPER LICENSE \
 #             SOURCE TERMINAL CATALOG-CLIENT-ID [SHA256-ZIP]
@@ -66,7 +67,7 @@ publish_app() {
   local category="$8" developer="$9" license="${10}" source_url="${11}" terminal="${12}"
   local catalog_client="${13}" zip_sha="${14:-}"
   local plat zipname zipfile
-  plat="$(platform)"
+  plat="${APP_PLATFORM:-$(platform)}"
   [[ -n "$WEB_URL" ]] && plat=web
   zipname="$id-$version-$plat.zip"
   zipfile="$DEV/uploads/$zipname"
@@ -236,21 +237,41 @@ ENVEOF
 }
 
 # App desktop VietPDF (Viện QACI): xem, sửa, ký PDF tiếng Việt, chạy offline, không cần đăng nhập.
-# Gói dựng từ mã nguồn bằng integrations/vietpdf/build.sh (đặt VIETPDF_PKG nếu gói nằm chỗ khác).
+# Gói Windows dựng từ mã nguồn bằng integrations/vietpdf/build.sh (đặt VIETPDF_PKG nếu gói nằm chỗ khác).
+# Gói macOS và Linux: VIETPDF_ZIP là zip trong bản phát hành của VietPDF (workflow Desktop release), ví dụ
+# vietpdf-0.2.6-macos-aarch64.zip; nền tảng lấy theo nội dung gói nên phát hành được từ máy Windows.
 vietpdf() {
   need_repo
   build
-  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.5}"
-  local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}"
-  [[ -f "$pkg/VietPDF.exe" ]] || { echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg" >&2; exit 1; }
+  local id=vietpdf name="VietPDF" version="${VIETPDF_VERSION:-0.2.6}"
+  local pkg="${VIETPDF_PKG:-$EXT/vietpdf/pkg}" entry
+  if [[ -n "${VIETPDF_ZIP:-}" ]]; then
+    pkg="$EXT/vietpdf/pkg-zip"
+    rm -rf "$pkg"
+    "$PY" -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])'       "$(win_path "$VIETPDF_ZIP")" "$(win_path "$pkg")"
+    # Zip Windows, Linux có một thư mục gốc VietPDF-v<phiên bản>-<nền tảng>; zip macOS có VietPDF.app.
+    local top=("$pkg"/*)
+    [[ ${#top[@]} -eq 1 && -d "${top[0]}" && "${top[0]}" != *.app ]] && pkg="${top[0]}"
+  fi
+  if [[ -f "$pkg/VietPDF.exe" ]]; then
+    entry="VietPDF.exe" APP_PLATFORM=windows-x64
+  elif [[ -d "$pkg/VietPDF.app" ]]; then
+    entry="VietPDF.app/Contents/MacOS/VietPDF" APP_PLATFORM=macos-arm64
+  elif [[ -f "$pkg/VietPDF" ]]; then
+    entry="VietPDF" APP_PLATFORM=linux-x64
+  else
+    echo "chưa có gói: chạy integrations/vietpdf/build.sh $pkg, hoặc đặt VIETPDF_ZIP" >&2
+    exit 1
+  fi
+  [[ -f "$pkg/$entry" ]] || { echo "gói thiếu $entry" >&2; exit 1; }
   ICON="$ROOT/assets/logos/vietpdf-128.png"
   WEBSITE="https://github.com/Qaci-Vietsoft/VietPDF"
   DESCRIPTION="VietPDF là trình xem và chỉnh sửa PDF tiếng Việt của VietSoft, chạy offline: tìm tiếng Việt không dấu, chú thích và ký bằng chữ có dấu, điền biểu mẫu, sắp xếp trang, nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh, xuất ảnh, bảo vệ bằng mật khẩu AES-256, JavaScript trong PDF tắt mặc định. Trợ lý AI hỏi đáp có trích dẫn trang bằng khóa API Gemini, Claude hoặc OpenAI của bạn (khóa giữ trong kho bảo mật của máy); AI bên ngoài điều khiển VietPDF qua MCP."
   FEATURES="Tìm tiếng Việt không dấu (gõ bach dang ra Bạch Đằng)|Trợ lý AI hỏi đáp tài liệu, trích dẫn số trang|Chú thích, điền biểu mẫu, ký bằng chữ có dấu|Sắp xếp, thay, xoay, xóa trang|Nén cả thư mục dưới dung lượng mục tiêu, tạo PDF từ ảnh|Bảo vệ bằng mật khẩu AES-256, JavaScript tắt mặc định|Giao diện tiếng Việt, chạy offline"
   local shots_base="${VIETPDF_SHOTS_BASE:-https://raw.githubusercontent.com/Qaci-Vietsoft/VietPDF/mvp-wave1/docs/store}"
   local SCREENSHOTS="$shots_base/1-man-hinh-chinh.png|$shots_base/2-tim-khong-dau.png|$shots_base/3-tro-ly-ai.png|$shots_base/4-ky-ten.png|$shots_base/5-sap-xep-trang.png"
-  NOTES="VietPDF 0.2.5 (nhánh mvp-wave1, commit 41fd640): giao diện tiếng Việt mặc định (kể cả Windows tiếng Anh); sửa lỗi đợt kiểm thử 25/12: Hủy hộp Bates, Đầu trang và chân trang, Hình mờ, Nền không để lại thay đổi; báo mật khẩu sai bằng tiếng Việt; hộp ký số dùng \"chứng thư số\", ngày dd/mm/yyyy, không chọn sẵn chứng thư hết hạn; dịch phần còn tiếng Anh (tooltip, Giới thiệu, Phím tắt, hộp In); bảng công cụ đọc đủ chữ; chữ Đ, Ệ trên con dấu nét đậm; vẫn có Trợ lý AI dùng Codex, Claude Code, Gemini CLI hoặc khóa API của bạn; dữ liệu trong thư mục của VietLauncher."
-  publish_app "$id" "$name" "$version" "$pkg" "VietPDF.exe" "" "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
+  NOTES="VietPDF 0.2.6 (nhánh mvp-wave1, commit 0558e58): có bản Windows, macOS (chip Apple) và Linux; giao diện tiếng Việt mặc định (kể cả Windows tiếng Anh); sửa lỗi đợt kiểm thử 25/12: Hủy hộp Bates, Đầu trang và chân trang, Hình mờ, Nền không để lại thay đổi; báo mật khẩu sai bằng tiếng Việt; hộp ký số dùng \"chứng thư số\", ngày dd/mm/yyyy, không chọn sẵn chứng thư hết hạn; dịch phần còn tiếng Anh (tooltip, Giới thiệu, Phím tắt, hộp In); bảng công cụ đọc đủ chữ; chữ Đ, Ệ trên con dấu nét đậm; vẫn có Trợ lý AI dùng Codex, Claude Code, Gemini CLI hoặc khóa API của bạn; dữ liệu trong thư mục của VietLauncher."
+  publish_app "$id" "$name" "$version" "$pkg" "$entry" "" "Xem, sửa, ký PDF tiếng Việt, chạy offline." productivity "Viện QACI" \
     "MIT OR Apache-2.0" "https://github.com/Qaci-Vietsoft/VietPDF" "false" "desktop-vietpdf"
 }
 

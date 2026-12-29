@@ -18,12 +18,14 @@ VietPDF là app của Viện QACI (PIC: Nguyễn Minh Trí).
 
 | Phần | Repo | Nhánh | Commit đã dùng |
 |---|---|---|---|
-| App desktop Windows x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `41fd640b155ec9a604bfdbfd6c56950c65b79e12` |
+| App desktop Windows x64, macOS (chip Apple), Linux x64 | https://github.com/Qaci-Vietsoft/VietPDF | `mvp-wave1` | `0558e5870c13e78be1a89f880c72d7b034fc0747` |
 
 - Font chữ Hán, Nhật, Hàn, Thái, Ả Rập lấy từ https://github.com/storytold/craft-fonts tại commit
   `b076417b5880bd4154bd22f00695b1d28c6bea83` (commit upstream pdfcraft ghim).
-- Gói Windows 10/11 x64 dựng bằng `build.sh` dưới đây. Gói macOS (VietPDF.app, zip cho VietLauncher) dựng bằng
-  workflow **macOS** chạy tay trong repo VietPDF, đang chờ tester kiểm thử.
+- Gói Windows 10/11 x64 dựng bằng `build.sh` dưới đây. Từ 0.2.6, workflow **Desktop release** của repo VietPDF
+  dựng gói Windows, macOS (chip Apple) và Linux x64 trên GitHub Actions khi đẩy tag, và đăng lên
+  [bản phát hành](https://github.com/Qaci-Vietsoft/VietPDF/releases/tag/v0.2.6) kèm `SHA256SUMS.txt`.
+  Gói macOS chỉ ký ad hoc, chưa ký bằng chứng thư Apple và chưa notarize.
 - Hướng dẫn sử dụng: `docs/huong-dan-su-dung.md` trong repo VietPDF.
 - Trong V-Eco, VietPDF là **app desktop**: VietLauncher cài, mở, cập nhật và gỡ như mọi app con.
   VietPDF không tự cập nhật (không hỏi kho phát hành của pdfcraft).
@@ -39,6 +41,14 @@ V-Eco tự dựng gói từ mã nguồn. Cần Windows, Rust (MSVC) và Git Bash
 ```bash
 integrations/vietpdf/build.sh ~/.feco-dev-ext/vietpdf/pkg
 scripts/dev-apps.sh vietpdf
+```
+
+Gói macOS và Linux lấy zip trong bản phát hành của VietPDF (đối chiếu `SHA256SUMS.txt` trước); chạy được từ máy
+Windows vì nền tảng lấy theo nội dung gói (`VietPDF.app` là `macos-arm64`, tệp `VietPDF` là `linux-x64`):
+
+```bash
+VIETPDF_ZIP=vietpdf-0.2.6-macos-aarch64.zip scripts/dev-apps.sh vietpdf
+VIETPDF_ZIP=VietPDF-v0.2.6-linux-x64.zip scripts/dev-apps.sh vietpdf
 ```
 
 `build.sh` làm các bước sau:
