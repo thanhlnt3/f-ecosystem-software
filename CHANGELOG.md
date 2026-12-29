@@ -2,7 +2,7 @@
 
 ## Chưa phát hành
 
-**VietCalendar 0.1.4** (tag `v0.1.4`, `866fffd`, chủ dự án VietCalendar yêu cầu ngày 29/12/2026): dùng không cần máy chủ, mời khách qua Google hoặc Outlook; không còn đăng nhập V-Eco và chia sẻ lịch, V-Eco bỏ client OAuth và máy chủ dev của app. Quét lại: critical 0, high 0, medium 18 (SCAN.md).
+**VietCalendar 0.1.4** (tag `v0.1.4`, `866fffd`, chủ dự án VietCalendar yêu cầu ngày 29/12/2026): app chạy độc lập, không phụ thuộc máy chủ riêng; mời khách qua Google hoặc Outlook của người dùng. Phần cần máy chủ riêng (đăng nhập V-Eco, chia sẻ lịch) chưa đưa vào dùng thực tế nên bản này không bật. Quét lại: critical 0, high 0, medium 18 (SCAN.md).
 
 ## 1.27.0 (28/12/2026)
 
