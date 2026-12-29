@@ -2,6 +2,8 @@
 
 ## Chưa phát hành
 
+**VietMail 0.2.3** (tag `v0.2.3`, `7df3b08`, nhóm VietMail yêu cầu ngày 29/12/2026): có thêm bản macOS và Linux x64. Bản macOS có đủ tính năng như Windows; bản Linux chưa có kiểm tra chính tả, giọng nói và S/MIME. `scripts/dev-apps.sh vietmail` kiểm tra và ký cả ba ZIP trong một lần chạy; `publish_app` nhận `APP_PLATFORM` để ký gói của nền tảng khác máy đang chạy script. Quét lại: critical 0, high 0, medium 10 (SCAN.md).
+
 **Cửa hàng cho biết app chưa có bản cho máy này** (thay đổi OpenSpec `store-other-platforms`, chủ dự án báo ngày 29/12/2026): VietLauncher trên macOS để trống Cửa hàng vì app con gần như chỉ có gói Windows, trông như lỗi. Nay app chưa có bản cho máy vẫn hiện, sau app cài được, với nhãn "Chưa có bản macOS" (hoặc "macOS (Intel)" khi chỉ thiếu loại chip) thay cho nút Cài, và các nền tảng đang có. Khi chưa app nào có bản cho máy, trang Khám phá và Ứng dụng nói rõ điều đó. Gói sai nền tảng bị từ chối trước khi tải. Để cài được trên macOS, nhóm phát triển app con vẫn phải phát hành gói macOS.
 
 ## 1.27.1 (29/12/2026)

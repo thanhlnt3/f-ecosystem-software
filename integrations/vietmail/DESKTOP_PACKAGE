@@ -1,4 +1,8 @@
-version=0.2.1
-commit=b02b6cd41549c30f9c635f978e91c51c1670aee4
-url=https://github.com/Qaci-Vietsoft/VietMail/releases/download/v0.2.1/VietMail-v0.2.1-windows-x64.zip
-sha256=4121d96791859592a9fdf7c07c70f126ff5c22197284d6051df5aaeb21f8dde5
+version=0.2.3
+commit=7df3b08c00f3ceb72abad8700f0a60472a337883
+url=https://github.com/Qaci-Vietsoft/VietMail/releases/download/v0.2.3/vietmail-0.2.3-windows-x64.zip
+sha256=1d472f06fffc45230d25cc92a92d04e314cdd90803c28edcc46da7d7a3ebf13d
+macos_url=https://github.com/Qaci-Vietsoft/VietMail/releases/download/v0.2.3/vietmail-0.2.3-macos-arm64.zip
+macos_sha256=d0b6be1b6d108928b943987f40a98c0b5a5b88700ec6ba7a618d0f05811a566b
+linux_url=https://github.com/Qaci-Vietsoft/VietMail/releases/download/v0.2.3/vietmail-0.2.3-linux-x64.zip
+linux_sha256=b3f5cfe29bb9dfadea255558f996fc618e80a97d93fa17a26c995d05f7ec208c
