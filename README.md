@@ -2,9 +2,10 @@
 
 Nền tảng mở để nhà phát triển bên thứ ba phát hành **app con** qua một launcher chung, với tài khoản người dùng dùng chung, công cụ tự xây app (**VietBuilder**) và dịch vụ **xây app theo yêu cầu** có thanh toán. Ý tưởng lấy cảm hứng từ mô hình launcher + bộ ứng dụng của ArtCraft, nhưng mở cho bên thứ ba.
 
-> **Phiên bản 1.27.0** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
+> **Phiên bản 1.27.1** (English: [README.en.md](README.en.md)) ([nhật ký thay đổi](CHANGELOG.md)). Tích hợp app con vào V-Eco: [hướng dẫn cho nhà phát triển](docs/integration-guide.md); đưa app mã nguồn mở từ GitHub vào V-Eco: [docs/github-apps.md](docs/github-apps.md); cấu hình cổng thanh toán, hóa đơn điện tử, email: [docs/payments-setup.md](docs/payments-setup.md). Gói phát hành (chương trình, V-SDK, tài liệu, `THIRD_PARTY_NOTICES`, SBOM) dựng bằng `scripts/package-release.sh`, hoặc tự động khi đẩy tag `v*` (`.github/workflows/release.yml`, tạo bản phát hành nháp).
 >
 > Đã chạy được (các mục còn mở ghi ở cuối nhật ký thay đổi và trong `QUESTIONS.md`):
+> - **Tải gói lớn không còn bị ngắt sau 30 giây (1.27.1)**: VietLauncher cho mỗi gói tối đa 30 phút, nên cài được app nặng như VietPDF (241 MB) qua mạng chậm; mất kết nối giữa chừng thì báo tải bị gián đoạn để thử lại. Máy chủ hỗ trợ tải tiếp (`Range`). Cửa hàng ghim VietCalendar 0.1.4 (dùng không cần máy chủ và đăng nhập, mời họp qua Google hoặc Outlook).
 > - **VietPDF, VietMail, VietNotion bản mới và bản vá bảo mật (1.27.0)**: Cửa hàng có VietPDF 0.2.5 (giao diện tiếng Việt mặc định, sửa lỗi kiểm thử), VietMail 0.2.1 (ẩn ảnh từ xa, cảnh báo giả tên người quen, mở tệp bằng app Viet đã cài) và VietNotion 1.8.0 (nút Sáng / Tối, nhập tệp); cả ba đã quét bảo mật lại (critical 0, high 0). VietLauncher trên Linux vá lỗ hổng `zbus` (RUSTSEC-2026-0724).
 > - **VietWord, VietSlide, VietMeet bản mới (1.26.2)**: Cửa hàng có VietWord 0.1.2 (bản phát hành đầu tiên `v0.1.0`: trộn thư, trợ lý AI), VietSlide 0.2.1-beta (19 bản sửa lỗi sau `v0.2-beta`) và VietMeet 0.1.2 (ghi hình cuộc họp, gọi 1:1, gửi tệp trong phòng); cả ba đã quét bảo mật lại (critical 0, high 0) và kiểm tra giấy phép.
 > - **Tệp tải VietLauncher, bản vá wasmtime (1.26.1)**: gói VietLauncher người dùng tải về nay tên `VietLauncher-<phiên bản>-<nền tảng>.zip` (không còn `f-launcher-…`), trang `/download` chọn bản mới nhất theo phiên bản; bản tải từ trang web máy dev có cấu hình máy dev đóng gói sẵn nên chạy được ngay; VietBuilder dùng wasmtime 51.0.2 (RUSTSEC-2026-0691, 0692, 0693).
@@ -322,7 +323,7 @@ Lần đầu biên dịch mất vài phút. Khi thấy dòng `veco-server đang 
 
 ```bash
 curl http://127.0.0.1:8080/healthz
-# {"status":"ok","environment":"dev","version":"1.27.0"}
+# {"status":"ok","environment":"dev","version":"1.27.1"}
 ```
 
 Ở môi trường `dev`, mọi địa chỉ đã có giá trị mặc định trỏ tới hạ tầng ở bước 2, và lược đồ cơ sở dữ liệu được tạo tự động khi khởi động. Xem thêm phần [Cấu hình](#cấu-hình).

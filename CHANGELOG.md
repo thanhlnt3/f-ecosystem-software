@@ -1,10 +1,10 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
+## 1.27.1 (29/12/2026)
 
 **VietCalendar 0.1.4** (tag `v0.1.4`, `866fffd`, chủ dự án VietCalendar yêu cầu ngày 29/12/2026): app chạy độc lập, không phụ thuộc máy chủ riêng; mời khách qua Google hoặc Outlook của người dùng. Phần cần máy chủ riêng (đăng nhập V-Eco, chia sẻ lịch) chưa đưa vào dùng thực tế nên bản này không bật. Quét lại: critical 0, high 0, medium 18 (SCAN.md).
 
-Sửa lỗi cài gói lớn bằng VietLauncher (chủ dự án báo ngày 22/12/2026): cài VietPDF 0.2.3 (100 MB) báo "Đang ngoại tuyến (… reqwest::Error { kind: Body, source: TimedOut })". Client TUF của launcher dùng HTTP mặc định của `tough`, giới hạn **30 giây cho cả lần tải kể cả lúc nhận gói**, và máy chủ không nhận `Range` nên `tough` không tải tiếp được. Nay: launcher tải gói với giới hạn 30 phút (metadata vẫn 30 giây; tính năng `http` mới của `feco-tuf`); `/tuf/targets/*` nhận `Range` một khoảng (206, `Accept-Ranges: bytes`, 416 khi ngoài tệp, `If-Range`), đọc từ giữa tệp trên đĩa hay Blob (`Store::get_stream_from`), nên launcher đã cài và trình duyệt tải tiếp sau khi bị ngắt; tải gói bị ngắt báo "Tải gói bị gián đoạn… Hãy thử lại." thay vì "ngoại tuyến" kèm cấu trúc lỗi. Phần máy chủ có tác dụng ngay khi triển khai; giới hạn 30 phút cần bản VietLauncher mới.
+Sửa lỗi cài gói lớn bằng VietLauncher (chủ dự án báo ngày 22/12/2026): cài VietPDF 0.2.3 (100 MB) báo "Đang ngoại tuyến (… reqwest::Error { kind: Body, source: TimedOut })". Client TUF của launcher dùng HTTP mặc định của `tough`, giới hạn **30 giây cho cả lần tải kể cả lúc nhận gói**, và máy chủ không nhận `Range` nên `tough` không tải tiếp được. Nay: launcher tải gói với giới hạn 30 phút (metadata vẫn 30 giây; tính năng `http` mới của `feco-tuf`); `/tuf/targets/*` nhận `Range` một khoảng (206, `Accept-Ranges: bytes`, 416 khi ngoài tệp, `If-Range`), đọc từ giữa tệp trên đĩa hay Blob (`Store::get_stream_from`), nên launcher đã cài tải tiếp sau khi quá thời gian, và trình duyệt tải tiếp được; đứt kết nối giữa chừng thì launcher chưa tự tải tiếp mà báo "Tải gói bị gián đoạn… Hãy thử lại." thay vì "ngoại tuyến" kèm cấu trúc lỗi. Phần máy chủ có tác dụng ngay khi triển khai; giới hạn 30 phút cần bản VietLauncher mới. Đã thử ngày 29/12/2026 với gói 29 MB bị bóp để tải trong 45 giây: 1.27.0 lỗi sau 31 giây, 1.27.1 tải xong và khớp SHA-256.
 
 ## 1.27.0 (28/12/2026)
 

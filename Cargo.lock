@@ -1477,7 +1477,7 @@ dependencies = [
 
 [[package]]
 name = "f-dev"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "feco-manifest",
  "reqwest",
@@ -1517,7 +1517,7 @@ checksum = "b97b65636e5b9ef369943878ac74335ba1c55c1cb6adbf1e2c293c624248d693"
 
 [[package]]
 name = "feco-codescan"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -1536,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "feco-config"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "feco-core",
  "thiserror 2.0.21",
@@ -1545,7 +1545,7 @@ dependencies = [
 
 [[package]]
 name = "feco-core"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1554,7 +1554,7 @@ dependencies = [
 
 [[package]]
 name = "feco-demo-app"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -1570,7 +1570,7 @@ dependencies = [
 
 [[package]]
 name = "feco-launcher"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "apple-native-keyring-store",
  "axum",
@@ -1606,7 +1606,7 @@ dependencies = [
 
 [[package]]
 name = "feco-license-check"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1615,7 +1615,7 @@ dependencies = [
 
 [[package]]
 name = "feco-manifest"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "feco-core",
  "semver",
@@ -1626,7 +1626,7 @@ dependencies = [
 
 [[package]]
 name = "feco-server"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "aes-gcm",
  "askama",
@@ -1673,7 +1673,7 @@ dependencies = [
 
 [[package]]
 name = "feco-storage"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "async-trait",
  "azure_core",
@@ -1691,7 +1691,7 @@ dependencies = [
 
 [[package]]
 name = "feco-tuf"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -1809,7 +1809,7 @@ checksum = "42703706b716c37f96a77aea830392ad231f44c9e9a67872fa5548707e11b11c"
 
 [[package]]
 name = "fsdk"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.3",
@@ -1826,7 +1826,7 @@ dependencies = [
 
 [[package]]
 name = "fsdk-c"
-version = "1.27.0"
+version = "1.27.1"
 dependencies = [
  "fsdk",
  "serde_json",
